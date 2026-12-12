@@ -32,7 +32,15 @@ def scope_inventory():
             db.add(Asset(uid=key, key=key, name='MOXA ' + suffix, workspace_id=owner,
                          schema_uid=schema.uid, type=schema.name, is_global=shared))
         db.commit()
-    return own, suffix, keys
+    yield own, suffix, keys
+    # Two of these records are shared with every workspace: left behind, they would turn up in other tests' lists.
+    with SessionLocal() as db:
+        from app.ledger.audit import allow_purge
+        allow_purge(db)
+        db.query(Asset).filter(Asset.uid.in_(list(keys.values()))).delete(synchronize_session=False)
+        db.query(Schema).filter(Schema.uid == 'scope-schema-' + suffix).delete(synchronize_session=False)
+        db.query(Workspace).filter(Workspace.id.in_([own, other])).delete(synchronize_session=False)
+        db.commit()
 
 
 def test_owned_filter_counts_before_pagination_and_keeps_owned_global(scope_inventory):
