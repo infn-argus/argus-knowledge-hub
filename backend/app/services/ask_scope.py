@@ -1,8 +1,9 @@
 """Inventory relevance, separate from permissions: visible does not mean owned here.
 
 This never selects another workspace or grants access. The ordinary visibility and restricted-class
-checks still apply. Explicit references to the active workspace narrow inventory searches; a request
-for shared records or a comparison retains the existing visible-record search.
+checks still apply. Inventory searches look at the active workspace's own records unless the question asks
+for shared records or a comparison (or the model, on the person's word, asks for them); explicit
+references to the active workspace narrow them whatever the model asks.
 """
 import re
 import unicodedata
@@ -50,13 +51,21 @@ def explicit_scope(question: str, workspace_id: str, workspace_name: str) -> str
     return None
 
 
+INVENTORY_TOOLS = ('search_objects', 'list_types')
+
+
 def scoped_arguments(name: str, arguments: dict, requested_scope: str | None) -> dict:
     """Effective arguments are also the ones recorded in Ask's lookup trace.
 
     For an explicit own-workspace request the model cannot silently widen a search, even on an empty
-    result. If no such restriction was requested, the model may choose either declared tool scope.
+    result. A question that names no scope is about this workspace's own inventory: an object search or a
+    type count the model leaves unscoped looks at the active workspace's records (the result says how many
+    shared records of other workspaces match, so the answer can offer them). The model may still ask for
+    `visible` — for a comparison, shared records, or when the person accepts the broader search.
     """
     if requested_scope == 'workspace' and name in ('search_objects', 'list_types', 'search_knowledge'):
+        return {**arguments, 'scope': 'workspace'}
+    if requested_scope is None and name in INVENTORY_TOOLS and not arguments.get('scope'):
         return {**arguments, 'scope': 'workspace'}
     return arguments
 

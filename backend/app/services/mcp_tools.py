@@ -202,11 +202,15 @@ LOOKUP_GUIDE = (
     "just the objects listed. List at most 40 records; when there are more, say how many "
     "more there are rather than stopping part way.\n"
     "Visibility is not ownership: a shared object from another workspace is not equipment belonging to "
-    "the active facility. For inventory explicitly requested for the active workspace, use search_objects "
-    "with scope=workspace, not a facility name in query. This filters totals and every page by ownership; "
-    "include owned records even when is_global=true. Never broaden an empty scoped search automatically. "
-    "For a comparison or an explicit request for shared objects use scope=visible and identify each "
-    "object by workspace_id. A linked shared model or manual is context, not another installed unit.\n"
+    "the active facility. A question about what there is, how many, where or in what state (are they racked, "
+    "which are faulty) is about the active workspace's own records: use search_objects and list_types with "
+    "scope=workspace, not a facility name in query. This filters totals and every page by ownership; "
+    "include owned records even when is_global=true. When the result has shared_by_other_workspaces, say "
+    "in one line that those exist (how many, whose) and offer to include them; never count or list them as "
+    "this workspace's. Never broaden an empty scoped search automatically. "
+    "For a comparison, an explicit request for shared objects, or when the person accepts the broader search, "
+    "use scope=visible and identify each object by workspace_id. A linked shared model or manual is context, "
+    "not another installed unit.\n"
     "Count what was asked about. A magnet, its power supply and the control channel of that supply are three "
     "different records, and one supply may power several magnets (the relation `powers`): how many dipoles "
     "there are is the number of Dipole records, however few supplies feed them. A beam element's `model` says "
@@ -251,8 +255,6 @@ def search_objects(db: Session, workspace_id: str, query: str = "",
     # The rule the REST API and the graph apply: this workspace's objects and the ones flagged shared. An
     # object of a shared *type* is not itself shared — every beamline's pumps are of the catalogue's type.
     stmt = select(Asset).where(visible_assets_clause(workspace_id), Asset.deleted_at.is_(None))
-    if scope == "workspace":
-        stmt = stmt.where(Asset.workspace_id == workspace_id)
     if not include_retired:
         stmt = stmt.where(live_assets_clause())
     if wanted is not None:
@@ -277,6 +279,12 @@ def search_objects(db: Session, workspace_id: str, query: str = "",
         or matches(a, needle, single, by_word)
         or (words and all(matches(a, *w) for w in words))
     ]
+    elsewhere: list = []
+    if scope == "workspace":
+        # Owned only; what other workspaces share that matches too is counted, not listed, so an answer about
+        # this workspace can say it exists and offer it instead of counting it as this workspace's.
+        elsewhere = [a for a in rows if a.workspace_id != workspace_id]
+        rows = [a for a in rows if a.workspace_id == workspace_id]
     # This workspace's own first: the shared catalogue's records are there to be referenced, not to bury
     # the answer about this beamline. Then by key, so that pages of the same query never overlap or skip.
     rows.sort(key=lambda a: (a.workspace_id != workspace_id, a.key or "", a.uid))
@@ -292,6 +300,11 @@ def search_objects(db: Session, workspace_id: str, query: str = "",
     }
     if unknown:
         out["unknown_types"] = unknown
+    if elsewhere:
+        out["shared_by_other_workspaces"] = {
+            "total": len(elsewhere), "by_workspace": dict(Counter(a.workspace_id for a in elsewhere).most_common()),
+            "hint": "Not this workspace's: not listed or counted above. Say in one line that they exist (how many, "
+                    "whose) and offer to include them; search with scope=visible only if the person wants them."}
     by_type = sum(1 for a in rows if is_of_kind(a, single, by_word)
                   or any(is_of_kind(a, w[1], w[2]) for w in words))
     if needle and not by_type and wanted is None:
@@ -911,8 +924,11 @@ TOOLS: list[dict[str, Any]] = [
                                     "description": "Return each object's attributes too, as get_object "
                                                    "would; default false"},
                 "scope": {"type": "string", "enum": ["visible", "workspace"],
-                          "description": "workspace: only records owned by the active workspace, even if shared; "
-                                         "visible (default): also accessible shared records. This does not select another workspace."},
+                          "description": "workspace: only records owned by the active workspace, even if shared "
+                                         "(the result counts matching shared records of other workspaces apart); "
+                                         "visible: also accessible shared records. Ask ARGUS uses workspace unless "
+                                         "the question asks for shared records or a comparison; another MCP client "
+                                         "gets visible when it says nothing. This does not select another workspace."},
                 "include_retired": {"type": "boolean",
                                     "description": "Also return retired and merged records, each with its "
                                                    "status. Only for a question about what was removed or "

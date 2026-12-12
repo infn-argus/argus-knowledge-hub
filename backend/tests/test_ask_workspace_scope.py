@@ -113,6 +113,13 @@ class ScopePreferenceTests(unittest.TestCase):
             self.assertEqual(scoped_arguments('search_objects', {'scope': 'workspace'}, scope),
                              {'scope': 'workspace'})
 
+    def test_an_unscoped_question_searches_this_workspaces_inventory_unless_the_model_asks_for_more(self):
+        for name in ('search_objects', 'list_types'):
+            self.assertEqual(scoped_arguments(name, {'query': 'MOXA'}, None)['scope'], 'workspace')
+            self.assertEqual(scoped_arguments(name, {'query': 'MOXA', 'scope': 'visible'}, None)['scope'], 'visible')
+        self.assertNotIn('scope', scoped_arguments('search_objects', {'query': 'MOXA'}, 'visible'))
+        self.assertNotIn('scope', scoped_arguments('search_knowledge', {'query': 'MOXA'}, None))
+
     def test_bad_scope_is_rejected(self):
         with self.assertRaises(ValueError): validate_scope('other-workspace')
 
@@ -144,6 +151,12 @@ class SearchScopeTests(unittest.TestCase):
         self.assertEqual(len(out['objects']), 1)
         self.assertEqual(out['objects'][0]['workspace_id'], 'eli')
 
+    def test_shared_records_of_other_workspaces_are_counted_apart_not_listed(self):
+        out = self.env['search_objects'](self.db, 'eli', query='MOXA', scope='workspace')
+        apart = out['shared_by_other_workspaces']
+        self.assertEqual((apart['total'], apart['by_workspace']), (2, {'btf': 1, 'sparc': 1}))   # not btf-private
+        self.assertNotIn('shared_by_other_workspaces', self.env['search_objects'](self.db, 'eli', query='MOXA'))
+
     def test_no_local_match_does_not_fall_back_to_shared(self):
         out = self.env['search_objects'](Session([asset('btf', 'btf', True)]), 'eli', scope='workspace')
         self.assertEqual(out['total'], 0)
@@ -155,13 +168,14 @@ class SearchScopeTests(unittest.TestCase):
 
 
 class AskLoopScopeTests(unittest.TestCase):
-    def run_question(self, question):
+    def run_question(self, question, model_scope='visible'):
         env = search_env()
         class DB(Session):
             def get(self, model, uid): return types.SimpleNamespace(name='ELI-NP')
         db = DB([asset('local', 'eli'), asset('shared', 'btf', True)])
         replies = [dict(role='assistant', content='', tool_calls=[dict(id='call', type='function',
-            function=dict(name='search_objects', arguments=json.dumps(dict(query='MOXA', scope='visible'))))]),
+            function=dict(name='search_objects', arguments=json.dumps(
+                dict(query='MOXA', **({'scope': model_scope} if model_scope else {})))))]),
             dict(role='assistant', content='Done.')]
         env.update(json=json, time=time, explicit_scope=explicit_scope, scoped_arguments=scoped_arguments,
             SYSTEM='Test system', VOICE='', MAX_ROUNDS=8, MAX_TOOL_CHARS=12000,
@@ -183,6 +197,12 @@ class AskLoopScopeTests(unittest.TestCase):
         data = json.loads(done['steps'][0]['result'])
         self.assertEqual(data['total'], 1)
         self.assertEqual(data['objects'][0]['key'], 'local')
+
+    def test_real_ask_loop_counts_only_this_workspace_when_the_question_names_no_scope(self):
+        done = self.run_question('the serial converters are racked?', model_scope=None)
+        self.assertEqual(done['steps'][0]['arguments']['scope'], 'workspace')
+        data = json.loads(done['steps'][0]['result'])
+        self.assertEqual((data['total'], data['shared_by_other_workspaces']['total']), (1, 1))
 
     def test_real_ask_loop_keeps_explicit_shared_search(self):
         done = self.run_question('MOXA of ELI-NP including shared records')
