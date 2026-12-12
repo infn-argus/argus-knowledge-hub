@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlanSceneView } from "../api/client";
-import { DESK, RACK, U_M, anchors, arc, deskParts, drawnRelations, relationColour, turnOf, unitBox } from "../lib/scene3d";
+import { BEAM_Y, DESK, RACK, U_M, anchors, arc, deskParts, drawnRelations, elementParts, pipeSegments, relationColour, turnOf, unitBox } from "../lib/scene3d";
 
 const v = {
   metres_per_px: 0.1,
@@ -89,5 +89,21 @@ describe("a workstation in 3D", () => {
   it("turns clockwise on the plan as seen from above", () => {
     expect(turnOf(90)).toBeCloseTo(-Math.PI / 2);
     expect(turnOf(undefined)).toBeCloseTo(0);
+  });
+});
+
+describe("the beamline in 3D", () => {
+  it("draws each kind as its simple shape, its own length along the beam, at the beam's height", () => {
+    const cavity = elementParts("cavity", 2.8)[0];
+    expect(cavity.round && cavity.d === 2.8 && cavity.y === BEAM_Y).toBe(true);
+    expect(elementParts("quadrupole", null)[0].d).toBe(0.15);           // a usual length when none is said
+    expect(elementParts("screen", null).map((p) => p.part)).toEqual(["screen", "actuator"]);
+    expect(elementParts("something", 0.5)[0].part).toBe("element");
+  });
+
+  it("joins the elements with the pipe in the order of s, not across a gap", () => {
+    const at = (x: number): [number, number, number] => [x, BEAM_Y, 0];
+    const segs = pipeSegments([{ s: 2, at: at(2) }, { s: 0, at: at(0) }, { s: 1, at: at(1) }, { s: 20, at: at(20) }]);
+    expect(segs).toEqual([[at(0), at(1)], [at(1), at(2)]]);
   });
 });

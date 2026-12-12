@@ -339,6 +339,21 @@ function PlacementEditor({ uid, current, start = null, onDone, onCancel }: {
               <p className="mt-1 text-xs text-slate-500">Click the plan where it is{plan.corners ? "; the plan is placed on the map, so this gives it its position too" : ""}.</p>
               <PlanView planUid={plan.uid} width={plan.width_px} height={plan.height_px} pick={point}
                         onPick={(x, y) => setPoint({ x, y })} className={`mt-1 ${tall}`} northDeg={plan.north_deg} />
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                Point
+                {(["x", "y"] as const).map((axis) => (
+                  <input key={axis} type="number" step="any" min={0} max={axis === "x" ? plan.width_px : plan.height_px}
+                         aria-label={`Point ${axis}, pixels`} placeholder={axis}
+                         value={point ? Math.round(point[axis] * 10) / 10 : ""}
+                         onChange={(e) => {
+                           const n = Number(e.target.value);
+                           if (e.target.value === "" || !Number.isFinite(n)) return;
+                           setPoint({ x: axis === "x" ? n : point?.x ?? 0, y: axis === "y" ? n : point?.y ?? 0 });
+                         }}
+                         className="w-24 rounded border border-slate-300 px-2 py-1" />
+                ))}
+                <span className="text-slate-400">pixels of the plan ({plan.width_px} × {plan.height_px}): click it, or type the point</span>
+              </div>
               {point && (
                 <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
                   Facing

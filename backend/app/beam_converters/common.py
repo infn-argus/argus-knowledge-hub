@@ -135,7 +135,7 @@ def _expand_item(item: str, lines: dict, depth: int) -> list[str]:
 
 NAME_HINTS = [  # (prefix of the element name, kind) — only when the simulator's class cannot say it
     (r"^(kck|kick|kik)", "kicker"), (r"^(sep|spt|sept)", "septum"), (r"^(bpm|bps|bpm_)", "bpm"),
-    (r"^(scr|flg|yag|otr)", "screen"),
+    (r"^(scr|scn|flg|yag|otr)", "screen"), (r"^(dump|dmp|bdump)", "dump"), (r"^gun", "source"),
 ]
 # A marker is how a lattice places what the simulation does not compute — a pump, a valve, a gauge — and the
 # beam model keeps it: MAD-X is one of the formats it reads, not the measure of what is on the beam line.

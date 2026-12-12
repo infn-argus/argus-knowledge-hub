@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { indoorApi, type PlanLayerId, type PlanSceneView } from "../../api/client";
 import { usePlanImage } from "../../components/PlanView";
-import { RACK, anchors, arc, bodyOf, deskParts, drawnRelations, floorOf, relationColour, turnOf, unitBox } from "../../lib/scene3d";
+import { BEAM_Y, RACK, anchors, arc, bodyOf, deskParts, drawnRelations, elementParts, floorOf, pipeSegments, relationColour, turnOf, unitBox, type Part } from "../../lib/scene3d";
 import { LAYER_COLOUR } from "./PlanLayersPage";
 
 type Shown = "places" | "beamline" | "racks" | "fixed" | "devices" | "zones" | "paths";
@@ -151,6 +151,16 @@ export default function Plan3DPage() {
     // Records standing on the plan; racks as cabinets with their units inside.
     const unitsOf = new Map<string, PlanSceneView["units"]>();
     for (const u of v.units) unitsOf.set(u.rack_uid, [...(unitsOf.get(u.rack_uid) ?? []), u]);
+    // A part of a composed body: a box, or a cylinder along the beam.
+    const meshOf = (pt: Part) => {
+      const geo = pt.round ? new THREE.CylinderGeometry(pt.w / 2, pt.w / 2, pt.d, 24) : new THREE.BoxGeometry(pt.w, pt.h, pt.d);
+      if (pt.round) geo.rotateX(Math.PI / 2);                 // the cylinder's axis along z, the beam
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: pt.colour,
+        transparent: pt.opacity != null, opacity: pt.opacity ?? 1 }));
+      m.position.set(pt.x, pt.y, pt.z);
+      return m;
+    };
+    const pipePoints: { s: number; at: [number, number, number] }[] = [];
     for (const i of v.items) {
       const [x, z] = floorOf(v, i.x, i.y);
       const g = new THREE.Group();
@@ -178,6 +188,18 @@ export default function Plan3DPage() {
         groups.devices.add(g);
         continue;
       }
+      if (i.element) {
+        // A beam element, as the beamline draws it: its kind's shape, its length along the beam, the way it faces.
+        const own: Picked = { uid: i.uid, name: i.name, key: i.key, type: i.type };
+        for (const pt of elementParts(i.element.kind, i.element.length)) {
+          const m = meshOf(pt);
+          tag(m, own, g);
+          g.add(m);
+        }
+        if (i.element.s != null) pipePoints.push({ s: i.element.s, at: [x, BEAM_Y + (i.floor_m ?? 0), z] });
+        groups.beamline.add(g);
+        continue;
+      }
       const b = bodyOf(i);
       const rack = i.layer === "racks";
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshLambertMaterial({
@@ -203,6 +225,15 @@ export default function Plan3DPage() {
       groups[i.layer === "racks" ? "racks" : i.layer in groups ? i.layer : "devices"].add(g);
     }
 
+    // The beam pipe between the elements, in the order of s.
+    for (const [a, b] of pipeSegments(pipePoints)) {
+      const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b);
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, from.distanceTo(to), 10),
+        new THREE.MeshLambertMaterial({ color: "#94a3b8" }));
+      pipe.position.copy(from).add(to).multiplyScalar(0.5);
+      pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+      groups.beamline.add(pipe);
+    }
     const relations = new THREE.Group();
     scene.add(relations);
     const select = new THREE.BoxHelper(new THREE.Object3D(), "#f59e0b");

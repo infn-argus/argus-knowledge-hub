@@ -3648,6 +3648,8 @@ export interface PlanLayerItem {
   shape?: "desk";
   /** A workstation's attached peripherals (monitors, a printer…), put on its desk. */
   peripherals?: { uid: string; key: string | null; name: string; type: string; kind: string }[];
+  /** A beam element: its kind (for its shape), its length along the beam and its position s, in metres. */
+  element?: { kind: string; length: number | null; s: number | null };
 }
 
 export interface PlanShape { uid: string; key: string | null; name: string; type: string; layer: PlanLayerId; points: [number, number][] }

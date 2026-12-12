@@ -248,8 +248,12 @@ same model.
 
 * **Beam model** (left menu): systems and paths, and the selected path drawn **to scale** — *Layout*, the path
   in the hall (the dataset's geometry, or the survey of lengths and bends; dipoles drawn as the arcs they bend),
-  pan and zoom with a scale bar; and *Unrolled*, along `s` with every element its length wide, labels on leader
-  lines and β functions under the line when the dataset has them. Each kind has its own glyph and colour;
+  pan and zoom with a scale bar; *Unrolled*, along `s` with every element its length wide, labels on leader
+  lines and β functions under the line when the dataset has them; and *3D*, the same survey in three dimensions
+  (three.js, loaded only then): each element as the simple shape of its kind and as long as it is, heading the
+  way the beam goes through it, the beam pipe along the centre line and around the dipoles' arcs; a click selects
+  an element, as in the other views (`pages/beam/Lattice3DView.tsx`, geometry in `lib/lattice3d.ts`). A straight
+  open line with no bend is laid along one heading at its elements' `s` (before, it had no layout). Each kind has its own glyph and colour;
   the chips (with counts) hide and show kinds, *Names* the labels. Branches, and the panel of a selected
   element. *Export all*, and per model *edit* and *export*.
 * **+ New → Beam model**:

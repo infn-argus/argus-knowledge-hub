@@ -1,7 +1,7 @@
 ---
 title: Floor plans by layer, and the tunnel
 summary: A floor plan with what is on it, layer by layer — rooms and accesses, beamline, racks (one point each, opening their elevation), main fixed plant, other devices, cables and pipes, zones, open tickets and activities — and the tunnel along a beam path, with the hardware installed at each element and where it is.
-keywords: [3D, three dimensions, control room, workstation, desk, monitor, console, facing, rotation, relations, floor plan, plan, layers, layer, rack, room, zone, cable, pipe, ticket, activity, tunnel, beamline, s, longitudinal, beam path, where is]
+keywords: [3D, three dimensions, beamline, beam pipe, magnet, linac, control room, workstation, desk, monitor, console, facing, rotation, relations, floor plan, plan, layers, layer, rack, room, zone, cable, pipe, ticket, activity, tunnel, beamline, s, longitudinal, beam path, where is]
 order: 173
 ---
 
@@ -44,6 +44,12 @@ attached to it on top, facing the person — four make a two-by-two wall. To sho
    90 right, 180 down, 270 left). A rack's Facing is the way its front door looks.
 
 A click on a screen opens that monitor; on the desk or the computer, the workstation.
+
+The **beamline** is drawn the same way, very simplified: every magnet, cavity, gun, BPM, screen or dump placed on
+the plan as the shape of its kind, as long as its record's *Magnetic/effective length*, at the beam's height, and
+the beam pipe joining them in the order of their *s position*. Place each element at its point along the line
+and set its **Facing** to the beam's direction (90 when the beam goes right on the plan); the point can be typed
+in pixels in the placing form. On a plan placed on the map, the line is to scale.
 
 **Relations** draws how the records are related as coloured arcs — what powers what, what feeds, cools, controls
 or connects to what. By default only those of the record you click; untick *only those of the record selected* to

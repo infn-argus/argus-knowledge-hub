@@ -47,6 +47,19 @@ describe("a record said to be in a place that has a floor plan", () => {
     expect(await screen.findByRole("dialog", { name: "Place it inside" })).toBeInTheDocument();
   });
 
+  it("takes a point typed in pixels, and the way it faces, as what is saved", async () => {
+    mocks();
+    const save = vi.spyOn(indoorApi, "setIndoors").mockResolvedValue({} as never);
+    renderWith(<IndoorCard uid="sw" editable />);
+    fireEvent.click(await screen.findByRole("button", { name: "Put it on the plan" }));
+    fireEvent.change(await screen.findByLabelText("Point x, pixels"), { target: { value: "120.5" } });
+    fireEvent.change(screen.getByLabelText("Point y, pixels"), { target: { value: "80" } });
+    fireEvent.change(await screen.findByLabelText("Facing, degrees"), { target: { value: "90" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0][1]).toMatchObject({ plan_uid: "pl", x: 120.5, y: 80, rotation: 90 });
+  });
+
   it("is not offered it on a page that only reads", async () => {
     mocks();
     renderWith(<IndoorCard uid="sw" editable={false} />);

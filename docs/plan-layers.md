@@ -74,6 +74,16 @@ standing for the workstation. Its other peripherals (a printer) stand at the des
 that is a monitor's record selects that monitor; the rest of the desk selects the workstation. The shapes are drawn
 by `lib/scene3d.ts` (`deskParts`): further ones (a cabinet, a chiller) go there.
 
+A **beam element** (any type below *Beam Element*: magnets, cavities, the gun, BPMs, screens, a dump) is on the
+*beamline* layer, on the plan as in 3D, and the scene gives it `element`: its kind (`gun`, `cavity`, `solenoid`,
+`quadrupole`, `corrector`, `dipole`, `bpm`, `screen`, `dump`, `monitor`, else `element`), its `length` along the
+beam (*Magnetic/effective length*) and its `s` (*s position*), from its record. The 3D view draws each kind as a
+simple shape that long (a usual length when none is recorded) at 1.2 m, turned the way its placement faces — the
+beam runs the way the element faces — and joins the elements with the beam pipe in the order of `s`, between
+neighbours less than 4 m apart (`elementParts`, `pipeSegments` in `lib/scene3d.ts`). To draw a beamline to scale,
+place its elements on a plan placed on the map, each at its point along the line, facing the beam's direction.
+The placing form takes the point as typed pixels too.
+
 `scene` is `layers` plus `metres_per_px` (from the plan's placement on the map; 0.1 m when it is not placed,
 `scale_known: false`), `units` (each unit held in a rack on the plan, with its rack, units and face) and `relations`
 between everything the plan shows; on a plan ARGUS drew (docs/plan-drawing.md), `drawn_rooms` — its rooms as walls,
