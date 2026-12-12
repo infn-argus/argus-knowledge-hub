@@ -261,3 +261,34 @@ def test_a_workstation_is_a_desk_facing_its_way_with_the_monitors_attached_to_it
     assert [p["name"] for p in by[other]["peripherals"]] == ["Monitor C"]
     assert client.put(f"/v1/assets/{console}/indoors", headers=h,
                       json={"place_uid": room, "plan_uid": plan["uid"], "x": 1, "y": 1, "rotation": 999}).status_code == 422
+
+
+
+def test_beam_elements_are_the_beamline_with_their_kind_length_and_s(world):
+    """A magnet, a cavity, a BPM — any type below Beam Element — is on the beamline layer, and the 3D view gets its
+    kind, its length along the beam and its s, from its record."""
+    w, h = world, world["headers"]
+    hall = _unit(w, "Bay B", "Building")
+    plan = client.post(f"/v1/assets/{hall}/plans", headers=h, files={"file": ("b.png", png(400, 200), "image/png")}).json()
+    db = SessionLocal()
+    root = engine.ensure_type(db, w["ws"], "Beam Element")
+    quad_type = engine.ensure_type(db, w["ws"], "Quadrupole")
+    quad_type.parent_schema_uid = root.uid
+    acc_type = engine.ensure_type(db, w["ws"], "Accelerating Structure")
+    acc_type.parent_schema_uid = root.uid
+    quad = Asset(uid=str(uuid.uuid4()), workspace_id=w["ws"], schema_uid=quad_type.uid, key=f"Q1-{w['ws']}", name="QUAD01",
+                 type="Quadrupole", record_status="Active", attributes={"length": 0.12, "s_position": 11.5})
+    acc = Asset(uid=str(uuid.uuid4()), workspace_id=w["ws"], schema_uid=acc_type.uid, key=f"A1-{w['ws']}", name="ACC01",
+                type="Accelerating Structure", record_status="Active", attributes={"s_position": "3.2"})
+    db.add_all([quad, acc])
+    db.commit()
+    ids = quad.uid, acc.uid
+    db.close()
+    for uid, x in zip(ids, (300, 100)):
+        client.put(f"/v1/assets/{uid}/indoors", headers=h,
+                   json={"place_uid": hall, "plan_uid": plan["uid"], "x": x, "y": 100, "rotation": 90})
+    s = client.get(f"/v1/plans/{plan['uid']}/scene", headers=h).json()
+    by = {i["uid"]: i for i in s["items"]}
+    assert by[ids[0]]["layer"] == "beamline" and by[ids[0]]["element"] == {"kind": "quadrupole", "length": 0.12, "s": 11.5}
+    assert by[ids[1]]["element"] == {"kind": "cavity", "length": None, "s": 3.2}
+    assert by[ids[0]]["rotation"] == 90

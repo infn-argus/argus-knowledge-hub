@@ -85,7 +85,9 @@ export function drawnRelations(v: Pick<PlanSceneView, "relations">, types: Set<s
  *  (whose back is to +z: they look towards -z, the way a placement's rotation says). `uid`: the record it stands for,
  *  when it is one of its own (a monitor) rather than part of the body (the desk top). */
 export interface Part { part: string; w: number; h: number; d: number; x: number; y: number; z: number; colour: string;
-  uid?: string; name?: string; key?: string | null; type?: string }
+  uid?: string; name?: string; key?: string | null; type?: string;
+  /** A cylinder along z (the beam), `w` across, instead of a box. */
+  round?: boolean; opacity?: number }
 
 export const DESK = { w: 1.6, d: 0.8, top: 0.74 };
 const SCREEN = { w: 0.6, h: 0.36, d: 0.04, gap: 0.02 };
@@ -128,4 +130,44 @@ export function deskParts(item: Pick<PlanLayerItem, "uid" | "name" | "key" | "ty
 /** A placement's rotation (degrees clockwise from the plan's up, seen from above) as a turn about the vertical. */
 export function turnOf(rotation: number | undefined | null): number {
   return -((rotation ?? 0) * Math.PI) / 180;
+}
+
+/** The height of the beam above the floor. */
+export const BEAM_Y = 1.2;
+
+/** A beam element as the beamline draws it, very simplified: in its own frame the beam runs along z, from +z to -z
+ *  (the way its placement faces), at the beam's height; its length along the beam is its record's, else a usual
+ *  one for its kind. */
+export function elementParts(kind: string, length: number | null | undefined): Part[] {
+  const L = (usual: number) => (length && length > 0 ? length : usual);
+  const at = { x: 0, y: BEAM_Y, z: 0 };
+  switch (kind) {
+    case "gun": return [{ part: "gun", round: true, w: 0.3, h: 0.3, d: L(0.3), ...at, colour: "#b45309" }];
+    case "cavity": return [{ part: "cavity", round: true, w: 0.2, h: 0.2, d: L(1.0), ...at, colour: "#c2410c" }];
+    case "solenoid": return [{ part: "solenoid", round: true, w: 0.45, h: 0.45, d: L(0.2), ...at, colour: "#eab308", opacity: 0.85 }];
+    case "quadrupole": return [{ part: "quadrupole", w: 0.4, h: 0.4, d: L(0.15), ...at, colour: "#dc2626" }];
+    case "corrector": return [{ part: "corrector", w: 0.3, h: 0.3, d: L(0.08), ...at, colour: "#2563eb" }];
+    case "dipole": return [{ part: "dipole", w: 0.6, h: 0.45, d: L(0.4), ...at, colour: "#0f766e" }];
+    case "bpm": return [{ part: "bpm", round: true, w: 0.12, h: 0.12, d: L(0.06), ...at, colour: "#facc15" }];
+    case "screen": return [
+      { part: "screen", round: true, w: 0.14, h: 0.14, d: L(0.14), ...at, colour: "#65a30d" },
+      { part: "actuator", w: 0.07, h: 0.55, d: 0.07, x: 0, y: BEAM_Y + 0.07 + 0.275, z: 0, colour: "#4d7c0f" },
+    ];
+    case "dump": return [{ part: "dump", w: 0.5, h: 0.5, d: L(0.8), ...at, colour: "#475569" }];
+    case "monitor": return [{ part: "monitor", round: true, w: 0.14, h: 0.14, d: L(0.1), ...at, colour: "#a3e635" }];
+    default: return [{ part: "element", w: 0.2, h: 0.2, d: L(0.2), ...at, colour: "#64748b" }];
+  }
+}
+
+/** The beam pipe: consecutive beam elements on the same floor, in the order of their s, joined where they are close
+ *  enough to be the same line (a gap of more than `reach` metres is another line, or a missing element). */
+export function pipeSegments(points: { s: number; at: P3 }[], reach = 4): [P3, P3][] {
+  const sorted = [...points].sort((a, b) => a.s - b.s);
+  const out: [P3, P3][] = [];
+  for (let i = 1; i < sorted.length; i++) {
+    const a = sorted[i - 1].at, b = sorted[i].at;
+    const gap = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    if (gap > 0.01 && gap <= reach) out.push([a, b]);
+  }
+  return out;
 }

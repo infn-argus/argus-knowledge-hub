@@ -192,8 +192,11 @@ def layers(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_re
     for a, p in placed:
         if a.uid in in_rack and a.type not in RACK_TYPES:
             continue
+        layer = layer_of(a)
+        if layer == "devices" and BEAM_ROOT in _lineage(db, a):
+            layer = "beamline"                   # a magnet, a cavity, a BPM: what the beam passes through
         item = {"uid": a.uid, "key": a.key, "name": a.name, "type": a.type, "x": p.plan_x, "y": p.plan_y,
-                "layer": layer_of(a), "tickets": 0, "activities": 0, "floor_m": floor_height(db, p.level_uid),
+                "layer": layer, "tickets": 0, "activities": 0, "floor_m": floor_height(db, p.level_uid),
                 "rotation": p.rotation_deg or 0}
         if a.uid in racks:
             item["rack"] = {"holds": len(visible_held.get(a.uid, ())),
@@ -317,9 +320,15 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
             edges.append({"from": r.from_asset_uid, "to": r.to_asset_uid, "type": r.relation_type})
     for i in view["items"]:
         a = db.get(Asset, i["uid"])
-        if a is not None and _is_workstation(db, a):
+        if a is None:
+            continue
+        if _is_workstation(db, a):
             i["shape"] = "desk"
             i["peripherals"] = _peripherals(db, a, may)
+        elif i["layer"] == "beamline":
+            element = _beam_element(db, a)
+            if element:
+                i["element"] = element
     return {**view, "metres_per_px": mpp, "scale_known": known, "units": units, "relations": edges,
             "drawn_rooms": drawn_rooms}
 
@@ -327,6 +336,12 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
 # --------------------------------------------------------------------------- shapes
 
 DESK_TYPES = {"Workstation"}
+BEAM_ROOT = "Beam Element"
+# A beam element's kind, for the 3D view's shape: the nearest of its types (or their ancestors) named here.
+ELEMENT_KINDS = {"RF Gun": "gun", "Accelerating Structure": "cavity", "Solenoid": "solenoid", "Quadrupole": "quadrupole",
+                 "Sextupole": "quadrupole", "Corrector": "corrector", "Dipole": "dipole", "Kicker": "corrector",
+                 "Beam Position Monitor": "bpm", "Screen Station": "screen", "Beam Dump": "dump",
+                 "Diagnostic Element": "monitor"}
 PERIPHERAL_TYPES = {"IT Peripheral"}
 
 
@@ -366,3 +381,25 @@ def _peripherals(db: Session, asset: Asset, may: Callable[[Asset], bool]) -> lis
         kind = str((p.attributes or {}).get("peripheral_kind") or "").strip().lower() or "other"
         out.append({"uid": p.uid, "key": p.key, "name": p.name, "type": p.type, "kind": kind})
     return out
+
+
+
+def _number(v) -> Optional[float]:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if f == f and abs(f) < 1e6 else None
+
+
+def _beam_element(db: Session, asset: Asset) -> Optional[dict]:
+    """What the 3D view needs to draw a beam element as the beamline's own: its kind (a gun, a cavity, a magnet,
+    a BPM, a screen…), its length along the beam and its position `s` (its record's *Magnetic/effective length*
+    and *s position*), for the pipe to join the elements in their order."""
+    lineage = _lineage(db, asset)
+    if BEAM_ROOT not in lineage:
+        return None
+    kind = next((ELEMENT_KINDS[n] for n in lineage if n in ELEMENT_KINDS), "element")
+    attrs = asset.attributes or {}
+    length = _number(attrs.get("length"))
+    return {"kind": kind, "length": length if length and length > 0 else None, "s": _number(attrs.get("s_position"))}
