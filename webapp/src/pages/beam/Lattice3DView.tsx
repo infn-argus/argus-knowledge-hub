@@ -81,8 +81,15 @@ export default function Lattice3DView({ placed, selected, onPick }: {
     controls.enableDamping = true;
     controls.zoomToCursor = true;
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
+    // The whole line in view, whatever the shape of the window: the distance at which its extent fits the horizontal
+    // field (and its depth the vertical one), seen from the side and a little above.
+    const half = THREE.MathUtils.degToRad(camera.fov / 2);
+    const across = (Math.max(size.x, size.z) / 2) / (Math.tan(half) * camera.aspect);
+    const deep = (Math.min(size.x, size.z) / 2 + 1) / Math.tan(half);
+    const dist = 1.1 * Math.max(across, deep, 3);
     controls.target.copy(centre).setY(1);
-    camera.position.set(centre.x - span * 0.15, span * 0.45, centre.z + span * 0.75);
+    const side = size.x >= size.z ? new THREE.Vector3(0, 0.45, 1) : new THREE.Vector3(1, 0.45, 0);
+    camera.position.copy(controls.target).add(side.normalize().multiplyScalar(dist));
     controls.update();
 
     const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
