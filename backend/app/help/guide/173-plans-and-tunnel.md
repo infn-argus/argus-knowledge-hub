@@ -1,7 +1,7 @@
 ---
 title: Floor plans by layer, and the tunnel
 summary: A floor plan with what is on it, layer by layer — rooms and accesses, beamline, racks (one point each, opening their elevation), main fixed plant, other devices, cables and pipes, zones, open tickets and activities — and the tunnel along a beam path, with the hardware installed at each element and where it is.
-keywords: [3D, three dimensions, relations, floor plan, plan, layers, layer, rack, room, zone, cable, pipe, ticket, activity, tunnel, beamline, s, longitudinal, beam path, where is]
+keywords: [3D, three dimensions, control room, workstation, desk, monitor, console, facing, rotation, relations, floor plan, plan, layers, layer, rack, room, zone, cable, pipe, ticket, activity, tunnel, beamline, s, longitudinal, beam path, where is]
 order: 173
 ---
 
@@ -34,6 +34,16 @@ it. A unit in a rack is shown as its rack, with a link that opens the rack with 
 **3D view** on the plan opens the same plan in three dimensions: the drawing on the floor, rooms as glass walls,
 racks as cabinets with each unit at its height, front or rear, beamline, plant and devices. Drag to turn, scroll to
 zoom, right-drag to move; **Reset view** comes back.
+
+A **workstation** placed on the plan is drawn as its desk: the computer under it, a keyboard, and the monitors
+attached to it on top, facing the person — four make a two-by-two wall. To show a control room as it is:
+
+1. Record each monitor as an **IT Peripheral** of kind *Monitor*, with **Attached to** the workstation.
+2. Place the workstation on the room's plan (its page → *Indoors* → *Place it inside*), click where its desk is,
+   and set **Facing**: the way the person at the desk looks, in degrees clockwise from the top of the plan (0 up,
+   90 right, 180 down, 270 left). A rack's Facing is the way its front door looks.
+
+A click on a screen opens that monitor; on the desk or the computer, the workstation.
 
 **Relations** draws how the records are related as coloured arcs — what powers what, what feeds, cools, controls
 or connects to what. By default only those of the record you click; untick *only those of the record selected* to

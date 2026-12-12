@@ -64,6 +64,16 @@ floor's. A room or an area placed by a point is on the *places* layer, with the 
 towards what the pointer is on; a double click goes to it (a rack, a unit, a room): the view then turns around it,
 close enough for it to fill the view.
 
+Every record placed by a point faces a way: `rotation` (degrees clockwise from the plan's up, from the placement's
+`rotation_deg`, set with **Facing** when placing it; 0 when not said). The 3D view turns what it draws that way — a
+rack's front, a desk's front. A **workstation** (a record of type Workstation, or a type below it) is drawn as the
+desk it is used at (`shape: "desk"`): a 1.6 × 0.8 m top at 0.74 m, the computer under it, a keyboard, and its
+attached monitors (`peripherals`: IT Peripherals whose *Attached to* names it, or with an `attached to` relation to
+it) at the back facing the person, two to a row — four make the usual two-by-two wall; with none said, one screen
+standing for the workstation. Its other peripherals (a printer) stand at the desk's left end. A click on a screen
+that is a monitor's record selects that monitor; the rest of the desk selects the workstation. The shapes are drawn
+by `lib/scene3d.ts` (`deskParts`): further ones (a cabinet, a chiller) go there.
+
 `scene` is `layers` plus `metres_per_px` (from the plan's placement on the map; 0.1 m when it is not placed,
 `scale_known: false`), `units` (each unit held in a rack on the plan, with its rack, units and face) and `relations`
 between everything the plan shows; on a plan ARGUS drew (docs/plan-drawing.md), `drawn_rooms` — its rooms as walls,

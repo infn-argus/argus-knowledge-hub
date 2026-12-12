@@ -263,6 +263,7 @@ function PlacementEditor({ uid, current, start = null, onDone, onCancel }: {
   const [planUid, setPlanUid] = useState<string | null>(current.placement?.plan?.uid ?? start?.plans[0]?.uid ?? null);
   const [point, setPoint] = useState<{ x: number; y: number } | null>(
     current.placement?.x != null ? { x: current.placement.x, y: current.placement.y ?? 0 } : null);
+  const [facing, setFacing] = useState<number>(current.placement?.rotation ?? 0);
   const found = useQuery({ queryKey: ["place-search", q], queryFn: () => indoorApi.searchRecords(q), enabled: q.trim().length >= 2 });
   const placeIndoors = useQuery({ queryKey: ["asset-indoors", place?.uid], queryFn: () => indoorApi.indoors(place!.uid), enabled: !!place });
   // The plans of the place, and of the places it is in (a room's floor plan is usually the building's).
@@ -285,7 +286,8 @@ function PlacementEditor({ uid, current, start = null, onDone, onCancel }: {
   const save = useMutation({
     mutationFn: () => indoorApi.setIndoors(uid, { place_uid: place?.uid ?? null, plan_uid: planUid,
                                                    level_uid: plan?.level?.uid ?? levelUid,
-                                                   x: planUid && point ? point.x : null, y: planUid && point ? point.y : null }),
+                                                   x: planUid && point ? point.x : null, y: planUid && point ? point.y : null,
+                                                   rotation: planUid && point ? facing : null }),
     onSuccess: onDone,
   });
   return (
@@ -337,6 +339,15 @@ function PlacementEditor({ uid, current, start = null, onDone, onCancel }: {
               <p className="mt-1 text-xs text-slate-500">Click the plan where it is{plan.corners ? "; the plan is placed on the map, so this gives it its position too" : ""}.</p>
               <PlanView planUid={plan.uid} width={plan.width_px} height={plan.height_px} pick={point}
                         onPick={(x, y) => setPoint({ x, y })} className={`mt-1 ${tall}`} northDeg={plan.north_deg} />
+              {point && (
+                <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                  Facing
+                  <input type="number" min={0} max={359} step={15} value={facing} aria-label="Facing, degrees"
+                         onChange={(e) => setFacing(((Number(e.target.value) % 360) + 360) % 360)}
+                         className="w-20 rounded border border-slate-300 px-2 py-1" />
+                  <span className="text-slate-400">degrees clockwise from the plan&apos;s up (a desk&apos;s front, a rack&apos;s door) — shown in 3D</span>
+                </label>
+              )}
             </>
           )}
         </div>

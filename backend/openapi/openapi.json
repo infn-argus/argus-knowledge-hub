@@ -7859,6 +7859,18 @@
             ],
             "title": "Plan Uid"
           },
+          "rotation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which way it faces on the plan: degrees clockwise from the plan's up (with a point on a plan)",
+            "title": "Rotation"
+          },
           "x": {
             "anyOf": [
               {

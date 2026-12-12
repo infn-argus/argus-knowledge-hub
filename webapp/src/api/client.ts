@@ -2589,6 +2589,8 @@ export interface IndoorPlacementView {
   level: PlaceLevel | null;
   plan: { uid: string; name: string; width_px: number; height_px: number; north_deg?: number | null } | null;
   x: number | null; y: number | null; source: string; note: string | null; state: string;
+  /** Which way it faces on the plan: degrees clockwise from the plan's up; null as drawn. */
+  rotation?: number | null;
   valid_from: string | null; valid_until: string | null; confirmed_by: string | null;
 }
 /** Where a record is shown on a floor plan: its own point, or that of the nearest place it is in (`via`). */
@@ -2665,7 +2667,8 @@ export const indoorApi = {
   unplacePlan: (uid: string) => request<void>(`/v1/plans/${uid}/placement`, { method: "DELETE" }),
   indoors: (uid: string) => request<IndoorView>(`/v1/assets/${uid}/indoors`),
   setIndoors: (uid: string, input: { place_uid?: string | null; level_uid?: string | null; plan_uid?: string | null;
-                                      x?: number | null; y?: number | null; note?: string | null }) =>
+                                      x?: number | null; y?: number | null; note?: string | null;
+                                      rotation?: number | null }) =>
     request<IndoorPlacementView>(`/v1/assets/${uid}/indoors`, { method: "PUT", body: json(input) }),
   removeIndoors: (uid: string) => request<void>(`/v1/assets/${uid}/indoors`, { method: "DELETE" }),
   /** Records on their floor plans (their own point, or their rack's or room's), grouped by plan, with how far
@@ -3639,6 +3642,12 @@ export interface PlanLayerItem {
   floor_m?: number;
   /** A rack: one point, however many units it holds. */
   rack?: { holds: number; mounted: boolean };
+  /** Which way it faces: degrees clockwise from the plan's up. */
+  rotation?: number;
+  /** How the 3D view draws it, when not as a plain block: a workstation as the desk it is used at. */
+  shape?: "desk";
+  /** A workstation's attached peripherals (monitors, a printer…), put on its desk. */
+  peripherals?: { uid: string; key: string | null; name: string; type: string; kind: string }[];
 }
 
 export interface PlanShape { uid: string; key: string | null; name: string; type: string; layer: PlanLayerId; points: [number, number][] }
