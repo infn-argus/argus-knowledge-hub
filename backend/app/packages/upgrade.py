@@ -276,8 +276,10 @@ def _add_types(db: Session, workspace_id: str, row: WorkspacePackage, new: Packa
     shared = (row.options or {}).get("scope") == asset_types.SCOPE_GLOBAL
     specs = [t for t in c.object_types(new, _shared_sets()) if t.name in names]
     usable = asset_types.resolve_type_uids(db, workspace_id, (row.options or {}).get("catalogue_workspace_id"))
+    # The types this version adds are the parents and reference targets of each other: by their own uid, never a
+    # namesake the workspace made itself (a custom "IT Service" must not become the parent of the package's Web Service).
     for t in specs:
-        usable.setdefault(t.name, asset_types.type_uid(workspace_id, t.name))
+        usable[t.name] = asset_types.type_uid(workspace_id, t.name)
     made = {}
     for t in specs:                                  # the package lists parents before children
         uid = asset_types.type_uid(workspace_id, t.name)

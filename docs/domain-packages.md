@@ -62,7 +62,7 @@ computing them from the 1.35.25 packages).
 | core-facility | 2.0.0 | INFN ARGUS | — | tickets, documents |
 | core-objects | 2.0.0 | INFN ARGUS | core-facility | object-catalogue |
 | core-records | 1.0.0 | INFN ARGUS | core-facility | records |
-| it | 1.1.0 | INFN ARGUS | core-objects, core-records | it-catalogue |
+| it | 1.4.0 | INFN ARGUS | core-objects, core-records | it-catalogue |
 | safety | 1.0.0 | the site's safety service | core-objects | safety-catalogue |
 | vacuum-cryo | 1.0.0 | vacuum and cryogenics groups | core-objects | vacuum-catalogue |
 | civil-access | 1.0.0 | technical services | core-objects | building-catalogue, access-control |
@@ -72,6 +72,12 @@ computing them from the 1.35.25 packages).
 | tech-transfer | 1.0.0 | technology transfer office | core-records | technology-transfer |
 | accelerator | 2.1.0 | INFN ARGUS | core-objects, it, safety, vacuum-cryo, optics-alignment | accelerator-catalogue |
 | electrical, hydraulic, hvac | 1.1.0 | INFN ARGUS | core-objects | … |
+
+IT 1.4.0 adds **IT Service** (under IT Record) with **Web Service**, **Database Service** and **Directory
+Service**: where a service runs (`delivered_by` / `redundantly_delivered_by` → the core verbs *delivered by* and
+*redundantly delivered by*, to any IT Equipment), what it needs (`depends_on` → *depends on*; `runs_software` → the
+new *runs software*, to a Software Version), how it is reached and who answers for it. An upgrade creates the new
+types under each other by their own uids, never under a type of the same name the workspace made itself.
 
 Each domain package defines: types with stable field keys, units and controlled values; code validators
 where a pattern is not enough; typed relations with their causal meaning; ticket kinds with their own fields

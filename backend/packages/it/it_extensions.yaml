@@ -54,11 +54,16 @@ reference_relations:
   attached_to: "attached to"
   of_product: "version of"
   licensed_product: "licenses software"
+  delivered_by: "delivered by"
+  redundantly_delivered_by: "redundantly delivered by"
+  depends_on: "depends on"
+  runs_software: "runs software"
 
 relation_types:
   - {id: attached-to, verb: "attached to", from: IT Peripheral, to: Computing Node, layer: control, flows: reverse, carries: function, description: "a peripheral and the computer it is connected to"}
   - {id: version-of, verb: "version of", from: Software Version, to: Software Product, layer: provenance, flows: none, description: "a version and its product"}
   - {id: has-installed, verb: "has installed", from: IT Equipment, to: Software Version, layer: control, flows: reverse, carries: degradation, description: "a computer and a software version installed on it"}
+  - {id: runs-software, verb: "runs software", from: IT Service, to: Software Version, layer: control, flows: reverse, carries: degradation, description: "a service and the software version it runs"}
   - {id: licenses-software, verb: "licenses software", from: Software License, to: Software Product, layer: administrative, flows: none, description: "a licence and the product it licenses"}
 
 restricted_classes:

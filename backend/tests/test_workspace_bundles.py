@@ -586,6 +586,27 @@ def test_in_the_it_demo_a_failed_host_stops_the_services_on_it_and_only_degrades
         _drop(ws)
 
 
+def test_in_the_it_demo_the_services_are_the_it_packages_it_service_with_its_web_database_and_directory_kinds(tmp_path):
+    from app.models.asset import Asset
+    from app.models.schema import Schema
+    from app.services import asset_types
+    ws = f"it-svc-{secrets.token_hex(3)}"
+    try:
+        assert _apply(DEMOS / "it-services", ws, tmp_path)["ok"]
+        db = SessionLocal()
+        try:
+            service = asset_types.type_uid(ws, "IT Service")
+            names = {s.name: s for s in db.query(Schema).filter(Schema.workspace_id == ws, Schema.parent_schema_uid == service)}
+            assert set(names) == {"Web Service", "Database Service", "Directory Service"}
+            assert db.query(Schema).filter(Schema.workspace_id == ws, Schema.name == "IT Service").count() == 1
+            mail = db.query(Asset).filter(Asset.workspace_id == ws, Asset.name == "Email").one()
+            assert mail.schema_uid == service and mail.attributes["sla_tier"].startswith("Gold")
+        finally:
+            db.close()
+    finally:
+        _drop(ws)
+
+
 def test_in_the_it_demo_each_unit_is_in_its_rack_each_rack_in_its_room_each_room_in_its_building(tmp_path):
     from app.models.asset import Asset, Relation
     ws = f"it-where-{secrets.token_hex(3)}"

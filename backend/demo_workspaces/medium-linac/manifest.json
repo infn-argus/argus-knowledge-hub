@@ -375,8 +375,8 @@
     },
     "types": {
       "file": "records/types.jsonl",
-      "rows": 299,
-      "sha256": "f7a81b0047c42138bc0fe732f3be843a5b0575c2c7b50c82e468ea9aa1d5a2e0"
+      "rows": 306,
+      "sha256": "e70514701235d18799962ac237f70567cb31b2cc85a472b4da519946b021f25b"
     },
     "workspace": {
       "file": "records/workspace.jsonl",
@@ -386,7 +386,7 @@
     "workspace_packages": {
       "file": "records/workspace_packages.jsonl",
       "rows": 14,
-      "sha256": "1b86d0f16415bf1283d5e6a8bd2df1693087317f4006d77a3f005911775efd6a"
+      "sha256": "f7d7c7b8e22b1ea5ff68650fce32a53ea66e8c47e84bee34cfba642f01b4b4b9"
     }
   },
   "files": [
@@ -1247,8 +1247,8 @@
     },
     {
       "path": "records/types.jsonl",
-      "sha256": "f7a81b0047c42138bc0fe732f3be843a5b0575c2c7b50c82e468ea9aa1d5a2e0",
-      "size": 375975
+      "sha256": "e70514701235d18799962ac237f70567cb31b2cc85a472b4da519946b021f25b",
+      "size": 388487
     },
     {
       "path": "records/workspace.jsonl",
@@ -1257,7 +1257,7 @@
     },
     {
       "path": "records/workspace_packages.jsonl",
-      "sha256": "1b86d0f16415bf1283d5e6a8bd2df1693087317f4006d77a3f005911775efd6a",
+      "sha256": "f7d7c7b8e22b1ea5ff68650fce32a53ea66e8c47e84bee34cfba642f01b4b4b9",
       "size": 2888
     }
   ],
@@ -1282,9 +1282,9 @@
       "version": "1.1.0"
     },
     {
-      "checksum": "dd4ab0d8de4ea1088af1c5cafcb5a39ac8741a18d8e23b16505d9e9afdc79039",
+      "checksum": "4d20a77953debd1c3a8748c630d24b586f2330570d0da598cbbf88e84544c9fc",
       "id": "it",
-      "version": "1.3.0"
+      "version": "1.4.0"
     },
     {
       "checksum": "042db8dbba0f38d378c042a2432ba21392e8316897f1067f729c39d112848c4e",

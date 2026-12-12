@@ -6,6 +6,10 @@ records:
   - {key: SRV-01, type: Server, name: srv-01, attributes: {hostname: srv-01}}
   - {key: PC-002, type: Computing Node, name: pc-002}
   - {key: LIC-OFFICE, type: Software License, name: Office 50 seats, attributes: {licensed_product: "@SW-OFFICE", seats: 50, end_date: "2026-09-30", contract_status: Active}}
+  - {key: SRV-02, type: Server, name: srv-02, attributes: {hostname: srv-02}}
+  - {key: SVC-DB, type: Database Service, name: Intranet database, attributes: {db_engine: postgresql, delivered_by: "@SRV-02"}}
+  - {key: SVC-WEB, type: Web Service, name: Intranet, attributes: {service_environment: production, service_urls: ["https://intranet.example.org"], delivered_by: "@SRV-01", depends_on: ["@SVC-DB"], tls_certificate_expires: "2027-03-31"}}
+  - {key: SVC-WIKI, type: Web Service, name: Wiki, attributes: {delivered_by: "@SRV-01", tls_certificate_expires: "2028-01-15"}}
 relations:
   - {from: PC-001, verb: "has installed", to: SW-FF-128}
   - {from: SRV-01, verb: "has installed", to: SW-FF-128}
