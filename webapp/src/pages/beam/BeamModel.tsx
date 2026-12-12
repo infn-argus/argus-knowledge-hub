@@ -1,7 +1,9 @@
 import { ask } from "../../lib/dialogs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { LayoutView, LineView, place } from "./LatticeViews";
+// three.js only when the 3D view is opened.
+const Lattice3DView = lazy(() => import("./Lattice3DView"));
 import { Link, useSearchParams } from "react-router-dom";
 import { beamModelApi } from "../../api/client";
 import { downloadJson } from "./BeamModelEditor";
@@ -26,7 +28,7 @@ export function BeamModelPage() {
   // The first system's main path (its largest) when none is chosen: the ring, not its extraction line.
   const pathUid = params.get("path") ?? mainPath(systems.data?.[0]?.paths ?? []) ?? null;
   const [dataset, setDataset] = useState<string | null>(null);
-  const [view, setView] = useState<"layout" | "unrolled">("layout");
+  const [view, setView] = useState<"layout" | "unrolled" | "3d">("layout");
   const selected = params.get("element");
 
   const graph = useQuery({
@@ -133,10 +135,10 @@ export function BeamModelPage() {
               {graph.data.length ? ` · ${graph.data.topology === "closed" ? "circumference" : "length"} ${graph.data.length} m` : ""}
             </span>
             <div className="flex rounded border border-slate-300 text-xs">
-              {(["layout", "unrolled"] as const).map((v) => (
-                <button key={v} type="button" disabled={v === "layout" && !hasLayout} onClick={() => setView(v)}
+              {(["layout", "unrolled", "3d"] as const).map((v) => (
+                <button key={v} type="button" disabled={v !== "unrolled" && !hasLayout} onClick={() => setView(v)}
                         className={`px-2 py-1 ${view === v ? "bg-slate-900 text-white" : "text-slate-600 disabled:text-slate-300"}`}>
-                  {v === "layout" ? "Layout" : "Unrolled"}
+                  {v === "layout" ? "Layout" : v === "3d" ? "3D" : "Unrolled"}
                 </button>
               ))}
             </div>
@@ -148,7 +150,11 @@ export function BeamModelPage() {
           </div>
         )}
         <div className="relative min-h-0 flex-1">
-          {graph.data && (view === "layout" && hasLayout
+          {graph.data && (view === "3d" && hasLayout
+            ? <Suspense fallback={<p className="p-4 text-sm text-slate-400">Loading the 3D view…</p>}>
+                <Lattice3DView placed={placed!} selected={selected} onPick={(u) => go(pathUid, u)} />
+              </Suspense>
+            : view === "layout" && hasLayout
             ? <LayoutView g={graph.data} placed={placed!} selected={selected} onPick={(u) => go(pathUid, u)} />
             : <LineView g={graph.data} selected={selected} onPick={(u) => go(pathUid, u)} />)}
         </div>

@@ -95,6 +95,10 @@ export function place(g: BeamPathGraph): Placed[] | null {
       return p;
     });
   }
+  if (g.topology !== "closed") {
+    // A straight line (a linac with no bend): every element along one heading, at its s.
+    return sorted.map((n) => ({ node: n, x: n.s!, y: 0, yaw: 0, length: len(n), angle: 0 }));
+  }
   if (g.topology === "closed") {
     const C = num(g.length) ?? Math.max(...sorted.map((n) => n.s! + len(n)));
     const R = C / (2 * Math.PI);
@@ -107,7 +111,7 @@ export function place(g: BeamPathGraph): Placed[] | null {
 }
 
 /** Points along an element's centre line, from its entry: straight, or the arc a dipole bends. */
-function centreLine(p: Placed, minLen: number, steps = 10): [number, number, number][] {
+export function centreLine(p: Placed, minLen: number, steps = 10): [number, number, number][] {
   const L = Math.max(p.length, minLen);
   const a = p.length > 0 ? p.angle : 0;
   const x0 = p.length > 0 ? p.x : p.x - (L / 2) * Math.cos(p.yaw);

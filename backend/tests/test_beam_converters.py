@@ -112,6 +112,22 @@ def test_madx_markers_are_kept_and_what_the_simulation_does_not_compute_is_named
     assert order(dropped) == ["Q1"], "left out only when asked"
 
 
+def test_a_linacs_gun_screens_and_dump_are_named_from_the_usual_names():
+    """A linac written for its geometry: the gun and the dump as markers, the screens as instruments called SCN…
+    (the LNF and ELI convention, LEL-DIA-SCN01): the beam model calls them what they are."""
+    text = """
+    gun: marker;  scn01: instrument, l=0;  dmp: marker;  acc01: rfcavity, l=2.82, freq=2856;
+    lin: sequence, l=5, refer=centre;
+      gun, at=0.2;  scn01, at=1.0;  acc01, at=3.0;  dmp, at=4.8;
+    endsequence;
+    """
+    d = bc.convert("lin.madx", text, bc.Options(beamline="lin"))
+    valid(d)
+    by = comps(d)
+    assert [by[n]["type"] for n in ("GUN", "SCN01", "ACC01", "DMP")] == \
+        ["generic_source", "screen", "rf_cavity", "beam_dump"]
+
+
 def test_madx_language_variables_inheritance_refer_from_and_lines():
     text = """
     ! a transfer line, two ways
