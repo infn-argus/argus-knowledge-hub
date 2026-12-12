@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { indoorApi, type PlanLayerId, type PlanSceneView } from "../../api/client";
 import { usePlanImage } from "../../components/PlanView";
-import { RACK, anchors, arc, bodyOf, drawnRelations, floorOf, relationColour, unitBox } from "../../lib/scene3d";
+import { RACK, anchors, arc, bodyOf, deskParts, drawnRelations, floorOf, relationColour, turnOf, unitBox } from "../../lib/scene3d";
 import { LAYER_COLOUR } from "./PlanLayersPage";
 
 type Shown = "places" | "beamline" | "racks" | "fixed" | "devices" | "zones" | "paths";
@@ -107,9 +107,13 @@ export default function Plan3DPage() {
       scene.add(groups[s.id]);
     }
     const byUid = new Map<string, THREE.Object3D>();
-    const tag = (o: THREE.Object3D, p: Picked) => {
+    // What the pointer can pick: every tagged mesh, a desk's parts too (the desk is selected as a whole).
+    const pickable: THREE.Object3D[] = [];
+    const tag = (o: THREE.Object3D, p: Picked, selectAs?: THREE.Object3D) => {
       o.userData = p;
-      byUid.set(p.uid, o);
+      pickable.push(o);
+      if (selectAs) { if (!byUid.has(p.uid)) byUid.set(p.uid, selectAs); }
+      else byUid.set(p.uid, o);
     };
 
     // Rooms as glass walls (from the map, or from the drawing ARGUS made), zones as tinted floor, routes as lines
@@ -149,14 +153,38 @@ export default function Plan3DPage() {
     for (const u of v.units) unitsOf.set(u.rack_uid, [...(unitsOf.get(u.rack_uid) ?? []), u]);
     for (const i of v.items) {
       const [x, z] = floorOf(v, i.x, i.y);
+      const g = new THREE.Group();
+      // Its point on the plan, on its floor (the first floor's racks above the ground floor's), turned the way its
+      // placement says it faces.
+      g.position.set(x, i.floor_m ?? 0, z);
+      g.rotation.y = turnOf(i.rotation);
+      if (i.shape === "desk") {
+        // A workstation: the desk it is used at, its screens on it. Its own parts select the workstation; a screen
+        // that is a record of its own (a monitor attached to it) selects that monitor.
+        const own: Picked = { uid: i.uid, name: i.name, key: i.key, type: i.type };
+        for (const pt of deskParts(i)) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(pt.w, pt.h, pt.d), new THREE.MeshLambertMaterial({ color: pt.colour }));
+          m.position.set(pt.x, pt.y, pt.z);
+          if (pt.part === "screen") {
+            const face = new THREE.Mesh(new THREE.PlaneGeometry(pt.w - 0.03, pt.h - 0.03),
+              new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.55 }));
+            face.position.set(pt.x, pt.y, pt.z + pt.d / 2 + 0.002);
+            g.add(face);
+          }
+          if (pt.uid && pt.uid !== i.uid) tag(m, { uid: pt.uid, name: pt.name ?? "", key: pt.key ?? null, type: pt.type ?? "" });
+          else tag(m, own, g);
+          g.add(m);
+        }
+        groups.devices.add(g);
+        continue;
+      }
       const b = bodyOf(i);
       const rack = i.layer === "racks";
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshLambertMaterial({
         color: rack ? "#1e293b" : LAYER_COLOUR[i.layer as PlanLayerId], transparent: rack, opacity: rack ? 0.25 : 1,
         depthWrite: !rack }));
-      mesh.position.set(x, rack ? RACK.base + b.h / 2 : b.y, z);
+      mesh.position.set(0, rack ? RACK.base + b.h / 2 : b.y, 0);
       tag(mesh, { uid: i.uid, name: i.name, key: i.key, type: i.type, rack });
-      const g = new THREE.Group();
       g.add(mesh);
       if (rack) {
         const frame3 = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: "#0f172a" }));
@@ -167,12 +195,11 @@ export default function Plan3DPage() {
           const zero = u.kind === "zero_u" || u.start_u == null;
           const box = new THREE.Mesh(new THREE.BoxGeometry(zero ? 0.05 : RACK.w - 0.08, ub.h - 0.004, zero ? 0.05 : 0.3),
             new THREE.MeshLambertMaterial({ color: colourOfType(u.type) }));
-          box.position.set(x + (zero ? RACK.w / 2 - 0.06 : 0), ub.y, z + ub.dz);
+          box.position.set(zero ? RACK.w / 2 - 0.06 : 0, ub.y, ub.dz);
           tag(box, { uid: u.uid, name: u.name, key: u.key, type: u.type, inRack: i.uid });
           g.add(box);
         }
       }
-      g.position.y = i.floor_m ?? 0;            // on its floor: the first floor's racks above the ground floor's
       groups[i.layer === "racks" ? "racks" : i.layer in groups ? i.layer : "devices"].add(g);
     }
 
@@ -193,7 +220,7 @@ export default function Plan3DPage() {
       pointer.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(pointer, camera);
       const visible = (o: THREE.Object3D): boolean => o.visible && (!o.parent || visible(o.parent));
-      const hits = ray.intersectObjects([...byUid.values()], false).filter((x) => visible(x.object) && x.object.userData.uid);
+      const hits = ray.intersectObjects(pickable, false).filter((x) => visible(x.object) && x.object.userData.uid);
       return hits.find((x) => !x.object.userData.area) ?? hits[0];
     };
     let down: [number, number] | null = null;

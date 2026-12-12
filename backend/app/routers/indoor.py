@@ -383,6 +383,8 @@ class IndoorIn(BaseModel):
     plan_uid: Optional[str] = None
     x: Optional[float] = None
     y: Optional[float] = None
+    rotation: Optional[float] = Field(default=None, description="Which way it faces on the plan: degrees clockwise "
+                                                                "from the plan's up (with a point on a plan)")
     note: Optional[str] = Field(default=None, max_length=500)
 
 
@@ -419,7 +421,7 @@ def set_indoors(uid: str, body: IndoorIn, workspace_id: str = Depends(require_pe
         _plan(db, body.plan_uid, workspace_id, grants)
     try:
         placed = indoor.place(db, asset, place_uid=body.place_uid, level_uid=body.level_uid, plan_uid=body.plan_uid,
-                              x=body.x, y=body.y, actor=actor_of(identity), note=body.note)
+                              x=body.x, y=body.y, actor=actor_of(identity), note=body.note, rotation=body.rotation)
     except indoor.IndoorError as e:
         db.rollback()
         _bad(e)

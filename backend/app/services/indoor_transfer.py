@@ -279,6 +279,7 @@ def carry_copy(db: Session, target: str, asset_map: dict[str, str], actor: Optio
             continue
         db.add(IndoorPlacement(uid=str(uuid.uuid4()), workspace_id=target, asset_uid=new_uid, place_uid=place_uid,
                                level_uid=level_uid, plan_uid=plan_uid, plan_x=p.plan_x, plan_y=p.plan_y,
+                               rotation_deg=p.rotation_deg,
                                source=p.source, note=p.note, state="confirmed", valid_from=indoor.now(),
                                confirmed_by=actor, created_at=indoor.now()))
         counts["placements"] += 1

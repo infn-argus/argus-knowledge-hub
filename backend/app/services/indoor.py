@@ -420,13 +420,15 @@ def history(db: Session, asset_uid: str) -> list[IndoorPlacement]:
 
 def place(db: Session, asset: Asset, *, place_uid: Optional[str] = None, level_uid: Optional[str] = None,
           plan_uid: Optional[str] = None, x=None, y=None, actor: Optional[str], source: str = "manual",
-          note: Optional[str] = None) -> IndoorPlacement:
+          note: Optional[str] = None, rotation=None) -> IndoorPlacement:
     """Place a record inside: in a place, on a level, at a point of a plan (what is known). A point on a plan
     placed on the map gives the record its position too."""
     plan = db.get(FloorPlan, plan_uid) if plan_uid else None
     if plan_uid and (plan is None or not _reachable_place(db, plan.place_uid, asset.workspace_id)):
         raise IndoorError("no such plan here")
     px, py = _number(x, "x", 0, 1e7), _number(y, "y", 0, 1e7)
+    turn = _number(rotation, "rotation", -360, 360)
+    turn = None if turn is None else round(turn % 360, 1)
     if (px is None) != (py is None):
         raise IndoorError("a point on a plan has both x and y")
     if px is not None:
@@ -456,8 +458,8 @@ def place(db: Session, asset: Asset, *, place_uid: Optional[str] = None, level_u
         db.flush()
     placed = IndoorPlacement(uid=str(uuid.uuid4()), workspace_id=asset.workspace_id, asset_uid=asset.uid,
                              place_uid=place_uid, level_uid=level_uid, plan_uid=plan.uid if plan else None,
-                             plan_x=px, plan_y=py, source=source, note=note, state="confirmed", valid_from=at,
-                             confirmed_by=actor, created_at=at)
+                             plan_x=px, plan_y=py, rotation_deg=turn if px is not None else None, source=source,
+                             note=note, state="confirmed", valid_from=at, confirmed_by=actor, created_at=at)
     db.add(placed)
     db.flush()
     _site_changed(db, asset, actor)
@@ -598,7 +600,7 @@ def placement_out(db: Session, p: IndoorPlacement) -> dict:
             "level": level_out(level) if level else None,
             "plan": {"uid": plan.uid, "name": plan.name, "width_px": plan.width_px, "height_px": plan.height_px,
                      "north_deg": north_deg(plan)} if plan else None,
-            "x": p.plan_x, "y": p.plan_y, "source": p.source, "note": p.note, "state": p.state,
+            "x": p.plan_x, "y": p.plan_y, "rotation": p.rotation_deg, "source": p.source, "note": p.note, "state": p.state,
             "valid_from": p.valid_from, "valid_until": p.valid_until, "confirmed_by": p.confirmed_by}
 
 

@@ -74,6 +74,9 @@ class IndoorPlacement(Base):
                                                     nullable=True, index=True)
     plan_x: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     plan_y: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # Which way it faces on the plan, in degrees clockwise from the plan's up (a desk's front, a rack's door); None:
+    # as drawn, facing up.
+    rotation_deg: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     source: Mapped[str] = mapped_column(String, default="manual")            # manual | field | import
     note: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     state: Mapped[str] = mapped_column(String, default="confirmed")          # confirmed | superseded | removed

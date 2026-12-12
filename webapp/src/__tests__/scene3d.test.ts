@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlanSceneView } from "../api/client";
-import { RACK, U_M, anchors, arc, drawnRelations, relationColour, unitBox } from "../lib/scene3d";
+import { DESK, RACK, U_M, anchors, arc, deskParts, drawnRelations, relationColour, turnOf, unitBox } from "../lib/scene3d";
 
 const v = {
   metres_per_px: 0.1,
@@ -63,5 +63,31 @@ describe("the 3D view's geometry", () => {
     expect(drawnRelations(v, new Set(["powers", "monitors"]), "srv", true)).toHaveLength(2);
     expect(drawnRelations(v, new Set(["powers", "monitors"]), "srv", false)).toHaveLength(3);
     expect(relationColour("powers")).toBe(relationColour("powers"));
+  });
+});
+
+describe("a workstation in 3D", () => {
+  const ws = { uid: "w1", key: "LNF-1", name: "plelico001", type: "Workstation" };
+  const mon = (n: number) => ({ uid: `m${n}`, key: null, name: `Monitor ${n}`, type: "IT Peripheral", kind: "monitor" });
+
+  it("is a desk with its four monitors two by two at the back, facing the person", () => {
+    const parts = deskParts({ ...ws, peripherals: [mon(1), mon(2), mon(3), mon(4)] });
+    const screens = parts.filter((p) => p.part === "screen");
+    expect(screens.map((s) => s.uid)).toEqual(["m1", "m2", "m3", "m4"]);
+    expect(new Set(screens.map((s) => s.x)).size).toBe(2);              // two columns
+    expect(new Set(screens.map((s) => s.y)).size).toBe(2);              // two rows
+    expect(screens.every((s) => s.z < 0 && s.y > DESK.top)).toBe(true); // at the back, above the top
+    expect(parts.find((p) => p.part === "computer")?.uid).toBe("w1");   // the computer is the workstation
+  });
+
+  it("shows one screen standing for the workstation when no monitor is said, and a printer at the end", () => {
+    const parts = deskParts({ ...ws, peripherals: [{ uid: "p", key: null, name: "Printer", type: "IT Peripheral", kind: "printer" }] });
+    expect(parts.filter((p) => p.part === "screen").map((s) => s.uid)).toEqual(["w1"]);
+    expect(parts.find((p) => p.part === "printer")?.x).toBeLessThan(0);
+  });
+
+  it("turns clockwise on the plan as seen from above", () => {
+    expect(turnOf(90)).toBeCloseTo(-Math.PI / 2);
+    expect(turnOf(undefined)).toBeCloseTo(0);
   });
 });

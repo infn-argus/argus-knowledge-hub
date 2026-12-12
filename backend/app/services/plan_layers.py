@@ -30,6 +30,7 @@ from app.models.asset import Asset, Relation
 from app.models.indoor import FloorPlan, IndoorPlacement
 from app.models.issue import Issue
 from app.models.rack import RackMounting
+from app.models.schema import Schema
 from app.services import indoor, spatial
 from app.services.racks import RACK_TYPES
 from app.services.visibility import reachable_in, site_clause
@@ -192,7 +193,8 @@ def layers(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_re
         if a.uid in in_rack and a.type not in RACK_TYPES:
             continue
         item = {"uid": a.uid, "key": a.key, "name": a.name, "type": a.type, "x": p.plan_x, "y": p.plan_y,
-                "layer": layer_of(a), "tickets": 0, "activities": 0, "floor_m": floor_height(db, p.level_uid)}
+                "layer": layer_of(a), "tickets": 0, "activities": 0, "floor_m": floor_height(db, p.level_uid),
+                "rotation": p.rotation_deg or 0}
         if a.uid in racks:
             item["rack"] = {"holds": len(visible_held.get(a.uid, ())),
                             "mounted": db.scalar(select(RackMounting.uid).where(
@@ -313,5 +315,54 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
         for r in db.scalars(select(Relation).where(Relation.from_asset_uid.in_(shown), Relation.to_asset_uid.in_(shown),
                                                    Relation.relation_type.notin_(NOT_DRAWN))):
             edges.append({"from": r.from_asset_uid, "to": r.to_asset_uid, "type": r.relation_type})
+    for i in view["items"]:
+        a = db.get(Asset, i["uid"])
+        if a is not None and _is_workstation(db, a):
+            i["shape"] = "desk"
+            i["peripherals"] = _peripherals(db, a, may)
     return {**view, "metres_per_px": mpp, "scale_known": known, "units": units, "relations": edges,
             "drawn_rooms": drawn_rooms}
+
+
+# --------------------------------------------------------------------------- shapes
+
+DESK_TYPES = {"Workstation"}
+PERIPHERAL_TYPES = {"IT Peripheral"}
+
+
+def _lineage(db: Session, asset: Asset) -> list[str]:
+    names, seen, uid = [], set(), asset.schema_uid
+    while uid and uid not in seen:
+        seen.add(uid)
+        s = db.get(Schema, uid)
+        if s is None:
+            break
+        names.append(s.name)
+        uid = s.parent_schema_uid
+    return names or [asset.type or ""]
+
+
+def _is_workstation(db: Session, asset: Asset) -> bool:
+    """A console or engineering workstation: shown in 3D as the desk it is used at, with its screens on it."""
+    return bool(DESK_TYPES & set(_lineage(db, asset)))
+
+
+def _peripherals(db: Session, asset: Asset, may: Callable[[Asset], bool]) -> list[dict]:
+    """What is attached to a computer (its `attached to` peripherals: monitors, a printer…), for the 3D view to put
+    on its desk. Said by the peripheral's Attached to field, or by an `attached to` relation."""
+    found: dict[str, Asset] = {}
+    for p in db.scalars(select(Asset).where(Asset.attributes["attached_to"].astext == asset.uid,
+                                            Asset.deleted_at.is_(None))):
+        found[p.uid] = p
+    for r in db.scalars(select(Relation).where(Relation.to_asset_uid == asset.uid,
+                                               Relation.relation_type == "attached to")):
+        p = db.get(Asset, r.from_asset_uid)
+        if p is not None and p.deleted_at is None:
+            found[p.uid] = p
+    out = []
+    for p in sorted(found.values(), key=lambda x: (x.key or "", x.name or "")):
+        if not may(p) or p.record_status in ("Retired", "Merged"):
+            continue
+        kind = str((p.attributes or {}).get("peripheral_kind") or "").strip().lower() or "other"
+        out.append({"uid": p.uid, "key": p.key, "name": p.name, "type": p.type, "kind": kind})
+    return out

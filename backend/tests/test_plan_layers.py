@@ -229,3 +229,35 @@ def test_a_record_said_to_be_in_a_place_with_a_plan_is_offered_that_plan_until_i
                       json={"place_uid": two, "level_uid": first["uid"]}).status_code == 200
     offer = client.get(f"/v1/assets/{office}/indoors", headers=h).json()["plan_offer"]
     assert offer["plans"][0]["uid"] == plans["Hall T — first floor"]          # the floor it is on
+
+
+def test_a_workstation_is_a_desk_facing_its_way_with_the_monitors_attached_to_it(world):
+    """The 3D view draws a workstation as the desk it is used at, turned the way its placement faces, with its
+    attached monitors on it (and nothing of another's)."""
+    w, h = world, world["headers"]
+    room = _unit(w, "Control room C", "Building")
+    plan = client.post(f"/v1/assets/{room}/plans", headers=h, files={"file": ("c.png", png(400, 400), "image/png")}).json()
+    console, other = _unit(w, "plconsole01", "Workstation"), _unit(w, "plconsole02", "Workstation")
+    db = SessionLocal()
+    kind = engine.ensure_type(db, w["ws"], "IT Peripheral")
+    monitors = []
+    for n, owner in (("Monitor A", console), ("Monitor B", console), ("Printer", console), ("Monitor C", other)):
+        a = Asset(uid=str(uuid.uuid4()), workspace_id=w["ws"], schema_uid=kind.uid, key=f"{n}-{w['ws']}", name=n,
+                  type="IT Peripheral", record_status="Active",
+                  attributes={"attached_to": owner, "peripheral_kind": "Printer" if n == "Printer" else "Monitor"})
+        db.add(a)
+        monitors.append(a.uid)
+    db.commit()
+    db.close()
+    r = client.put(f"/v1/assets/{console}/indoors", headers=h,
+                   json={"place_uid": room, "plan_uid": plan["uid"], "x": 100, "y": 50, "rotation": -90})
+    assert r.status_code == 200 and r.json()["rotation"] == 270          # said any way round, kept as 0–359
+    client.put(f"/v1/assets/{other}/indoors", headers=h, json={"place_uid": room, "plan_uid": plan["uid"], "x": 300, "y": 50})
+    s = client.get(f"/v1/plans/{plan['uid']}/scene", headers=h).json()
+    by = {i["uid"]: i for i in s["items"]}
+    assert by[console]["shape"] == "desk" and by[console]["rotation"] == 270 and by[other]["rotation"] == 0
+    assert [(p["name"], p["kind"]) for p in by[console]["peripherals"]] == \
+        [("Monitor A", "monitor"), ("Monitor B", "monitor"), ("Printer", "printer")]
+    assert [p["name"] for p in by[other]["peripherals"]] == ["Monitor C"]
+    assert client.put(f"/v1/assets/{console}/indoors", headers=h,
+                      json={"place_uid": room, "plan_uid": plan["uid"], "x": 1, "y": 1, "rotation": 999}).status_code == 422
