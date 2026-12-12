@@ -387,3 +387,65 @@ def test_core_objects_2_2_rewords_by_itself_and_keeps_a_workspaces_own_label(tmp
         db.commit()
         db.close()
         loader.reload()
+
+
+NEW_IT_TYPES = ("IT Service", "Web Service", "Database Service", "Directory Service")
+
+
+def test_types_a_version_adds_hang_from_each_other_never_from_a_namesake_the_workspace_made(tmp_path, monkeypatch):
+    """it 1.4.0 adds IT Service and, under it, Web, Database and Directory Service. A workspace on 1.3.0 that made
+    its own "IT Service" keeps it; the new types hang from the package's IT Service, and its references point there."""
+    root = tmp_path / "packages"
+    shutil.copytree(loader.packages_dir(), root)
+    it = root / "it"
+    manifest = yaml.safe_load((it / "package.yaml").read_text())
+    manifest["version"] = "1.3.0"
+    (it / "package.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False))
+    data = yaml.safe_load((it / "object_types.yaml").read_text())
+    data["object_types"]["types"] = [t for t in data["object_types"]["types"] if t["name"] not in NEW_IT_TYPES]
+    (it / "object_types.yaml").write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+    ext = yaml.safe_load((it / "it_extensions.yaml").read_text())
+    ext["relation_types"] = [r for r in ext["relation_types"] if r["id"] != "runs-software"]
+    for k in ("delivered_by", "redundantly_delivered_by", "depends_on", "runs_software"):
+        ext["reference_relations"].pop(k, None)
+    (it / "it_extensions.yaml").write_text(yaml.safe_dump(ext, sort_keys=False, allow_unicode=True))
+    q = yaml.safe_load((it / "queries.yaml").read_text())
+    q["queries"] = [x for x in q["queries"] if x["id"] not in ("services-on-a-server", "certificates-ending-by-mid-2027")]
+    (it / "queries.yaml").write_text(yaml.safe_dump(q, sort_keys=False, allow_unicode=True))
+    fx = yaml.safe_load((it / "fixtures" / "inventory.yaml").read_text())
+    fx["records"] = [r for r in fx["records"] if r["type"] not in NEW_IT_TYPES and r["key"] != "SRV-02"]
+    (it / "fixtures" / "inventory.yaml").write_text(yaml.safe_dump(fx, sort_keys=False, allow_unicode=True))
+    monkeypatch.setenv("ARGUS_PACKAGES_DIR", str(root))
+    loader.reload()
+    ws = f"namesake-{secrets.token_hex(3)}"
+    db = SessionLocal()
+    try:
+        db.add(Workspace(id=ws, name=ws))
+        db.flush()
+        installer.install(db, ws, ["it"])
+        own = Schema(uid=f"{ws}:custom:it-service", workspace_id=ws, name="IT Service", applies_to="objects",
+                     parent_schema_uid=asset_types.type_uid(ws, "IT Record"), attributes=[], metadata_json={})
+        db.add(own)
+        db.commit()
+        monkeypatch.delenv("ARGUS_PACKAGES_DIR")
+        loader.reload()
+        installer.install(db, ws, ["it"], actor="t")
+        db.commit()
+        db.expire_all()
+        package_service = asset_types.type_uid(ws, "IT Service")
+        assert db.get(Schema, package_service).parent_schema_uid == asset_types.type_uid(ws, "IT Record")
+        for name in ("Web Service", "Database Service", "Directory Service"):
+            assert db.get(Schema, asset_types.type_uid(ws, name)).parent_schema_uid == package_service, name
+        depends = {a["key"]: a for a in db.get(Schema, package_service).attributes}["depends_on"]
+        assert depends["referenceSchemaUid"] == package_service
+        assert db.get(Schema, f"{ws}:custom:it-service") is not None                    # its own kept
+    finally:
+        db.rollback()
+        from app.ledger.audit import allow_purge
+        allow_purge(db)
+        w = db.get(Workspace, ws)
+        if w is not None:
+            db.delete(w)
+        db.commit()
+        db.close()
+        loader.reload()

@@ -242,7 +242,7 @@
     "assets": {
       "file": "records/assets.jsonl",
       "rows": 315,
-      "sha256": "8298cffd843dc795fd5cec96b05a79caf0b84ee72ae7d72b61d801adf5f29484"
+      "sha256": "b2547e52c18b19b9ec11c94a9c3509dd6855ecfa5681e77421182321b4b1680c"
     },
     "attachments": {
       "file": "records/attachments.jsonl",
@@ -326,8 +326,8 @@
     },
     "icons": {
       "file": "records/icons.jsonl",
-      "rows": 66,
-      "sha256": "704d9d31cc79aabe275494c084b4fc93ffe1c3c68e467d957bdf91a4a1d257c8"
+      "rows": 68,
+      "sha256": "de53bc077bcb40e2e9cde8301cfbbc9ac4a20fb2fb55bb9e59adc3e164ebc42a"
     },
     "import_configs": {
       "file": "records/import_configs.jsonl",
@@ -446,8 +446,8 @@
     },
     "types": {
       "file": "records/types.jsonl",
-      "rows": 116,
-      "sha256": "3e48727af0824e76fa5c9262356a9b7ba50340fa63f14d8d4bd552897e2e0e77"
+      "rows": 122,
+      "sha256": "a922fcccf9f894a49a7ae3193ddeeeb59cff019e1542a01e0b525a766da7eb0b"
     },
     "workspace": {
       "file": "records/workspace.jsonl",
@@ -457,7 +457,7 @@
     "workspace_packages": {
       "file": "records/workspace_packages.jsonl",
       "rows": 9,
-      "sha256": "9bfb7b505ce1cb57bf0c07d065940d386bf0b60ee7185c997a04737efb351edc"
+      "sha256": "e3d7dfa74ad20a3fd2d3532994096aa88374352eb53b553dadb4fe453eb57c8e"
     }
   },
   "files": [
@@ -777,6 +777,11 @@
       "size": 8169
     },
     {
+      "path": "files/e7/e71ec04753ef9a9217e9028339d1cb0b86e1bd78ce728d1e35f18b5736b79f8b",
+      "sha256": "e71ec04753ef9a9217e9028339d1cb0b86e1bd78ce728d1e35f18b5736b79f8b",
+      "size": 718
+    },
+    {
       "path": "files/ef/efcc92bdc806353bf305a4c66361c43e44760b7e52a9196049c78990c995a987",
       "sha256": "efcc92bdc806353bf305a4c66361c43e44760b7e52a9196049c78990c995a987",
       "size": 473
@@ -805,6 +810,11 @@
       "path": "files/f9/f9212b654de71060756fc62ea8eca4b79bdebd90c00751b6f8e4c1d05f190d6e",
       "sha256": "f9212b654de71060756fc62ea8eca4b79bdebd90c00751b6f8e4c1d05f190d6e",
       "size": 549
+    },
+    {
+      "path": "files/fb/fbff4fe370a4d9c1b1c9e78ab8785590b71b3b8389d442d4e1d005896021beac",
+      "sha256": "fbff4fe370a4d9c1b1c9e78ab8785590b71b3b8389d442d4e1d005896021beac",
+      "size": 691
     },
     {
       "path": "files/fc/fc2b4785d0ecac0c8c45988e558d4a4fffcf051dc36f606de4d103f2a6d42152",
@@ -863,8 +873,8 @@
     },
     {
       "path": "records/assets.jsonl",
-      "sha256": "8298cffd843dc795fd5cec96b05a79caf0b84ee72ae7d72b61d801adf5f29484",
-      "size": 234415
+      "sha256": "b2547e52c18b19b9ec11c94a9c3509dd6855ecfa5681e77421182321b4b1680c",
+      "size": 234922
     },
     {
       "path": "records/attachments.jsonl",
@@ -948,8 +958,8 @@
     },
     {
       "path": "records/icons.jsonl",
-      "sha256": "704d9d31cc79aabe275494c084b4fc93ffe1c3c68e467d957bdf91a4a1d257c8",
-      "size": 31596
+      "sha256": "de53bc077bcb40e2e9cde8301cfbbc9ac4a20fb2fb55bb9e59adc3e164ebc42a",
+      "size": 32506
     },
     {
       "path": "records/import_configs.jsonl",
@@ -1068,8 +1078,8 @@
     },
     {
       "path": "records/types.jsonl",
-      "sha256": "3e48727af0824e76fa5c9262356a9b7ba50340fa63f14d8d4bd552897e2e0e77",
-      "size": 145412
+      "sha256": "a922fcccf9f894a49a7ae3193ddeeeb59cff019e1542a01e0b525a766da7eb0b",
+      "size": 156784
     },
     {
       "path": "records/workspace.jsonl",
@@ -1078,7 +1088,7 @@
     },
     {
       "path": "records/workspace_packages.jsonl",
-      "sha256": "9bfb7b505ce1cb57bf0c07d065940d386bf0b60ee7185c997a04737efb351edc",
+      "sha256": "e3d7dfa74ad20a3fd2d3532994096aa88374352eb53b553dadb4fe453eb57c8e",
       "size": 1814
     }
   ],
@@ -1119,9 +1129,9 @@
       "version": "1.1.0"
     },
     {
-      "checksum": "dd4ab0d8de4ea1088af1c5cafcb5a39ac8741a18d8e23b16505d9e9afdc79039",
+      "checksum": "4d20a77953debd1c3a8748c630d24b586f2330570d0da598cbbf88e84544c9fc",
       "id": "it",
-      "version": "1.3.0"
+      "version": "1.4.0"
     },
     {
       "checksum": "63cbf6d75cfd60e16df819c2f8bdf793ffe7e9c0a38382bf53416e7ca07830e4",

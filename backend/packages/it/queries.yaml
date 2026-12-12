@@ -19,3 +19,17 @@ queries:
     jql: 'type = Incident AND statusCategory != Done ORDER BY key'
     fixture: fixtures/inventory.yaml
     expect: [INC-1]
+  - id: services-on-a-server
+    title: The services a server runs (what stops when it stops)
+    entity: graph
+    from: SRV-01
+    relation: "delivered by"
+    direction: in
+    fixture: fixtures/inventory.yaml
+    expect: [SVC-WEB, SVC-WIKI]
+  - id: certificates-ending-by-mid-2027
+    title: Web certificates that expire by June 2027
+    entity: assets
+    jql: 'type = "Web Service" AND tls_certificate_expires <= "2027-06-30" ORDER BY key'
+    fixture: fixtures/inventory.yaml
+    expect: [SVC-WEB]

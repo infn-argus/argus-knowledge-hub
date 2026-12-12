@@ -148,3 +148,53 @@ object_types:
         - {key: licensed_product, name: Product, type: reference, reference: Software Product}
         - {key: seats, name: Seats, type: integer, description: "-1 for unlimited."}
         - {key: license_key, name: Key, type: text, restricted: license_keys}
+    # Since 1.4: what runs on the equipment — a service people or systems use (a web site, a database, a
+    # directory), where it runs, how it is reached, who answers for it and what it needs. A failure flows along
+    # its links: a server stops, the services it delivers stop; a service stops, those that depend on it stop.
+    - name: "IT Service"
+      parent: "IT Record"
+      description: "A service people or systems use: a web site, a database, a directory, a batch system. Where it runs, how it is reached, who answers for it and what it needs."
+      icon: tabler/cloud-computing
+      attributes:
+        - {key: service_environment, name: Environment, type: enumeration, options: [{id: production, value: Production}, {id: staging, value: Staging}, {id: test, value: Test}, {id: development, value: Development}]}
+        - {key: service_owner, name: Service owner, type: user}
+        - {key: customers, name: Who uses it}
+        - {key: sla_tier, name: SLA tier, type: enumeration, options: [{id: gold, value: "Gold (24×7)"}, {id: silver, value: "Silver (business hours, 4 h)"}, {id: bronze, value: "Bronze (best effort)"}]}
+        - {key: support_hours, name: Support hours}
+        - {key: service_urls, name: URLs, multi: true, validator: core.url}
+        - {key: dns_names, name: DNS names, indexed: true, multi: true, validator: it.fqdn}
+        - {key: delivered_by, name: Runs on, type: reference, reference: IT Equipment, include_children: true, description: "The one server, virtual machine, storage system or network device that delivers it: it stops, the service stops."}
+        - {key: redundantly_delivered_by, name: Runs on (one of several), type: reference, reference: IT Equipment, include_children: true, multi: true, description: "Equipment that each delivers it, behind a load balancer or a failover: one stopping only degrades the service."}
+        - {key: depends_on, name: Depends on, type: reference, reference: IT Service, include_children: true, multi: true, description: "Services it cannot work without (the database of a web application, the directory it signs people in with)."}
+        - {key: runs_software, name: Software, type: reference, reference: Software Version, multi: true}
+        - {key: container_image, name: Container image}
+        - {key: auth_method, name: Sign-in, type: enumeration, options: [{id: sso_oidc, value: Single sign-on (OIDC)}, {id: saml, value: Single sign-on (SAML)}, {id: ldap, value: LDAP / directory}, {id: kerberos, value: Kerberos}, {id: local, value: Local accounts}, {id: none, value: None (public)}]}
+        - {key: monitoring_url, name: Monitoring, validator: core.url}
+        - {key: config_repository, name: Configuration repository, validator: core.url}
+        - {key: log_location, name: Logs}
+        - {key: backup_policy, name: Backup, type: text}
+    - name: "Web Service"
+      parent: "IT Service"
+      description: "A web site or web application: its server, ports, certificate and the proxy in front of it."
+      icon: tabler/sitemap
+      attributes:
+        - {key: listen_ports, name: Ports, description: "For example 443, 80."}
+        - {key: tls_certificate_issuer, name: Certificate issuer}
+        - {key: tls_certificate_expires, name: Certificate expires, type: date}
+        - {key: behind_proxy, name: Behind (proxy or load balancer)}
+    - name: "Database Service"
+      parent: "IT Service"
+      description: "A database server or cluster that applications use."
+      icon: tabler/database
+      attributes:
+        - {key: db_engine, name: Engine, type: enumeration, options: [{id: postgresql, value: PostgreSQL}, {id: mariadb, value: MariaDB / MySQL}, {id: oracle, value: Oracle}, {id: mssql, value: SQL Server}, {id: mongodb, value: MongoDB}, {id: influxdb, value: InfluxDB}, {id: other, value: Other}]}
+        - {key: db_port, name: Port, type: integer}
+        - {key: db_size_gb, name: Size (GB), type: float}
+        - {key: replication, name: Replication}
+    - name: "Directory Service"
+      parent: "IT Service"
+      description: "Where people and machines are known and sign in: LDAP, Active Directory, Kerberos, an identity provider."
+      icon: tabler/users-group
+      attributes:
+        - {key: directory_protocol, name: Protocol, type: enumeration, options: [{id: ldap, value: LDAP}, {id: ldaps, value: LDAPS}, {id: kerberos, value: Kerberos}, {id: oidc, value: OpenID Connect}, {id: saml, value: SAML}]}
+        - {key: base_dn, name: Base DN}

@@ -1,7 +1,7 @@
 ---
 title: Domain packages
 summary: What a workspace can hold, by domain: safety and radiation protection, vacuum and cryogenics, buildings and access control, lasers and alignment, environmental monitoring, contracts and administration, technology transfer, IT — and how to choose them, what they bring, and what they do not promise.
-keywords: [package, packages, domain, safety, fire, radiation, vacuum, cryogenics, gas, civil, building, access control, door, laser, optics, alignment, environment, monitoring, contract, procurement, administration, technology transfer, patent, licence, invention, workspace, template, compliance, approval, permit]
+keywords: [package, packages, it service, web service, web server, database, directory, ldap, certificate, sla, domain, safety, fire, radiation, vacuum, cryogenics, gas, civil, building, access control, door, laser, optics, alignment, environment, monitoring, contract, procurement, administration, technology transfer, patent, licence, invention, workspace, template, compliance, approval, permit]
 order: 165
 ---
 
@@ -15,7 +15,7 @@ the review queue, permissions and history, and nothing of any one domain. Everyt
 |---|---|---|
 | Core objects | equipment, products and vendors, places (buildings, areas, racks, stores), ports, cables | core |
 | Core records | parties (companies, universities, agencies) and agreements (contracts) — records that are not equipment | core |
-| IT | network and computing equipment, software, licences; incidents, requests, problems, changes | core objects, core records |
+| IT | network and computing equipment, software, licences, the services that run on them (web, database, directory); incidents, requests, problems, changes | core objects, core records |
 | GLPI | what a record imported from GLPI carries: GLPI as its source, its GLPI link and unmapped fields — install it where GLPI is imported | IT |
 | Safety, fire protection and radiation protection | detectors, extinguishers, suppression, gas and radiation monitors, shielding, sources, dosimeters; fire zones and radiation areas; inspections, findings, incidents, permits to work | core objects |
 | Vacuum, cryogenics and gas handling | pumps, gauges, valves, chambers; cryostats, cryocoolers, dewars, cold boxes; cylinders, regulators, relief devices; leak tests, bake-outs | core objects |
@@ -85,6 +85,24 @@ upgrade, go-back and add buttons) and decide.
   class.
 - **Example questions**: each package answers a few representative queries over sample records, and ARGUS
   checks those answers on every release.
+
+## IT services
+
+Since IT 1.4 a service people or systems use — a web site, a database, a directory, a batch system — is a record
+of its own: **IT Service**, with **Web Service**, **Database Service** and **Directory Service** under it. Besides
+who answers for it (service owner, SLA tier, support hours, who uses it) and its environment, it says:
+
+- **where it runs**: *Runs on* the one server, virtual machine, storage system or network device that delivers it,
+  or *Runs on (one of several)* when it sits behind a load balancer or a failover;
+- **what it needs**: *Depends on* other services (a web application's database, the directory it signs people in
+  with), and the *Software* versions it runs, or its container image;
+- **how it is reached**: URLs, DNS names, sign-in (single sign-on, LDAP, local accounts…), and for a web service its
+  ports, the proxy in front of it and its certificate's issuer and expiry date;
+- **how it is run**: monitoring, logs, configuration repository, backup.
+
+These links are relations the knowledge graph follows: a server that stops stops the services that run only on it
+and degrades those that run on several, and a service that stops stops those that depend on it. A workspace that
+made its own "IT Service" type before keeps it; its records move to the package's with a type migration.
 
 ## What they do not do
 
