@@ -681,16 +681,27 @@ def preview(db: Session, m: TypeMigration, grants_for: Callable[[str], object]) 
     by_ws: dict[str, Counter] = defaultdict(Counter)
     for e in evs:
         by_ws[e.label["workspace_id"]][e.status] += 1
+    # Values that still need a decision: those going to a choice list that match none of its choices. A value
+    # copied into free text, a number or a reference goes as it is, so it is not one of them.
     unmapped_values: dict[str, list] = defaultdict(list)
     rules = (m.mapping or {}).get("attributes") or {}
+    defs_by_target: dict[str, dict[str, dict]] = {}
     for e in evs:
+        if e.target_uid and e.target_uid not in defs_by_target:
+            defs_by_target[e.target_uid] = {_key(a): a for a in _effective(db, db.get(Schema, e.target_uid))}
+        tgt_defs = defs_by_target.get(e.target_uid or "", {})
         for k, v in (e.before.get("attributes") or {}).items():
             r = rules.get(k) or {}
-            if r.get("action") in ("copy", "transform") and v not in (None, "", []):
-                for x in (v if isinstance(v, list) else [v]):
-                    sx = x if isinstance(x, str) else json.dumps(x, sort_keys=True)
-                    if sx not in (r.get("values") or {}) and sx not in unmapped_values[k]:
-                        unmapped_values[k].append(sx)
+            if r.get("action") not in ("copy", "transform") or v in (None, "", []):
+                continue
+            target = tgt_defs.get(r.get("to") or "") or {}
+            if target.get("type") != "enumeration":
+                continue
+            for x in (v if isinstance(v, list) else [v]):
+                sx = x if isinstance(x, str) else json.dumps(x, sort_keys=True)
+                if sx in (r.get("values") or {}) or _match_option(target, x) is not None or sx in unmapped_values[k]:
+                    continue
+                unmapped_values[k].append(sx)
     fingerprint = [(e.label["uid"], e.status, e.target_uid, e.after, sorted(e.provenance)) for e in evs]
     token = hashlib.sha256(json.dumps([m.target, m.mapping, m.workspaces, m.include_descendants, fingerprint],
                                       sort_keys=True, default=str).encode()).hexdigest()[:20]

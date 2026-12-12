@@ -208,6 +208,8 @@ def test_preview_writes_nothing_and_blocks_what_the_target_would_refuse(world):
     assert by[world["s2"]]["status"] == "blocked"                       # "Broken" has no choice yet
     assert any("Broken" in x for x in by[world["s2"]]["reasons"])
     assert "Broken" in p["unmapped_values"]["state"]
+    assert "OK" not in p["unmapped_values"]["state"]                   # mapped
+    assert "hostname" not in p["unmapped_values"]                      # free text is copied as it is
     # The reference a rack unit makes to srv-d (as a custom Server) would break: blocked.
     assert by[world["s4"]]["status"] == "blocked" and any("refers to it" in x for x in by[world["s4"]]["reasons"])
     assert set(p["counts"]) == {world["w1"], world["w2"]}

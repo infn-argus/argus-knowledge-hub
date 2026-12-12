@@ -557,11 +557,14 @@ def run_jira_import(
         )
         types_resp.raise_for_status()
         object_types = types_resp.json()
-        from app.services.jira_type_filter import selected_object_type_ids
+        from app.services.jira_type_filter import selected_object_type_ids, types_to_define
         selected_types = selected_object_type_ids(object_types, object_type_names)
+        defined_types = types_to_define(object_types, selected_types)
         if selected_types is not None:
             _record_diagnostic(job, seen_diagnostics, "partial_import",
-                "Only selected object types are imported. Other type definitions are retained; referenced objects outside the selection are not fetched.")
+                f"Only the selected object types are imported: {len(defined_types)} of {len(object_types)} types "
+                "are created (the selected ones and the types above them); referenced objects outside the selection "
+                "are not fetched.")
         _set_progress(db, job, f"Found {len(object_types)} object types")
 
         status_resp = jira.get(
@@ -599,7 +602,7 @@ def run_jira_import(
         # into it stops resolving.
         workspace_is_global = bool(getattr(db.get(Workspace, workspace_id), "is_global", False))
 
-        for t in object_types:
+        for t in defined_types:
             jid = t["id"]
             existing = (
                 db.query(Schema)
@@ -658,7 +661,7 @@ def run_jira_import(
             jira_id_to_uid[jid] = schema.uid
             _set_progress(db, job, f"Imported schema: {t['name']}", schemas=1)
 
-        for t in object_types:
+        for t in defined_types:
             jid = t["id"]
             parent_jid = t.get("parentObjectTypeId")
             if parent_jid is not None and parent_jid in jira_id_to_uid:

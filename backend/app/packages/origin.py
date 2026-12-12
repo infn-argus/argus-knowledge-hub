@@ -1,7 +1,8 @@
 """Where a type comes from, for the type tree and a type's page: a package (which, at which version the
 workspace holding the type has it), an import (Jira, Insight…), or made in that workspace.
 
-A type is from a package when a package installed in the workspace that holds it defines it by name: an object
+A type an import created (Jira, Insight…) is from that import, whatever its name. Any other type is from a package
+when a package installed in the workspace that holds it defines it by name: an object
 type, a ticket or document kind, the base Ticket and Document (core-facility), or a type brought home by a type
 migration (its own record of the package). Where it is stored — the workspace itself, or the shared catalogue a
 workspace hangs from — does not change where it comes from.
@@ -53,11 +54,14 @@ def origins(db: Session, schemas: Iterable[Schema]) -> dict[str, dict]:
         meta = s.metadata_json or {}
         have = installed.get(s.workspace_id, {})
         home = (meta.get("brought_home") or {}).get("package")
-        pid: Optional[str] = home if home in have else next(
+        imported = bool(meta.get("source")) and meta.get("source") != "argus"
+        # A type an import created stays imported though a package defines a type of the same name: the name is
+        # a coincidence (a Jira "Location" is not core-objects' Location), and deleting it must not look safe or not.
+        pid: Optional[str] = home if home in have else None if imported else next(
             (p for p in defined.get((s.applies_to or "objects", s.name), []) if p in have), None)
         if pid:
             out[s.uid] = {"kind": "package", "package": pid, "version": have[pid], "package_name": names.get(pid, pid)}
-        elif meta.get("source") and meta.get("source") != "argus":
+        elif imported:
             out[s.uid] = {"kind": "import", "source": str(meta["source"])}
         else:
             out[s.uid] = {"kind": "local"}

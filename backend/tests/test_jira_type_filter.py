@@ -27,6 +27,29 @@ class JiraTypeFilterTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError): selected_object_type_ids(TYPES, value)
 
 
+class JiraTypesDefinedTests(unittest.TestCase):
+    TREE = [{"id": 10, "name": "HW asset", "abstractObjectType": True},
+            {"id": 11, "name": "Network Assets", "parentObjectTypeId": 10},
+            {"id": 12, "name": "Camera", "parentObjectTypeId": 11},
+            {"id": 13, "name": "Switch", "parentObjectTypeId": 11},
+            {"id": 20, "name": "People", "abstractObjectType": True},
+            {"id": 21, "name": "Person", "parentObjectTypeId": 20}]
+
+    def test_a_full_import_defines_every_type(self):
+        from app.services.jira_type_filter import types_to_define
+        self.assertEqual(len(types_to_define(self.TREE, None)), 6)
+
+    def test_a_selection_defines_only_the_selected_types_and_those_above_them(self):
+        from app.services.jira_type_filter import types_to_define
+        names = [t["name"] for t in types_to_define(self.TREE, {"12"})]
+        self.assertEqual(names, ["HW asset", "Network Assets", "Camera"])
+
+    def test_two_selected_types_share_their_parents_once(self):
+        from app.services.jira_type_filter import types_to_define
+        names = [t["name"] for t in types_to_define(self.TREE, {"12", "21"})]
+        self.assertEqual(names, ["HW asset", "Network Assets", "Camera", "People", "Person"])
+
+
 class JiraTypeFilterModelTests(unittest.TestCase):
     def test_request_and_saved_configuration_retain_selection(self):
         from app.schemas.import_job import JiraImportRequest

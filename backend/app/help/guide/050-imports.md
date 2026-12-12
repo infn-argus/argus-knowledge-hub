@@ -431,8 +431,10 @@ In a Jira objects configuration, **Object types to import** accepts exact source
 commas or lines, for example `Camera` or `Camera, Chiller`. Use `#123` for an exact object type ID where a
 name is ambiguous. A blank field preserves the full-schema import. A filtered run imports objects only
 from the selected concrete types; it does not automatically include descendants or fetch referenced
-objects in other types. It retains the schema's type definitions so the catalogue hierarchy and attribute
-definitions remain available. Relations can resolve to existing visible objects; absent reference targets
+objects in other types. It creates only the selected types and the types above them, so each keeps its
+place in the tree; the rest of the Jira schema is not copied into the workspace. To put the imported
+records on a standard type (for instance the package's Camera), use **Administration › Type migrations**
+afterwards. Relations can resolve to existing visible objects; absent reference targets
 are not invented. Unknown, ambiguous or abstract types stop the run before any source objects are written.
 The selection is saved and used again for manual or scheduled runs. The frontend checks backend support
 before saving a filtered configuration: both must be updated, or the filtered import is blocked.
