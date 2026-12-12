@@ -74,8 +74,9 @@ def test_the_catalogue_is_the_size_the_design_says():
     # the it package added when the catalogue was split into core-objects, it and accelerator: 157. Since
     # 1.35.26 the accelerator package stands on core-records, safety, vacuum-cryo and optics-alignment too, so
     # its catalogue gains their new types (3 + 12 + 11 + 17) and it 1.1.0's four (peripheral, software product,
-    # version, licence); the types moved into those packages are counted once, as before.
-    assert len(at.CATALOGUE) == 204
+    # version, licence); the types moved into those packages are counted once, as before. it 1.4.0 adds IT
+    # Service and its Web, Database and Directory Service: 208.
+    assert len(at.CATALOGUE) == 208
     assert sum(t.abstract for t in at.CATALOGUE) == 22
     assert max(at.depth(t.name) for t in at.CATALOGUE) == 6
 
@@ -420,7 +421,8 @@ def test_the_two_sets_partition_the_catalogue():
     assert set(at.GLOBAL_TYPES) | set(at.BEAMLINE_TYPES) == {t.name for t in at.CATALOGUE}
     assert not set(at.GLOBAL_TYPES) & set(at.BEAMLINE_TYPES)
     # the it package's four new types are shared equipment, and so are the 47 the domain packages add (1.35.26)
-    assert (len(at.GLOBAL_TYPES), len(at.BEAMLINE_TYPES)) == (135, 69)
+    # and it 1.4.0's four service types
+    assert (len(at.GLOBAL_TYPES), len(at.BEAMLINE_TYPES)) == (139, 69)
 
 
 def test_a_machines_structure_and_control_are_its_own_and_the_rest_is_shared():
