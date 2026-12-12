@@ -67,5 +67,5 @@ def test_a_type_a_jira_import_made_stays_imported_though_a_package_has_a_type_of
     origin = client.get(f"/v1/schemas/{ws}:jira-location", headers={"X-Workspace-Id": ws}).json()["origin"]
     assert origin == {"kind": "import", "source": "jira"}
     package_own = [t for t in client.get("/v1/schemas", headers={"X-Workspace-Id": ws}).json()
-                   if t["name"] == "Location" and t["uid"] != f"{ws}:jira-location"]
+                   if t["name"] == "Location" and t["workspace_id"] == ws and t["uid"] != f"{ws}:jira-location"]
     assert package_own and all(t["origin"]["kind"] == "package" for t in package_own)
