@@ -15,6 +15,7 @@ describe("Jira type allowlist", () => {
     expect(change).toHaveBeenCalledWith("Camera");
     rerender(<JiraObjectTypeFilter value="Camera" onChange={change} />);
     expect(screen.getByRole("status")).toHaveTextContent("only from: Camera");
+    expect(screen.getByRole("status")).toHaveTextContent("Only these types, and the types above them, are created");
   });
   it("blocks an older backend instead of silently ignoring the filter", async () => {
     addProfile("local-filter-test", {baseUrl:"http://localhost:8000",token:"test"});

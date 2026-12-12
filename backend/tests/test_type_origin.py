@@ -26,6 +26,8 @@ def ws():
     installer.install(db, w, ["core-objects"])
     db.add_all([Schema(uid=f"{w}:jira-motors", workspace_id=w, name="Motors", applies_to="objects", attributes=[],
                        metadata_json={"source": "jira"}),
+                Schema(uid=f"{w}:jira-location", workspace_id=w, name="Location", applies_to="objects", attributes=[],
+                       metadata_json={"source": "jira", "jiraObjectTypeId": 3867}),
                 Schema(uid=f"{w}:gpu", workspace_id=w, name="GPU Server", applies_to="objects", attributes=[],
                        metadata_json={})])
     admin = User(id=str(uuid.uuid4()), email=f"admin-{t}@argus.test", is_admin=True)
@@ -58,3 +60,12 @@ def test_the_type_list_says_where_each_type_comes_from(ws):
     assert types[("GPU Server", ws)]["origin"] == {"kind": "local"}
     one = client.get(f"/v1/schemas/{pump['uid']}", headers={"X-Workspace-Id": ws}).json()
     assert one["origin"]["package"] == "core-objects"
+
+
+def test_a_type_a_jira_import_made_stays_imported_though_a_package_has_a_type_of_its_name(ws):
+    client = TestClient(app)
+    origin = client.get(f"/v1/schemas/{ws}:jira-location", headers={"X-Workspace-Id": ws}).json()["origin"]
+    assert origin == {"kind": "import", "source": "jira"}
+    package_own = [t for t in client.get("/v1/schemas", headers={"X-Workspace-Id": ws}).json()
+                   if t["name"] == "Location" and t["uid"] != f"{ws}:jira-location"]
+    assert package_own and all(t["origin"]["kind"] == "package" for t in package_own)
