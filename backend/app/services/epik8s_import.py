@@ -379,8 +379,8 @@ class _Importer:
         # Channels no rule recognised, for the AI to propose what they drive: (device, ioc, entry).
         self.unrecognised: list = []
         # The site-wide workspace that holds IT equipment, when there is one. A converter or a
-        # server is one box however many beamlines reach it, so it is made there, flagged global,
-        # and each beamline's Access Point is `implemented by` it.
+        # server is one box however many beamlines reach it, so it is made there, shared when it is
+        # kept apart from the beamline (_it_shared), and each beamline's Access Point is `implemented by` it.
         self.it_workspace = it_workspace
         self._it_seen: set = set()
         self._ap_equipment: dict = {}        # Access Point uid -> the IT equipment it is implemented by
@@ -1229,6 +1229,12 @@ class _Importer:
                 self.db.flush()
         self._it_equipment(asset, address)
 
+    def _it_shared(self, home: str) -> bool:
+        """Whether a box made in `home` is shared with every workspace. In this beamline's own workspace, no: no
+        other workspace reaches it there, and sharing it would only put this beamline's converters in every other
+        facility's searches and counts. In a workspace kept for IT, yes: beamlines elsewhere reach the box there."""
+        return home != self.workspace_id
+
     def _upsert_it(self, type_name: str, identity: str, name: str, attributes: dict) -> Asset:
         """An object in the site-wide IT workspace. Made once whichever beamline reaches it first;
         what is on it stays, and this only fills what is missing, as for every inference."""
@@ -1245,7 +1251,7 @@ class _Importer:
                     f"workspace “{home}”.")
             asset = Asset(uid=uid, workspace_id=home,
                           schema_uid=self.schemas[f"it:{type_name}"].uid, key=key, name=name,
-                          type=type_name, is_global=True, attributes={**attributes, **provenance})
+                          type=type_name, is_global=self._it_shared(home), attributes={**attributes, **provenance})
             self.db.add(asset)
         else:
             merged = {**attributes, **(asset.attributes or {}), **provenance}

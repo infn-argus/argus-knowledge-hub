@@ -137,7 +137,9 @@ which no longer makes a second record beside it.
    - **Ask the AI about channels the rules don't recognise**: its answers are proposals in the Review
      queue.
    - **IT workspace for converters, servers and their ports**: optionally, a shared workspace where the
-     serial converters and servers the hostnames name are made, once for all beamlines.
+     serial converters and servers the hostnames name are made, once for all beamlines. Made there, they are
+     shared with every workspace, so that each beamline can link to them. Name the beamline's own workspace
+     instead and they stay its own: not shared, so they do not appear in other facilities' searches and counts.
 6. Save and run. The run page shows progress, then the counts and any warnings.
 
 Notes:

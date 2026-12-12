@@ -17,11 +17,14 @@ progetto ELI-NP" restricts equipment and knowledge searches to records owned by 
 record flagged shared remains included. Shared equipment from another facility is not counted as local
 inventory, even if its name or manufacturer matches. The lookup trace shows `scope: workspace`.
 
-If no local record matches, the answer should say so and offer a broader search. An explicit request to
-include shared records or compare workspaces keeps the search over accessible shared records; it grants
-no access to private equipment in another workspace. Without an explicit ownership request, the existing
-search remains available: local objects first, followed by accessible shared objects. Shared models or
-manuals opened through a linked record are supporting context, not evidence of another local unit.
+A question about equipment — what there is, how many, where, in what state ("are the serial converters
+racked?") — is answered from the records **this workspace owns**, even when you do not name it. Records other
+workspaces share that also match are not counted as yours: the answer says in one line that they exist and
+whose they are ("20 more, from BTF and SPARC, are shared with this workspace"), and offers to include them.
+Say yes, or ask to include shared records or to compare workspaces, and the search covers every shared record
+you may read; it never reaches private equipment in another workspace. If no local record matches, the answer
+says so rather than quietly answering from shared ones. Shared models or manuals opened through a linked record
+are supporting context, not evidence of another local unit.
 
 ## Ask
 

@@ -232,6 +232,17 @@ def test_a_converter_a_host_and_a_console_are_made_in_the_it_workspace_and_flagg
     assert made["HOST-scsparcsipmxa001.lnf.infn.it"].schema_uid == at.type_uid(cat, "Serial Converter")
 
 
+def test_equipment_kept_in_the_beamlines_own_workspace_is_not_shared_with_any_other(db, world, tag):
+    """`it_workspace` set to the beamline itself (as BTF and SPARC are configured): nobody else reaches the box
+    there, so sharing it would only put this beamline's converters in every other facility's searches."""
+    from app.services.visibility import asset_visible_in, Grants
+    _, other, (ws, _) = world
+    run(db, ws, tag, it=ws)
+    made = [a for a in objects(db, ws).values() if a.key.startswith("HOST-")]
+    assert made and not any(a.is_global for a in made)
+    assert not any(asset_visible_in(a, other, Grants.all()) for a in made)
+
+
 def test_a_bare_ip_names_nothing_so_no_equipment_is_invented_for_it(db, world, tag):
     _, it, (ws, _) = world
     run(db, ws, tag, it=it)

@@ -93,7 +93,8 @@ def test_every_tool_call_is_returned_to_the_asker(workspace, monkeypatch):
     result = ask(SessionLocal(), workspace, Endpoint("https://x/v1", "m"), "q")
 
     assert [s["tool"] for s in result["steps"]] == ["search_objects"]
-    assert result["steps"][0]["arguments"] == {"query": "cameras"}
+    # The arguments the search ran with: an unscoped question looks at this workspace's own records.
+    assert result["steps"][0]["arguments"] == {"query": "cameras", "scope": "workspace"}
     assert "FI4-B-CAM-VIS-001" in result["steps"][0]["result"]
     assert result["steps"][0]["error"] is None
 
