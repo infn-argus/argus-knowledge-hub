@@ -3644,7 +3644,9 @@ export interface PlanLayerItem {
   rack?: { holds: number; mounted: boolean; units?: number };
   /** Which way it faces: degrees clockwise from the plan's up. */
   rotation?: number;
-  /** Placed on the plan of a room inside this plan's place (named here), shown where it is. */
+  /** Whether that facing was said by a person; false: none was. */
+  turned?: boolean;
+  /** Its point is on another plan (named here) — of a room inside this plan's place, or of this same place. */
   on_plan?: string;
   /** How the 3D view draws it, when not as a plain block: a workstation as the desk it is used at. */
   shape?: "desk";
@@ -3671,6 +3673,9 @@ export interface PlanLayersView extends FloorPlanView {
   in_racks: number;
   /** Each of those units, and the rack on this plan that holds it. */
   held: Record<string, string>;
+  metres_per_px?: number;
+  /** Where the scale comes from: the plan's placement on the map, the beamline drawn on it, or assumed. */
+  scale_from?: "map" | "beamline" | "assumed";
 }
 
 export interface TunnelRef { uid: string; key: string | null; name: string; type: string }
@@ -3704,7 +3709,7 @@ export interface PlanSceneUnit {
 
 export interface PlanSceneView extends PlanLayersView {
   metres_per_px: number;
-  /** False: the plan is not placed on the map and a tenth of a metre a pixel is assumed. */
+  /** False: the plan is not placed on the map; `scale_from` says what its scale is taken from. */
   scale_known: boolean;
   units: PlanSceneUnit[];
   relations: { from: string; to: string; type: string }[];

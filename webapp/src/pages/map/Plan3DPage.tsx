@@ -6,6 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { indoorApi, type PlanLayerId, type PlanSceneView } from "../../api/client";
 import { usePlanImage } from "../../components/PlanView";
 import { BEAM_Y, RACK, anchors, arc, bodyOf, deskParts, drawnRelations, elementParts, floorOf, floorSlabs, pipeSegments, planPointOf, relationColour, turnOf, turned, unitBox, type Part } from "../../lib/scene3d";
+import { beamAxis, onBeam } from "../../lib/beamSymbols";
 import { LAYER_COLOUR } from "./PlanLayersPage";
 import { useRights } from "../../lib/permissions";
 import { isEmbedded } from "../../api/session";
@@ -186,14 +187,17 @@ export default function Plan3DPage() {
       m.position.set(pt.x, pt.y, pt.z);
       return m;
     };
+    // Beam elements whose facing was not said stand along the beam (a layout drawing: only their points are known).
+    const axis = beamAxis(v.items, v.metres_per_px);
     const pipePoints: { s: number; at: [number, number, number] }[] = [];
     for (const i of v.items) {
-      const [x, z] = floorOf(v, i.x, i.y);
+      const stands = onBeam(i, axis, v.metres_per_px);
+      const [x, z] = floorOf(v, stands.x, stands.y);
       const g = new THREE.Group();
       // Its point on the plan, on its floor (the first floor's racks above the ground floor's), turned the way its
       // placement says it faces.
       g.position.set(x, i.floor_m ?? 0, z);
-      g.rotation.y = turnOf(i.rotation);
+      g.rotation.y = turnOf(stands.rotation);
       if (!i.on_plan) groupOf.set(i.uid, g);
       if (i.shape === "desk") {
         // A workstation: the desk it is used at, its screens on it. Its own parts select the workstation; a screen
@@ -529,7 +533,7 @@ export default function Plan3DPage() {
             {embedded ? <>One finger turns, two fingers zoom and move. Tap something to see what it is.</> : <>
             <Link to={`/plans/${v.uid}`} className="text-indigo-700 hover:underline">Back to the plan</Link>
             {" · "}Drag to turn, scroll to zoom where you point, right-drag to move, double-click to go to something.</>}
-            {!v.scale_known && <span className="text-amber-700"> The plan is not placed on the map: its scale is assumed.</span>}
+            {!v.scale_known && <span className="text-amber-700"> The plan is not placed on the map: its scale is {v.scale_from === "beamline" ? "estimated from the elements' positions along the beam" : "assumed"}.</span>}
           </p>
         </div>
         <button type="button" onClick={() => world.current?.reset()} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Reset view</button>

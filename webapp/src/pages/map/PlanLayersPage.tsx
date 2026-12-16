@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { indoorApi, type PlanLayerId, type PlanLayerItem, type PlanLayersView } from "../../api/client";
+import { BEAM_KINDS, beamAxis, kindOf, onBeam, symbolOf } from "../../lib/beamSymbols";
 import { PlanView, type PlanPin, type PlanShape } from "../../components/PlanView";
 
 /** One colour per layer; the same in the chips and on the plan. */
@@ -58,8 +59,13 @@ export function clipLine(points: Pt[], [bx, by, bw, bh]: [number, number, number
 export function drawn(v: PlanLayersView, on: Set<PlanLayerId>, focus: Set<string>,
                       open: (i: PlanLayerItem) => void, pickShape: (uid: string) => void) {
   const wanted = new Set([...focus].map((u) => v.held[u] ?? u));
-  const pins: PlanPin[] = v.items
-    .filter((i) => on.has(i.layer) || wanted.has(i.uid))
+  const mpp = v.metres_per_px ?? 0.1;
+  const axis = beamAxis(v.items, mpp);
+  const shownItems = v.items.filter((i) => on.has(i.layer) || wanted.has(i.uid));
+  const counted = (i: PlanLayerItem) => (on.has("tickets") && i.tickets > 0) || (on.has("activities") && i.activities > 0);
+  // A beam element is its symbol on the beam; a point too only when it is looked for or has something to count.
+  const pins: PlanPin[] = shownItems
+    .filter((i) => !i.element || wanted.has(i.uid) || counted(i))
     .map((i) => ({
       id: i.uid, x: i.x, y: i.y, colour: LAYER_COLOUR[i.layer], square: !!i.rack, highlight: wanted.has(i.uid),
       label: i.rack ? `${i.key || i.name} · rack, ${i.rack.holds} unit${i.rack.holds === 1 ? "" : "s"}` : `${i.key || i.name} · ${i.type}`,
@@ -77,7 +83,37 @@ export function drawn(v: PlanLayersView, on: Set<PlanLayerId>, focus: Set<string
                              label: `${s.name} · ${s.type}`, colour: LAYER_COLOUR[s.layer], dashed: s.layer === "zones",
                              ...(s.layer === "paths" && box[2] > 0 ? routeEnds(points, s.name, box) : {}),
                              onClick: () => pickShape(s.uid) })));
-  return { pins, shapes, wanted };
+  const beam: PlanShape[] = on.has("beamline")
+    ? axis.map((points, k) => ({ id: `beam-pipe-${k}`, points, closed: false, label: "Beam pipe", colour: "#475569", weight: 2 })) : [];
+  // The wide ones first, so that a corrector or a monitor over a solenoid stays on top and can be clicked.
+  const symbols: PlanShape[] = shownItems.filter((i) => i.element)
+    .sort((a, b) => (b.element!.length ?? kindOf(b.element!.kind).usual) - (a.element!.length ?? kindOf(a.element!.kind).usual))
+    .map((i) => ({ id: i.uid, points: symbolOf(i.element!.kind, i.element!.length, onBeam(i, axis, mpp), mpp),
+                   closed: true, solid: true, opacity: i.element!.kind === "solenoid" ? 0.45 : undefined, label: `${i.name || i.key} · ${i.type}`, colour: kindOf(i.element!.kind).colour,
+                   onClick: () => open(i) }));
+  return { pins, shapes: [...shapes, ...beam, ...symbols], wanted };
+}
+
+/** What each symbol on the beam is: the kinds this plan has, in the order of the beam's usual parts. */
+export function BeamLegend({ v, on }: { v: PlanLayersView; on: Set<PlanLayerId> }) {
+  if (!on.has("beamline")) return null;
+  const here = new Set(v.items.filter((i) => i.element).map((i) => (i.element!.kind in BEAM_KINDS ? i.element!.kind : "element")));
+  if (here.size === 0) return null;
+  return (
+    <ul aria-label="Beamline symbols" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+      {Object.keys(BEAM_KINDS).filter((k) => here.has(k)).map((k) => (
+        <li key={k} className="inline-flex items-center gap-1">
+          <svg width="20" height="16" viewBox="-10 -8 20 16" aria-hidden="true">
+            <line x1="-10" x2="10" y1="0" y2="0" stroke="#475569" strokeWidth="1" />
+            <polygon fill={BEAM_KINDS[k].colour} stroke="#1e293b" strokeWidth="0.7"
+                     points={symbolOf(k, k === "cavity" ? 14 : 6, { x: 0, y: 0, rotation: 90 }, 1, k === "screen" ? 6 : 8)
+                       .map((p) => p.join(",")).join(" ")} />
+          </svg>
+          {BEAM_KINDS[k].label}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Which wall of the box a point lies on, as the side a label goes to stay inside: a route coming through the right
@@ -173,6 +209,8 @@ export function PlanLayersPage() {
           </label>
         ))}
       </fieldset>
+
+      <BeamLegend v={v} on={layers} />
 
       {heldFocus.length > 0 && (
         <p className="text-sm text-slate-700">

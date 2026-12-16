@@ -20,6 +20,14 @@ The uploaded drawing is the **base**: walls, rooms, doors. ARGUS never writes on
 | `tickets` | open tickets (not resolved or closed) on what is shown | no |
 | `activities` | activities planned or in progress, from yesterday to 30 days ahead | no |
 
+- A **beam element** is drawn as its kind's symbol on the beam pipe, not as a point (`lib/beamSymbols.ts`): its real
+  length along the beam, wider than the real thing across it, with a legend of the kinds on the plan. The item's
+  `element` gives its kind, length and `s`. One placed without a facing is turned along the beam and set on it.
+- A place may have **two drawings** (a hall's floor plan and its beamline layout) and a record has one current point.
+  On the other drawing it is shown at the last point it had there, as long as it is still in that place (`on_plan`
+  names the plan it is moved on).
+- `metres_per_px` and `scale_from`: the plan's placement on the `map`; else the `beamline` drawn on it (the median
+  of the elements' distances along `s` over their distances in pixels); else `assumed`, 0.1 m a pixel.
 - A unit **in a rack** — mounted (`rack_mountings`), `located in` a rack, or placed inside one — is not a point of
   its own; `held` maps it to its rack and its tickets and activities count on the rack.
 - Outlines and routes are geographic: they are turned into the plan's pixels with the inverse of the plan's
