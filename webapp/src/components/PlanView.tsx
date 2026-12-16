@@ -24,7 +24,12 @@ export interface PlanPin { id: string; x: number; y: number; label: string; colo
 
 /** A shape over the drawing, in plan pixels: an outline (a room, a zone) or a route (a cable, a pipe). */
 export interface PlanShape { id: string; points: [number, number][]; closed: boolean; label: string; colour: string;
-  dashed?: boolean; onClick?: () => void;
+  dashed?: boolean;
+  /** Drawn solid (a beam element's symbol), or as a line this wide (the beam pipe). */
+  solid?: boolean; weight?: number;
+  /** How opaque a solid shape is: less, for one with others inside it (a solenoid around a cavity). */
+  opacity?: number;
+  onClick?: () => void;
   /** A name always shown at a point of the shape (a route: along its longest stretch), centred on it or beside it. */
   tag?: { x: number; y: number; text: string; direction: "center" | "left" | "right" | "top" | "bottom" };
   /** Where a route arrives: a dot. */
@@ -120,8 +125,9 @@ export function PlanView({ planUid, width, height, pins = [], lines = [], shapes
           {image.data && <ImageOverlay url={image.data} bounds={bounds} />}
           {shapes.map((sh) => {
             const pos = sh.points.map(([x, y]) => toLL(height, x, y));
-            const opts = { color: sh.colour, weight: sh.closed ? 1.5 : 3, dashArray: sh.dashed ? "6 5" : undefined,
-                           fillOpacity: sh.closed ? 0.12 : 0 };
+            const opts = { color: sh.colour, weight: sh.weight ?? (sh.solid ? 1 : sh.closed ? 1.5 : 3), dashArray: sh.dashed ? "6 5" : undefined,
+                           fillOpacity: sh.solid ? sh.opacity ?? 0.95 : sh.closed ? 0.12 : 0,
+                           ...(sh.solid ? { color: "#1e293b", fillColor: sh.colour } : {}) };
             const events = sh.onClick ? { click: sh.onClick } : undefined;
             return sh.closed
               ? <Polygon key={sh.id} positions={pos} pathOptions={opts} eventHandlers={events}><Tooltip sticky>{sh.label}</Tooltip></Polygon>

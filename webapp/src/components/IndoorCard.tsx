@@ -519,7 +519,7 @@ function OpenPlan({ uid }: { uid: string }) {
   const on = initialLayers(v);
   const { pins, shapes } = drawn(v, on, new Set(), (i) => navigate(i.rack ? `/racks/${i.uid}` : `/assets/${i.uid}`), () => {});
   const shown = v.layers.filter((l) => on.has(l.id) && l.count > 0);
-  const hidden = v.items.length - pins.length;
+  const hidden = v.items.filter((i) => !on.has(i.layer)).length;
   return (
     <div className="mt-1 max-w-3xl">
       <FullPage open={full} title={`Plan ${v.name}`} onClose={() => setFull(false)}>

@@ -319,3 +319,49 @@ def test_a_buildings_plan_shows_what_stands_on_its_rooms_plans_and_a_rooms_plan_
     on_small = {i["uid"]: i for i in client.get(f"/v1/plans/{small['uid']}/scene", headers=h).json()["items"]}
     assert abs(on_small[rack]["x"] - 120) < 1 and abs(on_small[rack]["y"] - 50) < 1
     assert desk in on_small and "on_plan" not in on_small[desk]
+
+
+def test_a_second_drawing_of_the_place_keeps_showing_what_was_put_on_it(world):
+    """A hall with a floor plan and a beamline layout: the elements moved onto the first stay on the second, whose
+    scale comes from their positions along the beam; what has left the hall does not."""
+    w, h = world, world["headers"]
+    hall, other = _unit(w, "Hall B", "Building"), _unit(w, "Hall C", "Building")
+
+    def plan_of(place, name):
+        return client.post(f"/v1/assets/{place}/plans", headers=h, data={"name": name},
+                           files={"file": (f"{name}.png", png(), "image/png")}).json()["uid"]
+    layout, floor, elsewhere = plan_of(hall, "Layout"), plan_of(hall, "Floor"), plan_of(other, "Other")
+    db = SessionLocal()
+    root = engine.ensure_type(db, w["ws"], "Beam Element")
+    kind = engine.ensure_type(db, w["ws"], "Beam Charge Monitor")
+    kind.parent_schema_uid = root.uid
+    db.commit()
+    db.close()
+
+    def put(uid, place, plan, x, **more):
+        r = client.put(f"/v1/assets/{uid}/indoors", headers=h,
+                       json={"place_uid": place, "plan_uid": plan, "x": x, "y": 50, **more})
+        assert r.status_code == 200, r.text
+    uids = []
+    for n in range(4):
+        uid = _unit(w, f"FCT{n}", "Beam Charge Monitor")
+        db = SessionLocal()
+        db.get(Asset, uid).attributes = {"s_position": float(n), "length": 0.08}
+        db.commit()
+        db.close()
+        put(uid, hall, layout, 10 + 50 * n)
+        uids.append(uid)
+    for uid in uids[:3]:
+        put(uid, hall, floor, 5, rotation=90)
+    put(uids[3], other, elsewhere, 5)
+
+    v = client.get(f"/v1/plans/{layout}/layers", headers=h).json()
+    items = {i["name"]: i for i in v["items"]}
+    assert set(items) == {"FCT0", "FCT1", "FCT2"}
+    assert items["FCT1"]["x"] == 60 and items["FCT1"]["on_plan"] == "Floor" and items["FCT1"]["turned"] is False
+    assert items["FCT1"]["element"] == {"kind": "charge", "length": 0.08, "s": 1.0}
+    assert (v["metres_per_px"], v["scale_from"], v["scale_known"]) == (0.02, "beamline", False)
+    scene = client.get(f"/v1/plans/{layout}/scene", headers=h).json()
+    assert scene["metres_per_px"] == 0.02 and len(scene["items"]) == 3
+    v = client.get(f"/v1/plans/{floor}/layers", headers=h).json()
+    assert all("on_plan" not in i and i["turned"] for i in v["items"]) and len(v["items"]) == 3

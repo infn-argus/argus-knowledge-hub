@@ -205,6 +205,30 @@ def _from_inner_plans(db: Session, plan: FloorPlan) -> list[tuple[Asset, "_Moved
     return out
 
 
+def _kept_points(db: Session, plan: FloorPlan) -> list[tuple[Asset, "_Moved"]]:
+    """The records whose point is now on another plan of the same place, at the last point they had on this one: a hall
+    with both its floor plan and its beamline layout shows its elements on either. One that has left the place, or that
+    was taken off the plans, is not shown."""
+    others = select(FloorPlan.uid).where(FloorPlan.place_uid == plan.place_uid, FloorPlan.uid != plan.uid)
+    now_at = {p.asset_uid: p for p in db.scalars(select(IndoorPlacement).where(
+        IndoorPlacement.plan_uid.in_(others), IndoorPlacement.state == "confirmed",
+        IndoorPlacement.place_uid == plan.place_uid))}
+    if not now_at:
+        return []
+    rows = db.execute(select(Asset, IndoorPlacement).join(IndoorPlacement, IndoorPlacement.asset_uid == Asset.uid).where(
+        IndoorPlacement.plan_uid == plan.uid, IndoorPlacement.state == "superseded", IndoorPlacement.plan_x.is_not(None),
+        IndoorPlacement.asset_uid.in_(now_at), Asset.deleted_at.is_(None))
+        .order_by(IndoorPlacement.asset_uid, IndoorPlacement.valid_from.desc()))
+    names = {p.uid: p.name for p in db.scalars(select(FloorPlan).where(FloorPlan.uid.in_(
+        {p.plan_uid for p in now_at.values()})))}
+    out, seen = [], set()
+    for a, p in rows:
+        if a.uid not in seen:
+            seen.add(a.uid)
+            out.append((a, _Moved(p.plan_x, p.plan_y, p.rotation_deg, p.level_uid, names[now_at[a.uid].plan_uid])))
+    return out
+
+
 def floor_height(db: Session, level_uid: Optional[str]) -> float:
     """How high above the plan's ground a record placed on this floor stands, in metres: the floor's own elevation,
     else its order times a storey (a plan of the whole building holds the first floor's modulators too)."""
@@ -225,7 +249,8 @@ def layers(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_re
     placed = [(a, p) for a, p in indoor.on_plan(db, plan.uid) if may(a)]
     # What stands on the plan of a room inside this plan's place (a control room's desks on its own plan, the linac on
     # the accelerator hall's) is shown here too, where it is: both plans are placed on the map.
-    inner = [(a, p) for a, p in _from_inner_plans(db, plan) if may(a)]
+    # And what has its point on another plan of this same place now, where it was put on this one.
+    inner = [(a, p) for a, p in _from_inner_plans(db, plan) + _kept_points(db, plan) if may(a)]
     placed += inner
     shown_from = {a.uid: p.plan_name for a, p in inner}
     uids = {a.uid for a, _ in placed}
@@ -245,7 +270,9 @@ def layers(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_re
             layer = "beamline"                   # a magnet, a cavity, a BPM: what the beam passes through
         item = {"uid": a.uid, "key": a.key, "name": a.name, "type": a.type, "x": p.plan_x, "y": p.plan_y,
                 "layer": layer, "tickets": 0, "activities": 0, "floor_m": floor_height(db, p.level_uid),
-                "rotation": p.rotation_deg or 0}
+                "rotation": p.rotation_deg or 0, "turned": p.rotation_deg is not None}
+        if layer == "beamline" and (element := _beam_element(db, a)):
+            item["element"] = element            # for its symbol on the plan and its shape in 3D
         if a.uid in shown_from:
             item["on_plan"] = shown_from[a.uid]          # placed on that room's own plan, shown here where it is
         if a.uid in racks:
@@ -294,6 +321,8 @@ def layers(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_re
             # A drawing ARGUS made knows its building's walls: routes are drawn inside them, not over the title.
             "building": model["building"] if model else None,
             "layers": [{"id": k, "label": label, "on": on, "count": count[k]} for k, label, on in LAYERS],
+            "metres_per_px": (scale := plan_scale(plan, items))[0], "scale_known": scale[1] == "map",
+            "scale_from": scale[1],
             "items": items, "outlines": outlines, "routes": routes, "tickets": tickets, "activities": activities,
             "in_racks": len(owner), "held": owner}
 
@@ -330,12 +359,33 @@ def metres_per_px(plan: FloorPlan) -> tuple[float, bool]:
     return round(math.hypot(dx, dy), 5) or DEFAULT_MPP, True
 
 
+def beam_scale(items: list[dict]) -> Optional[float]:
+    """Metres a pixel on a drawing of a beamline, from its elements' own `s` positions: the median over their pairs, so
+    a few points put in the wrong place do not change it. None with fewer than three elements to go by."""
+    from math import hypot
+    from statistics import median
+    # Correctors are often drawn beside the beam, one over the other: they say little of the distance along it.
+    at = [(i["element"]["s"], i["x"], i["y"]) for i in items
+          if i.get("element") and i["element"]["s"] is not None and i["element"]["kind"] != "corrector"]
+    ratios = [abs(a[0] - b[0]) / d for n, a in enumerate(at) for b in at[n + 1:]
+              if abs(a[0] - b[0]) > 0.2 and (d := hypot(a[1] - b[1], a[2] - b[2])) > 1]
+    return round(median(ratios), 5) if len(at) >= 3 and ratios else None
+
+
+def plan_scale(plan: FloorPlan, items: list[dict]) -> tuple[float, str]:
+    """The plan's scale and where it comes from: its placement on the `map`, the `beamline` drawn on it, or `assumed`."""
+    mpp, known = metres_per_px(plan)
+    if known:
+        return mpp, "map"
+    beam = beam_scale(items)
+    return (beam, "beamline") if beam else (mpp, "assumed")
+
+
 def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_read_tickets: Callable[[str], bool],
           activities_of: Optional[Callable[[], list]] = None) -> dict:
     """The plan's layers, and for a 3D view: its scale, the units in its racks at their units and face, and the
     relations between everything the plan shows (where things are is shown by placing them, not as lines)."""
     view = layers(db, plan, may, may_read_tickets=may_read_tickets, activities_of=activities_of)
-    mpp, known = metres_per_px(plan)
     # On a plan ARGUS drew, its rooms stand as glass walls too, from the drawing — a room with an outline on the map
     # is already among the outlines. A room's record is then its walls, not a point of its own in the middle.
     walled = {s["uid"] for s in view["outlines"]}
@@ -375,11 +425,7 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
         if _is_workstation(db, a):
             i["shape"] = "desk"
             i["peripherals"] = _peripherals(db, a, may)
-        elif i["layer"] == "beamline":
-            element = _beam_element(db, a)
-            if element:
-                i["element"] = element
-    return {**view, "metres_per_px": mpp, "scale_known": known, "units": units, "relations": edges,
+    return {**view, "units": units, "relations": edges,
             "drawn_rooms": drawn_rooms}
 
 
@@ -390,7 +436,7 @@ BEAM_ROOT = "Beam Element"
 # A beam element's kind, for the 3D view's shape: the nearest of its types (or their ancestors) named here.
 ELEMENT_KINDS = {"RF Gun": "gun", "Accelerating Structure": "cavity", "Solenoid": "solenoid", "Quadrupole": "quadrupole",
                  "Sextupole": "quadrupole", "Corrector": "corrector", "Dipole": "dipole", "Kicker": "corrector",
-                 "Beam Position Monitor": "bpm", "Screen Station": "screen", "Beam Dump": "dump",
+                 "Beam Position Monitor": "bpm", "Beam Charge Monitor": "charge", "Screen Station": "screen", "Beam Dump": "dump",
                  "Diagnostic Element": "monitor"}
 PERIPHERAL_TYPES = {"IT Peripheral"}
 

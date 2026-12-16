@@ -160,6 +160,11 @@ export function elementParts(kind: string, length: number | null | undefined): P
     case "corrector": return [{ part: "corrector", w: 0.3, h: 0.3, d: L(0.08), ...at, colour: "#2563eb" }];
     case "dipole": return [{ part: "dipole", w: 0.6, h: 0.45, d: L(0.4), ...at, colour: "#0f766e" }];
     case "bpm": return [{ part: "bpm", round: true, w: 0.12, h: 0.12, d: L(0.06), ...at, colour: "#facc15" }];
+    // A current transformer: a toroid around the pipe, with its connector on top.
+    case "charge": return [
+      { part: "charge", round: true, w: 0.24, h: 0.24, d: L(0.08), ...at, colour: "#9333ea" },
+      { part: "connector", w: 0.04, h: 0.06, d: 0.04, x: 0, y: BEAM_Y + 0.15, z: 0, colour: "#581c87" },
+    ];
     case "screen": return [
       { part: "screen", round: true, w: 0.14, h: 0.14, d: L(0.14), ...at, colour: "#65a30d" },
       { part: "actuator", w: 0.07, h: 0.55, d: 0.07, x: 0, y: BEAM_Y + 0.07 + 0.275, z: 0, colour: "#4d7c0f" },
