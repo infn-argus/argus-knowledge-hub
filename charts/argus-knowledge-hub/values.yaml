@@ -15,6 +15,14 @@ hosts:
     api: []
     keycloak: []
 
+# The project's public site, kept where it is published (GitHub Pages) and served under host by
+# this ingress, which fetches it from https://<upstream><path>. www.<host> redirects to host. Off when
+# host is empty.
+site:
+  host: ""
+  upstream: infn-argus.github.io
+  path: /argus-project-site/
+
 ingress:
   className: nginx
   clusterIssuer: letsencrypt-prod-issuer

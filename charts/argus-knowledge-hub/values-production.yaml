@@ -5,10 +5,15 @@ hosts:
   api: argus-hub-api.90.147.174.30.myip.cloud.infn.it
   keycloak: keycloak.90.147.174.30.myip.cloud.infn.it
   # INFN's domain (*.argus.infn.it and argus.infn.it point to this cluster); the names above stay.
+  # argus.infn.it itself is the project's site (site, below).
   aliases:
-    web: [argus.infn.it, hub.argus.infn.it]
+    web: [hub.argus.infn.it]
     api: [api.argus.infn.it]
     keycloak: [keycloak.argus.infn.it]
+
+# The project's site (github.com/infn-argus/argus-project-site, on GitHub Pages) on INFN's domain.
+site:
+  host: argus.infn.it
 
 images:
   backend:

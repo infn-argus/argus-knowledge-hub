@@ -16,11 +16,16 @@ Google sign-in (Firebase) keeps working next to Keycloak: the API accepts both (
 Certificates come from cert-manager (`letsencrypt-prod-issuer`) through the nginx ingress.
 
 The same sites also answer on INFN's domain (`hosts.aliases` in `values-production.yaml`): the web on
-`https://argus.infn.it` and `https://hub.argus.infn.it`, the API on `https://api.argus.infn.it`, Keycloak on
-`https://keycloak.argus.infn.it`. They have Ingresses and certificates of their own (`argus-web-alias`, ...),
-so the names above keep working and keep their certificates whatever happens to the new ones. The web built
-for this cluster still calls the API at its old name, and signing in on a new name needs it accepted by the
-provider (INFN AAI: the redirect URI `https://<name>/auth/callback`; Google: an authorized domain in Firebase).
+`https://hub.argus.infn.it`, the API on `https://api.argus.infn.it`, Keycloak on `https://keycloak.argus.infn.it`.
+They have Ingresses and certificates of their own (`argus-web-alias`, ...), so the names above keep working and
+keep their certificates whatever happens to the new ones. The web built for this cluster still calls the API at
+its old name, and signing in on a new name needs it accepted by the provider (INFN AAI: the redirect URI
+`https://<name>/auth/callback`; Google: an authorized domain in Firebase).
+
+`https://argus.infn.it` is the project's site (`site` in the values): it stays in
+github.com/infn-argus/argus-project-site, published by GitHub Pages, and the ingress `argus-site` fetches it
+from `https://infn-argus.github.io/argus-project-site/`, so a change there shows here as soon as Pages has
+published it. `www.argus.infn.it` redirects to it. The DNS is not changed: every name of the domain points here.
 
 ```
 KC="kubectl --kubeconfig ~/kubeconfigs/cloud-config.txt"
