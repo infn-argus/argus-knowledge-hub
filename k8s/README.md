@@ -15,6 +15,13 @@ docker-compose setup for a cluster:
 Google sign-in (Firebase) keeps working next to Keycloak: the API accepts both (`api.extraProviders`).
 Certificates come from cert-manager (`letsencrypt-prod-issuer`) through the nginx ingress.
 
+The same sites also answer on INFN's domain (`hosts.aliases` in `values-production.yaml`): the web on
+`https://argus.infn.it` and `https://hub.argus.infn.it`, the API on `https://api.argus.infn.it`, Keycloak on
+`https://keycloak.argus.infn.it`. They have Ingresses and certificates of their own (`argus-web-alias`, ...),
+so the names above keep working and keep their certificates whatever happens to the new ones. The web built
+for this cluster still calls the API at its old name, and signing in on a new name needs it accepted by the
+provider (INFN AAI: the redirect URI `https://<name>/auth/callback`; Google: an authorized domain in Firebase).
+
 ```
 KC="kubectl --kubeconfig ~/kubeconfigs/cloud-config.txt"
 ```

@@ -1,40 +1,49 @@
 {{- $root := . -}}
 {{- $sites := list
-      (dict "name" "argus-web" "host" .Values.hosts.web "service" "argus-web" "port" 80 "annotations" (dict))
-      (dict "name" "argus-api" "host" .Values.hosts.api "service" "argus-api" "port" 80 "annotations" (dict
+      (dict "name" "argus-web" "key" "web" "host" .Values.hosts.web "service" "argus-web" "port" 80 "annotations" (dict))
+      (dict "name" "argus-api" "key" "api" "host" .Values.hosts.api "service" "argus-api" "port" 80 "annotations" (dict
           "nginx.ingress.kubernetes.io/proxy-body-size" "1g"
           "nginx.ingress.kubernetes.io/proxy-read-timeout" "600"
           "nginx.ingress.kubernetes.io/proxy-buffering" "off")) -}}
 {{- if .Values.keycloak.enabled }}
-{{- $sites = append $sites (dict "name" "argus-keycloak" "host" .Values.hosts.keycloak "service" "argus-keycloak" "port" 8080 "annotations" (dict
+{{- $sites = append $sites (dict "name" "argus-keycloak" "key" "keycloak" "host" .Values.hosts.keycloak "service" "argus-keycloak" "port" 8080 "annotations" (dict
       "nginx.ingress.kubernetes.io/proxy-buffer-size" "128k")) }}
 {{- end }}
+{{- $aliases := $root.Values.hosts.aliases | default dict }}
 {{- range $sites }}
+{{- $site := . }}
+{{- range $variant := list "" "-alias" }}
+{{- $names := ternary (list $site.host) (get $aliases $site.key | default list) (eq $variant "") }}
+{{- if $names }}
 ---
-# {{ .name }}: proxy-body-size for uploads and imports; buffering off for Ask's server-sent events.
+# {{ $site.name }}{{ $variant }}: proxy-body-size for uploads and imports; buffering off for Ask's server-sent events.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ .name }}
+  name: {{ $site.name }}{{ $variant }}
   labels: {{- include "argus.labels" $root | nindent 4 }}
   annotations:
     cert-manager.io/cluster-issuer: {{ $root.Values.ingress.clusterIssuer }}
-    {{- range $k, $v := merge (dict) .annotations ($root.Values.ingress.annotations | default dict) }}
+    {{- range $k, $v := merge (dict) $site.annotations ($root.Values.ingress.annotations | default dict) }}
     {{ $k }}: {{ $v | quote }}
     {{- end }}
 spec:
   ingressClassName: {{ $root.Values.ingress.className }}
   tls:
-    - hosts: [{{ .host | quote }}]
-      secretName: {{ .name }}-tls
+    - hosts: [{{ range $i, $h := $names }}{{ if $i }}, {{ end }}{{ $h | quote }}{{ end }}]
+      secretName: {{ $site.name }}{{ $variant }}-tls
   rules:
-    - host: {{ .host | quote }}
+    {{- range $names }}
+    - host: {{ . | quote }}
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: {{ .service }}
-                port: {number: {{ .port }}}
+                name: {{ $site.service }}
+                port: {number: {{ $site.port }}}
+    {{- end }}
+{{- end }}
+{{- end }}
 {{- end }}

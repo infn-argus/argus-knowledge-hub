@@ -4,6 +4,11 @@ hosts:
   web: argus-hub.90.147.174.30.myip.cloud.infn.it
   api: argus-hub-api.90.147.174.30.myip.cloud.infn.it
   keycloak: keycloak.90.147.174.30.myip.cloud.infn.it
+  # INFN's domain (*.argus.infn.it and argus.infn.it point to this cluster); the names above stay.
+  aliases:
+    web: [argus.infn.it, hub.argus.infn.it]
+    api: [api.argus.infn.it]
+    keycloak: [keycloak.argus.infn.it]
 
 images:
   backend:

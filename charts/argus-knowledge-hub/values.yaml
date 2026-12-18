@@ -8,6 +8,12 @@ hosts:
   web: assets.example.org
   api: assets-api.example.org
   keycloak: keycloak.example.org
+  # More names for the same sites, e.g. a second domain. Each site's further names get an Ingress and a
+  # certificate of their own ("<site>-alias"), so a name that fails to get one leaves the main one alone.
+  aliases:
+    web: []
+    api: []
+    keycloak: []
 
 ingress:
   className: nginx
