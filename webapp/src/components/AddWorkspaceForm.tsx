@@ -10,7 +10,6 @@ export function AddWorkspaceForm({
   existingCount?: number;
 }) {
   const [name, setName] = useState(existingCount === 0 ? "Default" : "");
-  const [baseUrl, setBaseUrl] = useState(defaultApiBaseUrl);
   const [token, setToken] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -20,10 +19,11 @@ export function AddWorkspaceForm({
     setError(null);
     setChecking(true);
     try {
-      const trimmedUrl = baseUrl.trim().replace(/\/$/, "");
+      // The installation's own server, as it is deployed (config.js) or built: never asked of the person.
+      const trimmedUrl = defaultApiBaseUrl().replace(/\/$/, "");
       const healthy = await checkHealth(trimmedUrl);
       if (!healthy) {
-        setError("Could not reach that server URL.");
+        setError("Could not reach the ARGUS server.");
         return;
       }
       const profile = addProfile(name.trim() || "Workspace", {
@@ -51,16 +51,6 @@ export function AddWorkspaceForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Production"
-          required
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Server URL</label>
-        <input
-          className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
-          value={baseUrl}
-          onChange={(e) => setBaseUrl(e.target.value)}
           required
         />
       </div>
