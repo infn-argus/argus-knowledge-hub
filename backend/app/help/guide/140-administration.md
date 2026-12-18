@@ -155,7 +155,6 @@ what it stands on (Core objects first), and no type is ever defined twice.
 | | Address |
 |---|---|
 | the hub | `https://argus-hub.90.147.174.30.myip.cloud.infn.it` |
-| its API (the *Server URL*) | `https://api.argus.infn.it` (the former `https://argus-hub-api.90.147.174.30.myip.cloud.infn.it` still works) |
 | sign-in (Keycloak, realm `argus`) | `https://keycloak.90.147.174.30.myip.cloud.infn.it` |
 | privacy policy | `https://argus-hub.90.147.174.30.myip.cloud.infn.it/privacy.html` |
 
