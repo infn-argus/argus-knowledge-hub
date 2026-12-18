@@ -23,7 +23,7 @@ env:
   # The web's INFN login signs in with INFN AAI directly (the API also trusts Keycloak and Google: values-production).
   WEB_OIDC_AUTHORITY: https://idp-test.app.infn.it/auth/realms/aai
   WEB_OIDC_CLIENT_ID: argus-knowledge-hub
-  WEB_API: https://argus-hub-api.90.147.174.30.myip.cloud.infn.it
+  WEB_API: https://api.argus.infn.it
 
 jobs:
   # The same tests a pull request runs (tests.yml); a failure stops the release before anything is pushed.

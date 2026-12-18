@@ -30,7 +30,7 @@ env:
   FLUTTER_VERSION: 3.47.5
   # As the launch configurations build it today. "production" hides the developer-token sign-in.
   ARGUS_ENV: development
-  ARGUS_API_BASE: https://argus-hub-api.90.147.174.30.myip.cloud.infn.it
+  ARGUS_API_BASE: https://api.argus.infn.it
   # Two ways to sign in, as on the web: INFN login (INFN AAI; its ID token, addressed to argus-knowledge-hub) and,
   # beside it, ARGUS's Keycloak (Google, and ARGUS's own accounts), each renewing its own sessions.
   OIDC_ISSUER: https://idp-test.app.infn.it/auth/realms/aai

@@ -79,6 +79,10 @@ api:
 web:
   nodeSelector:
     kubernetes.io/hostname: vnode-1
+  # The API on INFN's domain, for sign-ins from now on (config.js, no new image needed). Sessions saved
+  # with the old address keep it: that name still serves the API.
+  runtimeConfig:
+    apiBaseUrl: https://api.argus.infn.it
 # Gmail, with an app password: Secret argus-smtp (keys username, password), created by hand, never in Git.
 # Gmail sends as the account it signs in with, whatever From says: so From is that account.
 email:

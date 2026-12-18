@@ -220,7 +220,7 @@ export function defaultApiBaseUrl(): string {
     setting("apiBaseUrl", import.meta.env.VITE_API_BASE_URL) ||
     (window.location.hostname.includes("localhost")
       ? "http://localhost:8000"
-      : "https://argus-hub-api.90.147.174.30.myip.cloud.infn.it")
+      : "https://api.argus.infn.it")
   );
 }
 
