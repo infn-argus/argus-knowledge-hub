@@ -66,6 +66,7 @@ from app.models.service_portal import ServiceOffering, ServiceRequestType, SiteS
 from app.models.spatial import SpatialFeature
 from app.models.package import WorkspacePackage
 from app.models.rack import RackMounting
+from app.models.geometry import GeometryDefinition
 from app.models.user import User
 from app.models.workflow import RecordWatcher, TicketEscalation, TicketWatcher, Workflow
 from app.models.workspace import Workspace, SiteAdministrator
@@ -464,6 +465,10 @@ FAMILIES: list[Family] = [
            subjects=("asset_uid", "place_uid")),
     Family("rack_mountings", "records", RackMounting, ("uid",), _ws(RackMounting, (RackMounting.uid,)),
            subjects=("rack_uid", "asset_uid")),
+    # How records, product models and types are drawn in 3D. `target` is a record uid or a type's name, so it is
+    # not a subject: a definition goes with its workspace, and only reaches a scene where its record is seen.
+    Family("geometry_definitions", "records", GeometryDefinition, ("uid",),
+           _ws(GeometryDefinition, (GeometryDefinition.uid,))),
     # The phone reading a feature was accepted from is that installation's own (location_observations).
     Family("spatial_features", "records", SpatialFeature, ("uid",), _ws(SpatialFeature, (SpatialFeature.uid,)),
            exclude=("observation_id",), subjects=("subject_uid",)),
