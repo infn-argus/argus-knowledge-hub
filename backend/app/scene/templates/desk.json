@@ -1,0 +1,206 @@
+{
+ "id": "desk",
+ "version": 1,
+ "representation": "schematic",
+ "description": "A workstation as the desk it is used at: the top, its legs, the computer under it, a keyboard, its screens at the back facing the person (two to a row, so four make the usual two-by-two wall), its other peripherals at the left end. With no monitor, one screen standing for the workstation. The user sits on +z and looks towards -z.",
+ "params": {
+  "own": {
+   "type": "object",
+   "default": {}
+  },
+  "peripherals": {
+   "type": "list",
+   "default": []
+  }
+ },
+ "let": {
+  "dw": "1.6",
+  "dd": "0.8",
+  "top": "0.74",
+  "sw": "0.6",
+  "sh": "0.36",
+  "sd": "0.04",
+  "gap": "0.02",
+  "monitors": "pick(peripherals, 'kind', 'monitor')",
+  "others": "omit(peripherals, 'kind', 'monitor')",
+  "screens": "monitors if len(monitors) else [own]",
+  "n": "len(screens)",
+  "cols": "min(n, 2) if n <= 4 else ceil(n / 2)",
+  "rows": "ceil(n / cols)"
+ },
+ "dims": {
+  "w": "dw",
+  "h": "top + 0.14 + rows * (sh + gap)",
+  "d": "dd"
+ },
+ "parts": [
+  {
+   "part": "top",
+   "prim": "box",
+   "size": [
+    "dw",
+    0.04,
+    "dd"
+   ],
+   "at": [
+    0,
+    "top - 0.02",
+    0
+   ],
+   "colour": "#d6b98c"
+  },
+  {
+   "repeat": {
+    "over": "[-1, 1]",
+    "as": "sx"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "over": "[-1, 1]",
+      "as": "sz"
+     },
+     "parts": [
+      {
+       "part": "leg",
+       "prim": "box",
+       "size": [
+        0.05,
+        "top - 0.04",
+        0.05
+       ],
+       "at": [
+        "sx * (dw / 2 - 0.06)",
+        "(top - 0.04) / 2",
+        "sz * (dd / 2 - 0.06)"
+       ],
+       "colour": "#64748b"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "part": "computer",
+   "prim": "box",
+   "size": [
+    0.2,
+    0.45,
+    0.45
+   ],
+   "at": [
+    "dw / 2 - 0.2",
+    0.225,
+    0
+   ],
+   "colour": "#1e293b",
+   "record": "=own.uid"
+  },
+  {
+   "part": "keyboard",
+   "prim": "box",
+   "size": [
+    0.45,
+    0.02,
+    0.15
+   ],
+   "at": [
+    0,
+    "top + 0.01",
+    "dd / 2 - 0.18"
+   ],
+   "colour": "#334155",
+   "record": "=own.uid"
+  },
+  {
+   "repeat": {
+    "over": "screens",
+    "as": "s",
+    "index": "i"
+   },
+   "let": {
+    "col": "i % cols",
+    "row": "floor(i / cols)",
+    "across": "(col - (cols - 1) / 2) * (sw + gap)",
+    "sy": "top + 0.14 + sh / 2 + row * (sh + gap)",
+    "sz": "-dd / 2 + 0.12"
+   },
+   "parts": [
+    {
+     "part": "screen",
+     "prim": "box",
+     "size": [
+      "sw",
+      "sh",
+      "sd"
+     ],
+     "at": [
+      "across",
+      "sy",
+      "sz"
+     ],
+     "colour": "#0f172a",
+     "record": "=s.uid"
+    },
+    {
+     "part": "screen_face",
+     "prim": "plane",
+     "size": [
+      "sw - 0.03",
+      "sh - 0.03",
+      0
+     ],
+     "at": [
+      "across",
+      "sy",
+      "sz + sd / 2 + 0.002"
+     ],
+     "colour": "#38bdf8",
+     "opacity": 0.55,
+     "record": "=s.uid"
+    }
+   ]
+  },
+  {
+   "part": "stand",
+   "prim": "box",
+   "when": "n > 0",
+   "size": [
+    0.05,
+    "0.14 + rows * (sh + gap)",
+    0.05
+   ],
+   "at": [
+    0,
+    "top + (0.14 + rows * (sh + gap)) / 2",
+    "-dd / 2 + 0.07"
+   ],
+   "colour": "#475569"
+  },
+  {
+   "repeat": {
+    "over": "others",
+    "as": "p",
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "=p.kind",
+     "prim": "box",
+     "size": [
+      0.45,
+      0.3,
+      0.4
+     ],
+     "at": [
+      "-dw / 2 + 0.25",
+      "top + 0.15",
+      "-0.1 + i * 0.05"
+     ],
+     "colour": "#e2e8f0",
+     "record": "=p.uid"
+    }
+   ]
+  }
+ ]
+}

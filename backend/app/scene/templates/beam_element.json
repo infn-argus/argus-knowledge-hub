@@ -1,0 +1,263 @@
+{
+ "id": "beam_element",
+ "version": 1,
+ "representation": "schematic",
+ "description": "A beam element as the beamline draws it, very simplified: the beam runs along z, towards -z (the way its placement faces), at the beam's height; its length along the beam is its record's, else a usual one for its kind.",
+ "params": {
+  "kind": {
+   "type": "string",
+   "default": "element"
+  },
+  "length": {
+   "type": "number",
+   "default": null
+  }
+ },
+ "let": {
+  "beam_y": "1.2"
+ },
+ "parts": [
+  {
+   "variants": {
+    "on": "kind",
+    "cases": {
+     "gun": [
+      {
+       "part": "gun",
+       "prim": "cylinder",
+       "size": [
+        0.3,
+        0.3,
+        "length if length and length > 0 else 0.3"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#b45309"
+      }
+     ],
+     "cavity": [
+      {
+       "part": "cavity",
+       "prim": "cylinder",
+       "size": [
+        0.2,
+        0.2,
+        "length if length and length > 0 else 1.0"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#c2410c"
+      }
+     ],
+     "solenoid": [
+      {
+       "part": "solenoid",
+       "prim": "cylinder",
+       "size": [
+        0.45,
+        0.45,
+        "length if length and length > 0 else 0.2"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#eab308",
+       "opacity": 0.85
+      }
+     ],
+     "quadrupole": [
+      {
+       "part": "quadrupole",
+       "prim": "box",
+       "size": [
+        0.4,
+        0.4,
+        "length if length and length > 0 else 0.15"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#dc2626"
+      }
+     ],
+     "corrector": [
+      {
+       "part": "corrector",
+       "prim": "box",
+       "size": [
+        0.3,
+        0.3,
+        "length if length and length > 0 else 0.08"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#2563eb"
+      }
+     ],
+     "dipole": [
+      {
+       "part": "dipole",
+       "prim": "box",
+       "size": [
+        0.6,
+        0.45,
+        "length if length and length > 0 else 0.4"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#0f766e"
+      }
+     ],
+     "bpm": [
+      {
+       "part": "bpm",
+       "prim": "cylinder",
+       "size": [
+        0.12,
+        0.12,
+        "length if length and length > 0 else 0.06"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#facc15"
+      }
+     ],
+     "charge": [
+      {
+       "part": "charge",
+       "prim": "cylinder",
+       "size": [
+        0.24,
+        0.24,
+        "length if length and length > 0 else 0.08"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#9333ea"
+      },
+      {
+       "part": "connector",
+       "prim": "box",
+       "size": [
+        0.04,
+        0.06,
+        0.04
+       ],
+       "at": [
+        0,
+        "beam_y + 0.15",
+        0
+       ],
+       "colour": "#581c87"
+      }
+     ],
+     "screen": [
+      {
+       "part": "screen",
+       "prim": "cylinder",
+       "size": [
+        0.14,
+        0.14,
+        "length if length and length > 0 else 0.14"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#65a30d"
+      },
+      {
+       "part": "actuator",
+       "prim": "box",
+       "size": [
+        0.07,
+        0.55,
+        0.07
+       ],
+       "at": [
+        0,
+        "beam_y + 0.07 + 0.275",
+        0
+       ],
+       "colour": "#4d7c0f"
+      }
+     ],
+     "dump": [
+      {
+       "part": "dump",
+       "prim": "box",
+       "size": [
+        0.5,
+        0.5,
+        "length if length and length > 0 else 0.8"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#475569"
+      }
+     ],
+     "monitor": [
+      {
+       "part": "monitor",
+       "prim": "cylinder",
+       "size": [
+        0.14,
+        0.14,
+        "length if length and length > 0 else 0.1"
+       ],
+       "at": [
+        0,
+        "beam_y",
+        0
+       ],
+       "colour": "#a3e635"
+      }
+     ]
+    },
+    "default": [
+     {
+      "part": "element",
+      "prim": "box",
+      "size": [
+       0.2,
+       0.2,
+       "length if length and length > 0 else 0.2"
+      ],
+      "at": [
+       0,
+       "beam_y",
+       0
+      ],
+      "colour": "#64748b"
+     }
+    ]
+   }
+  }
+ ]
+}

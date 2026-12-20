@@ -1,0 +1,308 @@
+{
+ "uid": "34c41ec4-39a7-57dc-a3a4-eb7c3ad1a482",
+ "name": "fixture-beamline",
+ "place": {
+  "uid": "32ba8a66-ed00-5189-ab88-e69df11d9ea9",
+  "name": "fixture-beamline place"
+ },
+ "level": null,
+ "width_px": 3000,
+ "height_px": 600,
+ "mime_type": "image/png",
+ "source_kind": "image",
+ "source_filename": null,
+ "control_points": [],
+ "transform": null,
+ "residual_m": null,
+ "corners": null,
+ "layers": [
+  {
+   "id": "places",
+   "label": "Places",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "beamline",
+   "label": "Beamline",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "racks",
+   "label": "Racks",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "fixed",
+   "label": "Fixed",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "devices",
+   "label": "Devices",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "paths",
+   "label": "Paths",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "zones",
+   "label": "Zones",
+   "on": true,
+   "count": 0
+  }
+ ],
+ "items": [
+  {
+   "uid": "f0e0d548-7b33-5a3b-8785-01a5cccc045c",
+   "key": "GUN-1",
+   "name": "gun-1",
+   "type": "RF Gun",
+   "x": 100,
+   "y": 300,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": true,
+   "element": {
+    "kind": "gun",
+    "length": 0.3,
+    "s": 0.0
+   },
+   "rotation": 90
+  },
+  {
+   "uid": "9dada936-bbad-5ad9-88b4-28c1b36efeaa",
+   "key": "SOL-1",
+   "name": "sol-1",
+   "type": "Solenoid",
+   "x": 140,
+   "y": 303,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": false,
+   "element": {
+    "kind": "solenoid",
+    "length": null,
+    "s": 0.4
+   }
+  },
+  {
+   "uid": "be50fab3-6917-5435-aabc-c66406ac4127",
+   "key": "CAV-1",
+   "name": "cav-1",
+   "type": "Accelerating Structure",
+   "x": 250,
+   "y": 300,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": false,
+   "element": {
+    "kind": "cavity",
+    "length": 2.0,
+    "s": 1.5
+   }
+  },
+  {
+   "uid": "64bd64d3-c376-5b94-8ee5-6b589f461663",
+   "key": "BPM-1",
+   "name": "bpm-1",
+   "type": "Beam Position Monitor",
+   "x": 400,
+   "y": 297,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": false,
+   "element": {
+    "kind": "bpm",
+    "length": 0.06,
+    "s": 3.0
+   }
+  },
+  {
+   "uid": "b985d780-f217-55ed-ac07-9241851ec1ed",
+   "key": "HCOR-1",
+   "name": "hcor-1",
+   "type": "Corrector",
+   "x": 420,
+   "y": 330,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": false,
+   "element": {
+    "kind": "corrector",
+    "length": 0.08,
+    "s": 3.2
+   }
+  },
+  {
+   "uid": "eda2b5e7-0e14-5948-8b33-8feacf5f8794",
+   "key": "QUA-1",
+   "name": "qua-1",
+   "type": "Quadrupole",
+   "x": 450,
+   "y": 300,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": true,
+   "element": {
+    "kind": "quadrupole",
+    "length": 0.15,
+    "s": 3.5
+   },
+   "rotation": 90
+  },
+  {
+   "uid": "c08acb06-fa64-5764-ab61-22891de7fa79",
+   "key": "FCT-1",
+   "name": "fct-1",
+   "type": "Beam Charge Monitor",
+   "x": 500,
+   "y": 300,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": false,
+   "element": {
+    "kind": "charge",
+    "length": null,
+    "s": 4.0
+   }
+  },
+  {
+   "uid": "0c9cbfbb-ab2e-573d-9950-1c7ab6995125",
+   "key": "SCR-1",
+   "name": "scr-1",
+   "type": "Screen Station",
+   "x": 600,
+   "y": 300,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": false,
+   "element": {
+    "kind": "screen",
+    "length": null,
+    "s": 5.0
+   }
+  },
+  {
+   "uid": "e26d1250-cc4b-5385-8d3e-10fa8a6a7968",
+   "key": "DIP-1",
+   "name": "dip-1",
+   "type": "Dipole",
+   "x": 1200,
+   "y": 300,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": false,
+   "element": {
+    "kind": "dipole",
+    "length": 0.4,
+    "s": 11.0
+   }
+  },
+  {
+   "uid": "a270349f-4afe-59e1-bcc2-5085a627ed8c",
+   "key": "DMP-1",
+   "name": "dmp-1",
+   "type": "Beam Dump",
+   "x": 1300,
+   "y": 300,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": true,
+   "element": {
+    "kind": "dump",
+    "length": 0.8,
+    "s": 12.0
+   },
+   "rotation": 90
+  },
+  {
+   "uid": "b533ae08-3d5c-5332-9622-e2073f006ebf",
+   "key": "MON-X",
+   "name": "mon-x",
+   "type": "Diagnostic Element",
+   "x": 1350,
+   "y": 300,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": false,
+   "element": {
+    "kind": "monitor",
+    "length": null,
+    "s": 12.5
+   }
+  },
+  {
+   "uid": "e67ac039-dc3a-52bd-b992-57fb727f4663",
+   "key": "THING-1",
+   "name": "thing-1",
+   "type": "Beam Element",
+   "x": 1400,
+   "y": 301,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": false,
+   "element": {
+    "kind": "element",
+    "length": null,
+    "s": 13.0
+   }
+  },
+  {
+   "uid": "c14e752a-37d9-59aa-a913-b9b1fa385137",
+   "key": "FAR-1",
+   "name": "far-1",
+   "type": "Beam Element",
+   "x": 2500,
+   "y": 100,
+   "layer": "beamline",
+   "tickets": 0,
+   "activities": 0,
+   "turned": true,
+   "element": {
+    "kind": "element",
+    "length": 0.5,
+    "s": null
+   },
+   "rotation": 30
+  }
+ ],
+ "outlines": [],
+ "routes": [],
+ "building": null,
+ "tickets": [],
+ "activities": [],
+ "in_racks": 0,
+ "held": {},
+ "metres_per_px": 0.01,
+ "scale_known": false,
+ "scale_from": "beamline",
+ "units": [],
+ "relations": [
+  {
+   "from": "64bd64d3-c376-5b94-8ee5-6b589f461663",
+   "to": "eda2b5e7-0e14-5948-8b33-8feacf5f8794",
+   "type": "measures"
+  }
+ ],
+ "drawn_rooms": []
+}

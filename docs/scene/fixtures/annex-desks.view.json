@@ -1,0 +1,310 @@
+{
+ "uid": "b7f3d0af-d3a0-5f9a-970d-c95f59be28d0",
+ "name": "fixture-annex",
+ "place": {
+  "uid": "7dca10a8-e21e-5676-a003-5eb7ce0e102b",
+  "name": "fixture-annex place"
+ },
+ "level": null,
+ "width_px": 1200,
+ "height_px": 800,
+ "mime_type": "image/png",
+ "source_kind": "image",
+ "source_filename": null,
+ "control_points": [],
+ "transform": {
+  "a": 2.4743e-07,
+  "b": -4.3629e-08,
+  "c": 26.05,
+  "d": -3.1418e-08,
+  "e": -1.78181e-07,
+  "f": 44.35
+ },
+ "residual_m": 0.35,
+ "corners": null,
+ "layers": [
+  {
+   "id": "places",
+   "label": "Places",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "beamline",
+   "label": "Beamline",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "racks",
+   "label": "Racks",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "fixed",
+   "label": "Fixed",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "devices",
+   "label": "Devices",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "paths",
+   "label": "Paths",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "zones",
+   "label": "Zones",
+   "on": true,
+   "count": 0
+  }
+ ],
+ "items": [
+  {
+   "uid": "486d12fa-5ab7-517f-8c4e-aff7081b69be",
+   "key": "WS-FOUR",
+   "name": "ws-four",
+   "type": "Workstation",
+   "x": 300,
+   "y": 200,
+   "layer": "devices",
+   "tickets": 0,
+   "activities": 0,
+   "rotation": 0,
+   "turned": true,
+   "shape": "desk",
+   "peripherals": [
+    {
+     "uid": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+     "key": "MON-A",
+     "name": "mon-a",
+     "type": "Monitor",
+     "kind": "monitor"
+    },
+    {
+     "uid": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95",
+     "key": "MON-B",
+     "name": "mon-b",
+     "type": "Monitor",
+     "kind": "monitor"
+    },
+    {
+     "uid": "67aaf4c4-3912-5204-a882-5c6edb59a454",
+     "key": "MON-C",
+     "name": "mon-c",
+     "type": "Monitor",
+     "kind": "monitor"
+    },
+    {
+     "uid": "785e9fac-0187-596a-888e-aa66a06bae00",
+     "key": "MON-D",
+     "name": "mon-d",
+     "type": "Monitor",
+     "kind": "monitor"
+    }
+   ]
+  },
+  {
+   "uid": "76e33361-df0e-5157-a963-9ae662067340",
+   "key": "WS-ONE",
+   "name": "ws-one",
+   "type": "Workstation",
+   "x": 600,
+   "y": 200,
+   "layer": "devices",
+   "tickets": 0,
+   "activities": 0,
+   "rotation": 90,
+   "turned": true,
+   "shape": "desk",
+   "peripherals": [
+    {
+     "uid": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "key": "MON-E",
+     "name": "mon-e",
+     "type": "Monitor",
+     "kind": "monitor"
+    },
+    {
+     "uid": "7909d1be-ca3a-5de8-bdf1-f4510068b993",
+     "key": "PRINTER-A",
+     "name": "printer-a",
+     "type": "Printer",
+     "kind": "printer"
+    }
+   ]
+  },
+  {
+   "uid": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+   "key": "WS-NONE",
+   "name": "ws-none",
+   "type": "Workstation",
+   "x": 300,
+   "y": 500,
+   "layer": "devices",
+   "tickets": 0,
+   "activities": 0,
+   "rotation": 270,
+   "turned": true,
+   "shape": "desk",
+   "peripherals": []
+  },
+  {
+   "uid": "e17060c3-6ef6-5546-b9b2-c0c635ef6ef3",
+   "key": "WS-FIVE",
+   "name": "ws-five",
+   "type": "Workstation",
+   "x": 800,
+   "y": 500,
+   "layer": "devices",
+   "tickets": 0,
+   "activities": 0,
+   "rotation": 45,
+   "turned": true,
+   "shape": "desk",
+   "peripherals": [
+    {
+     "uid": "6ae48fd4-3e7e-5dc6-be62-b32935f27680",
+     "key": "MON-F0",
+     "name": "mon-f0",
+     "type": "Monitor",
+     "kind": "monitor"
+    },
+    {
+     "uid": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0",
+     "key": "MON-F1",
+     "name": "mon-f1",
+     "type": "Monitor",
+     "kind": "monitor"
+    },
+    {
+     "uid": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496",
+     "key": "MON-F2",
+     "name": "mon-f2",
+     "type": "Monitor",
+     "kind": "monitor"
+    },
+    {
+     "uid": "d6e48d35-8364-5e74-9417-02900e203127",
+     "key": "MON-F3",
+     "name": "mon-f3",
+     "type": "Monitor",
+     "kind": "monitor"
+    },
+    {
+     "uid": "ef4caf2b-b2ed-518b-aa5a-86899906bae0",
+     "key": "MON-F4",
+     "name": "mon-f4",
+     "type": "Monitor",
+     "kind": "monitor"
+    }
+   ]
+  },
+  {
+   "uid": "9b8ecdb9-a0b2-5d0f-a281-511ca95ee1b2",
+   "key": "FRIDGE",
+   "name": "fridge",
+   "type": "Chiller",
+   "x": 1000,
+   "y": 650,
+   "layer": "fixed",
+   "tickets": 0,
+   "activities": 1,
+   "rotation": 180,
+   "turned": true
+  },
+  {
+   "uid": "6a4cc8bf-2811-5422-9220-738f1c2c2b79",
+   "key": "DOOR-X",
+   "name": "door-x",
+   "type": "Door",
+   "x": 50,
+   "y": 400,
+   "layer": "places",
+   "tickets": 0,
+   "activities": 0
+  }
+ ],
+ "outlines": [],
+ "routes": [],
+ "building": null,
+ "tickets": [],
+ "activities": [],
+ "in_racks": 0,
+ "held": {},
+ "metres_per_px": 0.02,
+ "scale_known": true,
+ "scale_from": "map",
+ "units": [],
+ "relations": [
+  {
+   "from": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+   "to": "486d12fa-5ab7-517f-8c4e-aff7081b69be",
+   "type": "attached to"
+  },
+  {
+   "from": "76e33361-df0e-5157-a963-9ae662067340",
+   "to": "486d12fa-5ab7-517f-8c4e-aff7081b69be",
+   "type": "connected to"
+  }
+ ],
+ "drawn_rooms": [
+  {
+   "uid": "6b8fa3f2-4d5a-53e4-a19a-07da8484f182",
+   "key": "ROOM-ANNEX",
+   "name": "ANNEX",
+   "type": "Room",
+   "layer": "places",
+   "points": [
+    [
+     20,
+     20
+    ],
+    [
+     1180,
+     20
+    ],
+    [
+     1180,
+     780
+    ],
+    [
+     20,
+     780
+    ]
+   ]
+  },
+  {
+   "uid": null,
+   "key": null,
+   "name": "Store",
+   "type": "Room",
+   "layer": "places",
+   "points": [
+    [
+     900,
+     20
+    ],
+    [
+     1180,
+     20
+    ],
+    [
+     1180,
+     300
+    ],
+    [
+     900,
+     300
+    ]
+   ]
+  }
+ ]
+}

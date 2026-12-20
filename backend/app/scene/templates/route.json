@@ -1,0 +1,20 @@
+{
+ "id": "route",
+ "version": 1,
+ "representation": "schematic",
+ "description": "A cable, pipe or path drawn on the map: a line just above the floor (x, z in metres in the plan's frame).",
+ "params": {
+  "points": {
+   "type": "list",
+   "default": []
+  }
+ },
+ "parts": [
+  {
+   "part": "line",
+   "prim": "polyline",
+   "points": "=lift(points, 0.08)",
+   "colour": "#0891b2"
+  }
+ ]
+}

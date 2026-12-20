@@ -1,0 +1,67 @@
+{
+ "id": "rack",
+ "version": 1,
+ "representation": "schematic",
+ "description": "A rack cabinet: its usable capacity plus a schematic frame (actual cabinet dimensions are not recorded); two metres when its units are not known. Its units stand in it by the slot `unit`.",
+ "params": {
+  "units": {
+   "type": "number",
+   "default": null
+  }
+ },
+ "let": {
+  "u": "0.04445",
+  "base": "0.1",
+  "w": "0.6",
+  "d": "1.0",
+  "h": "units * u + 0.1 if is_int(units) and 1 <= units <= 100 else 2.0"
+ },
+ "dims": {
+  "w": "w",
+  "h": "h",
+  "d": "d"
+ },
+ "parts": [
+  {
+   "part": "cabinet",
+   "prim": "box",
+   "size": [
+    "w",
+    "h",
+    "d"
+   ],
+   "at": [
+    0,
+    "base + h / 2",
+    0
+   ],
+   "colour": "#1e293b",
+   "opacity": 0.25,
+   "edges": true
+  }
+ ],
+ "slots": {
+  "unit": {
+   "let": {
+    "zero": "kind == 'zero_u' or start_u == None",
+    "facing": "1 if face == 'rear' else (-1 if face == 'front' else 0)",
+    "unknown": "start_u == None or not height_u",
+    "uh": "min(0.6, h) if unknown else height_u * u",
+    "uy": "base + h / 2 if unknown else base + (start_u - 1) * u + uh / 2",
+    "dz": "facing * (d / 2 - 0.05) if unknown else facing * 0.15"
+   },
+   "pose": {
+    "t": [
+     "w / 2 - 0.06 if zero else 0",
+     "uy",
+     "dz"
+    ]
+   },
+   "params": {
+    "zero": "zero",
+    "height": "uh",
+    "type": "type"
+   }
+  }
+ }
+}

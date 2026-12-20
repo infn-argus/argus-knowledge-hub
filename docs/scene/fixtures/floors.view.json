@@ -1,0 +1,190 @@
+{
+ "uid": "6f327bfe-a610-548f-bac1-f8681a614860",
+ "name": "fixture-floors",
+ "place": {
+  "uid": "fad4cbad-d4c5-5ecc-8dc2-9a39e7919bc3",
+  "name": "fixture-floors place"
+ },
+ "level": null,
+ "width_px": 800,
+ "height_px": 800,
+ "mime_type": "image/png",
+ "source_kind": "image",
+ "source_filename": null,
+ "control_points": [],
+ "transform": {
+  "a": 6.02697e-07,
+  "b": 0.0,
+  "c": 12.67,
+  "d": 0.0,
+  "e": -4.52325e-07,
+  "f": 41.82
+ },
+ "residual_m": 1.2,
+ "corners": null,
+ "layers": [
+  {
+   "id": "places",
+   "label": "Places",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "beamline",
+   "label": "Beamline",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "racks",
+   "label": "Racks",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "fixed",
+   "label": "Fixed",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "devices",
+   "label": "Devices",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "paths",
+   "label": "Paths",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "zones",
+   "label": "Zones",
+   "on": true,
+   "count": 0
+  }
+ ],
+ "items": [
+  {
+   "uid": "03f41a23-7ff0-5e5d-8654-91ed9c535b2d",
+   "key": "RACK-UP",
+   "name": "rack-up",
+   "type": "Rack",
+   "x": 200,
+   "y": 200,
+   "layer": "racks",
+   "tickets": 0,
+   "activities": 0,
+   "floor_m": 3.5,
+   "rotation": 0,
+   "turned": true,
+   "rack": {
+    "holds": 0,
+    "mounted": false,
+    "units": 24
+   }
+  },
+  {
+   "uid": "61a3f672-3c62-5f03-b5ed-654ae773bd27",
+   "key": "DEV-UP",
+   "name": "dev-up",
+   "type": "Sensor",
+   "x": 260,
+   "y": 260,
+   "layer": "devices",
+   "tickets": 0,
+   "activities": 0,
+   "floor_m": 3.5
+  },
+  {
+   "uid": "7c7da2ea-cecf-559c-a0f4-63135f33d001",
+   "key": "DEV-UP2",
+   "name": "dev-up2",
+   "type": "Sensor",
+   "x": 400,
+   "y": 240,
+   "layer": "devices",
+   "tickets": 0,
+   "activities": 0,
+   "floor_m": 7.0
+  },
+  {
+   "uid": "7ca2b0ad-bdfd-50d0-b5dd-f2211855f768",
+   "key": "DEV-GROUND",
+   "name": "dev-ground",
+   "type": "Sensor",
+   "x": 600,
+   "y": 600,
+   "layer": "devices",
+   "tickets": 0,
+   "activities": 0
+  }
+ ],
+ "outlines": [
+  {
+   "uid": "e07c0fcf-d223-57d9-999a-886cbbf7b867",
+   "key": "ROOM-UP",
+   "name": "Roof room",
+   "type": "Room",
+   "layer": "places",
+   "floor_m": 7.0,
+   "points": [
+    [
+     350,
+     200
+    ],
+    [
+     500,
+     200
+    ],
+    [
+     500,
+     300
+    ],
+    [
+     350,
+     300
+    ]
+   ]
+  },
+  {
+   "uid": "e652b755-acf5-59c5-8261-78f3aea048b5",
+   "key": "ROOM-G",
+   "name": "Ground room",
+   "type": "Room",
+   "layer": "places",
+   "points": [
+    [
+     550,
+     550
+    ],
+    [
+     750,
+     550
+    ],
+    [
+     750,
+     750
+    ],
+    [
+     550,
+     750
+    ]
+   ]
+  }
+ ],
+ "routes": [],
+ "building": null,
+ "tickets": [],
+ "activities": [],
+ "in_racks": 0,
+ "held": {},
+ "metres_per_px": 0.05,
+ "scale_known": true,
+ "scale_from": "map",
+ "units": [],
+ "relations": [],
+ "drawn_rooms": []
+}

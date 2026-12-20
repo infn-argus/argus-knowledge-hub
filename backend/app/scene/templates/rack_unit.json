@@ -1,0 +1,58 @@
+{
+ "id": "rack_unit",
+ "version": 1,
+ "representation": "schematic",
+ "description": "Equipment in a rack, as tall as its units (half a metre when its units are not known), coloured by its type; a 0U unit as a thin bar.",
+ "params": {
+  "zero": {
+   "type": "boolean",
+   "default": false
+  },
+  "height": {
+   "type": "number",
+   "default": 0.04445
+  },
+  "type": {
+   "type": "string",
+   "default": ""
+  }
+ },
+ "tables": {
+  "colours": [
+   "#334155",
+   "#1d4ed8",
+   "#047857",
+   "#7c3aed",
+   "#b45309",
+   "#be123c",
+   "#0e7490"
+  ]
+ },
+ "let": {
+  "w": "0.05 if zero else 0.6 - 0.08",
+  "d": "0.05 if zero else 0.3",
+  "h": "height - 0.004"
+ },
+ "dims": {
+  "w": "w",
+  "h": "h",
+  "d": "d"
+ },
+ "parts": [
+  {
+   "part": "unit",
+   "prim": "box",
+   "size": [
+    "w",
+    "h",
+    "d"
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colour": "=hash_pick(type, tables.colours, 17)"
+  }
+ ]
+}
