@@ -87,6 +87,33 @@ describe("the help centre", () => {
       route_version: "v1" });
   });
 
+  it("makes the web addresses in its texts links that open in a new tab, and leaves the rest as text", async () => {
+    params.value = { siteId: "lnf", requestTypeUid: "rt-net" };
+    vi.spyOn(portalApi, "catalogue").mockResolvedValue(catalogue);
+    vi.spyOn(portalApi, "form").mockResolvedValue({ ...form,
+      guidance: "New curtains: https://forms.example.org/view.php?id=1.\n(Rules: https://example.org/a_(b)) <b>no</b> javascript:alert(1)",
+      service: { ...form.service, description: "Rooms: https://example.org/rooms, always." } });
+    renderWith(<RequestForm />);
+    const link = await screen.findByRole("link", { name: "https://forms.example.org/view.php?id=1" });
+    expect(link).toHaveAttribute("href", "https://forms.example.org/view.php?id=1");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByRole("link", { name: "https://example.org/a_(b)" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "https://example.org/rooms" })).toBeInTheDocument();
+    expect(link.parentElement).toHaveTextContent("<b>no</b> javascript:alert(1)");
+    expect(link.parentElement!.querySelectorAll("a")).toHaveLength(2);
+  });
+
+  it("links the addresses of a service's card without touching its request types", async () => {
+    params.value = { siteId: "lnf" };
+    const [cat] = catalogue.categories;
+    vi.spyOn(portalApi, "catalogue").mockResolvedValue({ ...catalogue, categories: [{ ...cat,
+      services: [{ ...cat.services[0], description: "Shipping: https://example.org/ship" }] }] });
+    renderWith(<SitePortal />);
+    expect(await screen.findByRole("link", { name: "https://example.org/ship" })).toHaveAttribute("href", "https://example.org/ship");
+    expect(screen.getByRole("link", { name: /Wi-Fi or network problem/ })).toHaveAttribute("href", "/support/lnf/new/rt-net");
+  });
+
   it("asks for a place of the site from a list that typing narrows, and sends its id", async () => {
     params.value = { siteId: "lnf", requestTypeUid: "rt-net" };
     const options = Array.from({ length: 12 }, (_, i) => ({ value: `b${i + 1}`, label: `Building ${i + 1} › Room A` }));

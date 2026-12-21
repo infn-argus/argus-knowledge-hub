@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { portalApi, portalError, portalErrorCode } from "../../api/client";
 import type { PortalField, PortalForm, RoutePreview } from "../../api/portalTypes";
 import { ApiError } from "../../api/client";
+import { LinkedText } from "../../components/LinkedText";
 import { PortalFrame, PortalMessage } from "./PortalFrame";
 
 const HELPDESK = "helpdesk";
@@ -105,10 +106,10 @@ export function RequestForm() {
 
           {step === "form" ? (
             <form className="mt-4 space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) review.mutate(); }}>
-              {f.description && <p className="text-sm text-slate-600">{f.description}</p>}
+              {f.description && <p className="text-sm text-slate-600"><LinkedText text={f.description} /></p>}
               {f.guidance && (
                 <div className="whitespace-pre-wrap rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
-                  {f.guidance}
+                  <LinkedText text={f.guidance} />
                 </div>
               )}
               {cat.data.origins.length > 1 && (
@@ -202,9 +203,9 @@ export function RequestForm() {
         <aside className="space-y-3 text-sm">
           <div className="rounded-lg border border-slate-200 bg-white p-4">
             <p className="font-medium text-slate-900">{helpdesk ? "Service desk" : f.service.name}</p>
-            {f.service.description && <p className="mt-1 text-slate-600">{f.service.description}</p>}
-            {f.service.hours && <p className="mt-2 text-xs text-slate-500">Hours: {f.service.hours}</p>}
-            {f.service.contact && <p className="text-xs text-slate-500">Contact: {f.service.contact}</p>}
+            {f.service.description && <p className="mt-1 text-slate-600"><LinkedText text={f.service.description} /></p>}
+            {f.service.hours && <p className="mt-2 text-xs text-slate-500">Hours: <LinkedText text={f.service.hours} /></p>}
+            {f.service.contact && <p className="text-xs text-slate-500">Contact: <LinkedText text={f.service.contact} /></p>}
           </div>
           {!helpdesk && cat.data.helpdesk && (
             <Link to={`/support/${siteId}/new/${HELPDESK}`} state={{ draft: { title, description } }}

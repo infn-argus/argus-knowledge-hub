@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { portalApi, portalError } from "../../api/client";
 import type { PortalCatalogue, PortalRequestTypeCard, PortalService } from "../../api/portalTypes";
+import { LinkedText } from "../../components/LinkedText";
 import { PortalFrame, PortalMessage } from "./PortalFrame";
 
 /** /support: the sites whose portal this person may use. One site: straight to it. */
@@ -86,7 +87,7 @@ export function SitePortal() {
     <PortalFrame siteId={siteId} siteName={data.site.name} emergency={data.emergency} hero={
       <div className="text-center">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{data.headline}</h1>
-        {data.welcome && <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-200">{data.welcome}</p>}
+        {data.welcome && <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-200"><LinkedText text={data.welcome} /></p>}
         <label htmlFor="portal-search" className="sr-only">Search for help</label>
         <input id="portal-search" type="search" value={q} onChange={(e) => setQ(e.target.value)}
                placeholder="What do you need help with?"
@@ -168,9 +169,9 @@ function ServiceCard({ siteId, svc }: { siteId: string; svc: PortalService }) {
   return (
     <article className="flex flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <h3 className="font-semibold text-slate-900">{svc.name}</h3>
-      {svc.description && <p className="mt-1 text-sm text-slate-600">{svc.description}</p>}
+      {svc.description && <p className="mt-1 text-sm text-slate-600"><LinkedText text={svc.description} /></p>}
       {(svc.hours || svc.contact) && (
-        <p className="mt-2 text-xs text-slate-500">{[svc.hours, svc.contact].filter(Boolean).join(" · ")}</p>
+        <p className="mt-2 text-xs text-slate-500"><LinkedText text={[svc.hours, svc.contact].filter(Boolean).join(" · ")} /></p>
       )}
       <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3">
         {svc.request_types.map((rt) => (
