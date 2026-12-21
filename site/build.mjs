@@ -7,7 +7,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const guide = path.resolve(here, '../backend/app/help/guide');
 const out = path.join(here, 'dist');
 const base = '/argus-knowledge-hub/';
-const webApp = 'https://argus-hub.90.147.174.30.myip.cloud.infn.it/';
+const webApp = 'https://hub.argus.infn.it/';
 const playApp = 'https://play.google.com/store/apps/details?id=it.infn.argus.field';
 const project = 'https://infn-argus.github.io/argus-project-site/';
 const md = new MarkdownIt({ html: false, linkify: true, typographer: true });

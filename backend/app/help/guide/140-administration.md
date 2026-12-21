@@ -154,9 +154,9 @@ what it stands on (Core objects first), and no type is ever defined twice.
 
 | | Address |
 |---|---|
-| the hub | `https://argus-hub.90.147.174.30.myip.cloud.infn.it` |
+| the hub | `https://hub.argus.infn.it` |
 | sign-in (Keycloak, realm `argus`) | `https://keycloak.90.147.174.30.myip.cloud.infn.it` |
-| privacy policy | `https://argus-hub.90.147.174.30.myip.cloud.infn.it/privacy.html` |
+| privacy policy | `https://hub.argus.infn.it/privacy.html` |
 
 - **Sign-in**: the hub's Keycloak (*Keycloak login*) or Google. Keycloak accounts are created by an administrator in
   Keycloak's admin console (*Users*); what they may do in ARGUS is set in ARGUS.

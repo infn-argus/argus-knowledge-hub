@@ -26,7 +26,7 @@ same thing elsewhere, even where nobody linked it (see *The knowledge graph*).
 
 ## Signing in
 
-Open the hub's address in a browser (in production, **https://argus-hub.90.147.174.30.myip.cloud.infn.it**).
+Open the hub's address in a browser (in production, **https://hub.argus.infn.it**).
 
 Choose how to sign in:
 
@@ -130,5 +130,5 @@ documents at once.
 - **Ask ARGUS**: ask "how do I…?" and it answers from this guide, step by step, and from your workspace's own
   records.
 - **Privacy**: how ARGUS and its mobile app use data is at
-  **https://argus-hub.90.147.174.30.myip.cloud.infn.it/privacy.html** (linked from the app's sign-in screen and
+  **https://hub.argus.infn.it/privacy.html** (linked from the app's sign-in screen and
   menu).
