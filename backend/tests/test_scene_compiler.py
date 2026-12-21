@@ -1,0 +1,352 @@
+"""The scene compiler and the Geometry Library core (docs/3d-architecture.md, roadmap P0–P1).
+
+* Contract: every fixture's compiled scene, and a live `scene3d` answer, validate against
+  docs/scene/argus.scene-1.schema.json; the built-in templates against argus.geometry-template-1.schema.json.
+* Golden: the compiler's output for each fixture equals the committed docs/scene/fixtures/*.scene.json.
+* Parity: composed to world space, it matches what the web draws today (*.legacy.json, produced by the web's own
+  TypeScript in webapp/src/__tests__/scene-legacy-parity.test.ts) to a millimetre.
+* Transforms, templates, the expression language, the library's resolution order, permissions and the endpoints.
+
+Regenerate the golden files after an intended change with SCENE_FIXTURES_WRITE=1.
+"""
+import json
+import math
+import os
+import uuid
+from pathlib import Path
+
+import jsonschema
+import pytest
+from fastapi.testclient import TestClient
+
+from app.scene import compiler, expr, frames, placement, templates
+from app.scene.library import Library
+
+from app.main import app as main_app  # noqa: E402
+
+client = TestClient(main_app)
+
+
+def _scene_dir() -> Path:
+    for d in (Path(__file__).resolve().parents[2] / "docs" / "scene", Path("/docs/scene")):
+        if (d / "argus.scene-1.schema.json").exists():
+            return d
+    raise RuntimeError("docs/scene not found (mounted at /docs in CI)")
+
+
+DIR = _scene_dir()
+FIXTURES = sorted((DIR / "fixtures").glob("*.view.json"))
+SCHEMA = json.loads((DIR / "argus.scene-1.schema.json").read_text())
+TEMPLATE_SCHEMA = json.loads((DIR / "argus.geometry-template-1.schema.json").read_text())
+MM, MRAD = 1e-3, 1e-3
+
+
+def _validate(doc: dict, schema: dict = SCHEMA) -> None:
+    jsonschema.Draft202012Validator(schema).validate(doc)
+
+
+# --------------------------------------------------------------------------- contract and golden files
+
+def test_there_are_fixtures_and_the_schemas_are_valid():
+    assert len(FIXTURES) >= 4
+    jsonschema.Draft202012Validator.check_schema(SCHEMA)
+    jsonschema.Draft202012Validator.check_schema(TEMPLATE_SCHEMA)
+
+
+def test_the_built_in_templates_follow_their_schema():
+    for t in templates.builtin().values():
+        _validate(t, TEMPLATE_SCHEMA)
+
+
+@pytest.mark.parametrize("fixture", FIXTURES, ids=lambda p: p.name)
+def test_each_fixture_compiles_to_its_golden_scene_which_follows_the_contract(fixture):
+    doc = compiler.compile_view(json.loads(fixture.read_text()))
+    _validate(doc)
+    golden = fixture.with_name(fixture.name.replace(".view.json", ".scene.json"))
+    if os.environ.get("SCENE_FIXTURES_WRITE"):
+        golden.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    assert doc == json.loads(golden.read_text())
+    assert compiler.compile_view(json.loads(fixture.read_text()))["revision"]["etag"] == doc["revision"]["etag"]
+
+
+# --------------------------------------------------------------------------- parity with the web's drawing
+
+def _world(doc: dict) -> dict:
+    """The compiled scene in world space, in the shape of the web's *.legacy.json."""
+    by_id = {e["id"]: e for e in doc["entities"]}
+
+    def pose(e):
+        t, yaw = e["pose"]["t"], e["pose"].get("yaw", 0.0)
+        parent = by_id.get(e["parent"])
+        return frames.compose(pose(parent), (t, yaw)) if parent else (t, yaw)
+
+    out = {"bodies": [], "extrusions": [], "polylines": [], "tubes": [], "anchors": {}}
+    kinds = {"walls": "room", "area": "zone", "slab": "room_slab"}
+    for e in doc["entities"]:
+        t, yaw = pose(e)
+        own = (e.get("record") or {}).get("uid")
+        for p in doc["geometries"][e["geometry"]["schematic"]]["parts"]:
+            if p["prim"] in ("box", "cylinder", "plane"):
+                owner = p["record"] if p.get("record") and p["record"] != own else own
+                out["bodies"].append({"owner": owner, "part": p["part"], "prim": p["prim"],
+                                      "centre": frames.apply(t, yaw, p.get("at", [0, 0, 0])), "size": p["size"],
+                                      "yaw": yaw + p.get("yaw", 0.0), "colour": p["colour"],
+                                      "opacity": p.get("opacity", 1)})
+            elif p["prim"] == "extrusion":
+                out["extrusions"].append({"owner": own, "kind": kinds[p["part"]],
+                                          "points": [[x + t[0], z + t[2]] for x, z in p["points"]],
+                                          "base_y": t[1] + p["base"], "height": p["height"]})
+            elif p["prim"] == "polyline":
+                out["polylines"].append({"owner": own, "points": [frames.apply(t, yaw, q) for q in p["points"]]})
+            elif p["prim"] == "tube":
+                out["tubes"].append({"from": frames.apply(t, yaw, p["from"]), "to": frames.apply(t, yaw, p["to"]),
+                                     "radius": p["radius"]})
+    out["anchors"] = {k.split(":", 1)[1]: v for k, v in doc["overlays"]["relations"]["anchors"].items()}
+    return out
+
+
+def _close(a, b, tol=MM):
+    return len(a) == len(b) and all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+def _angle(a, b):
+    d = (a - b) % (2 * math.pi)
+    return min(d, 2 * math.pi - d)
+
+
+def _key(b):
+    return (b["owner"] or "", b["part"], tuple(round(c, 2) for c in b["centre"]))
+
+
+@pytest.mark.parametrize("fixture", FIXTURES, ids=lambda p: p.name)
+def test_the_compiled_scene_matches_what_the_web_draws_today(fixture):
+    legacy = json.loads(fixture.with_name(fixture.name.replace(".view.json", ".legacy.json")).read_text())
+    got = _world(compiler.compile_view(json.loads(fixture.read_text())))
+    want_bodies, got_bodies = sorted(legacy["bodies"], key=_key), sorted(got["bodies"], key=_key)
+    assert len(got_bodies) == len(want_bodies), (len(got_bodies), len(want_bodies))
+    for g, w in zip(got_bodies, want_bodies):
+        where = f"{w['owner']} {w['part']}"
+        assert (g["owner"], g["part"], g["prim"], g["colour"]) == (w["owner"], w["part"], w["prim"], w["colour"]), where
+        assert _close(g["centre"], w["centre"]) and _close(g["size"], w["size"]), (where, g, w)
+        assert _angle(g["yaw"], w["yaw"]) <= MRAD and abs(g["opacity"] - w["opacity"]) < 1e-9, (where, g, w)
+    assert len(got["extrusions"]) == len(legacy["extrusions"])
+    for g, w in zip(sorted(got["extrusions"], key=lambda x: (x["owner"] or "", x["kind"])),
+                    sorted(legacy["extrusions"], key=lambda x: (x["owner"] or "", x["kind"]))):
+        assert (g["owner"], g["kind"]) == (w["owner"], w["kind"])
+        assert all(_close(p, q) for p, q in zip(g["points"], w["points"])) and len(g["points"]) == len(w["points"])
+        assert abs(g["base_y"] - w["base_y"]) <= MM and abs(g["height"] - w["height"]) <= MM
+    assert [p["owner"] for p in got["polylines"]] == [p["owner"] for p in legacy["polylines"]]
+    for g, w in zip(got["polylines"], legacy["polylines"]):
+        assert all(_close(p, q) for p, q in zip(g["points"], w["points"]))
+    assert len(got["tubes"]) == len(legacy["tubes"])
+    for g, w in zip(got["tubes"], legacy["tubes"]):
+        assert _close(g["from"], w["from"]) and _close(g["to"], w["to"]) and abs(g["radius"] - w["radius"]) < 1e-9
+    assert set(got["anchors"]) == set(legacy["anchors"])
+    for k, w in legacy["anchors"].items():
+        assert _close(got["anchors"][k], w), k
+
+
+# --------------------------------------------------------------------------- transforms
+
+def test_a_placement_faces_the_way_its_rotation_says_clockwise_from_the_plans_up():
+    assert _close(frames.facing(frames.yaw_of(0)), [0, 0, -1], 1e-12)        # the plan's up is -Z
+    assert _close(frames.facing(frames.yaw_of(90)), [1, 0, 0], 1e-12)        # clockwise seen from above: +X
+    assert _close(frames.facing(frames.yaw_of(180)), [0, 0, 1], 1e-12)
+    assert _close(frames.facing(frames.yaw_of(270)), [-1, 0, 0], 1e-12)
+
+
+def test_poses_compose_along_the_chain_and_agree_with_their_matrices():
+    plan_rack = ([4.0, 3.5, 2.0], frames.yaw_of(90))             # a rack on an upper floor, facing +X
+    rack_unit = ([0.24, 1.0, -0.15], 0.0)                         # a unit at the front, near the side
+    t, yaw = frames.compose(plan_rack, rack_unit)
+    # The rack's front (-Z) faces +X, so the unit's front offset goes towards +X and its side offset towards +Z.
+    assert _close(t, [4.15, 4.5, 2.24], 1e-12) and abs(yaw - frames.yaw_of(90)) < 1e-12
+    m = frames.matrix(*plan_rack)
+    assert _close(frames.transform_point(m, rack_unit[0]), t, 1e-12)
+
+
+def test_a_placed_plan_reaches_the_map_through_its_site_frame():
+    v = json.loads((DIR / "fixtures" / "annex-desks.view.json").read_text())
+    doc = compiler.compile_view(v)
+    site = doc["frame"]["to_site"]
+    assert site["shear"] < 1e-4 and site["scale_error"] < 1e-4 and abs(site["plan_x_heading_deg"] - 100) < 1e-3
+    t = v["transform"]
+    for px, py in ((0, 0), (500, 300), (1200, 800)):
+        plan_m = [px * v["metres_per_px"], 0.0, py * v["metres_per_px"]]
+        lon, lat = frames.site_to_lonlat(site["site"], frames.transform_point(site["matrix"], plan_m))
+        want = (t["a"] * px + t["b"] * py + t["c"], t["d"] * px + t["e"] * py + t["f"])
+        # A centimetre is about 1e-7 degrees.
+        assert abs(lon - want[0]) < 1.5e-7 and abs(lat - want[1]) < 1e-7, (px, py, lon, lat, want)
+
+
+def test_a_skewed_fit_is_reported_not_hidden():
+    site = frames.plan_to_site({"a": 2.4e-7, "b": 4e-8, "c": 26.05, "d": -3e-8, "e": -1.8e-7, "f": 44.35}, 0.02, 0.3)
+    assert site["shear"] > 0.1
+
+
+def test_uncertainty_follows_where_the_scale_comes_from():
+    assumed = {"metres_per_px": 0.1, "scale_from": "assumed"}
+    near, far = (compiler._uncertainty(assumed, [x, 0, 0], True, False)["h_m"] for x in (1.0, 50.0))
+    assert far > near * 10
+    mapped = compiler._uncertainty({"metres_per_px": 0.02, "scale_from": "map", "residual_m": 0.3}, [50, 0, 0], True, False)
+    assert abs(mapped["h_m"] - math.hypot(0.3, 0.01)) < 1e-9
+    assert compiler._uncertainty(assumed, [0, 0, 0], None, False)["yaw_rad"] > 0.5        # a facing never said
+
+
+# --------------------------------------------------------------------------- templates and expressions
+
+def test_the_expression_language_computes_and_refuses_anything_else():
+    env = {"units": 42, "items": [{"kind": "monitor", "uid": "m"}, {"kind": "printer", "uid": "p"}]}
+    assert expr.evaluate("units * 0.04445 + 0.1 if is_int(units) and 1 <= units <= 100 else 2.0", env) == \
+        pytest.approx(42 * 0.04445 + 0.1)
+    assert expr.evaluate("len(pick(items, 'kind', 'monitor'))", env) == 1
+    assert expr.evaluate("items[1].uid", env) == "p"
+    assert expr.evaluate("None < 3", {}) is False
+    for bad in ("__import__('os')", "units.__class__", "open('/etc/passwd')", "(lambda: 1)()",
+                "[x for x in items]", "{'a': 1}", "exec('1')", "a := 1", "x" * 500):
+        with pytest.raises(expr.ExprError):
+            expr.evaluate(bad, env)
+
+
+def test_a_template_with_an_unsafe_or_unknown_part_is_refused_when_loaded():
+    base = {"id": "t", "version": 1, "representation": "schematic", "params": {}}
+    with pytest.raises(templates.TemplateError):
+        templates.check({**base, "parts": [{"part": "x", "prim": "box", "size": ["__import__('os')", 1, 1]}]})
+    with pytest.raises(templates.TemplateError):
+        templates.check({**base, "parts": [{"part": "x", "prim": "sphere"}]})
+    with pytest.raises(templates.TemplateError):
+        templates.check({**base, "representation": "artistic", "parts": []})
+
+
+def test_templates_repeat_choose_and_place_children():
+    desk = templates.get("desk")
+    four = templates.parts(desk, {"own": {"uid": "w"}, "peripherals": [{"uid": f"m{i}", "kind": "monitor"} for i in range(4)]})
+    screens = [p for p in four if p["part"] == "screen"]
+    assert len(screens) == 4 and {p["record"] for p in screens} == {"m0", "m1", "m2", "m3"}
+    assert sorted({round(p["at"][1], 3) for p in screens}) == [1.06, 1.44]                 # two rows of two
+    beam = templates.get("beam_element")
+    assert [p["part"] for p in templates.parts(beam, {"kind": "screen"})] == ["screen", "actuator"]
+    assert [p["part"] for p in templates.parts(beam, {"kind": "wiggler"})] == ["element"]   # the default
+    rack = templates.get("rack")
+    at, _, child = templates.slot(rack, {"units": 42}, "unit",
+                                  {"start_u": 1, "height_u": 2, "face": "front", "kind": "device", "type": "Server"})
+    assert _close(at, [0, 0.1 + 0.04445, -0.15], 1e-9) and child["height"] == pytest.approx(2 * 0.04445)
+
+
+def test_the_pipe_and_the_beam_axis_follow_s():
+    items = [{"x": 0, "y": 0, "element": {"kind": "bpm", "s": 1}}, {"x": 100, "y": 0, "element": {"kind": "bpm", "s": 2}},
+             {"x": 50, "y": 4, "turned": False, "element": {"kind": "screen", "s": None}}]
+    axis = placement.beam_axis(items, 0.01)
+    x, y, rot, snapped = placement.on_beam(items[2], axis, 0.01)
+    assert snapped and (x, y) == (50, 0) and rot == 90
+
+
+# --------------------------------------------------------------------------- the library, with records
+
+from tests.test_plan_layers import _unit  # noqa: E402
+from tests.test_spatial import world  # noqa: E402,F401
+from tests.test_indoor import cp, png  # noqa: E402
+
+
+def _define(ws, scope, target, body, state="confirmed", representation="schematic"):
+    from app.db import SessionLocal
+    from app.models.geometry import GeometryDefinition
+    db = SessionLocal()
+    d = GeometryDefinition(uid=str(uuid.uuid4()), workspace_id=ws, scope=scope, target=target, body=body,
+                           state=state, representation=representation)
+    db.add(d)
+    db.commit()
+    uid = d.uid
+    db.close()
+    return uid
+
+
+def test_geometry_resolves_from_the_record_then_its_model_then_its_type_then_the_template(world):
+    from app.db import SessionLocal
+    from app.models.asset import Relation
+    w = world
+    rack, model = _unit(w, "Rack G1", "Rack"), _unit(w, "Cabinet model 48U", "Product Model")
+    db = SessionLocal()
+    db.add(Relation(workspace_id=w["ws"], from_asset_uid=rack, to_asset_uid=model, relation_type="instance of"))
+    db.commit()
+    db.close()
+
+    def resolved(may=None):
+        db = SessionLocal()
+        lib = Library(db, may)
+        lib.prefetch([rack])
+        r = lib.resolve(rack, "rack", {"units": 42})
+        db.close()
+        return r
+
+    assert resolved().resolved_from == "parametric"
+    _define(w["ws"], "asset_type", "Rack", {"template": "rack", "params": {"units": 47}})
+    _define(w["ws"], "asset", rack, {"template": "rack", "params": {"units": 12}}, state="proposed")   # not yet
+    r = resolved()
+    assert r.resolved_from == "asset_type" and r.params["units"] == 47
+    _define(w["ws"], "product_model", model, {"template": "rack", "params": {"units": "=48"}})
+    assert resolved().params["units"] == 48 and resolved().resolved_from == "product_model"
+    # A model the viewer may not see is not used.
+    assert resolved(may=lambda a: a.uid != model).resolved_from == "asset_type"
+    _define(w["ws"], "asset", rack, {"parts": [{"part": "custom", "prim": "box", "size": [1, 2, 1], "at": [0, 1, 0],
+                                                "colour": "#123456"}]})
+    r = resolved()
+    assert r.resolved_from == "asset" and r.compiled_parts()[0]["part"] == "custom"
+
+
+def test_the_endpoints_serve_the_scene_for_the_viewer_with_an_etag(world):
+    w, h = world, world["headers"]
+    hall = _unit(w, "Hall S", "Building")
+    plan = client.post(f"/v1/assets/{hall}/plans", headers=h, data={"name": "Hall S plan"},
+                       files={"file": ("hall.png", png(), "image/png")}).json()
+    assert client.put(f"/v1/plans/{plan['uid']}/placement", headers=h,
+                      json={"points": [cp(0, 0), cp(1000, 0), cp(0, 500)]}).status_code == 200
+    rack, server = _unit(w, "Rack S1", "Rack"), _unit(w, "Panel S1", "Switchboard")
+    for uid, x, y in ((rack, 100, 100), (server, 300, 200)):
+        assert client.put(f"/v1/assets/{uid}/indoors", headers=h, json={"place_uid": hall, "plan_uid": plan["uid"],
+                                                                         "x": x, "y": y, "rotation": 90}).status_code == 200
+    r = client.get(f"/v1/plans/{plan['uid']}/scene3d", headers=h)
+    assert r.status_code == 200, r.text
+    doc = r.json()
+    _validate(doc)
+    ents = {e["id"]: e for e in doc["entities"]}
+    assert ents[f"asset:{rack}"]["kind"] == "rack" and ents[f"asset:{server}"]["kind"] == "fixed"
+    e = ents[f"asset:{server}"]
+    assert e["pose"]["provenance"]["source"] == "plan_point" and e["pose"]["provenance"]["record"].startswith("indoor_placement:")
+    assert e["placement"]["place_uid"] == hall and "move" in e["actions"] and e["flags"]["movable"]
+    assert abs(e["pose"]["yaw"] - frames.yaw_of(90)) < 1e-6
+    assert doc["frame"]["scale"]["from"] == "map" and doc["frame"]["to_site"] is not None
+    etag = r.headers["etag"]
+    assert client.get(f"/v1/plans/{plan['uid']}/scene3d", headers={**h, "If-None-Match": etag}).status_code == 304
+    # /scene is unchanged by all this.
+    assert "entities" not in client.get(f"/v1/plans/{plan['uid']}/scene", headers=h).json()
+
+    g = client.get(f"/v1/assets/{rack}/geometry", headers=h).json()
+    assert g["resolved_from"] == "parametric" and g["ref"] == "rack@1" and g["parts"][0]["part"] == "cabinet"
+    assert client.get(f"/v1/assets/{rack}/geometry?representation=artistic", headers=h).status_code == 422
+
+
+def test_a_record_the_viewer_may_not_see_is_not_in_the_scene_and_moving_needs_the_right(world):
+    from app.db import SessionLocal
+    from app.models.indoor import FloorPlan
+    w, h = world, world["headers"]
+    hall = _unit(w, "Hall P", "Building")
+    plan = client.post(f"/v1/assets/{hall}/plans", headers=h, data={"name": "Hall P plan"},
+                       files={"file": ("hall.png", png(), "image/png")}).json()
+    seen, hidden = _unit(w, "Seen P1", "Sensor"), _unit(w, "Hidden P1", "Sensor")
+    for uid in (seen, hidden):
+        assert client.put(f"/v1/assets/{uid}/indoors", headers=h,
+                          json={"place_uid": hall, "plan_uid": plan["uid"], "x": 10, "y": 10}).status_code == 200
+    db = SessionLocal()
+    from app.models.asset import Relation
+    db.add(Relation(workspace_id=w["ws"], from_asset_uid=seen, to_asset_uid=hidden, relation_type="feeds"))
+    db.commit()
+    doc = compiler.compile_plan(db, db.get(FloorPlan, plan["uid"]), lambda a: a.uid != hidden,
+                                may_read_tickets=lambda ws: True, may_modify=lambda ws: False)
+    db.close()
+    ids = {e["id"] for e in doc["entities"]}
+    assert f"asset:{seen}" in ids and f"asset:{hidden}" not in ids
+    assert all(hidden not in (r["from"] + r["to"]) for r in doc["overlays"]["relations"]["items"])
+    assert f"asset:{hidden}" not in doc["overlays"]["relations"]["anchors"]
+    e = next(e for e in doc["entities"] if e["id"] == f"asset:{seen}")
+    assert e["actions"] == ["open"] and not e["flags"]["movable"]

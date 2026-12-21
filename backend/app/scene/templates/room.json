@@ -1,0 +1,55 @@
+{
+ "id": "room",
+ "version": 1,
+ "representation": "schematic",
+ "description": "A room as glass walls, or a zone as tinted floor, from its footprint (x, z in metres in the plan's frame); a room of an upper floor also has the floor it stands on.",
+ "params": {
+  "points": {
+   "type": "list",
+   "default": []
+  },
+  "zone": {
+   "type": "boolean",
+   "default": false
+  },
+  "floor": {
+   "type": "number",
+   "default": 0
+  }
+ },
+ "parts": [
+  {
+   "part": "walls",
+   "prim": "extrusion",
+   "when": "not zone",
+   "points": "=points",
+   "base": 0,
+   "height": 2.8,
+   "colour": "#0f766e",
+   "opacity": 0.06,
+   "edges": true
+  },
+  {
+   "part": "area",
+   "prim": "extrusion",
+   "when": "zone",
+   "points": "=points",
+   "base": 0,
+   "height": 0.03,
+   "colour": "#ca8a04",
+   "opacity": 0.22,
+   "edges": true
+  },
+  {
+   "part": "slab",
+   "prim": "extrusion",
+   "when": "floor > 0",
+   "points": "=points",
+   "base": -0.2,
+   "height": 0.2,
+   "colour": "#cbd5e1",
+   "opacity": 0.55,
+   "edges": true
+  }
+ ]
+}

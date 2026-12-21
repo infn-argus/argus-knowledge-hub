@@ -1,0 +1,35 @@
+{
+ "id": "slab",
+ "version": 1,
+ "representation": "schematic",
+ "description": "The floor things of an upper floor stand on where no room is drawn there.",
+ "params": {
+  "w": {
+   "type": "number",
+   "default": 1
+  },
+  "d": {
+   "type": "number",
+   "default": 1
+  }
+ },
+ "parts": [
+  {
+   "part": "floor_slab",
+   "prim": "box",
+   "size": [
+    "w",
+    0.2,
+    "d"
+   ],
+   "at": [
+    0,
+    -0.1,
+    0
+   ],
+   "colour": "#cbd5e1",
+   "opacity": 0.55,
+   "edges": true
+  }
+ ]
+}

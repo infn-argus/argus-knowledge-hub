@@ -1,0 +1,451 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://argus.infn.it/schemas/argus.geometry-template-1.schema.json",
+ "title": "ARGUS geometry template, format 1",
+ "description": "A declarative parametric geometry template (docs/3d-architecture.md \u00a73.4). Numeric fields are numbers or expressions in the template language (backend/app/scene/expr.py); a string field is literal unless it starts with '='. Parts are in the object's frame: metres, +Y up, the object faces -Z.",
+ "type": "object",
+ "required": [
+  "id",
+  "version",
+  "representation",
+  "params",
+  "parts"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]*$"
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "representation": {
+   "enum": [
+    "schematic",
+    "physical",
+    "detailed",
+    "functional",
+    "maintenance",
+    "physics"
+   ]
+  },
+  "description": {
+   "type": "string"
+  },
+  "params": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "enum": [
+       "number",
+       "integer",
+       "string",
+       "boolean",
+       "list",
+       "object"
+      ]
+     },
+     "default": {}
+    }
+   }
+  },
+  "tables": {
+   "type": "object"
+  },
+  "let": {
+   "type": "object",
+   "additionalProperties": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "string",
+      "minLength": 1
+     }
+    ]
+   }
+  },
+  "dims": {
+   "type": "object",
+   "properties": {
+    "w": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    },
+    "h": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    },
+    "d": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    }
+   }
+  },
+  "parts": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/part"
+   }
+  },
+  "slots": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "let": {
+      "type": "object",
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string",
+         "minLength": 1
+        }
+       ]
+      }
+     },
+     "pose": {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "array",
+        "items": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "string",
+           "minLength": 1
+          }
+         ]
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "yaw": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "string",
+          "minLength": 1
+         }
+        ]
+       }
+      }
+     },
+     "params": {
+      "type": "object",
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string",
+         "minLength": 1
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "points": {
+   "type": "array"
+  }
+ },
+ "$defs": {
+  "part": {
+   "type": "object",
+   "properties": {
+    "when": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    },
+    "repeat": {
+     "type": "object",
+     "properties": {
+      "over": {
+       "type": "string"
+      },
+      "count": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string",
+         "minLength": 1
+        }
+       ]
+      },
+      "as": {
+       "type": "string"
+      },
+      "index": {
+       "type": "string"
+      }
+     }
+    },
+    "let": {
+     "type": "object",
+     "additionalProperties": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ]
+     }
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/part"
+     }
+    },
+    "variants": {
+     "type": "object",
+     "required": [
+      "on"
+     ],
+     "properties": {
+      "on": {
+       "type": "string"
+      },
+      "cases": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/part"
+        }
+       }
+      },
+      "default": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/part"
+       }
+      }
+     }
+    },
+    "prim": {
+     "enum": [
+      "box",
+      "cylinder",
+      "plane",
+      "extrusion",
+      "tube",
+      "polyline",
+      "label",
+      "gltf"
+     ]
+    },
+    "part": {
+     "type": "string"
+    },
+    "size": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ]
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "at": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ]
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "from": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ]
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "to": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ]
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "yaw": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    },
+    "opacity": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    },
+    "height": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    },
+    "base": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    },
+    "radius": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    },
+    "colour": {
+     "type": "string"
+    },
+    "material": {
+     "type": "string"
+    },
+    "record": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    },
+    "points": {
+     "type": "string",
+     "pattern": "^="
+    },
+    "edges": {
+     "type": "boolean"
+    }
+   },
+   "oneOf": [
+    {
+     "required": [
+      "repeat",
+      "parts"
+     ]
+    },
+    {
+     "required": [
+      "variants"
+     ]
+    },
+    {
+     "required": [
+      "prim"
+     ]
+    }
+   ]
+  }
+ }
+}

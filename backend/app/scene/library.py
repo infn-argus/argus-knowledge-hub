@@ -1,0 +1,154 @@
+"""The Geometry Library's resolver (docs/3d-architecture.md §3.1): for an entity and a representation, the first
+geometry that exists of
+
+    1. a definition on the record itself            (scope asset)
+    2. a definition on its product model            (scope product_model, through its `instance of` relation)
+    3. a definition on its type, up the type tree   (scope asset_type)
+    4. the built-in template for what it is         (parametric: a rack, a desk, a beam element…)
+    5. the generic box of its layer                 (generic)
+
+Only confirmed definitions count, and a product model's only when the viewer may see that model. Definitions are
+read in a few queries per scene (`prefetch`), not per entity.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Callable, Iterable, Optional
+
+from app.scene import expr, templates
+
+
+@dataclass
+class Resolved:
+    template: Optional[dict]                 # the template evaluated, or None for literal parts
+    params: dict[str, Any]
+    resolved_from: str                       # asset | product_model | asset_type | parametric | generic
+    representation: str = "schematic"
+    definition: Optional[dict] = None        # {"uid", "version", "scope", "target"} when from a definition
+    parts: Optional[list] = None             # literal parts of a definition, instead of a template
+    dims: Optional[dict] = None              # a definition's own dimensions, over the template's
+    points: list = field(default_factory=list)
+    materials: Optional[dict] = None
+
+    def compiled_parts(self) -> list[dict]:
+        return list(self.parts) if self.parts is not None else templates.parts(self.template, self.params)
+
+    def compiled_dims(self) -> Optional[dict]:
+        if self.dims:
+            return {k: float(self.dims[k]) for k in ("w", "h", "d") if k in self.dims}
+        return templates.dims(self.template, self.params) if self.template else None
+
+    def ref(self) -> str:
+        return templates.ref(self.template) if self.template else f"definition:{self.definition['uid']}"
+
+
+class Library:
+    """Resolves geometry for the records of one scene. Without a database (fixtures), only 4 and 5 apply."""
+
+    def __init__(self, db=None, may: Optional[Callable] = None):
+        self.db, self.may = db, may
+        self._assets: dict[str, Any] = {}
+        self._defs: dict[tuple[str, str, str, str], Any] = {}      # (scope, workspace, target, representation)
+        self._model_of: dict[str, str] = {}
+        self._lineage: dict[str, list[tuple[str, str]]] = {}        # asset uid → [(workspace, type name)]
+
+    # ------------------------------------------------------------------ loading
+
+    def prefetch(self, uids: Iterable[str]) -> None:
+        if self.db is None:
+            return
+        from sqlalchemy import select
+
+        from app.models.asset import Asset, Relation
+        from app.models.geometry import GeometryDefinition
+        from app.models.schema import Schema
+
+        uids = {u for u in uids if u and u not in self._assets}
+        if not uids:
+            return
+        for a in self.db.scalars(select(Asset).where(Asset.uid.in_(uids))):
+            self._assets[a.uid] = a
+        for r in self.db.scalars(select(Relation).where(Relation.from_asset_uid.in_(uids),
+                                                       Relation.relation_type == "instance of")):
+            self._model_of.setdefault(r.from_asset_uid, r.to_asset_uid)
+        schemas: dict[str, Any] = {}
+        for uid in uids:
+            a = self._assets.get(uid)
+            chain, seen, sid = [], set(), a.schema_uid if a else None
+            while sid and sid not in seen:
+                seen.add(sid)
+                s = schemas.get(sid) or self.db.get(Schema, sid)
+                if s is None:
+                    break
+                schemas[sid] = s
+                chain.append((s.workspace_id, s.name))
+                sid = s.parent_schema_uid
+            if a is not None and not chain and a.type:
+                chain = [(a.workspace_id, a.type)]
+            self._lineage[uid] = chain
+        targets = uids | set(self._model_of.values()) | {name for c in self._lineage.values() for _, name in c}
+        for d in self.db.scalars(select(GeometryDefinition).where(GeometryDefinition.state == "confirmed",
+                                                                  GeometryDefinition.target.in_(targets))):
+            self._defs[(d.scope, d.workspace_id, d.target, d.representation)] = d
+        models = set(self._model_of.values()) - set(self._assets)
+        for a in self.db.scalars(select(Asset).where(Asset.uid.in_(models))) if models else ():
+            self._assets[a.uid] = a
+
+    # ------------------------------------------------------------------ resolving
+
+    def resolve(self, uid: Optional[str], template_id: str, params: dict[str, Any],
+                representation: str = "schematic") -> Resolved:
+        """The geometry of record `uid` (None: not a record), falling back to the built-in `template_id` with
+        `params` (the record's own numbers)."""
+        found = self._definition(uid, representation) if uid else None
+        if found is not None:
+            d, level = found
+            return self._from_definition(d, level, uid, template_id, params, representation)
+        # Nothing defined for this representation: the built-in template, in its own (schematic) representation.
+        tpl = templates.get(template_id)
+        return Resolved(tpl, params, "generic" if template_id == "generic" else "parametric", tpl["representation"])
+
+    def _definition(self, uid: str, representation: str):
+        a = self._assets.get(uid)
+        if a is None:
+            return None
+        d = self._defs.get(("asset", a.workspace_id, uid, representation))
+        if d is not None:
+            return d, "asset"
+        model = self._model_of.get(uid)
+        m = self._assets.get(model) if model else None
+        if m is not None and m.deleted_at is None and (self.may is None or self.may(m)):
+            d = self._defs.get(("product_model", m.workspace_id, model, representation))
+            if d is not None:
+                return d, "product_model"
+        for ws, name in self._lineage.get(uid, []):
+            d = self._defs.get(("asset_type", ws, name, representation)) or \
+                self._defs.get(("asset_type", a.workspace_id, name, representation))
+            if d is not None:
+                return d, "asset_type"
+        return None
+
+    def _from_definition(self, d, level: str, uid: str, template_id: str, params: dict, representation: str) -> Resolved:
+        a = self._assets.get(uid)
+        record = {"uid": a.uid, "key": a.key, "name": a.name, "type": a.type, "attributes": a.attributes or {}} if a else {}
+        body = d.body or {}
+        meta = {"uid": d.uid, "version": d.version, "scope": d.scope, "target": d.target}
+        common = dict(resolved_from=level, representation=representation, definition=meta, dims=d.dims,
+                      points=list(d.points or []), materials=d.materials)
+        if "parts" in body:
+            return Resolved(None, {}, parts=_checked_parts(body["parts"]), **common)
+        tpl = templates.get(body.get("template") or template_id)
+        merged = dict(params) if tpl["id"] == template_id else {}
+        env = {"record": record, "default": params}
+        for k, v in (body.get("params") or {}).items():
+            merged[k] = expr.evaluate(v[1:], env) if isinstance(v, str) and v.startswith("=") else v
+        return Resolved(tpl, merged, **common)
+
+
+def _checked_parts(parts: list) -> list[dict]:
+    out = []
+    for p in parts or []:
+        if not isinstance(p, dict) or p.get("prim") not in templates.PRIMS:
+            raise templates.TemplateError("a definition's part needs a known prim")
+        out.append(dict(p))
+    return out

@@ -1,0 +1,1251 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://argus.infn.it/schemas/argus.scene-1.schema.json",
+ "title": "ARGUS scene, contract 1 (argus.scene/1.x)",
+ "description": "A renderer-independent 3D scene compiled by the ARGUS backend (docs/3d-architecture.md \u00a75). Units are metres and radians; axes are right-handed with +Y up; an object faces -Z in its own frame. Poses are relative to the parent entity (or the root frame). Minor versions only add: clients ignore unknown properties.",
+ "type": "object",
+ "required": [
+  "contract",
+  "scene",
+  "revision",
+  "frame",
+  "representations",
+  "layers",
+  "geometries",
+  "entities",
+  "overlays",
+  "actions",
+  "styles",
+  "views"
+ ],
+ "properties": {
+  "contract": {
+   "type": "string",
+   "pattern": "^argus\\.scene/1\\.[0-9]+$"
+  },
+  "scene": {
+   "type": "object",
+   "required": [
+    "id",
+    "variant"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "plan_uid": {
+     "type": "string"
+    },
+    "variant": {
+     "enum": [
+      "current",
+      "historical",
+      "planned",
+      "configuration"
+     ]
+    },
+    "as_of": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "configuration": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "revision": {
+   "type": "object",
+   "required": [
+    "etag"
+   ],
+   "properties": {
+    "etag": {
+     "type": "string"
+    },
+    "counter": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "frame": {
+   "$ref": "#/$defs/frame"
+  },
+  "representations": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "schematic",
+     "physical",
+     "detailed",
+     "functional",
+     "maintenance",
+     "physics"
+    ]
+   },
+   "minItems": 1
+  },
+  "layers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "on"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "on": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "materials": {
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/material"
+   }
+  },
+  "geometries": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^g:[0-9a-f]{16}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/geometry"
+   }
+  },
+  "entities": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/entity"
+   }
+  },
+  "overlays": {
+   "type": "object",
+   "properties": {
+    "relations": {
+     "$ref": "#/$defs/relations"
+    }
+   },
+   "additionalProperties": {
+    "type": "object"
+   }
+  },
+  "actions": {
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/action"
+   }
+  },
+  "styles": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object"
+   }
+  },
+  "views": {
+   "type": "object",
+   "required": [
+    "default"
+   ],
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "camera"
+    ],
+    "properties": {
+     "camera": {
+      "$ref": "#/$defs/camera"
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "vec3": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "frame": {
+   "type": "object",
+   "required": [
+    "id",
+    "kind",
+    "units",
+    "scale",
+    "extent"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "plan",
+      "site",
+      "level",
+      "place"
+     ]
+    },
+    "units": {
+     "const": "m"
+    },
+    "axes": {
+     "type": "string"
+    },
+    "scale": {
+     "type": "object",
+     "required": [
+      "metres_per_px",
+      "from"
+     ],
+     "properties": {
+      "metres_per_px": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "from": {
+       "enum": [
+        "map",
+        "beamline",
+        "assumed",
+        "survey"
+       ]
+      }
+     }
+    },
+    "extent": {
+     "type": "object",
+     "required": [
+      "w",
+      "d"
+     ],
+     "properties": {
+      "w": {
+       "type": "number"
+      },
+      "d": {
+       "type": "number"
+      }
+     }
+    },
+    "to_site": {
+     "anyOf": [
+      {
+       "type": "object",
+       "required": [
+        "site",
+        "matrix"
+       ],
+       "properties": {
+        "site": {
+         "type": "string",
+         "description": "enu:<lon>,<lat> (x east, y up, z south) or site:<id>"
+        },
+        "matrix": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 16,
+         "maxItems": 16,
+         "description": "4\u00d74 column-major T_site\u2190frame"
+        },
+        "shear": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "scale_error": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "plan_x_heading_deg": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "residual_m": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "provenance": {
+   "type": "object",
+   "required": [
+    "source"
+   ],
+   "properties": {
+    "source": {
+     "enum": [
+      "survey",
+      "beam_model",
+      "map_fit",
+      "plan_point",
+      "field",
+      "rack_mounting",
+      "catalogue",
+      "product_model",
+      "asset_type",
+      "parametric",
+      "assumed",
+      "generic"
+     ]
+    },
+    "record": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "by": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "snapped_to_beam": {
+     "type": "boolean"
+    }
+   }
+  },
+  "uncertainty": {
+   "type": "object",
+   "required": [
+    "h_m",
+    "v_m",
+    "yaw_rad"
+   ],
+   "properties": {
+    "h_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "v_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "yaw_rad": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "description": "1\u03c3: horizontal and vertical position, and yaw"
+  },
+  "pose": {
+   "type": "object",
+   "required": [
+    "t",
+    "provenance",
+    "uncertainty"
+   ],
+   "properties": {
+    "t": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "yaw": {
+     "type": "number"
+    },
+    "q": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "unit quaternion [x, y, z, w], when not upright"
+    },
+    "provenance": {
+     "$ref": "#/$defs/provenance"
+    },
+    "uncertainty": {
+     "$ref": "#/$defs/uncertainty"
+    }
+   }
+  },
+  "record": {
+   "anyOf": [
+    {
+     "type": "object",
+     "required": [
+      "uid"
+     ],
+     "properties": {
+      "uid": {
+       "type": "string"
+      },
+      "key": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "name": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "entity": {
+   "type": "object",
+   "required": [
+    "id",
+    "kind",
+    "parent",
+    "pose",
+    "geometry",
+    "resolved_from"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^(asset|plan|level|room|slab|pipe|component|mount|part):"
+    },
+    "kind": {
+     "enum": [
+      "site",
+      "building",
+      "level",
+      "room",
+      "zone",
+      "rack",
+      "rack_unit",
+      "workstation",
+      "equipment",
+      "fixed",
+      "beam_element",
+      "beam_pipe",
+      "cable",
+      "route",
+      "slab",
+      "position",
+      "nav",
+      "generic"
+     ]
+    },
+    "parent": {
+     "type": "string"
+    },
+    "record": {
+     "$ref": "#/$defs/record"
+    },
+    "layer": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "pose": {
+     "$ref": "#/$defs/pose"
+    },
+    "geometry": {
+     "type": "object",
+     "propertyNames": {
+      "enum": [
+       "schematic",
+       "physical",
+       "detailed",
+       "functional",
+       "maintenance",
+       "physics"
+      ]
+     },
+     "additionalProperties": {
+      "type": "string",
+      "pattern": "^g:"
+     }
+    },
+    "resolved_from": {
+     "type": "object",
+     "propertyNames": {
+      "enum": [
+       "schematic",
+       "physical",
+       "detailed",
+       "functional",
+       "maintenance",
+       "physics"
+      ]
+     },
+     "additionalProperties": {
+      "enum": [
+       "asset",
+       "product_model",
+       "asset_type",
+       "parametric",
+       "generic"
+      ]
+     }
+    },
+    "definition": {
+     "type": "object"
+    },
+    "dims": {
+     "type": "object",
+     "properties": {
+      "w": {
+       "type": "number"
+      },
+      "h": {
+       "type": "number"
+      },
+      "d": {
+       "type": "number"
+      },
+      "from": {
+       "type": "string"
+      }
+     }
+    },
+    "role": {
+     "anyOf": [
+      {
+       "enum": [
+        "equipment",
+        "position"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "realizes": {
+     "type": "string"
+    },
+    "realized_by": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "flags": {
+     "type": "object",
+     "properties": {
+      "selectable": {
+       "type": "boolean"
+      },
+      "movable": {
+       "type": "boolean"
+      },
+      "turnable": {
+       "type": "boolean"
+      },
+      "area": {
+       "type": "boolean"
+      },
+      "read_only": {
+       "type": "boolean"
+      }
+     }
+    },
+    "state": {
+     "type": "object"
+    },
+    "on_plan": {
+     "type": "string"
+    },
+    "placement": {
+     "type": "object",
+     "properties": {
+      "uid": {
+       "type": "string"
+      },
+      "place_uid": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "level_uid": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "rotation": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "x": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "y": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "mounting": {
+     "type": "object"
+    },
+    "actions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "part": {
+   "type": "object",
+   "required": [
+    "prim"
+   ],
+   "properties": {
+    "prim": {
+     "enum": [
+      "box",
+      "cylinder",
+      "plane",
+      "extrusion",
+      "tube",
+      "polyline",
+      "label",
+      "gltf"
+     ]
+    },
+    "part": {
+     "type": "string"
+    },
+    "size": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3,
+     "description": "box: w, h, d; cylinder: diameter, diameter, length along local z; plane: w, h, 0 (facing local +z)"
+    },
+    "at": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "yaw": {
+     "type": "number"
+    },
+    "from": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "to": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "radius": {
+     "type": "number"
+    },
+    "points": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 3
+     },
+     "description": "extrusion: [x, z] footprint; polyline: [x, y, z]"
+    },
+    "base": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number"
+    },
+    "colour": {
+     "type": "string",
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "opacity": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "material": {
+     "type": "string"
+    },
+    "edges": {
+     "type": "boolean"
+    },
+    "record": {
+     "type": "string",
+     "description": "a record of its own this part stands for (a monitor on a desk); selecting the part selects it"
+    },
+    "text": {
+     "type": "string"
+    },
+    "asset": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+   }
+  },
+  "geometry": {
+   "type": "object",
+   "required": [
+    "ref",
+    "representation",
+    "parts"
+   ],
+   "properties": {
+    "ref": {
+     "type": "string",
+     "description": "template id@version, or definition:<uid>"
+    },
+    "representation": {
+     "enum": [
+      "schematic",
+      "physical",
+      "detailed",
+      "functional",
+      "maintenance",
+      "physics"
+     ]
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/part"
+     }
+    },
+    "bounds": {
+     "anyOf": [
+      {
+       "type": "object",
+       "required": [
+        "min",
+        "max"
+       ],
+       "properties": {
+        "min": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        },
+        "max": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "points": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "kind"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string",
+        "pattern": "^(mount|connect)\\.|^access$"
+       },
+       "pose": {
+        "type": "object"
+       },
+       "port_record": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "materials": {
+     "type": "object"
+    }
+   }
+  },
+  "material": {
+   "type": "object",
+   "properties": {
+    "colour": {
+     "type": "string"
+    },
+    "opacity": {
+     "type": "number"
+    },
+    "metalness": {
+     "type": "number"
+    },
+    "roughness": {
+     "type": "number"
+    },
+    "emissive": {
+     "type": "number"
+    },
+    "texture": {
+     "type": "string"
+    }
+   }
+  },
+  "relations": {
+   "type": "object",
+   "required": [
+    "anchors",
+    "items"
+   ],
+   "properties": {
+    "anchors": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     }
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "from",
+       "to",
+       "type"
+      ],
+      "properties": {
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       },
+       "type": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "action": {
+   "type": "object",
+   "required": [
+    "kind",
+    "label"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "open_record",
+      "navigate",
+      "api",
+      "mode"
+     ]
+    },
+    "label": {
+     "type": "string"
+    },
+    "mode": {
+     "type": "string"
+    },
+    "target": {
+     "type": "object",
+     "properties": {
+      "route": {
+       "type": "string"
+      }
+     }
+    },
+    "request": {
+     "type": "object",
+     "required": [
+      "method",
+      "path"
+     ],
+     "properties": {
+      "method": {
+       "enum": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE"
+       ]
+      },
+      "path": {
+       "type": "string"
+      },
+      "body": {
+       "type": "object"
+      }
+     }
+    },
+    "input": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "required": [
+       "type"
+      ],
+      "properties": {
+       "type": {
+        "enum": [
+         "number",
+         "integer",
+         "string",
+         "boolean",
+         "entity"
+        ]
+       },
+       "unit": {
+        "type": "string"
+       },
+       "frame": {
+        "type": "string"
+       },
+       "default": {},
+       "step": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "requires": {
+     "type": "string"
+    },
+    "applies_to": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "confirm": {
+     "type": "boolean"
+    }
+   }
+  },
+  "camera": {
+   "type": "object",
+   "required": [
+    "frame",
+    "pose",
+    "projection"
+   ],
+   "description": "A camera looks along its own -Z with +Y up. Projection matrices follow OpenGL: right-handed view space, NDC x, y, z in \u22121\u20261. perspective: f = 1/tan(fov_y/2), P = [[f/aspect, 0, 0, 0], [0, f, 0, 0], [0, 0, (far+near)/(near\u2212far), 2\u00b7far\u00b7near/(near\u2212far)], [0, 0, \u22121, 0]]. orthographic: half-height = height/2, half-width = half-height\u00b7aspect. intrinsics (the pinhole model of ARKit/ARCore; pixels, origin top-left, image v down): for a view-space point (X, Y, Z) with Z < 0, u = fx\u00b7X/(\u2212Z) + cx, v = fy\u00b7(\u2212Y)/(\u2212Z) + cy; then x_ndc = 2u/width \u2212 1, y_ndc = 1 \u2212 2v/height. A renderer with another depth range converts.",
+   "properties": {
+    "frame": {
+     "type": "string"
+    },
+    "pose": {
+     "type": "object",
+     "required": [
+      "t"
+     ],
+     "properties": {
+      "t": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      "q": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 4,
+       "maxItems": 4
+      }
+     }
+    },
+    "target": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "projection": {
+     "oneOf": [
+      {
+       "type": "object",
+       "required": [
+        "kind",
+        "fov_y_rad",
+        "near",
+        "far"
+       ],
+       "properties": {
+        "kind": {
+         "const": "perspective"
+        },
+        "fov_y_rad": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "exclusiveMaximum": 3.1416
+        },
+        "near": {
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        "far": {
+         "type": "number"
+        },
+        "aspect": {
+         "type": "number"
+        }
+       }
+      },
+      {
+       "type": "object",
+       "required": [
+        "kind",
+        "height",
+        "near",
+        "far"
+       ],
+       "properties": {
+        "kind": {
+         "const": "orthographic"
+        },
+        "height": {
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        "near": {
+         "type": "number"
+        },
+        "far": {
+         "type": "number"
+        }
+       }
+      },
+      {
+       "type": "object",
+       "required": [
+        "kind",
+        "fx",
+        "fy",
+        "cx",
+        "cy",
+        "width",
+        "height",
+        "near",
+        "far"
+       ],
+       "properties": {
+        "kind": {
+         "const": "intrinsics"
+        },
+        "fx": {
+         "type": "number"
+        },
+        "fy": {
+         "type": "number"
+        },
+        "cx": {
+         "type": "number"
+        },
+        "cy": {
+         "type": "number"
+        },
+        "width": {
+         "type": "integer"
+        },
+        "height": {
+         "type": "integer"
+        },
+        "near": {
+         "type": "number"
+        },
+        "far": {
+         "type": "number"
+        }
+       }
+      }
+     ]
+    },
+    "fit": {
+     "type": "object"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,1679 @@
+{
+ "actions": {
+  "move": {
+   "applies_to": [
+    "equipment"
+   ],
+   "confirm": false,
+   "input": {
+    "rotation": {
+     "default": "{placement.rotation}",
+     "type": "number",
+     "unit": "deg"
+    },
+    "x": {
+     "frame": "plan",
+     "type": "number",
+     "unit": "px"
+    },
+    "y": {
+     "frame": "plan",
+     "type": "number",
+     "unit": "px"
+    }
+   },
+   "kind": "api",
+   "label": "Move",
+   "mode": "drag_on_floor",
+   "request": {
+    "body": {
+     "level_uid": "{placement.level_uid}",
+     "place_uid": "{placement.place_uid}",
+     "plan_uid": "{scene.plan_uid}",
+     "rotation": "{input.rotation}",
+     "x": "{input.x}",
+     "y": "{input.y}"
+    },
+    "method": "PUT",
+    "path": "/v1/assets/{record.uid}/indoors"
+   },
+   "requires": "modify:objects"
+  },
+  "open": {
+   "applies_to": [
+    "record"
+   ],
+   "kind": "open_record",
+   "label": "Open",
+   "target": {
+    "route": "/assets/{record.uid}"
+   }
+  },
+  "turn": {
+   "applies_to": [
+    "equipment"
+   ],
+   "confirm": false,
+   "input": {
+    "rotation": {
+     "step": 90,
+     "type": "number",
+     "unit": "deg"
+    },
+    "x": {
+     "default": "{placement.x}",
+     "type": "number",
+     "unit": "px"
+    },
+    "y": {
+     "default": "{placement.y}",
+     "type": "number",
+     "unit": "px"
+    }
+   },
+   "kind": "api",
+   "label": "Turn",
+   "mode": "turn",
+   "request": {
+    "body": {
+     "level_uid": "{placement.level_uid}",
+     "place_uid": "{placement.place_uid}",
+     "plan_uid": "{scene.plan_uid}",
+     "rotation": "{input.rotation}",
+     "x": "{input.x}",
+     "y": "{input.y}"
+    },
+    "method": "PUT",
+    "path": "/v1/assets/{record.uid}/indoors"
+   },
+   "requires": "modify:objects"
+  }
+ },
+ "contract": "argus.scene/1.0",
+ "entities": [
+  {
+   "actions": [
+    "open"
+   ],
+   "flags": {
+    "area": true,
+    "selectable": true
+   },
+   "geometry": {
+    "schematic": "g:af353c79e57cd911"
+   },
+   "id": "asset:3924d9cd-77d7-514e-bf66-814b2b775337",
+   "kind": "room",
+   "layer": "places",
+   "parent": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+   "pose": {
+    "provenance": {
+     "source": "map_fit"
+    },
+    "t": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "uncertainty": {
+     "h_m": 0.0,
+     "v_m": 0.0,
+     "yaw_rad": 0.0
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "ROOM-12",
+    "name": "Room 12",
+    "type": "Room",
+    "uid": "3924d9cd-77d7-514e-bf66-814b2b775337"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   }
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "flags": {
+    "area": true,
+    "selectable": true
+   },
+   "geometry": {
+    "schematic": "g:b9c7c76258af9d2e"
+   },
+   "id": "asset:e404a5f1-41d5-504e-846f-98df83340210",
+   "kind": "zone",
+   "layer": "zones",
+   "parent": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+   "pose": {
+    "provenance": {
+     "source": "map_fit"
+    },
+    "t": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "uncertainty": {
+     "h_m": 0.0,
+     "v_m": 0.0,
+     "yaw_rad": 0.0
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "ZONE-RAD",
+    "name": "Controlled area",
+    "type": "Radiation Area",
+    "uid": "e404a5f1-41d5-504e-846f-98df83340210"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   }
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "flags": {
+    "selectable": true
+   },
+   "geometry": {
+    "schematic": "g:531395ba1e169fd8"
+   },
+   "id": "asset:289b6c62-d04f-58c9-9d52-ac32a8567bd9",
+   "kind": "route",
+   "layer": "paths",
+   "parent": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+   "pose": {
+    "provenance": {
+     "source": "map_fit"
+    },
+    "t": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "uncertainty": {
+     "h_m": 0.0,
+     "v_m": 0.0,
+     "yaw_rad": 0.0
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "CABLE-X",
+    "name": "Cable X",
+    "type": "Power Cable",
+    "uid": "289b6c62-d04f-58c9-9d52-ac32a8567bd9"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   }
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 1.0,
+    "from": "parametric",
+    "h": 1.9669,
+    "w": 0.6
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:629e0026863a3d92"
+   },
+   "id": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "kind": "rack",
+   "layer": "racks",
+   "parent": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+   "pose": {
+    "provenance": {
+     "record": null,
+     "source": "plan_point"
+    },
+    "t": [
+     20.0,
+     0.0,
+     15.0
+    ],
+    "uncertainty": {
+     "h_m": 6.2502,
+     "v_m": 0.05,
+     "yaw_rad": 0.02
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "RACK-42",
+    "name": "rack-42",
+    "type": "Rack",
+    "uid": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   },
+   "role": "equipment",
+   "state": {
+    "activities": 0,
+    "tickets": 2
+   }
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 0.3,
+    "from": "parametric",
+    "h": 0.0849,
+    "w": 0.52
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:adf8ec2a29e4b84c"
+   },
+   "id": "asset:a8bb3b88-65ca-59b9-8311-efb31d03b89a",
+   "kind": "rack_unit",
+   "layer": "racks",
+   "mounting": {
+    "face": "front",
+    "height_u": 2,
+    "kind": "device",
+    "start_u": 1
+   },
+   "parent": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "pose": {
+    "provenance": {
+     "record": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+     "source": "rack_mounting"
+    },
+    "t": [
+     0.0,
+     0.14445,
+     -0.15
+    ],
+    "uncertainty": {
+     "h_m": 0.01,
+     "v_m": 0.0222,
+     "yaw_rad": 0.0
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "SRV-1",
+    "name": "srv-1",
+    "type": "Server",
+    "uid": "a8bb3b88-65ca-59b9-8311-efb31d03b89a"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   },
+   "role": "equipment"
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 0.3,
+    "from": "parametric",
+    "h": 0.1738,
+    "w": 0.52
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:7d80d548d3924318"
+   },
+   "id": "asset:f93a5419-8ede-57f2-b16d-becf0c63b6a3",
+   "kind": "rack_unit",
+   "layer": "racks",
+   "mounting": {
+    "face": "rear",
+    "height_u": 4,
+    "kind": "device",
+    "start_u": 10
+   },
+   "parent": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "pose": {
+    "provenance": {
+     "record": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+     "source": "rack_mounting"
+    },
+    "t": [
+     0.0,
+     0.58895,
+     0.15
+    ],
+    "uncertainty": {
+     "h_m": 0.01,
+     "v_m": 0.0222,
+     "yaw_rad": 0.0
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "SRV-2",
+    "name": "srv-2",
+    "type": "Server",
+    "uid": "f93a5419-8ede-57f2-b16d-becf0c63b6a3"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   },
+   "role": "equipment"
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 0.3,
+    "from": "parametric",
+    "h": 0.04045,
+    "w": 0.52
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:2da2f10279f5e493"
+   },
+   "id": "asset:a136aba3-8ada-5d02-80ae-69e171940d53",
+   "kind": "rack_unit",
+   "layer": "racks",
+   "mounting": {
+    "face": "both",
+    "height_u": 1,
+    "kind": "device",
+    "start_u": 40
+   },
+   "parent": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "pose": {
+    "provenance": {
+     "record": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+     "source": "rack_mounting"
+    },
+    "t": [
+     0.0,
+     1.855775,
+     0.0
+    ],
+    "uncertainty": {
+     "h_m": 0.01,
+     "v_m": 0.0222,
+     "yaw_rad": 0.0
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "SW-1",
+    "name": "sw-1",
+    "type": "Network Switch",
+    "uid": "a136aba3-8ada-5d02-80ae-69e171940d53"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   },
+   "role": "equipment"
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 0.05,
+    "from": "parametric",
+    "h": 0.596,
+    "w": 0.05
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:4bc38f708ab860ff"
+   },
+   "id": "asset:e85cd454-19ea-55a4-a7cf-7465196ab558",
+   "kind": "rack_unit",
+   "layer": "racks",
+   "mounting": {
+    "face": "rear",
+    "height_u": 0,
+    "kind": "zero_u",
+    "start_u": null
+   },
+   "parent": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "pose": {
+    "provenance": {
+     "record": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+     "source": "rack_mounting"
+    },
+    "t": [
+     0.24,
+     1.08345,
+     0.45
+    ],
+    "uncertainty": {
+     "h_m": 0.01,
+     "v_m": 0.0222,
+     "yaw_rad": 0.0
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "PDU-1",
+    "name": "pdu-1",
+    "type": "PDU",
+    "uid": "e85cd454-19ea-55a4-a7cf-7465196ab558"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   },
+   "role": "equipment"
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 0.05,
+    "from": "parametric",
+    "h": 0.596,
+    "w": 0.05
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:c2cc2b4ec62f1543"
+   },
+   "id": "asset:b4f8ce11-d8a8-5226-933b-71e27cdf447c",
+   "kind": "rack_unit",
+   "layer": "racks",
+   "mounting": {
+    "face": "front",
+    "height_u": null,
+    "kind": "device",
+    "start_u": null
+   },
+   "parent": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "pose": {
+    "provenance": {
+     "record": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+     "source": "rack_mounting"
+    },
+    "t": [
+     0.24,
+     1.08345,
+     -0.45
+    ],
+    "uncertainty": {
+     "h_m": 0.01,
+     "v_m": 0.0222,
+     "yaw_rad": 0.0
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "LOOSE-1",
+    "name": "loose-1",
+    "type": "Server",
+    "uid": "b4f8ce11-d8a8-5226-933b-71e27cdf447c"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   },
+   "role": "equipment"
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 1.0,
+    "from": "parametric",
+    "h": 2.0,
+    "w": 0.6
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:5813dd7de8beb209"
+   },
+   "id": "asset:3f207c44-155d-58a4-92d5-8ed0a872fcaf",
+   "kind": "rack",
+   "layer": "racks",
+   "parent": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+   "pose": {
+    "provenance": {
+     "record": null,
+     "source": "plan_point"
+    },
+    "t": [
+     32.0,
+     0.0,
+     15.0
+    ],
+    "uncertainty": {
+     "h_m": 8.83544,
+     "v_m": 0.05,
+     "yaw_rad": 0.02
+    },
+    "yaw": -3.141593
+   },
+   "record": {
+    "key": "RACK-UNKNOWN",
+    "name": "rack-unknown",
+    "type": "Rack",
+    "uid": "3f207c44-155d-58a4-92d5-8ed0a872fcaf"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   },
+   "role": "equipment",
+   "state": {
+    "activities": 0,
+    "tickets": 0
+   }
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 0.3,
+    "from": "parametric",
+    "h": 0.2627,
+    "w": 0.52
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:f9c58c3fcb5680f4"
+   },
+   "id": "asset:19e2a647-597f-5b19-b4b2-be06fff4512d",
+   "kind": "rack_unit",
+   "layer": "racks",
+   "mounting": {
+    "face": "front",
+    "height_u": 6,
+    "kind": "device",
+    "start_u": 5
+   },
+   "parent": "asset:3f207c44-155d-58a4-92d5-8ed0a872fcaf",
+   "pose": {
+    "provenance": {
+     "record": "asset:3f207c44-155d-58a4-92d5-8ed0a872fcaf",
+     "source": "rack_mounting"
+    },
+    "t": [
+     0.0,
+     0.41115,
+     -0.15
+    ],
+    "uncertainty": {
+     "h_m": 0.01,
+     "v_m": 0.0222,
+     "yaw_rad": 0.0
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "CRATE-1",
+    "name": "crate-1",
+    "type": "VME Crate",
+    "uid": "19e2a647-597f-5b19-b4b2-be06fff4512d"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   },
+   "role": "equipment"
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 1.0,
+    "from": "parametric",
+    "h": 0.6334,
+    "w": 0.6
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:249d57dab2e569ed"
+   },
+   "id": "asset:b965391c-4f11-5e3c-8209-3146ac9a721e",
+   "kind": "rack",
+   "layer": "racks",
+   "parent": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+   "pose": {
+    "provenance": {
+     "record": null,
+     "source": "plan_point"
+    },
+    "t": [
+     44.0,
+     0.0,
+     15.0
+    ],
+    "uncertainty": {
+     "h_m": 11.621747,
+     "v_m": 0.05,
+     "yaw_rad": 0.02
+    },
+    "yaw": -1.570796
+   },
+   "record": {
+    "key": "RACK-12",
+    "name": "rack-12",
+    "type": "Rack",
+    "uid": "b965391c-4f11-5e3c-8209-3146ac9a721e"
+   },
+   "resolved_from": {
+    "schematic": "parametric"
+   },
+   "role": "equipment",
+   "state": {
+    "activities": 0,
+    "tickets": 0
+   }
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 0.3,
+    "from": "generic",
+    "h": 0.3,
+    "w": 0.3
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:cd0246b9b022bd84"
+   },
+   "id": "asset:ab76aa68-ecb3-59eb-8618-90d0df14d6f7",
+   "kind": "equipment",
+   "layer": "devices",
+   "parent": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+   "pose": {
+    "provenance": {
+     "record": null,
+     "source": "plan_point"
+    },
+    "t": [
+     70.0,
+     0.0,
+     40.0
+    ],
+    "uncertainty": {
+     "h_m": 20.155706,
+     "v_m": 0.05,
+     "yaw_rad": 0.785398
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "BOX-GEN",
+    "name": "box-gen",
+    "type": "Sensor",
+    "uid": "ab76aa68-ecb3-59eb-8618-90d0df14d6f7"
+   },
+   "resolved_from": {
+    "schematic": "generic"
+   },
+   "role": "equipment",
+   "state": {
+    "activities": 0,
+    "tickets": 0
+   }
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 1.0,
+    "from": "generic",
+    "h": 1.6,
+    "w": 1.0
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:9ef174367f36b0e9"
+   },
+   "id": "asset:d8872359-492d-5249-b98c-740f93b325d5",
+   "kind": "fixed",
+   "layer": "fixed",
+   "parent": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+   "pose": {
+    "provenance": {
+     "record": null,
+     "source": "plan_point"
+    },
+    "t": [
+     80.0,
+     0.0,
+     10.0
+    ],
+    "uncertainty": {
+     "h_m": 20.155706,
+     "v_m": 0.05,
+     "yaw_rad": 0.785398
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "PANEL",
+    "name": "panel",
+    "type": "Electrical Panel",
+    "uid": "d8872359-492d-5249-b98c-740f93b325d5"
+   },
+   "resolved_from": {
+    "schematic": "generic"
+   },
+   "role": "equipment",
+   "state": {
+    "activities": 0,
+    "tickets": 0
+   }
+  },
+  {
+   "actions": [
+    "open"
+   ],
+   "dims": {
+    "d": 0.3,
+    "from": "generic",
+    "h": 0.3,
+    "w": 0.3
+   },
+   "flags": {
+    "movable": false,
+    "selectable": true,
+    "turnable": false
+   },
+   "geometry": {
+    "schematic": "g:705045ad27590d9a"
+   },
+   "id": "asset:0d30b59e-e380-5b92-8bca-eb2df4a15e40",
+   "kind": "generic",
+   "layer": "zones",
+   "parent": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+   "pose": {
+    "provenance": {
+     "record": null,
+     "source": "plan_point"
+    },
+    "t": [
+     85.0,
+     0.0,
+     50.0
+    ],
+    "uncertainty": {
+     "h_m": 24.653904,
+     "v_m": 0.05,
+     "yaw_rad": 0.785398
+    },
+    "yaw": 0.0
+   },
+   "record": {
+    "key": "ODD-LAYER",
+    "name": "odd-layer",
+    "type": "Thing",
+    "uid": "0d30b59e-e380-5b92-8bca-eb2df4a15e40"
+   },
+   "resolved_from": {
+    "schematic": "generic"
+   },
+   "role": "equipment",
+   "state": {
+    "activities": 0,
+    "tickets": 0
+   }
+  }
+ ],
+ "frame": {
+  "axes": "right-handed, +Y up, objects face -Z",
+  "extent": {
+   "d": 60.0,
+   "w": 100.0
+  },
+  "id": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+  "kind": "plan",
+  "scale": {
+   "from": "assumed",
+   "metres_per_px": 0.1
+  },
+  "to_site": null,
+  "units": "m"
+ },
+ "geometries": {
+  "g:249d57dab2e569ed": {
+   "bounds": {
+    "max": [
+     0.3,
+     0.7334,
+     0.5
+    ],
+    "min": [
+     -0.3,
+     0.1,
+     -0.5
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.4167,
+      0.0
+     ],
+     "colour": "#1e293b",
+     "edges": true,
+     "opacity": 0.25,
+     "part": "cabinet",
+     "prim": "box",
+     "size": [
+      0.6,
+      0.6334,
+      1.0
+     ]
+    }
+   ],
+   "ref": "rack@1",
+   "representation": "schematic"
+  },
+  "g:2da2f10279f5e493": {
+   "bounds": {
+    "max": [
+     0.26,
+     0.020225,
+     0.15
+    ],
+    "min": [
+     -0.26,
+     -0.020225,
+     -0.15
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "unit",
+     "prim": "box",
+     "size": [
+      0.52,
+      0.04045,
+      0.3
+     ]
+    }
+   ],
+   "ref": "rack_unit@1",
+   "representation": "schematic"
+  },
+  "g:4bc38f708ab860ff": {
+   "bounds": {
+    "max": [
+     0.025,
+     0.298,
+     0.025
+    ],
+    "min": [
+     -0.025,
+     -0.298,
+     -0.025
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "colour": "#1d4ed8",
+     "part": "unit",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.596,
+      0.05
+     ]
+    }
+   ],
+   "ref": "rack_unit@1",
+   "representation": "schematic"
+  },
+  "g:531395ba1e169fd8": {
+   "bounds": {
+    "max": [
+     100.0,
+     0.08,
+     42.0
+    ],
+    "min": [
+     0.0,
+     0.08,
+     40.0
+    ]
+   },
+   "parts": [
+    {
+     "colour": "#0891b2",
+     "part": "line",
+     "points": [
+      [
+       0.0,
+       0.08,
+       40.0
+      ],
+      [
+       50.0,
+       0.08,
+       42.0
+      ],
+      [
+       100.0,
+       0.08,
+       40.0
+      ]
+     ],
+     "prim": "polyline"
+    }
+   ],
+   "ref": "route@1",
+   "representation": "schematic"
+  },
+  "g:5813dd7de8beb209": {
+   "bounds": {
+    "max": [
+     0.3,
+     2.1,
+     0.5
+    ],
+    "min": [
+     -0.3,
+     0.1,
+     -0.5
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.1,
+      0.0
+     ],
+     "colour": "#1e293b",
+     "edges": true,
+     "opacity": 0.25,
+     "part": "cabinet",
+     "prim": "box",
+     "size": [
+      0.6,
+      2.0,
+      1.0
+     ]
+    }
+   ],
+   "ref": "rack@1",
+   "representation": "schematic"
+  },
+  "g:629e0026863a3d92": {
+   "bounds": {
+    "max": [
+     0.3,
+     2.0669,
+     0.5
+    ],
+    "min": [
+     -0.3,
+     0.1,
+     -0.5
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.08345,
+      0.0
+     ],
+     "colour": "#1e293b",
+     "edges": true,
+     "opacity": 0.25,
+     "part": "cabinet",
+     "prim": "box",
+     "size": [
+      0.6,
+      1.9669,
+      1.0
+     ]
+    }
+   ],
+   "ref": "rack@1",
+   "representation": "schematic"
+  },
+  "g:705045ad27590d9a": {
+   "bounds": {
+    "max": [
+     0.15,
+     1.15,
+     0.15
+    ],
+    "min": [
+     -0.15,
+     0.85,
+     -0.15
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "colour": "#ca8a04",
+     "part": "body",
+     "prim": "box",
+     "size": [
+      0.3,
+      0.3,
+      0.3
+     ]
+    }
+   ],
+   "ref": "generic@1",
+   "representation": "schematic"
+  },
+  "g:7d80d548d3924318": {
+   "bounds": {
+    "max": [
+     0.26,
+     0.0869,
+     0.15
+    ],
+    "min": [
+     -0.26,
+     -0.0869,
+     -0.15
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "unit",
+     "prim": "box",
+     "size": [
+      0.52,
+      0.1738,
+      0.3
+     ]
+    }
+   ],
+   "ref": "rack_unit@1",
+   "representation": "schematic"
+  },
+  "g:9ef174367f36b0e9": {
+   "bounds": {
+    "max": [
+     0.5,
+     1.6,
+     0.5
+    ],
+    "min": [
+     -0.5,
+     0.0,
+     -0.5
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.8,
+      0.0
+     ],
+     "colour": "#ea580c",
+     "part": "body",
+     "prim": "box",
+     "size": [
+      1.0,
+      1.6,
+      1.0
+     ]
+    }
+   ],
+   "ref": "generic@1",
+   "representation": "schematic"
+  },
+  "g:adf8ec2a29e4b84c": {
+   "bounds": {
+    "max": [
+     0.26,
+     0.04245,
+     0.15
+    ],
+    "min": [
+     -0.26,
+     -0.04245,
+     -0.15
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "unit",
+     "prim": "box",
+     "size": [
+      0.52,
+      0.0849,
+      0.3
+     ]
+    }
+   ],
+   "ref": "rack_unit@1",
+   "representation": "schematic"
+  },
+  "g:af353c79e57cd911": {
+   "bounds": {
+    "max": [
+     60.0,
+     2.8,
+     30.0
+    ],
+    "min": [
+     10.0,
+     0.0,
+     5.0
+    ]
+   },
+   "parts": [
+    {
+     "base": 0.0,
+     "colour": "#0f766e",
+     "edges": true,
+     "height": 2.8,
+     "opacity": 0.06,
+     "part": "walls",
+     "points": [
+      [
+       10.0,
+       5.0
+      ],
+      [
+       60.0,
+       5.0
+      ],
+      [
+       60.0,
+       30.0
+      ],
+      [
+       10.0,
+       30.0
+      ],
+      [
+       10.0,
+       5.0
+      ]
+     ],
+     "prim": "extrusion"
+    }
+   ],
+   "ref": "room@1",
+   "representation": "schematic"
+  },
+  "g:b9c7c76258af9d2e": {
+   "bounds": {
+    "max": [
+     95.0,
+     0.03,
+     58.0
+    ],
+    "min": [
+     65.0,
+     0.0,
+     30.0
+    ]
+   },
+   "parts": [
+    {
+     "base": 0.0,
+     "colour": "#ca8a04",
+     "edges": true,
+     "height": 0.03,
+     "opacity": 0.22,
+     "part": "area",
+     "points": [
+      [
+       65.0,
+       30.0
+      ],
+      [
+       95.0,
+       30.0
+      ],
+      [
+       95.0,
+       58.0
+      ],
+      [
+       65.0,
+       58.0
+      ],
+      [
+       65.0,
+       30.0
+      ]
+     ],
+     "prim": "extrusion"
+    }
+   ],
+   "ref": "room@1",
+   "representation": "schematic"
+  },
+  "g:c2cc2b4ec62f1543": {
+   "bounds": {
+    "max": [
+     0.025,
+     0.298,
+     0.025
+    ],
+    "min": [
+     -0.025,
+     -0.298,
+     -0.025
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "unit",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.596,
+      0.05
+     ]
+    }
+   ],
+   "ref": "rack_unit@1",
+   "representation": "schematic"
+  },
+  "g:cd0246b9b022bd84": {
+   "bounds": {
+    "max": [
+     0.15,
+     1.15,
+     0.15
+    ],
+    "min": [
+     -0.15,
+     0.85,
+     -0.15
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "body",
+     "prim": "box",
+     "size": [
+      0.3,
+      0.3,
+      0.3
+     ]
+    }
+   ],
+   "ref": "generic@1",
+   "representation": "schematic"
+  },
+  "g:f9c58c3fcb5680f4": {
+   "bounds": {
+    "max": [
+     0.26,
+     0.13135,
+     0.15
+    ],
+    "min": [
+     -0.26,
+     -0.13135,
+     -0.15
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "colour": "#1d4ed8",
+     "part": "unit",
+     "prim": "box",
+     "size": [
+      0.52,
+      0.2627,
+      0.3
+     ]
+    }
+   ],
+   "ref": "rack_unit@1",
+   "representation": "schematic"
+  }
+ },
+ "layers": [
+  {
+   "id": "places",
+   "label": "Places",
+   "on": true
+  },
+  {
+   "id": "beamline",
+   "label": "Beamline",
+   "on": true
+  },
+  {
+   "id": "racks",
+   "label": "Racks",
+   "on": true
+  },
+  {
+   "id": "fixed",
+   "label": "Fixed",
+   "on": true
+  },
+  {
+   "id": "devices",
+   "label": "Devices",
+   "on": true
+  },
+  {
+   "id": "paths",
+   "label": "Paths",
+   "on": true
+  },
+  {
+   "id": "zones",
+   "label": "Zones",
+   "on": true
+  }
+ ],
+ "materials": {},
+ "overlays": {
+  "relations": {
+   "anchors": {
+    "asset:0d30b59e-e380-5b92-8bca-eb2df4a15e40": [
+     85.0,
+     1.0,
+     50.0
+    ],
+    "asset:19e2a647-597f-5b19-b4b2-be06fff4512d": [
+     32.0,
+     0.41115,
+     14.85
+    ],
+    "asset:289b6c62-d04f-58c9-9d52-ac32a8567bd9": [
+     50.0,
+     0.2,
+     40.666667
+    ],
+    "asset:3924d9cd-77d7-514e-bf66-814b2b775337": [
+     30.0,
+     0.2,
+     15.0
+    ],
+    "asset:3f207c44-155d-58a4-92d5-8ed0a872fcaf": [
+     32.0,
+     1.1,
+     15.0
+    ],
+    "asset:a136aba3-8ada-5d02-80ae-69e171940d53": [
+     20.0,
+     1.855775,
+     15.0
+    ],
+    "asset:a8bb3b88-65ca-59b9-8311-efb31d03b89a": [
+     20.0,
+     0.14445,
+     14.85
+    ],
+    "asset:ab76aa68-ecb3-59eb-8618-90d0df14d6f7": [
+     70.0,
+     1.0,
+     40.0
+    ],
+    "asset:b4f8ce11-d8a8-5226-933b-71e27cdf447c": [
+     20.0,
+     1.08345,
+     14.55
+    ],
+    "asset:b965391c-4f11-5e3c-8209-3146ac9a721e": [
+     44.0,
+     0.4167,
+     15.0
+    ],
+    "asset:d8872359-492d-5249-b98c-740f93b325d5": [
+     80.0,
+     0.8,
+     10.0
+    ],
+    "asset:e404a5f1-41d5-504e-846f-98df83340210": [
+     77.0,
+     0.2,
+     41.2
+    ],
+    "asset:e85cd454-19ea-55a4-a7cf-7465196ab558": [
+     20.0,
+     1.08345,
+     15.45
+    ],
+    "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c": [
+     20.0,
+     1.08345,
+     15.0
+    ],
+    "asset:f93a5419-8ede-57f2-b16d-becf0c63b6a3": [
+     20.0,
+     0.58895,
+     15.15
+    ]
+   },
+   "items": [
+    {
+     "colour": "#0f766e",
+     "from": "asset:a8bb3b88-65ca-59b9-8311-efb31d03b89a",
+     "to": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+     "type": "located in"
+    },
+    {
+     "colour": "#0f766e",
+     "from": "asset:f93a5419-8ede-57f2-b16d-becf0c63b6a3",
+     "to": "asset:ab76aa68-ecb3-59eb-8618-90d0df14d6f7",
+     "type": "feeds"
+    },
+    {
+     "colour": "#2563eb",
+     "from": "asset:289b6c62-d04f-58c9-9d52-ac32a8567bd9",
+     "to": "asset:d8872359-492d-5249-b98c-740f93b325d5",
+     "type": "connected to"
+    },
+    {
+     "colour": "#4f46e5",
+     "from": "asset:3924d9cd-77d7-514e-bf66-814b2b775337",
+     "to": "asset:e404a5f1-41d5-504e-846f-98df83340210",
+     "type": "next to"
+    }
+   ]
+  }
+ },
+ "representations": [
+  "schematic"
+ ],
+ "revision": {
+  "counter": null,
+  "etag": "cddcf53d4e3acc48cf6c0baee7d8d354"
+ },
+ "scene": {
+  "as_of": null,
+  "configuration": null,
+  "id": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+  "name": "fixture-racks",
+  "plan_uid": "ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+  "variant": "current"
+ },
+ "styles": {
+  "has_open_ticket": {
+   "badge": "ticket",
+   "colour": "#dc2626"
+  },
+  "hovered": {
+   "colour": "#fbbf24",
+   "emissive": 0.15,
+   "outline": true
+  },
+  "position_empty": {
+   "colour": "#94a3b8",
+   "dashed": true,
+   "opacity": 0.4
+  },
+  "related": {
+   "colour": "#38bdf8",
+   "emissive": 0.1,
+   "outline": true
+  },
+  "restricted_area": {
+   "colour": "#b91c1c",
+   "opacity": 0.25
+  },
+  "search_hit": {
+   "colour": "#22c55e",
+   "emissive": 0.2,
+   "outline": true
+  },
+  "selected": {
+   "colour": "#f59e0b",
+   "emissive": 0.35,
+   "outline": true,
+   "pin": true
+  },
+  "uncertain": {
+   "badge": "uncertain",
+   "opacity": 0.5
+  }
+ },
+ "views": {
+  "default": {
+   "camera": {
+    "fit": {
+     "depth_weight": 0.75,
+     "direction": [
+      0.0,
+      0.82,
+      0.57
+     ],
+     "extent": [
+      100.0,
+      60.0
+     ],
+     "margin": 1.18,
+     "reference_aspect": 1.777778
+    },
+    "frame": "plan:ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+    "pose": {
+     "q": [
+      -0.463265,
+      0.0,
+      0.0,
+      0.88622
+     ],
+     "t": [
+      50.0,
+      65.699804,
+      75.669376
+     ]
+    },
+    "projection": {
+     "far": 5000.0,
+     "fov_y_rad": 0.785398,
+     "kind": "perspective",
+     "near": 0.1
+    },
+    "target": [
+     50.0,
+     0.0,
+     30.0
+    ]
+   }
+  }
+ }
+}

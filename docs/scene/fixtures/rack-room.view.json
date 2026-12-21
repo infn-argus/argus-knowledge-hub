@@ -1,0 +1,339 @@
+{
+ "uid": "ea0979ee-5e42-51d8-85c3-671e54b9edf5",
+ "name": "fixture-racks",
+ "place": {
+  "uid": "e659322b-cda1-5f8d-abda-ca93a4b2eebe",
+  "name": "fixture-racks place"
+ },
+ "level": null,
+ "width_px": 1000,
+ "height_px": 600,
+ "mime_type": "image/png",
+ "source_kind": "image",
+ "source_filename": null,
+ "control_points": [],
+ "transform": null,
+ "residual_m": null,
+ "corners": null,
+ "layers": [
+  {
+   "id": "places",
+   "label": "Places",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "beamline",
+   "label": "Beamline",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "racks",
+   "label": "Racks",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "fixed",
+   "label": "Fixed",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "devices",
+   "label": "Devices",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "paths",
+   "label": "Paths",
+   "on": true,
+   "count": 0
+  },
+  {
+   "id": "zones",
+   "label": "Zones",
+   "on": true,
+   "count": 0
+  }
+ ],
+ "items": [
+  {
+   "uid": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "key": "RACK-42",
+   "name": "rack-42",
+   "type": "Rack",
+   "x": 200,
+   "y": 150,
+   "layer": "racks",
+   "tickets": 2,
+   "activities": 0,
+   "rotation": 0,
+   "turned": true,
+   "rack": {
+    "holds": 5,
+    "mounted": true,
+    "units": 42
+   }
+  },
+  {
+   "uid": "3f207c44-155d-58a4-92d5-8ed0a872fcaf",
+   "key": "RACK-UNKNOWN",
+   "name": "rack-unknown",
+   "type": "Rack",
+   "x": 320,
+   "y": 150,
+   "layer": "racks",
+   "tickets": 0,
+   "activities": 0,
+   "rotation": 180,
+   "turned": true,
+   "rack": {
+    "holds": 1,
+    "mounted": true
+   }
+  },
+  {
+   "uid": "b965391c-4f11-5e3c-8209-3146ac9a721e",
+   "key": "RACK-12",
+   "name": "rack-12",
+   "type": "Rack",
+   "x": 440,
+   "y": 150,
+   "layer": "racks",
+   "tickets": 0,
+   "activities": 0,
+   "rotation": 90,
+   "turned": true,
+   "rack": {
+    "holds": 0,
+    "mounted": false,
+    "units": 12
+   }
+  },
+  {
+   "uid": "ab76aa68-ecb3-59eb-8618-90d0df14d6f7",
+   "key": "BOX-GEN",
+   "name": "box-gen",
+   "type": "Sensor",
+   "x": 700,
+   "y": 400,
+   "layer": "devices",
+   "tickets": 0,
+   "activities": 0
+  },
+  {
+   "uid": "d8872359-492d-5249-b98c-740f93b325d5",
+   "key": "PANEL",
+   "name": "panel",
+   "type": "Electrical Panel",
+   "x": 800,
+   "y": 100,
+   "layer": "fixed",
+   "tickets": 0,
+   "activities": 0
+  },
+  {
+   "uid": "0d30b59e-e380-5b92-8bca-eb2df4a15e40",
+   "key": "ODD-LAYER",
+   "name": "odd-layer",
+   "type": "Thing",
+   "x": 850,
+   "y": 500,
+   "layer": "zones",
+   "tickets": 0,
+   "activities": 0
+  }
+ ],
+ "outlines": [
+  {
+   "uid": "3924d9cd-77d7-514e-bf66-814b2b775337",
+   "key": "ROOM-12",
+   "name": "Room 12",
+   "type": "Room",
+   "layer": "places",
+   "points": [
+    [
+     100,
+     50
+    ],
+    [
+     600,
+     50
+    ],
+    [
+     600,
+     300
+    ],
+    [
+     100,
+     300
+    ],
+    [
+     100,
+     50
+    ]
+   ]
+  },
+  {
+   "uid": "e404a5f1-41d5-504e-846f-98df83340210",
+   "key": "ZONE-RAD",
+   "name": "Controlled area",
+   "type": "Radiation Area",
+   "layer": "zones",
+   "points": [
+    [
+     650,
+     300
+    ],
+    [
+     950,
+     300
+    ],
+    [
+     950,
+     580
+    ],
+    [
+     650,
+     580
+    ],
+    [
+     650,
+     300
+    ]
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "uid": "289b6c62-d04f-58c9-9d52-ac32a8567bd9",
+   "key": "CABLE-X",
+   "name": "Cable X",
+   "type": "Power Cable",
+   "layer": "paths",
+   "points": [
+    [
+     0,
+     400
+    ],
+    [
+     500,
+     420
+    ],
+    [
+     1000,
+     400
+    ]
+   ]
+  }
+ ],
+ "building": null,
+ "tickets": [],
+ "activities": [],
+ "in_racks": 6,
+ "held": {
+  "a8bb3b88-65ca-59b9-8311-efb31d03b89a": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+  "f93a5419-8ede-57f2-b16d-becf0c63b6a3": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+  "a136aba3-8ada-5d02-80ae-69e171940d53": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+  "e85cd454-19ea-55a4-a7cf-7465196ab558": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+  "b4f8ce11-d8a8-5226-933b-71e27cdf447c": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+  "19e2a647-597f-5b19-b4b2-be06fff4512d": "3f207c44-155d-58a4-92d5-8ed0a872fcaf"
+ },
+ "metres_per_px": 0.1,
+ "scale_known": false,
+ "scale_from": "assumed",
+ "units": [
+  {
+   "uid": "a8bb3b88-65ca-59b9-8311-efb31d03b89a",
+   "key": "SRV-1",
+   "name": "srv-1",
+   "type": "Server",
+   "rack_uid": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "start_u": 1,
+   "height_u": 2,
+   "face": "front",
+   "kind": "device"
+  },
+  {
+   "uid": "f93a5419-8ede-57f2-b16d-becf0c63b6a3",
+   "key": "SRV-2",
+   "name": "srv-2",
+   "type": "Server",
+   "rack_uid": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "start_u": 10,
+   "height_u": 4,
+   "face": "rear",
+   "kind": "device"
+  },
+  {
+   "uid": "a136aba3-8ada-5d02-80ae-69e171940d53",
+   "key": "SW-1",
+   "name": "sw-1",
+   "type": "Network Switch",
+   "rack_uid": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "start_u": 40,
+   "height_u": 1,
+   "face": "both",
+   "kind": "device"
+  },
+  {
+   "uid": "e85cd454-19ea-55a4-a7cf-7465196ab558",
+   "key": "PDU-1",
+   "name": "pdu-1",
+   "type": "PDU",
+   "rack_uid": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "start_u": null,
+   "height_u": 0,
+   "face": "rear",
+   "kind": "zero_u"
+  },
+  {
+   "uid": "b4f8ce11-d8a8-5226-933b-71e27cdf447c",
+   "key": "LOOSE-1",
+   "name": "loose-1",
+   "type": "Server",
+   "rack_uid": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "start_u": null,
+   "height_u": null,
+   "face": "front",
+   "kind": "device"
+  },
+  {
+   "uid": "19e2a647-597f-5b19-b4b2-be06fff4512d",
+   "key": "CRATE-1",
+   "name": "crate-1",
+   "type": "VME Crate",
+   "rack_uid": "3f207c44-155d-58a4-92d5-8ed0a872fcaf",
+   "start_u": 5,
+   "height_u": 6,
+   "face": "front",
+   "kind": "device"
+  }
+ ],
+ "relations": [
+  {
+   "from": "a8bb3b88-65ca-59b9-8311-efb31d03b89a",
+   "to": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
+   "type": "located in"
+  },
+  {
+   "from": "f93a5419-8ede-57f2-b16d-becf0c63b6a3",
+   "to": "ab76aa68-ecb3-59eb-8618-90d0df14d6f7",
+   "type": "feeds"
+  },
+  {
+   "from": "289b6c62-d04f-58c9-9d52-ac32a8567bd9",
+   "to": "d8872359-492d-5249-b98c-740f93b325d5",
+   "type": "connected to"
+  },
+  {
+   "from": "3924d9cd-77d7-514e-bf66-814b2b775337",
+   "to": "e404a5f1-41d5-504e-846f-98df83340210",
+   "type": "next to"
+  }
+ ],
+ "drawn_rooms": []
+}
