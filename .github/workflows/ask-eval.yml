@@ -1,6 +1,7 @@
 # Ask ARGUS evaluation (docs/ask-eval.md), started by hand: the release-quality run with the production candidate,
-# a benchmark of the approved chat models (on one server or several), or the vision benchmark (synthetic pictures,
-# no database), for one released version. It runs the released backend image against
+# a benchmark of the approved chat models (on one server or several), the vision benchmark (synthetic pictures,
+# no database), or the unified benchmark (both, on models named as chat and as vision models), for one released
+# version. It runs the released backend image against
 # its own empty database, so nothing of a real installation is touched; the report is attached to the GitHub
 # release (the public version: synthetic data only) and, when ARGUS_URL is set, stored in that ARGUS.
 #
@@ -20,9 +21,9 @@ on:
         description: The release tag to evaluate (v1.35.94)
         required: true
       kind:
-        description: release (the production candidate), benchmark (the selected models) or vision (the vision models)
+        description: release (the production candidate), benchmark (questions), vision (pictures) or unified (both, models that are chat and vision)
         type: choice
-        options: [release, benchmark, vision, simulated]
+        options: [release, benchmark, vision, unified, simulated]
         default: benchmark
       models:
         description: Comma-separated models, endpoint/model with several endpoints (empty = all configured)

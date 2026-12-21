@@ -93,7 +93,7 @@ def put_settings(body: SettingsIn, identity=Depends(require_admin), db: Session 
 
 @router.get("/releases")
 def list_releases(_=Depends(require_admin), db: Session = Depends(get_db)):
-    """Each release with its latest release-quality run, benchmark and vision run, or "not run"."""
+    """Each release with its latest release-quality run, benchmark, vision run and unified run, or "not run"."""
     return {"current": _release(), "releases": service.releases(db, _release())}
 
 
@@ -106,7 +106,7 @@ def list_runs(release: Optional[str] = None, _=Depends(require_admin), db: Sessi
 
 
 class StartIn(BaseModel):
-    kind: Literal["release", "benchmark", "simulated", "vision"]
+    kind: Literal["release", "benchmark", "simulated", "vision", "unified"]
     models: list[str] = Field(default_factory=list)
     repeats: Optional[int] = Field(default=None, ge=1, le=10)
     cases: Optional[list[str]] = None

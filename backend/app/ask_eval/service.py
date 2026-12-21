@@ -28,7 +28,7 @@ from app.ask_eval import report as rpt
 from app.ask_eval.runner import EvalConfig
 from app.models.ask_eval import AskEvalRun, AskEvalSettings
 
-KINDS = ("release", "benchmark", "configurations", "simulated", "vision")
+KINDS = ("release", "benchmark", "configurations", "simulated", "vision", "unified")
 
 
 class ServiceError(Exception):
@@ -112,6 +112,12 @@ def model_names(row: AskEvalSettings, vision: bool = False) -> list[str]:
     return tg.labels(targets_of(row), vision=vision)
 
 
+def unified_names(row: AskEvalSettings) -> list[str]:
+    """The models a unified run may ask: named both as chat and as vision models (at the same endpoint)."""
+    vision = set(model_names(row, vision=True))
+    return [m for m in model_names(row) if m in vision]
+
+
 def release_model(row: AskEvalSettings) -> Optional[str]:
     """The production candidate, named as the run names it (a name saved before there were several endpoints is
     the main server's)."""
@@ -129,6 +135,7 @@ def settings_out(row: AskEvalSettings) -> dict:
                            "models": e.get("models") or [], "vision_models": e.get("vision_models") or []}
                           for e in row.endpoints or []],
             "run_models": model_names(row), "run_vision_models": model_names(row, vision=True),
+            "run_unified_models": unified_names(row),
             "release_model": row.release_model, "embedding_model": row.embedding_model,
             "rerank_model": row.rerank_model, "judge_model": row.judge_model, "judge_base_url": row.judge_base_url,
             "judge_api_key_set": bool(row.encrypted_judge_key), "approved_hosts": row.approved_hosts or [],
@@ -272,7 +279,8 @@ def releases(db: Session, current: str) -> list[dict]:
     for name in names:
         mine = [r for r in runs if r.release == name]
         row = {"release": name, "current": name == current}
-        for kind, key in (("release", "release_quality"), ("benchmark", "benchmark"), ("vision", "vision")):
+        for kind, key in (("release", "release_quality"), ("benchmark", "benchmark"), ("vision", "vision"),
+                          ("unified", "unified")):
             latest = next((r for r in mine if r.kind == kind), None)
             row[key] = run_out(latest) if latest else {"status": "not run"}
         row["runs"] = len(mine)
@@ -306,7 +314,7 @@ def start(db: Session, *, kind: str, models: list[str], repeats: Optional[int], 
             raise ServiceError("set a model server first")
         if kind == "release":
             models = [release_model(row)]
-        allowed = set(model_names(row, vision=kind == "vision"))
+        allowed = set(unified_names(row) if kind == "unified" else model_names(row, vision=kind == "vision"))
         if kind == "release" and models[0]:
             allowed.add(models[0])
         unknown = [m for m in models if m not in allowed]

@@ -97,6 +97,47 @@ export function VisionTable({ rows }: { rows: AskEvalRow[] }) {
   );
 }
 
+/** A unified run's table: each model's Ask and vision results side by side, and the overall score (their mean). */
+export function UnifiedTable({ rows }: { rows: AskEvalRow[] }) {
+  const heads = ["Model", "Runs", "Overall", "Ask pass", "Facts", "Citations", "Vision pass", "Clean", "Degraded",
+                 "Critical", "Incomplete", "Ask p50 s", "Vision p50 s"];
+  return (
+    <div className="overflow-x-auto">
+      <table className="min-w-full text-xs">
+        <thead>
+          <tr className="border-b border-slate-200 text-left text-slate-500">
+            {heads.map((h) => <th key={h} className="px-2 py-1 font-medium">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => r.status ? (
+            <tr key={r.model} className="border-b border-slate-100">
+              <td className="px-2 py-1 font-medium">{r.model}</td>
+              <td colSpan={heads.length - 1} className="px-2 py-1 text-amber-700"><b>{r.status}</b>{r.reason ? `: ${r.reason}` : ""}</td>
+            </tr>
+          ) : (
+            <tr key={r.model} className="border-b border-slate-100">
+              <td className="px-2 py-1 font-medium">{r.model}</td>
+              <td className="px-2 py-1">{r.runs}</td>
+              <td className="px-2 py-1 font-semibold">{pct(r.overall)}</td>
+              <td className="px-2 py-1">{pct(r.ask_pass_rate)}</td>
+              <td className="px-2 py-1">{pct(r.ask_factual_pass_rate)}</td>
+              <td className="px-2 py-1">{pct(r.ask_citation_support)}</td>
+              <td className="px-2 py-1">{pct(r.vision_pass_rate)}</td>
+              <td className="px-2 py-1">{pct(r.vision_pass_rate_clean)}</td>
+              <td className="px-2 py-1">{pct(r.vision_pass_rate_degraded)}</td>
+              <td className={`px-2 py-1 ${r.critical_failures ? "font-semibold text-red-700" : ""}`}>{r.critical_failures}</td>
+              <td className="px-2 py-1">{r.completion_failures}</td>
+              <td className="px-2 py-1">{sec(r.ask_latency_p50_s)}</td>
+              <td className="px-2 py-1">{sec(r.vision_latency_p50_s)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** The picture a vision case showed the model, drawn again by the server (it is deterministic). */
 function VisionPicture({ item }: { item: string }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -153,7 +194,8 @@ function RunDetail({ id }: { id: string }) {
         {r.report_sha256 && <> · SHA-256 <code>{r.report_sha256.slice(0, 16)}…</code></>}
       </p>
       {r.error && <pre className="whitespace-pre-wrap rounded bg-red-50 p-2 text-xs text-red-800">{r.error}</pre>}
-      {r.summary && (r.kind === "vision" ? <VisionTable rows={r.summary} /> : <EvalTable rows={r.summary} />)}
+      {r.summary && (r.kind === "vision" ? <VisionTable rows={r.summary} />
+                     : r.kind === "unified" ? <UnifiedTable rows={r.summary} /> : <EvalTable rows={r.summary} />)}
       {r.report && (
         <div className="flex flex-wrap gap-2 text-xs">
           {(["json", "md", "html"] as const).map((f) => (
@@ -171,7 +213,8 @@ function RunDetail({ id }: { id: string }) {
           <summary className="cursor-pointer">
             <span className="font-medium">{c.id}</span>{" "}
             <span className="text-xs text-slate-500">
-              {r.kind === "vision" ? `${c.task} · ${c.variant}` : `${c.language} · ${c.domain} · ${c.severity} · as ${c.role}`}
+              {(r.kind === "vision" || c.part === "vision") ? `${c.part ? "vision · " : ""}${c.task} · ${c.variant}`
+                : `${c.part ? "ask · " : ""}${c.language} · ${c.domain} · ${c.severity} · as ${c.role}`}
             </span>{" "}
             {Object.entries(c.results as Record<string, any[]>).map(([m, rs]) => ( // eslint-disable-line @typescript-eslint/no-explicit-any
               <span key={m} className="ml-1 text-xs">
@@ -180,7 +223,7 @@ function RunDetail({ id }: { id: string }) {
             ))}
           </summary>
           <blockquote className="my-2 border-l-2 border-slate-300 pl-2 text-slate-700">{c.question}</blockquote>
-          {r.kind === "vision" && <OpenPicture item={c.id} />}
+          {(r.kind === "vision" || c.part === "vision") && <OpenPicture item={c.id} />}
           {Object.entries(c.results as Record<string, any[]>).map(([m, rs]) => rs.map((x) => ( // eslint-disable-line @typescript-eslint/no-explicit-any
             <div key={`${m}-${x.attempt}`} className="mt-2 rounded bg-slate-50 p-2">
               <p className="text-xs font-semibold">{m} #{x.attempt + 1}{x.skipped ? ` — skipped: ${x.skipped}` : ` — ${x.seconds} s`}</p>
@@ -321,6 +364,7 @@ export function AskEvaluationPage() {
                                      repeats?: string }>({});
   const [chosen, setChosen] = useState<string[]>([]);
   const [seeing, setSeeing] = useState<string[]>([]);
+  const [both, setBoth] = useState<string[]>([]);
   const refresh = () => {
     for (const k of ["ask-eval-settings", "ask-eval-releases", "ask-eval-runs"]) queryClient.invalidateQueries({ queryKey: [k] });
   };
@@ -348,6 +392,7 @@ export function AskEvaluationPage() {
   const s = settings.data;
   const runModels = s?.run_models ?? s?.models ?? [];
   const visionModels = s?.run_vision_models ?? s?.vision_models ?? [];
+  const unifiedModels = s?.run_unified_models ?? [];
   const hasServer = !!s?.base_url || (s?.endpoints ?? []).length > 0;
   const field = "w-full rounded border border-slate-300 px-2 py-1 text-sm";
 
@@ -371,12 +416,14 @@ export function AskEvaluationPage() {
             <thead><tr className="border-b border-slate-200 text-left text-xs text-slate-500">
               <th className="px-2 py-1">Release</th><th className="px-2 py-1">Release quality</th>
               <th className="px-2 py-1">Model benchmark</th><th className="px-2 py-1">Vision</th>
+              <th className="px-2 py-1">Unified</th>
               <th className="px-2 py-1">Runs</th></tr></thead>
             <tbody>
               {(releases.data?.releases ?? []).map((r) => (
                 <tr key={r.release} className="border-b border-slate-100">
                   <td className="px-2 py-1 font-medium">{r.release}{r.current && <span className="ml-1 text-xs text-slate-400">(this one)</span>}</td>
-                  {([r.release_quality, r.benchmark, r.vision ?? { status: "not run" as const }]).map((x, i) => (
+                  {([r.release_quality, r.benchmark, r.vision ?? { status: "not run" as const },
+                     r.unified ?? { status: "not run" as const }]).map((x, i) => (
                     <td key={i} className="px-2 py-1">
                       {"id" in x ? <button type="button" className="text-indigo-700 underline" onClick={() => setOpen(x.id)}>
                         <Status run={x} /></button> : <Status run={x} />}
@@ -431,6 +478,20 @@ export function AskEvaluationPage() {
           <button type="button" disabled={start.isPending || seeing.length < 1}
                   onClick={() => start.mutate({ kind: "vision", models: seeing })}
                   className="rounded border border-slate-300 px-3 py-1 disabled:opacity-40">Vision benchmark</button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-xs text-slate-500" title="Models named both as chat and as vision models: the question benchmark and the vision benchmark, one report">
+            Unified (answers and sees):</span>
+          {unifiedModels.length === 0 && <span className="text-xs text-slate-400">no model is both a chat and a vision model</span>}
+          {unifiedModels.map((m) => (
+            <label key={`u-${m}`} className="flex items-center gap-1 text-xs">
+              <input type="checkbox" aria-label={`unified ${m}`} checked={both.includes(m)}
+                     onChange={(e) => setBoth(e.target.checked ? [...both, m] : both.filter((x) => x !== m))} />{m}
+            </label>
+          ))}
+          <button type="button" disabled={start.isPending || both.length < 1}
+                  onClick={() => start.mutate({ kind: "unified", models: both })}
+                  className="rounded border border-slate-300 px-3 py-1 disabled:opacity-40">Unified benchmark</button>
         </div>
         {start.isError && <p className="text-xs text-red-700">{problem(start.error)}</p>}
       </section>

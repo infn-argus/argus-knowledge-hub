@@ -35,8 +35,8 @@ describe("Administration › Ask evaluation", () => {
     renderWith(<AskEvaluationPage />);
 
     await screen.findByText("1.35.95");
-    // This release's three columns, 1.35.94's release-quality and vision columns (and the page's own sentence).
-    expect(screen.getAllByText("not run")).toHaveLength(6);
+    // This release's four columns, 1.35.94's release-quality, vision and unified columns (and the page's sentence).
+    expect(screen.getAllByText("not run")).toHaveLength(8);
     expect(screen.getByText(/No evaluation database is configured/)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "finished" })[0]);
     await waitFor(() => expect(screen.getByText("75%")).toBeInTheDocument());
@@ -93,5 +93,46 @@ describe("Administration › Ask evaluation: endpoints and vision", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save the endpoints" }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ endpoints: [
       { name: "cloud", base_url: "https://cloud.example/v1", models: ["llama"], vision_models: ["gpt-v"] }] }));
+  });
+});
+
+describe("Administration › Ask evaluation: unified", () => {
+  it("offers the models that are both, starts a unified run and shows both parts side by side", async () => {
+    vi.spyOn(askEvalApi, "settings").mockResolvedValue({ base_url: "https://ai.example/v1", api_key_set: true,
+      models: ["qwen-vl", "llama"], vision_models: ["qwen-vl"], release_model: null, run_models: ["qwen-vl", "llama"],
+      run_vision_models: ["qwen-vl"], run_unified_models: ["qwen-vl"], endpoints: [], embedding_model: null,
+      rerank_model: null, judge_model: null, judge_base_url: null, judge_api_key_set: false, approved_hosts: [],
+      repeats: 3, case_timeout_s: 300, max_output_tokens: null, updated_by: null, updated_at: null, database_configured: true });
+    const urun: AskEvalRun = { ...run, id: "u1", kind: "unified", models: ["qwen-vl"],
+      summary: [{ model: "qwen-vl", runs: 55, overall: 0.66, ask_pass_rate: 0.71, ask_factual_pass_rate: 0.8,
+                  ask_citation_support: 0.95, vision_pass_rate: 0.61, vision_pass_rate_clean: 0.77,
+                  vision_pass_rate_degraded: 0.49, critical_failures: 1, completion_failures: 0,
+                  ask_latency_p50_s: 6, vision_latency_p50_s: 3 }],
+      report: { cases: [
+        { id: "core-asset-owner", part: "ask", language: "en", domain: "core", severity: "high", role: "reader",
+          question: "Who owns it?", results: { "qwen-vl": [{ attempt: 0, seconds: 5, answer: "Alice", steps: [],
+          scores: { passed: true, critical: [], reasons: [] } }] } },
+        { id: "rack-numbered@phone", part: "vision", task: "rack_units", variant: "phone", question: "A rack",
+          results: { "qwen-vl": [{ attempt: 0, seconds: 3, answer: "{}", scores: { passed: false, critical: [],
+          reasons: ["unit 3 gap_above_u: 0, expected 2"] } }] } }] } };
+    vi.spyOn(askEvalApi, "releases").mockResolvedValue({ current: "1.35.95", releases: [
+      { release: "1.35.95", current: true, runs: 1, release_quality: { status: "not run" }, benchmark: { status: "not run" },
+        vision: { status: "not run" }, unified: urun }] });
+    vi.spyOn(askEvalApi, "runs").mockResolvedValue([urun]);
+    vi.spyOn(askEvalApi, "run").mockResolvedValue(urun);
+    const start = vi.spyOn(askEvalApi, "start").mockResolvedValue(urun);
+    renderWith(<AskEvaluationPage />);
+
+    fireEvent.click(await screen.findByLabelText("unified qwen-vl"));
+    expect(screen.queryByLabelText("unified llama")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Unified benchmark" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ kind: "unified", models: ["qwen-vl"] }));
+    await screen.findByText("66%");
+    expect(screen.getByText("71%")).toBeInTheDocument();
+    expect(screen.getByText("49%")).toBeInTheDocument();
+    expect(screen.getByText(/vision · rack_units · phone/)).toBeInTheDocument();
+    expect(screen.getByText(/ask · en · core/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("rack-numbered@phone"));
+    expect(screen.getByRole("button", { name: "Show the picture" })).toBeInTheDocument();
   });
 });

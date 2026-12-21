@@ -3508,6 +3508,8 @@ export interface AskEvalSettings {
   vision_models?: string[]; endpoints?: AskEvalEndpoint[];
   /** The models a run may ask, as the run names them (`endpoint/model` with several endpoints). */
   run_models?: string[]; run_vision_models?: string[];
+  /** The models a unified run may ask: named both as chat and as vision models. */
+  run_unified_models?: string[];
   embedding_model: string | null; rerank_model: string | null; judge_model: string | null;
   judge_base_url: string | null; judge_api_key_set: boolean; approved_hosts: string[]; repeats: number;
   case_timeout_s: number; max_output_tokens: number | null; updated_by: string | null; updated_at: string | null;
@@ -3526,6 +3528,11 @@ export interface AskEvalRow {
   pass_rate_clean?: number | null; pass_rate_degraded?: number | null; field_accuracy?: number | null;
   text_recall?: number | null; required_found?: number | null; unsupported_claims?: number;
   by_task?: Record<string, number>;
+  // A unified run's row: both parts of the same model.
+  overall?: number | null; ask_pass_rate?: number | null; ask_factual_pass_rate?: number | null;
+  ask_citation_support?: number | null; ask_latency_p50_s?: number | null; vision_pass_rate?: number | null;
+  vision_pass_rate_clean?: number | null; vision_pass_rate_degraded?: number | null;
+  vision_critical_failures?: number; vision_latency_p50_s?: number | null; vision_by_task?: Record<string, number>;
 }
 export interface AskEvalRun {
   id: string; kind: string; release: string; commit: string | null; status: string; source: string;
@@ -3540,8 +3547,9 @@ export interface AskEvalRelease {
   release_quality: AskEvalRun | { status: "not run" };
   benchmark: AskEvalRun | { status: "not run" };
   vision?: AskEvalRun | { status: "not run" };
+  unified?: AskEvalRun | { status: "not run" };
 }
-export type AskEvalKind = "release" | "benchmark" | "simulated" | "vision";
+export type AskEvalKind = "release" | "benchmark" | "simulated" | "vision" | "unified";
 export const askEvalApi = {
   settings: () => request<AskEvalSettings>("/v1/admin/ask-eval/settings"),
   saveSettings: (input: Partial<Omit<AskEvalSettings, "endpoints">> & {

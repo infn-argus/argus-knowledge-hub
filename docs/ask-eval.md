@@ -201,6 +201,29 @@ digit; a server that rejects images is reported as *unsupported*, one that misre
 In ARGUS: **Run › Vision benchmark** with the vision models chosen; each case of a run opens on the picture the
 model was shown (drawn again by the server: `GET /v1/admin/ask-eval/vision/{case}/picture`).
 
+## Unified: models that answer and see
+
+Some models do both — a multimodal chat model can answer Ask's questions with tools *and* read a photo. The
+`unified` kind runs the Ask benchmark and then the vision benchmark on the same models, and writes one report:
+one row per model with its Ask and vision results side by side and an **overall** score, the mean of the two pass
+rates (each part counts the same, whatever its number of cases). Critical and incomplete counts are the sums of
+both parts. The two parts follow, each whole — its own table, manifest and cases — so every number traces back.
+
+The models are those named both as chat and as vision models at the same endpoint (in ARGUS:
+**Run › Unified benchmark**, which offers only those; in the environment: in both `ASK_EVAL_MODELS` and
+`ASK_EVAL_VISION_MODELS`, or in both lists of an endpoint). A model that cannot take one part (it does not see,
+or does not call tools) is reported with that part's reason, not scored. A unified run needs the evaluation
+database (for its Ask part).
+
+```sh
+python -m app.ask_eval run --migrate --kind unified --standins --out out/   # no server
+python -m app.ask_eval run --migrate --kind unified --release v1.35.210 --out out/
+python -m app.ask_eval run --migrate --kind unified --models default/qwen-vl,cloud/gpt-o --out out/
+```
+
+`--cases` may name cases of either part (a vision case by its id or `id@variant`); a part none of whose cases is
+named runs whole.
+
 ## Reports
 
 Each run writes `report.json` (the full, sealed report), `report.public.json`, `report.md`, `report.html` (and

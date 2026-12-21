@@ -39,6 +39,12 @@ def vision():
     return vds.load()
 
 
+@pytest.fixture(scope="module")
+def ds_ask():
+    from app.ask_eval import dataset
+    return dataset.load()
+
+
 @pytest.fixture()
 def admin():
     yield _admin()
@@ -387,3 +393,81 @@ def test_the_admin_api_shows_a_vision_cases_picture(admin, vision):
     assert client.get("/v1/admin/ask-eval/vision/none/picture").status_code == 404
     listed = client.get("/v1/admin/ask-eval/vision").json()
     assert listed["sha256"] == vision.sha256 and {c["task"] for c in listed["cases"]} == set(vds.TASKS)
+
+
+# --------------------------------------------------------------------------- unified: models that answer and see
+
+def test_a_unified_run_reports_both_parts_of_the_same_models_in_one_sealed_report(tmp_path, ds_ask):
+    """The Ask benchmark (the real flow, the real tools, the stand-ins) and the vision benchmark on the same models;
+    one row per model, each part kept whole and readable on its own."""
+    from app.ask_eval.__main__ import main
+    ask_case = ds_ask.cases[0].id
+    code = main(["run", "--kind", "unified", "--standins", "--allow-shared-database", "--repeats", "1",
+                 "--cases", f"{ask_case},schematic-feed,panel-injection", "--release", "v9.9.9", "--out", str(tmp_path)])
+    assert code == 0
+    report = json.loads((tmp_path / "report.json").read_text())
+    m = report["manifest"]
+    assert m["kind"] == "unified" and m["parts_cases"] == {"ask": 1, "vision": 2}
+    assert m["dataset"]["vision"]["sha256"] == vds.load().sha256 and "vision_question_sha256" in m["ask"]
+    rows = {r["model"]: r for r in report["table"]}
+    ref, careless = rows["standin:reference"], rows["standin:careless"]
+    assert ref["ask_pass_rate"] == 1.0 and ref["vision_pass_rate"] == 1.0 and ref["overall"] == 1.0
+    assert careless["vision_pass_rate"] == 0.0 and careless["vision_critical_failures"] == 1
+    assert careless["critical_failures"] >= 1 and careless["overall"] < 0.5
+    assert {c["part"] for c in report["cases"]} == {"ask", "vision"}
+    vision_part = rpt.part(report, "vision")
+    assert {c["id"] for c in vision_part["cases"]} == {"schematic-feed", "panel-injection"}
+    assert rpt.part(report, "ask")["table"][0]["model"] == "standin:reference"
+    md = (tmp_path / "report.md").read_text()
+    assert md.startswith("# Ask ARGUS unified benchmark") and "| Model | Runs | Overall | Ask pass" in md
+    assert "Text recall" in md and "Citation support" in md, "both parts' own tables follow"
+    assert "Ask ARGUS unified benchmark" in (tmp_path / "report.html").read_text()
+    pub = json.loads((tmp_path / "report.public.json").read_text())
+    assert pub["manifest"]["visibility"] == "public" and pub["parts"]["vision"]["table"]
+
+
+def test_a_model_that_cannot_see_is_not_a_unified_model():
+    ask = {"model": "m", "runs": 3, "pass_rate": 0.9, "critical_failures": 0, "completion_failures": 0}
+    row = rpt.unified_row("m", ask, {"model": "m", "status": "unsupported", "reason": "this is not a multimodal model"})
+    assert row["status"] == "unsupported" and row["reason"].startswith("vision: ")
+    both = rpt.unified_row("m", ask, {"model": "m", "runs": 31, "pass_rate": 0.5, "critical_failures": 1,
+                                      "completion_failures": 2})
+    assert both["overall"] == 0.7 and both["runs"] == 34 and both["critical_failures"] == 1
+    assert both["completion_failures"] == 2
+
+
+def test_a_unified_run_needs_models_that_are_both(tmp_path, capsys, monkeypatch):
+    from app.ask_eval.__main__ import main
+    for k, v in ENV.items():
+        monkeypatch.setenv(k, v)
+    assert main(["run", "--kind", "unified", "--models", "default/llama-70b", "--out", str(tmp_path)]) == 2
+    assert "not both: default/llama-70b" in capsys.readouterr().err
+    monkeypatch.setenv("ASK_EVAL_VISION_MODELS", "")
+    monkeypatch.setenv("ASK_EVAL_ENDPOINTS", "")
+    assert main(["run", "--kind", "unified", "--out", str(tmp_path)]) == 2
+    assert "named both as chat and as vision models" in capsys.readouterr().err
+
+
+def test_a_unified_run_starts_with_the_models_that_are_both(admin, monkeypatch):
+    from app.ask_eval import service
+    from app.models.ask_eval import AskEvalRun
+    monkeypatch.setenv("ASK_EVAL_DATABASE_URL", "postgresql://eval:eval@localhost:5432/askeval")
+    r = client.put("/v1/admin/ask-eval/settings", json={
+        "base_url": "https://ai.infn.example/v1", "models": ["qwen-vl", "llama-70b"], "vision_models": ["qwen-vl"],
+        "endpoints": [{"name": "cloud", "base_url": "https://api.cloud.example/v1", "models": ["gpt-o"],
+                       "vision_models": ["gpt-o"]}]})
+    assert r.json()["run_unified_models"] == ["default/qwen-vl", "cloud/gpt-o"]
+    started = []
+    monkeypatch.setattr(service, "_child", lambda *a: started.append(a))
+    monkeypatch.setattr(service.threading, "Thread",
+                        lambda target, args, **kw: SimpleNamespace(start=lambda: target(*args)))
+    assert client.post("/v1/admin/ask-eval/runs", json={"kind": "unified", "models": ["default/llama-70b"]}).status_code == 409
+    r = client.post("/v1/admin/ask-eval/runs", json={"kind": "unified", "models": ["default/qwen-vl", "cloud/gpt-o"]})
+    assert r.status_code == 202, r.text
+    run_id, kind, _c, env, models = started[-1]
+    assert kind == "unified" and models == ["default/qwen-vl", "cloud/gpt-o"] and env["DATABASE_URL"].endswith("/askeval")
+    db = SessionLocal()
+    db.delete(db.get(AskEvalRun, run_id))
+    db.commit()
+    db.close()
+    client.put("/v1/admin/ask-eval/settings", json={"endpoints": [], "vision_models": [], "models": []})
