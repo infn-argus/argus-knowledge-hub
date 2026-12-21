@@ -48,6 +48,7 @@ class Target:
     only: list[str] = field(default_factory=list)
     only_vision: list[str] = field(default_factory=list)
     error: Optional[str] = None                       # why the server could not list its models, when it could not
+    served: Optional[list[str]] = None                # what the server lists (answering models), once asked
 
     @property
     def host(self) -> str:
@@ -67,21 +68,59 @@ def role(model_id: str) -> str:
     return "embedding" if "embed" in n else "reranker" if "rerank" in n else "chat"
 
 
-def discover(targets: list["Target"], list_models, scrub=lambda s: s) -> None:
-    """Fill in the models of the targets that take them from their server (`list_models(target)` → ids). A server
-    that cannot be listed keeps no model and says why (`error`)."""
+def discover(targets: list["Target"], list_models, scrub=lambda s: s) -> list[str]:
+    """Ask every server for its models (`list_models(target)` → ids) and fill in the models of the targets that take
+    them from it. A server that cannot be listed keeps no model and says why (`error`). Returns notes on what a
+    model list left out: a server that contributes nothing because none of the list is served there (and what it
+    does serve), and a listed name no server serves (with the served names closest to it)."""
+    import difflib
+    notes: list[str] = []
     for t in targets:
-        if not (t.all_models or t.all_vision):
-            continue
         try:
-            served = [m for m in list_models(t) if role(m) == "chat"]
+            t.served = [m for m in list_models(t) if role(m) == "chat"]
         except Exception as e:  # noqa: BLE001 — any failure to list is reported, not raised
             t.error = scrub(str(e))
             continue
         if t.all_models:
-            t.models = [m for m in served if not t.only or m in t.only]
+            t.models = [m for m in t.served if not t.only or m in t.only]
         if t.all_vision:
-            t.vision_models = [m for m in served if not t.only_vision or m in t.only_vision]
+            t.vision_models = [m for m in t.served if not t.only_vision or m in t.only_vision]
+        for kind, chosen, only, var in (("chat", t.models, t.only, "ASK_EVAL_MODELS"),
+                                        ("vision", t.vision_models, t.only_vision, "ASK_EVAL_VISION_MODELS")):
+            if only and not chosen and t.served:
+                notes.append(f"{t.name}: no {kind} model — none of {var} is served there; it serves "
+                             + ", ".join(t.served))
+    listed = [t for t in targets if t.served is not None]
+    everywhere = {m for t in listed for m in t.served}
+    named = []
+    for t in targets:
+        for m in [*t.only, *t.only_vision, *([] if t.all_models else t.models),
+                  *([] if t.all_vision else t.vision_models)]:
+            if m not in named:
+                named.append(m)
+    if listed:
+        for m in named:
+            if m in everywhere:
+                continue
+            close = difflib.get_close_matches(m, sorted(everywhere), n=3, cutoff=0.6)
+            where = [f"{c} ({', '.join(t.name for t in listed if c in t.served)})" for c in close]
+            notes.append(f"{m} is served by no endpoint" + (f"; did you mean {' or '.join(where)}?" if where else ""))
+    return notes
+
+
+def dedupe(targets: list["Target"]) -> tuple[list["Target"], list[str]]:
+    """The targets without the repeats of a server already listed (the same base URL): its models would be asked
+    twice, as two rows. The first keeps it; the notes say which were left out."""
+    seen: dict[str, str] = {}
+    kept, notes = [], []
+    for t in targets:
+        key = t.base_url.strip().rstrip("/").lower()
+        if key in seen:
+            notes.append(f"{t.name}: left out — the same server as {seen[key]} ({t.host})")
+            continue
+        seen[key] = t.name
+        kept.append(t)
+    return kept, notes
 
 
 def _list(v) -> list[str]:

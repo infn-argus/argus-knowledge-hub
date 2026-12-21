@@ -571,7 +571,7 @@ def test_the_simple_form_is_urls_with_numbered_keys_and_empty_lists_mean_every_s
     assert config.models == ["gw68/dsv41-flash", "gw68/qwen38-27b-pp2", "gw90/gemma-4-31b", "gw90/qwen35-122b",
                              "gw90/qwen38-27b-fp8"], "embedding models and re-rankers are not compared"
     assert config.vision_models == config.models, "which can see is the vision preflight's to find"
-    assert problems == ["down: Could not reach https://down.example/v1: refused"]
+    assert problems == ["down: could not list its models: Could not reach https://down.example/v1: refused"]
     assert keys == {"https://gw68.example/v1": "sk-one", "https://gw90.example/v1": "sk-two", "https://down.example/v1": None}
     assert runner.endpoint(config, "gw90/gemma-4-31b").api_key == "sk-two"
     assert config.public()["endpoints"][2]["error"].startswith("Could not reach")
@@ -638,3 +638,54 @@ def test_a_unified_run_asks_questions_only_of_the_models_that_see(tmp_path, monk
 def test_in_a_unified_row_the_vision_status_comes_first():
     row = rpt.unified_row("m", None, {"model": "m", "status": "unsupported", "reason": "no images"})
     assert row == {"model": "m", "status": "unsupported", "reason": "vision: no images"}
+
+
+
+# --------------------------------------------------------------------------- what the configuration left out, said
+
+def test_a_server_given_twice_is_asked_once_and_the_report_says_so(monkeypatch, tmp_path):
+    _serve(monkeypatch)
+    config = runner.EvalConfig.from_env({
+        "ASK_EVAL_API_BASE_URL": "https://gw90.example/v1",
+        "ASK_EVAL_ENDPOINTS": "https://gw90.example/v1/,https://gw68.example/v1"})
+    assert [t.name for t in config.endpoints()] == ["default", "gw68"]
+    assert config.notes == ["gw90: left out — the same server as default (gw90.example)"]
+    config.discover()
+    assert config.models == ["default/gemma-4-31b", "default/qwen35-122b", "default/qwen38-27b-fp8",
+                             "gw68/dsv41-flash", "gw68/qwen38-27b-pp2"]
+    assert config.public()["notes"][0].startswith("gw90: left out")
+
+
+def test_a_model_list_that_leaves_a_server_empty_and_a_name_no_server_serves_are_said(monkeypatch):
+    """The run that left DeepSeek out: ASK_EVAL_MODELS named none of what the second server serves, and named
+    `qwen38-27b`, which no server serves under that name."""
+    _serve(monkeypatch)
+    config = runner.EvalConfig.from_env({
+        "ASK_EVAL_API_BASE_URL": "https://gw90.example/v1",
+        "ASK_EVAL_MODELS": "glm53-flash,qwen38-27b,qwen38-27b-fp8",
+        "ASK_EVAL_ENDPOINTS": "https://gw68.example/v1"})
+    notes = config.discover()
+    assert config.models == ["default/glm53-flash", "default/qwen38-27b", "default/qwen38-27b-fp8"]
+    assert "gw68: no chat model — none of ASK_EVAL_MODELS is served there; it serves dsv41-flash, qwen38-27b-pp2" in notes
+    near = next(n for n in notes if n.startswith("qwen38-27b is served by no endpoint"))
+    assert "qwen38-27b-fp8 (default)" in near and "qwen38-27b-pp2 (gw68)" in near
+    assert "glm53-flash is served by no endpoint" in notes
+    assert not any(n.startswith("qwen38-27b-fp8 ") for n in notes)
+
+
+def test_the_notes_are_printed_and_head_the_report(monkeypatch, tmp_path, capsys):
+    from app.ask_eval.__main__ import main
+    from app.services import llm
+    _serve(monkeypatch)
+    monkeypatch.setenv("ASK_EVAL_API_BASE_URL", "https://gw90.example/v1")
+    monkeypatch.setenv("ASK_EVAL_ENDPOINTS", "https://gw90.example/v1,https://gw68.example/v1")
+    monkeypatch.setenv("ASK_EVAL_VISION_MODELS", "gemma-4-31b")
+    for k in ("ASK_EVAL_MODELS",):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(llm, "look", lambda ep, image, mime, system, user, timeout=None: "7")
+    assert main(["run", "--kind", "vision", "--cases", "ocr-cable-label", "--repeats", "1", "--out", str(tmp_path)]) == 0
+    err = capsys.readouterr().err
+    assert "ask-eval: note: gw90: left out — the same server as default" in err
+    assert "ask-eval: note: gw68: no vision model — none of ASK_EVAL_VISION_MODELS is served there" in err
+    md = (tmp_path / "report.md").read_text()
+    assert "> **Configuration notes**" in md and "> - gw90: left out" in md

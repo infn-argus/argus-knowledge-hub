@@ -131,6 +131,17 @@ ASK_EVAL_VISION_MODELS=          # empty: every model each server serves, as far
   write it: `gw90=https://…/v1`. The lists are resolved when a run starts; a server that cannot be listed is said in
   the log and in the report's manifest.
 
+**What a configuration leaves out is said**, in the run's log (`ask-eval: note: …`) and above the report's table
+(*Configuration notes*), so a model missing from the comparison is never a mystery:
+
+* a server given twice (the same base URL — say the main server repeated in `ASK_EVAL_ENDPOINTS`) is asked once;
+  the repeat is left out, since its models would be compared twice;
+* a server that contributes no model because none of `ASK_EVAL_MODELS` (or `ASK_EVAL_VISION_MODELS`) is served
+  there, with what it does serve;
+* a listed name no server serves, with the closest served names and where they are (`qwen38-27b is served by no
+  endpoint; did you mean qwen38-27b-fp8 (default) or qwen38-27b-pp2 (ai-gateway)?`);
+* a server that could not be listed, and why.
+
 **The JSON form**, for a different model list on each server:
 
 ```sh

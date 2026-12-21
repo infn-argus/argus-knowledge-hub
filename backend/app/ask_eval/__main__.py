@@ -85,8 +85,8 @@ def cmd_vision(args) -> int:
 
 def _discover(config) -> None:
     """The models taken from the servers' own lists, resolved; a server that could not be listed is said."""
-    for problem in config.discover():
-        print(f"ask-eval: could not list the models of {problem}", file=sys.stderr)
+    for note in config.discover():
+        print(f"ask-eval: note: {config.scrub(note)}", file=sys.stderr)
 
 
 def _summary(md: str) -> str:
