@@ -50,6 +50,34 @@ def _list(v) -> list[str]:
     return [str(x).strip() for x in (v or []) if str(x).strip()]
 
 
+def _unwrap(raw: str) -> str:
+    """The JSON of a value pasted as a whole shell line (``ASK_EVAL_ENDPOINTS='[...]'``, as the docs show it), or
+    in the quotes that line has: what was meant is the list inside."""
+    if raw.startswith("ASK_EVAL_ENDPOINTS="):
+        raw = raw[len("ASK_EVAL_ENDPOINTS="):].strip()
+    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "'\"" and raw[1] in "[{":
+        raw = raw[1:-1].strip()
+    return raw
+
+
+def _json_hint(raw: str, e: json.JSONDecodeError) -> str:
+    """Where the JSON breaks and, when it is a usual slip, what it is — never the text itself (it may hold a key):
+    only the offending character, and only when it is punctuation."""
+    at = f"{e.msg} at line {e.lineno}, column {e.colno}"
+    ch = raw[e.pos] if 0 <= e.pos < len(raw) else ""
+    if ch in "\u201c\u201d\u2018\u2019":
+        return f"{at}: curly quotes ({ch}) — an editor replaced the straight double quotes JSON needs"
+    if ch == "'":
+        return f"{at}: single quotes — JSON needs double quotes around names and strings"
+    if ch in "}]" and e.msg.startswith("Expecting"):
+        return f"{at}: a comma before '{ch}' (JSON allows no trailing comma)"
+    if ch == "$":
+        return f"{at}: '$' — the value looks like an unexpanded shell variable"
+    if ch and not ch.isalnum() and not ch.isspace():
+        return f"{at}: unexpected '{ch}'"
+    return at
+
+
 def parse(env) -> list[Target]:
     """The targets of the environment, the single server first. Refused with the reason when one is malformed."""
     out: list[Target] = []
@@ -57,12 +85,14 @@ def parse(env) -> list[Target]:
     if base:
         out.append(Target(name="default", base_url=base, api_key=env.get("ASK_EVAL_API_KEY") or None,
                           models=_list(env.get("ASK_EVAL_MODELS")), vision_models=_list(env.get("ASK_EVAL_VISION_MODELS"))))
-    raw = (env.get("ASK_EVAL_ENDPOINTS") or "").strip()
+    raw = _unwrap((env.get("ASK_EVAL_ENDPOINTS") or "").strip())
     if raw:
         try:
             items = json.loads(raw)
-        except ValueError as e:
-            raise TargetError(f"ASK_EVAL_ENDPOINTS is not JSON: {e.msg}") from None
+        except json.JSONDecodeError as e:
+            raise TargetError(f"ASK_EVAL_ENDPOINTS is not JSON: {_json_hint(raw, e)}") from None
+        if isinstance(items, dict):                     # one endpoint given on its own
+            items = [items]
         if not isinstance(items, list):
             raise TargetError("ASK_EVAL_ENDPOINTS is a JSON list of endpoints")
         for i, item in enumerate(items):

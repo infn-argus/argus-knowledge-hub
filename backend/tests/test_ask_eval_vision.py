@@ -517,3 +517,21 @@ def test_a_judge_chosen_among_an_endpoints_models_is_asked_with_that_endpoints_k
     assert env["ASK_EVAL_JUDGE_API_KEY"] == "sk-gw90-secret"
     client.put("/v1/admin/ask-eval/settings", json={"endpoints": [], "models": [], "judge_model": None,
                                                     "judge_base_url": None, "clear_api_key": True})
+
+
+def test_a_malformed_endpoint_list_says_where_and_why_without_echoing_it():
+    def err(raw):
+        with pytest.raises(runner.EvalError) as e:
+            runner.EvalConfig.from_env({"ASK_EVAL_ENDPOINTS": raw})
+        return str(e.value)
+    assert "curly quotes" in err('[{“name”: "a", "base_url": "https://x"}]')
+    assert "single quotes" in err("[{'name': 'a'}]")
+    assert "trailing comma" in err('[{"name": "a", "base_url": "https://x"},]')
+    assert "line 2, column" in err('[\n  {"name" "a"}]')
+    secret = err("sk-live-abcdef123456")
+    assert "sk-live" not in secret and "line 1, column 1" in secret
+    # Pasted as the shell line the docs show, or as one object: what was meant is read.
+    line = """ASK_EVAL_ENDPOINTS='[{"name": "cloud", "base_url": "https://c.example/v1", "models": ["m"]}]'"""
+    assert runner.EvalConfig.from_env({"ASK_EVAL_ENDPOINTS": line}).models == ["m"]
+    one = '{"name": "solo", "base_url": "https://s.example/v1", "models": ["m"]}'
+    assert runner.EvalConfig.from_env({"ASK_EVAL_ENDPOINTS": one}).models == ["m"]
