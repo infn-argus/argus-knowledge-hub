@@ -164,14 +164,14 @@ function ServiceRow({ svc, siteId, options, act, busy, onEdit }: {
         </div>
         {adding === "new" && (
           <RequestTypeEditor ticketTypes={ticketTypes} onCancel={() => setAdding(null)}
-                             onSave={(input) => { act(() => serviceDeskApi.createRequestType(siteId, svc.uid, input)); setAdding(null); }} />
+                             onSave={(input) => act(async () => { await serviceDeskApi.createRequestType(siteId, svc.uid, input); setAdding(null); })} />
         )}
         <ul className="mt-2 space-y-2">
           {svc.request_types.map((rt) => (
             <li key={rt.uid} className="rounded border border-slate-100 px-3 py-2 text-sm">
               {adding === rt.uid ? (
                 <RequestTypeEditor ticketTypes={ticketTypes} initial={rt} onCancel={() => setAdding(null)}
-                                   onSave={(input) => { act(() => serviceDeskApi.updateRequestType(siteId, rt.uid, input)); setAdding(null); }} />
+                                   onSave={(input) => act(async () => { await serviceDeskApi.updateRequestType(siteId, rt.uid, input); setAdding(null); })} />
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{rt.name}</span>
@@ -228,7 +228,9 @@ function ServiceEditor({ options, initial, provider, onSave, onCancel }: {
   );
 }
 
-function RequestTypeEditor({ ticketTypes, initial, onSave, onCancel }: {
+/** Edits a request type. A field the request asks for but its ticket type no longer has (renamed or removed in the
+ *  type) is listed as such and left out on save: the server refuses a request type naming a field its type lacks. */
+export function RequestTypeEditor({ ticketTypes, initial, onSave, onCancel }: {
   ticketTypes: ServiceDeskOptions["workspaces"][number]["ticket_types"]; initial?: AdminRequestType;
   onSave: (i: RequestTypeInput) => void; onCancel: () => void;
 }) {
@@ -239,11 +241,12 @@ function RequestTypeEditor({ ticketTypes, initial, onSave, onCancel }: {
   });
   const type = ticketTypes.find((t) => t.uid === v.schema_uid);
   const chosen = (key: string) => v.fields.find((f) => f.key === key);
+  const gone = type ? v.fields.filter((f) => !type.fields.some((t) => t.key === f.key)) : [];
   const toggle = (key: string, label: string) => setV({ ...v, fields: chosen(key)
     ? v.fields.filter((f) => f.key !== key) : [...v.fields, { key, label, required: false }] });
   return (
     <form className="mt-2 grid gap-3 rounded border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2"
-          onSubmit={(e) => { e.preventDefault(); onSave(v); }}>
+          onSubmit={(e) => { e.preventDefault(); onSave(gone.length ? { ...v, fields: v.fields.filter((f) => !gone.includes(f)) } : v); }}>
       <label className="text-sm">Name<input required className={INPUT} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
       <label className="text-sm">Ticket type
         <select className={INPUT} value={v.schema_uid ?? ""} onChange={(e) => setV({ ...v, schema_uid: e.target.value || null, fields: [] })}>
@@ -274,6 +277,9 @@ function RequestTypeEditor({ ticketTypes, initial, onSave, onCancel }: {
               );
             })}
           </ul>
+          {gone.length > 0 && (
+            <p className="mt-1 text-xs text-amber-800" role="note">No longer in the ticket type, removed when you save:{" "}
+              {gone.map((f) => f.label || f.key).join(", ")}.</p>)}
         </fieldset>
       )}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.allow_attachments}
