@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { workspacesApi } from "../../api/client";
 import { signOut } from "../../api/signOut";
 import type { PortalStatus } from "../../api/portalTypes";
+import { LinkedText } from "../../components/LinkedText";
 
 /** A site's portal: a help-centre band with the site's name, the way back to its services, and the person's own
  *  requests always one click away. The emergency text is shown as configured, never from a model's answer. */
@@ -48,7 +49,7 @@ export function PortalFrame({ siteId, siteName, crumbs = [], emergency, children
       {emergency && (
         <div role="note" className="border-b border-red-200 bg-red-50">
           <p className="mx-auto max-w-5xl px-4 py-2 text-sm text-red-800 sm:px-6">
-            <span className="font-semibold">Emergency?</span> {emergency}
+            <span className="font-semibold">Emergency?</span> <LinkedText text={emergency} />
           </p>
         </div>
       )}

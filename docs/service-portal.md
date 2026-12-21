@@ -27,6 +27,9 @@ there. The earlier `/sites/<site>/services…` addresses redirect to it.
 | Support request | Whose request a ticket is; what they sent; how it was routed | `support_requests` |
 | Ticket | The one canonical record, with `service_uid` and `assigned_group_uid` | `issues` |
 
+The texts are plain text. A web address (`http`, `https`) in a service's description, hours or contact, in a request
+form's description or guidance, or in the welcome and emergency texts is shown as a link that opens in a new tab.
+
 A team is an existing group. Belonging to it grants nothing: the team works under the ticket rights its roles give
 it in the provider workspace. The team is a queue (`assigned_group_uid`); the assignee stays a person.
 
