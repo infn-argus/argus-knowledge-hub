@@ -67,6 +67,7 @@ class EvalConfig:
     approved_hosts: list[str] = field(default_factory=list)
     # The servers asked (app/ask_eval/targets.py). Empty: the single server of base_url, api_key and models.
     targets: list = field(default_factory=list, repr=False)
+    notes: list = field(default_factory=list)       # what the configuration left out, and why (discover)
     # The vision models a `vision` run asks (named as `models` are).
     vision_models: list[str] = field(default_factory=list)
 
@@ -74,7 +75,7 @@ class EvalConfig:
     def from_env(cls, env=os.environ) -> "EvalConfig":
         split = lambda v: [x.strip() for x in (v or "").split(",") if x.strip()]  # noqa: E731
         try:
-            targets = tg.parse(env)
+            targets, notes = tg.dedupe(tg.parse(env))
         except tg.TargetError as e:
             raise EvalError(str(e)) from None
         primary = targets[0] if targets else None
@@ -93,17 +94,23 @@ class EvalConfig:
             case_timeout_s=max(10, int(env.get("ASK_EVAL_CASE_TIMEOUT") or DEFAULT_CASE_TIMEOUT)),
             max_output_tokens=int(env["ASK_EVAL_MAX_OUTPUT_TOKENS"]) if env.get("ASK_EVAL_MAX_OUTPUT_TOKENS") else None,
             approved_hosts=split(env.get("ASK_EVAL_APPROVED_HOSTS")),
+            notes=notes,
         )
 
     def discover(self) -> list[str]:
-        """Resolve the models taken from the servers' lists (an empty model list, the simple ASK_EVAL_ENDPOINTS),
-        then name the run's models again. Returns why a server could not be listed, for each that could not."""
+        """Ask the servers for their models and resolve those taken from their lists (an empty model list, the
+        simple ASK_EVAL_ENDPOINTS), then name the run's models again. Returns the notes on the configuration (a
+        repeated server left out, a server that could not be listed or contributes no model, a name no server
+        serves); they are kept for the report too."""
         from app.services.llm import Endpoint, list_models
-        tg.discover(self.targets, lambda t: list_models(Endpoint(base_url=t.base_url, model="-", api_key=t.api_key)),
-                    scrub=self.scrub)
+        found = tg.discover(self.targets,
+                            lambda t: list_models(Endpoint(base_url=t.base_url, model="-", api_key=t.api_key)),
+                            scrub=self.scrub)
         self.models = tg.labels(self.targets)
         self.vision_models = tg.labels(self.targets, vision=True)
-        return [f"{t.name}: {t.error}" for t in self.targets if t.error]
+        self.notes = [*self.notes, *(f"{t.name}: could not list its models: {t.error}" for t in self.targets if t.error),
+                      *found]
+        return list(self.notes)
 
     def endpoints(self) -> list:
         """The servers of the run: its targets, or the single server of base_url."""
@@ -144,7 +151,8 @@ class EvalConfig:
                 "api_key": "set" if self.api_key else "not set",
                 "vision_models": list(self.vision_models),
                 "endpoints": [{**t.public(), "approved_for_restricted":
-                               t.host in {h.lower() for h in self.approved_hosts}} for t in self.endpoints()]}
+                               t.host in {h.lower() for h in self.approved_hosts}} for t in self.endpoints()],
+                **({"notes": [self.scrub(n) for n in self.notes]} if self.notes else {})}
 
     def scrub(self, text: Optional[str]) -> Optional[str]:
         """An error message with the keys taken out, whatever the server echoed back."""

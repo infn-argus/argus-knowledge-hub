@@ -354,6 +354,13 @@ def columns(report: dict) -> list:
     return VISION_COLUMNS if kind == "vision" else UNIFIED_COLUMNS if kind == "unified" else COLUMNS
 
 
+def _notes(m: dict) -> list[str]:
+    """The configuration's notes (a repeated server left out, a model list that left a server empty, a name no
+    server serves), as a block above the table."""
+    notes = (m.get("configuration") or {}).get("notes") or []
+    return ["> **Configuration notes**", *(f"> - {n}" for n in notes), ""] if notes else []
+
+
 def _unified_head(report: dict) -> list[str]:
     m = report["manifest"]
     cols = columns(report)
@@ -362,6 +369,7 @@ def _unified_head(report: dict) -> list[str]:
              f"{'' if m['complete'] else ' — **incomplete run**'}. Models that answer questions and read pictures: "
              f"the Ask benchmark ({m['parts_cases']['ask']} cases) and the vision benchmark "
              f"({m['parts_cases']['vision']} cases) on the same models. Overall: {m['overall']}.", "",
+             *_notes(m),
              "| Model | Runs | " + " | ".join(c[1] for c in cols) + " |", "|---|---:|" + "---:|" * len(cols)]
     for row in report["table"]:
         if row.get("status"):
@@ -393,6 +401,7 @@ def markdown(report: dict) -> str:
              f"Index: {m['index'].get('id')} (embedding {m['index'].get('embedding_model') or 'none'}, re-ranker "
              f"{m['index'].get('rerank_model') or 'none'}). Judge: {m['judge'].get('model') or 'none (rules only)'}. "
              f"Isolation: {m['isolation']}.", ""]
+    lines += _notes(m)
     if m["dataset"]["labels"]["reviewed"] == 0 and m["kind"] != "vision":
         lines += ["> Calibration labels are drafts, not yet reviewed by domain experts.", ""]
     cols = columns(report)
