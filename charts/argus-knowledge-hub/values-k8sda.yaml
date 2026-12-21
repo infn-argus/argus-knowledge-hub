@@ -8,9 +8,9 @@ hosts:
 
 images:
   backend:
-    tag: "1.35.211"
+    tag: "1.35.212"
   web:
-    tag: "1.35.211"
+    tag: "1.35.212"
   postgres: ghcr.io/infn-argus/argus-knowledge-hub-postgres:1.35.24
 
 # Kept when the release is removed; on the node the pod first runs on.
