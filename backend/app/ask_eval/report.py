@@ -245,11 +245,12 @@ def unified_row(model: str, ask: Optional[dict], vision: Optional[dict]) -> dict
     """One model's row across both parts. Overall: the mean of the two pass rates (each part counts the same,
     whatever its number of cases). A part the model could not take (unavailable, unsupported) makes the row a
     status row: the model is not a unified one."""
+    for part, row in (("vision", vision), ("ask", ask)):       # a model that cannot see is not asked questions
+        if row is not None and row.get("status"):
+            return {"model": model, "status": row["status"], "reason": f"{part}: {row.get('reason') or row['status']}"}
     for part, row in (("ask", ask), ("vision", vision)):
         if row is None:
             return {"model": model, "status": "missing", "reason": f"{part}: no result"}
-        if row.get("status"):
-            return {"model": model, "status": row["status"], "reason": f"{part}: {row.get('reason') or row['status']}"}
     rates = [r for r in (ask.get("pass_rate"), vision.get("pass_rate")) if r is not None]
     return {
         "model": model, "runs": (ask.get("runs") or 0) + (vision.get("runs") or 0),

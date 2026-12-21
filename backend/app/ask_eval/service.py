@@ -112,17 +112,11 @@ def model_names(row: AskEvalSettings, vision: bool = False) -> list[str]:
     return tg.labels(targets_of(row), vision=vision)
 
 
-def _role(model_id: str) -> str:
-    """What a listed model is for, from its name: an embedding model, a re-ranker, or (anything else) a model that
-    answers. Servers do not say; the names do (``*embed*``, ``*rerank*``)."""
-    n = model_id.lower()
-    return "embedding" if "embed" in n else "reranker" if "rerank" in n else "chat"
-
-
 def available(row: AskEvalSettings) -> list[dict]:
     """Each saved endpoint with the models its server lists (asked with the saved key, which never leaves this
     process), each model's role, and the saved names the server does not list. Endpoints are asked at once."""
     from concurrent.futures import ThreadPoolExecutor
+    from app.ask_eval import targets as tg
     from app.services import llm
     from app.services.crypto import decrypt_secret
     keys = {"default": row.encrypted_key, **{e["name"]: e.get("encrypted_key") for e in row.endpoints or []}}
@@ -143,7 +137,7 @@ def available(row: AskEvalSettings) -> list[dict]:
         chosen = set(t.models) | set(t.vision_models)
         out.append({"name": t.name, "base_url": t.base_url, "host": host, "error": error,
                     "same_as": seen.get(t.base_url.rstrip("/")),
-                    "models": [{"id": m, "role": _role(m)} for m in models or []],
+                    "models": [{"id": m, "role": tg.role(m)} for m in models or []],
                     "not_listed": [] if models is None else sorted(m for m in chosen if m not in set(models))})
         seen.setdefault(t.base_url.rstrip("/"), t.name)
     return out

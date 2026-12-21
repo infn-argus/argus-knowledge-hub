@@ -56,6 +56,8 @@ def cmd_vision(args) -> int:
         config = runner.EvalConfig.from_env()
         if args.repeats:
             config.repeats = args.repeats
+        if not args.standins:
+            _discover(config)
         if args.models:
             config.vision_models = [m.strip() for m in args.models.split(",") if m.strip()]
         ds = vds.load()
@@ -79,6 +81,12 @@ def cmd_vision(args) -> int:
     print(_summary(rpt.markdown(report)))
     print(json.dumps(sums))
     return 0 if report["manifest"]["complete"] else 3
+
+
+def _discover(config) -> None:
+    """The models taken from the servers' own lists, resolved; a server that could not be listed is said."""
+    for problem in config.discover():
+        print(f"ask-eval: could not list the models of {problem}", file=sys.stderr)
 
 
 def _summary(md: str) -> str:
@@ -128,6 +136,7 @@ def cmd_unified(args) -> int:
     if args.standins:
         models = list(vstand.MODELS)
     else:
+        _discover(config)
         both = [m for m in config.models if m in set(config.vision_models)]
         models = [m.strip() for m in args.models.split(",") if m.strip()] if args.models else both
         missing = [m for m in models if m not in both]
@@ -155,11 +164,18 @@ def cmd_unified(args) -> int:
                                  endpoint_factory=standins.factory(ds), progress=progress, run_id=args.run_id,
                                  allow_shared_database=args.allow_shared_database)
         else:
+            # Which models can see is asked first: one that cannot is reported, not taken through every question.
+            vpre = vrun.preflight(config, models)
+            config.models = [m for m in models if vpre.get(m, {}).get("status") == "ok"]
+            if not config.models:
+                raise runner.EvalError("no model both answers and sees: " + "; ".join(
+                    f"{m}: {p.get('reason') or p.get('status')}" for m, p in vpre.items()))
             raw = runner.run(db, ds, config, kind="benchmark", case_ids=ask_cases, progress=progress,
                              run_id=args.run_id, allow_shared_database=args.allow_shared_database)
         ask = rpt.build(ds, raw, release=args.release, judge=None if args.standins else _judge(config, ds, raw))
         vraw = vrun.run(vset, config, case_ids=vision_cases, progress=progress, run_id=args.run_id,
-                        look_factory=vstand.factory(vset) if args.standins else None)
+                        look_factory=vstand.factory(vset) if args.standins else None,
+                        preflighted=None if args.standins else vpre)
         report = rpt.build_unified(ask, rpt.build(None, vraw, release=args.release), run_id=args.run_id)
     except runner.EvalError as e:
         print(f"ask-eval: {config.scrub(str(e))}", file=sys.stderr)
@@ -190,6 +206,8 @@ def cmd_run(args) -> int:
         return 2
     if args.repeats:
         config.repeats = args.repeats
+    if args.kind not in ("simulated", "configurations"):
+        _discover(config)
     if args.models:
         config.models = [m.strip() for m in args.models.split(",") if m.strip()]
     cases = [c.strip() for c in args.cases.split(",")] if args.cases else None
