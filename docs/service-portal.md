@@ -57,7 +57,8 @@ portal.
 A requester field that refers to a place (a *reference* to Location or a type below it, such as Building) is asked as
 a list of the site's places, each with what it is inside. Only places the site shares with its facilities, still in
 use and in no restricted class are offered, and the choice is checked again when the request is sent. The place is
-kept as that field of the ticket; it does not make the place the ticket's subject.
+kept as that field of the ticket; it does not make the place the ticket's subject. The provider workspace's own
+Location or Building type will do: the site's places are matched to it by the type's name.
 
 ## Who may do what
 
