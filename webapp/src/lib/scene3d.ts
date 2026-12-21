@@ -86,8 +86,8 @@ export function relationColour(type: string): string {
 }
 
 /** The relations to draw: of the types chosen, and — with a record selected and `onlySelected` — only its own. */
-export function drawnRelations(v: Pick<PlanSceneView, "relations">, types: Set<string>, selected: string | null,
-                               onlySelected: boolean) {
+export function drawnRelations<R extends PlanSceneView["relations"][number]>(v: { relations: R[] }, types: Set<string>,
+                                                                         selected: string | null, onlySelected: boolean): R[] {
   return v.relations.filter((r) => types.has(r.type) &&
     (!onlySelected || !selected || r.from === selected || r.to === selected));
 }

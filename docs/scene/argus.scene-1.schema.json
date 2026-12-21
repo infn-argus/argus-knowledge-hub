@@ -157,6 +157,13 @@
     "$ref": "#/$defs/entity"
    }
   },
+  "records": {
+   "type": "object",
+   "description": "since 1.0 (additive): records that are parts of another entity's geometry (a part's `record`, e.g. a monitor on a desk), by uid, so a renderer can name what was picked",
+   "additionalProperties": {
+    "$ref": "#/$defs/record"
+   }
+  },
   "overlays": {
    "type": "object",
    "properties": {

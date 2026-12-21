@@ -620,3 +620,17 @@ and the app are unchanged.
 - Not yet built: definitions are only read, with no API or UI to write them (P5). Revision counters and patches come
   in P4; navigation, AR and variants later.
 
+**P2 (in progress).** The web's three.js adapter draws `scene3d`: `webapp/src/scene/types.ts` (the contract's
+types), `webapp/src/scene/renderers/three/adapter.ts` (`buildScene`: one group per entity at its pose, units inside
+their rack's group, a mesh per part, buffers and materials shared between identical parts, picking data per mesh,
+unknown primitives drawn as their bounds; `relationsOf`). `Plan3DPage` draws either the old way or through the
+adapter: the "New drawing (preview)" switch, remembered per browser, or `?engine=scene3d|legacy`. With the new
+drawing, the page also takes from the scene what it shows beside it (names, relations and their anchors, the scale
+note) and whether a record may be moved (its `move` action); the move request uses the entity's `placement`. The
+document gained `records` (records that are parts of another entity's geometry, such as a monitor on a desk, so a
+pick can name them). Parity: `webapp/src/__tests__/scene-three-adapter.test.ts` builds each fixture with the adapter
+and reads back what three.js holds (world centres, extents as drawn, turns, colours, opacity, extrusions, routes,
+the pipe, relation anchors), and must equal `*.legacy.json` to 1 mm. Still to do before the switch is removed:
+screenshot comparison on live plans; `InstancedMesh` for large scenes; the styles (§7.2) applied from the scene rather
+than the page's own highlight; then the old drawing and `scene-legacy-parity.test.ts` go.
+

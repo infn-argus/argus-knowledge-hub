@@ -239,6 +239,15 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
                provenance={"source": "beam_model"}, flags={"selectable": False}, actions=[])
 
     fw, fd = view["width_px"] * mpp, view["height_px"] * mpp
+    # Records that are parts of another entity's geometry (a monitor on a desk), named for the renderer to show
+    # what was picked: only those the view gave (the viewer may see them).
+    own = {e["record"]["uid"] for e in entities if e.get("record")}
+    used = {p["record"] for g in geometries.values() for p in g["parts"] if p.get("record")}
+    records = {}
+    for i in items:
+        for p in i.get("peripherals") or []:
+            if p.get("uid") in used and p["uid"] not in own:
+                records[p["uid"]] = rec(p)
     doc = {
         "contract": CONTRACT,
         "scene": {"id": plan_id, "name": view.get("name"), "plan_uid": view["uid"], "variant": "current",
@@ -255,6 +264,7 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
         "materials": {},
         "geometries": geometries,
         "entities": entities,
+        "records": dict(sorted(records.items())),
         "overlays": {"relations": _relations(view)},
         "actions": _actions(),
         "styles": STYLES,
