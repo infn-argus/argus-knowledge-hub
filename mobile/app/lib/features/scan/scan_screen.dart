@@ -42,7 +42,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   void _handle(String raw) {
     if (_handling) return;
-    final result = parseScan(raw, linkHost: ref.read(configProvider).linkHost);
+    final config = ref.read(configProvider);
+    final result = parseScan(raw, linkHost: config.linkHost, alsoHosts: config.linkHosts.skip(1).toList());
     switch (result) {
       case ArgusPath(:final path):
         _handling = true;

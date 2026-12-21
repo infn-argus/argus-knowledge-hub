@@ -28,6 +28,7 @@ class AppConfig {
     required this.environment,
     required this.apiBase,
     required this.linkHost,
+    this.linkHostsAlso = '',
     required this.oidcIssuer,
     required this.oidcClientId,
     required this.oidcRedirect,
@@ -96,6 +97,12 @@ class AppConfig {
   final String environment; // development | staging | production
   final String apiBase; // e.g. https://argus.example/ (no trailing /v1)
   final String linkHost; // the host of universal links and new QR labels
+  /// Earlier hosts of the same hub whose links and printed labels are still followed (ARGUS_LINK_HOSTS_ALSO,
+  /// comma-separated): labels printed before the hub moved to a new name keep opening their records.
+  final String linkHostsAlso;
+
+  /// Every host whose record links are followed, the current one first.
+  List<String> get linkHosts => [linkHost, ...linkHostsAlso.split(',').map((h) => h.trim()).where((h) => h.isNotEmpty)];
   final String oidcIssuer;
   final String oidcClientId;
   final String oidcRedirect;
@@ -132,6 +139,7 @@ class AppConfig {
         environment: String.fromEnvironment('ARGUS_ENV', defaultValue: 'development'),
         apiBase: String.fromEnvironment('ARGUS_API_BASE', defaultValue: 'http://localhost:8000'),
         linkHost: String.fromEnvironment('ARGUS_LINK_HOST', defaultValue: 'localhost'),
+        linkHostsAlso: String.fromEnvironment('ARGUS_LINK_HOSTS_ALSO'),
         oidcIssuer: String.fromEnvironment('OIDC_ISSUER', defaultValue: 'http://localhost:8081/realms/argus-dev'),
         oidcClientId: String.fromEnvironment('OIDC_CLIENT_ID', defaultValue: 'argus-mobile'),
         oidcRedirect: String.fromEnvironment('OIDC_REDIRECT', defaultValue: 'it.infn.argus.field:/oauthredirect'),

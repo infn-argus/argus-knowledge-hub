@@ -69,6 +69,9 @@ android {
             dartDefine("OIDC_REDIRECT")?.substringBefore(':') ?: "it.infn.argus.field"
         manifestPlaceholders["argusLinkHost"] =
             dartDefine("ARGUS_LINK_HOST") ?: (project.findProperty("argusLinkHost") as String?) ?: "argus.invalid"
+        // The hub's earlier name, whose links still open here (the first of ARGUS_LINK_HOSTS_ALSO).
+        manifestPlaceholders["argusLinkHostAlso"] =
+            dartDefine("ARGUS_LINK_HOSTS_ALSO")?.split(",")?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: "argus.invalid"
     }
 
     signingConfigs {
