@@ -1,4 +1,5 @@
 import { loadSession } from "./session";
+import type { SceneDocument } from "../scene/types";
 import type {
   AdminService, PortalAssistResult, MyRequestDetail, MyRequestSummary, PortalCatalogue, PortalForm, PortalSite,
   RequestTypeInput, RoutePreview, ServiceDesk, ServiceDeskOptions, ServiceInput, ServiceDeskSettings, SubmitPayload,
@@ -2677,6 +2678,8 @@ export const indoorApi = {
   layers: (uid: string) => request<PlanLayersView>(`/v1/plans/${uid}/layers`),
   /** The same, for the 3D view: the scale, the units in the racks at their units, the relations between them. */
   scene: (uid: string) => request<PlanSceneView>(`/v1/plans/${uid}/scene`),
+  /** The plan as a renderer-independent scene (argus.scene/1.0, docs/3d-architecture.md §5). */
+  scene3d: (uid: string) => request<SceneDocument>(`/v1/plans/${uid}/scene3d`),
   show: (records: string[]) => request<FloorPlanShow>(`/v1/floor-plan/show?records=${encodeURIComponent(records.join(","))}`),
   mapPlans: (bbox: [number, number, number, number]) =>
     request<FloorPlanView[]>(`/v1/map/plans?bbox=${bbox.map((n) => n.toFixed(6)).join(",")}`),

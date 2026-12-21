@@ -1720,12 +1720,80 @@
    ]
   }
  },
+ "records": {
+  "03f27c19-ec5e-5eb3-ab61-0a222e3588b0": {
+   "key": "MON-F1",
+   "name": "mon-f1",
+   "type": "Monitor",
+   "uid": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0"
+  },
+  "2b2b3d5a-8f39-5501-8b4f-8010a2489702": {
+   "key": "MON-A",
+   "name": "mon-a",
+   "type": "Monitor",
+   "uid": "2b2b3d5a-8f39-5501-8b4f-8010a2489702"
+  },
+  "67aaf4c4-3912-5204-a882-5c6edb59a454": {
+   "key": "MON-C",
+   "name": "mon-c",
+   "type": "Monitor",
+   "uid": "67aaf4c4-3912-5204-a882-5c6edb59a454"
+  },
+  "6ae48fd4-3e7e-5dc6-be62-b32935f27680": {
+   "key": "MON-F0",
+   "name": "mon-f0",
+   "type": "Monitor",
+   "uid": "6ae48fd4-3e7e-5dc6-be62-b32935f27680"
+  },
+  "785e9fac-0187-596a-888e-aa66a06bae00": {
+   "key": "MON-D",
+   "name": "mon-d",
+   "type": "Monitor",
+   "uid": "785e9fac-0187-596a-888e-aa66a06bae00"
+  },
+  "7909d1be-ca3a-5de8-bdf1-f4510068b993": {
+   "key": "PRINTER-A",
+   "name": "printer-a",
+   "type": "Printer",
+   "uid": "7909d1be-ca3a-5de8-bdf1-f4510068b993"
+  },
+  "b2cf2320-012c-5e2f-8b35-f94ef5aabd87": {
+   "key": "MON-E",
+   "name": "mon-e",
+   "type": "Monitor",
+   "uid": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87"
+  },
+  "b7dd17b7-b50c-5ada-a6d4-6e8413bac496": {
+   "key": "MON-F2",
+   "name": "mon-f2",
+   "type": "Monitor",
+   "uid": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496"
+  },
+  "d6e48d35-8364-5e74-9417-02900e203127": {
+   "key": "MON-F3",
+   "name": "mon-f3",
+   "type": "Monitor",
+   "uid": "d6e48d35-8364-5e74-9417-02900e203127"
+  },
+  "ef4caf2b-b2ed-518b-aa5a-86899906bae0": {
+   "key": "MON-F4",
+   "name": "mon-f4",
+   "type": "Monitor",
+   "uid": "ef4caf2b-b2ed-518b-aa5a-86899906bae0"
+  },
+  "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95": {
+   "key": "MON-B",
+   "name": "mon-b",
+   "type": "Monitor",
+   "uid": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95"
+  }
+ },
  "representations": [
   "schematic"
  ],
  "revision": {
   "counter": null,
-  "etag": "e602fb2b312cd7b592fbfa4cc273c656"
+  "etag": "f07133cc82f79b4744d88a2281830a19"
  },
  "scene": {
   "as_of": null,
