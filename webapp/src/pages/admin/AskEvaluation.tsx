@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ApiError, askEvalApi, type AskEvalEndpoint, type AskEvalEndpointIn, type AskEvalKind, type AskEvalRow,
-         type AskEvalRun } from "../../api/client";
+import { ApiError, askEvalApi, type AskEvalAvailable, type AskEvalKind, type AskEvalRow, type AskEvalRun,
+         type AskEvalSettings } from "../../api/client";
 
 const pct = (v?: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 const sec = (v?: number | null) => (v == null ? "—" : v.toFixed(1));
@@ -260,55 +260,256 @@ function OpenPicture({ item }: { item: string }) {
   );
 }
 
-const list = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
 
-/** The further model servers a benchmark compares: each with its own address, key and models. */
-function Endpoints({ saved, onSave, busy }: { saved: AskEvalEndpoint[]; busy: boolean;
-                                              onSave: (e: AskEvalEndpointIn[]) => void }) {
-  type Row = { name: string; base_url: string; api_key: string; clear: boolean; key_set: boolean; models: string;
-               vision_models: string };
-  const from = (e: AskEvalEndpoint[]): Row[] => e.map((x) => ({ name: x.name, base_url: x.base_url, api_key: "", clear: false,
-    key_set: x.api_key_set, models: x.models.join(", "), vision_models: x.vision_models.join(", ") }));
-  const [rows, setRows] = useState<Row[]>(() => from(saved));
-  const savedKey = JSON.stringify(saved);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => setRows(from(saved)), [savedKey]);
-  const set = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+/** One server as edited: its address and key, and the models chosen among those it lists. */
+interface EndpointForm {
+  name: string; isDefault: boolean; base_url: string; api_key: string; clear: boolean; key_set: boolean;
+  chat: string[]; vision: string[];
+}
+
+const hostOf = (url: string) => { try { return new URL(url).hostname.toLowerCase(); } catch { return ""; } };
+
+function formFrom(s: AskEvalSettings): EndpointForm[] {
+  return [
+    { name: "default", isDefault: true, base_url: s.base_url ?? "", api_key: "", clear: false, key_set: s.api_key_set,
+      chat: s.models ?? [], vision: s.vision_models ?? [] },
+    ...(s.endpoints ?? []).map((e) => ({ name: e.name, isDefault: false, base_url: e.base_url, api_key: "", clear: false,
+                                         key_set: e.api_key_set, chat: e.models, vision: e.vision_models })),
+  ];
+}
+
+/** One endpoint's card: address, key, and the models its server lists to tick as chat or vision models. */
+function EndpointCard({ ep, listing, onChange, onRemove }: {
+  ep: EndpointForm; listing?: AskEvalAvailable; onChange: (patch: Partial<EndpointForm>) => void; onRemove?: () => void;
+}) {
   const field = "w-full rounded border border-slate-300 px-2 py-1 text-xs";
+  const toggle = (list: "chat" | "vision", id: string, on: boolean) =>
+    onChange({ [list]: on ? [...ep[list], id] : ep[list].filter((x) => x !== id) } as Partial<EndpointForm>);
+  const answering = (listing?.models ?? []).filter((m) => m.role === "chat");
+  const other = (listing?.models ?? []).filter((m) => m.role !== "chat");
   return (
-    <div className="space-y-2">
-      <h3 className="text-xs font-semibold text-slate-700">Further endpoints</h3>
-      <p className="text-xs text-slate-500">Other OpenAI-compatible servers to compare: a benchmark names each model
-        <span className="font-mono"> endpoint/model</span>. The server above is <span className="font-mono">default</span>.
-        Keys are stored encrypted and never shown.</p>
-      {rows.map((r, i) => (
-        <div key={i} className="grid gap-2 rounded border border-slate-200 p-2 sm:grid-cols-6" aria-label={`Endpoint ${r.name || i + 1}`}>
-          <label className="text-xs">Name<input className={field} value={r.name} onChange={(e) => set(i, { name: e.target.value })} /></label>
-          <label className="text-xs sm:col-span-2">Base URL<input className={field} placeholder="https://…/v1" value={r.base_url}
-                 onChange={(e) => set(i, { base_url: e.target.value })} /></label>
-          <label className="text-xs">API key {r.key_set && !r.clear ? "(saved)" : "(not set)"}
-            <input type="password" autoComplete="off" className={field} value={r.api_key}
-                   onChange={(e) => set(i, { api_key: e.target.value, clear: false })} /></label>
-          <label className="text-xs">Chat models<input className={field} value={r.models} onChange={(e) => set(i, { models: e.target.value })} /></label>
-          <label className="text-xs">Vision models<input className={field} value={r.vision_models}
-                 onChange={(e) => set(i, { vision_models: e.target.value })} /></label>
-          <div className="flex gap-3 text-xs sm:col-span-6">
-            {r.key_set && <label className="flex items-center gap-1"><input type="checkbox" checked={r.clear}
-                   onChange={(e) => set(i, { clear: e.target.checked, api_key: "" })} />forget the key</label>}
-            <button type="button" className="text-red-700 underline" onClick={() => setRows(rows.filter((_, j) => j !== i))}>remove</button>
-          </div>
-        </div>
-      ))}
-      <div className="flex gap-2">
-        <button type="button" className="rounded border border-slate-300 px-3 py-1 text-xs"
-                onClick={() => setRows([...rows, { name: "", base_url: "", api_key: "", clear: false, key_set: false, models: "", vision_models: "" }])}>
-          Add an endpoint</button>
-        <button type="button" disabled={busy} className="rounded bg-slate-900 px-3 py-1 text-xs text-white disabled:opacity-40"
-                onClick={() => onSave(rows.map((r) => ({ name: r.name.trim().toLowerCase(), base_url: r.base_url.trim(),
-                  ...(r.api_key ? { api_key: r.api_key } : {}), ...(r.clear ? { clear_api_key: true } : {}),
-                  models: list(r.models), vision_models: list(r.vision_models) })))}>Save the endpoints</button>
+    <div className="space-y-2 rounded border border-slate-200 p-3" aria-label={`Endpoint ${ep.name || "new"}`}>
+      <div className="grid gap-2 sm:grid-cols-6">
+        <label className="text-xs">Name
+          {ep.isDefault ? <span className="block py-1 font-mono">default</span>
+            : <input className={field} value={ep.name} onChange={(e) => onChange({ name: e.target.value })} />}
+        </label>
+        <label className="text-xs sm:col-span-3">Base URL (OpenAI-compatible)
+          <input className={field} placeholder="https://…/v1" value={ep.base_url} onChange={(e) => onChange({ base_url: e.target.value })} /></label>
+        <label className="text-xs sm:col-span-2">API key {ep.key_set && !ep.clear ? "(saved)" : "(not set)"}
+          <input type="password" autoComplete="off" className={field} value={ep.api_key}
+                 onChange={(e) => onChange({ api_key: e.target.value, clear: false })} /></label>
       </div>
+      <div className="flex flex-wrap gap-3 text-xs">
+        {ep.key_set && <label className="flex items-center gap-1"><input type="checkbox" checked={ep.clear}
+               onChange={(e) => onChange({ clear: e.target.checked, api_key: "" })} />forget the key</label>}
+        {onRemove && <button type="button" className="text-red-700 underline" onClick={onRemove}>remove this endpoint</button>}
+      </div>
+      {listing?.same_as && (
+        <p className="text-xs text-amber-700">Same address as <span className="font-mono">{listing.same_as}</span>: its models
+          would be compared twice. Remove one of them.</p>
+      )}
+      {!listing && ep.base_url && <p className="text-xs text-slate-400">Save to see the models this server offers.</p>}
+      {listing?.error && <p className="text-xs text-red-700">Could not list the models: {listing.error}</p>}
+      {listing && !listing.error && (
+        <table className="text-xs">
+          <thead><tr className="text-left text-slate-500"><th className="pr-4 font-medium">Model</th>
+            <th className="px-2 font-medium">Chat</th><th className="px-2 font-medium">Vision</th></tr></thead>
+          <tbody>
+            {answering.map((m) => (
+              <tr key={m.id}>
+                <td className="pr-4 font-mono">{m.id}</td>
+                <td className="px-2 text-center"><input type="checkbox" aria-label={`${ep.name} ${m.id} chat`} checked={ep.chat.includes(m.id)}
+                       onChange={(e) => toggle("chat", m.id, e.target.checked)} /></td>
+                <td className="px-2 text-center"><input type="checkbox" aria-label={`${ep.name} ${m.id} vision`} checked={ep.vision.includes(m.id)}
+                       onChange={(e) => toggle("vision", m.id, e.target.checked)} /></td>
+              </tr>
+            ))}
+            {answering.length === 0 && <tr><td colSpan={3} className="text-slate-400">The server lists no model that answers.</td></tr>}
+          </tbody>
+        </table>
+      )}
+      {other.length > 0 && (
+        <p className="text-[11px] text-slate-400">Also listed (search index, not compared): {other.map((m) => m.id).join(", ")}</p>
+      )}
+      {listing && listing.not_listed.length > 0 && (
+        <p className="text-xs text-amber-700">Saved but not served by this server, removed when you save:{" "}
+          <span className="font-mono">{listing.not_listed.join(", ")}</span></p>
+      )}
     </div>
+  );
+}
+
+/** The endpoints and the run's options: every choice is made among what the servers actually list. */
+function ModelSettings({ s }: { s: AskEvalSettings }) {
+  const queryClient = useQueryClient();
+  const available = useQuery({ queryKey: ["ask-eval-available"], queryFn: askEvalApi.available });
+  const [eps, setEps] = useState<EndpointForm[]>(() => formFrom(s));
+  const [release, setRelease] = useState(s.release_model ?? "");
+  const [judge, setJudge] = useState(s.judge_model && s.judge_base_url ? `${s.judge_base_url}|${s.judge_model}` : "");
+  const [approved, setApproved] = useState<string[]>(s.approved_hosts ?? []);
+  const [repeats, setRepeats] = useState(String(s.repeats ?? 3));
+  const savedKey = JSON.stringify(s);
+  useEffect(() => {
+    setEps(formFrom(s)); setRelease(s.release_model ?? ""); setApproved(s.approved_hosts ?? []);
+    setJudge(s.judge_model && s.judge_base_url ? `${s.judge_base_url}|${s.judge_model}` : ""); setRepeats(String(s.repeats ?? 3));
+  }, [savedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const listing = (name: string) => available.data?.endpoints.find((x) => x.name === name);
+  const served = (ep: EndpointForm, ids: string[]) => {
+    const l = listing(ep.name);
+    return l && !l.error ? ids.filter((m) => !l.not_listed.includes(m)) : ids;
+  };
+  const live = eps.filter((e) => e.base_url.trim());
+  const label = (ep: EndpointForm, m: string) => (live.length > 1 ? `${ep.name}/${m}` : m);
+  const chatLabels = live.flatMap((ep) => served(ep, ep.chat).map((m) => label(ep, m)));
+  const judges = live.flatMap((ep) => (listing(ep.name)?.models ?? []).filter((m) => m.role === "chat")
+    .map((m) => ({ value: `${ep.base_url}|${m.id}`, text: label(ep, m.id) })));
+  const hosts = [...new Set(live.map((e) => hostOf(e.base_url)).filter(Boolean))];
+  const save = useMutation({
+    mutationFn: () => {
+      const [def, ...rest] = eps;
+      const [jUrl, jModel] = judge ? judge.split("|") : [null, null];
+      return askEvalApi.saveSettings({
+        base_url: def.base_url.trim() || null,
+        ...(def.api_key ? { api_key: def.api_key } : {}), ...(def.clear ? { clear_api_key: true } : {}),
+        models: served(def, def.chat), vision_models: served(def, def.vision),
+        endpoints: rest.map((e) => ({ name: e.name.trim().toLowerCase(), base_url: e.base_url.trim(),
+          ...(e.api_key ? { api_key: e.api_key } : {}), ...(e.clear ? { clear_api_key: true } : {}),
+          models: served(e, e.chat), vision_models: served(e, e.vision) })),
+        release_model: chatLabels.includes(release) ? release : null,
+        judge_model: jModel, judge_base_url: jUrl,
+        approved_hosts: approved.filter((h) => hosts.includes(h)),
+        repeats: Math.min(10, Math.max(1, Number(repeats) || 3)),
+      });
+    },
+    onSuccess: () => {
+      for (const k of ["ask-eval-settings", "ask-eval-available"]) queryClient.invalidateQueries({ queryKey: [k] });
+    },
+  });
+  const field = "rounded border border-slate-300 px-2 py-1 text-xs";
+  return (
+    <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <h2 className="text-sm font-semibold text-slate-900">Endpoints and models</h2>
+      <p className="text-xs text-slate-500">OpenAI-compatible servers to compare. Each lists its models: tick the ones
+        to compare as <b>chat</b> models (questions) and as <b>vision</b> models (pictures); a model ticked as both
+        can also take the unified benchmark. Keys are stored encrypted and never shown. With more than one endpoint a
+        model is named <span className="font-mono">endpoint/model</span>.</p>
+      {eps.map((ep, i) => (
+        <EndpointCard key={i} ep={ep} listing={listing(ep.name)}
+                      onChange={(patch) => setEps(eps.map((x, j) => (j === i ? { ...x, ...patch } : x)))}
+                      onRemove={ep.isDefault ? undefined : () => setEps(eps.filter((_, j) => j !== i))} />
+      ))}
+      <button type="button" className="rounded border border-slate-300 px-3 py-1 text-xs"
+              onClick={() => setEps([...eps, { name: "", isDefault: false, base_url: "", api_key: "", clear: false,
+                                               key_set: false, chat: [], vision: [] }])}>Add an endpoint</button>
+
+      <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+        <label className="text-xs">Production candidate (release quality)
+          <select className={`block w-full ${field}`} value={release} onChange={(e) => setRelease(e.target.value)}>
+            <option value="">the first chat model</option>
+            {chatLabels.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select></label>
+        <label className="text-xs">Judge (optional: a second opinion on each answer)
+          <select className={`block w-full ${field}`} value={judge} onChange={(e) => setJudge(e.target.value)}>
+            <option value="">none: rules only</option>
+            {judges.map((j) => <option key={j.value} value={j.value}>{j.text}</option>)}
+          </select></label>
+        <fieldset className="text-xs">
+          <legend>Servers allowed to receive restricted cases</legend>
+          {hosts.length === 0 && <span className="text-slate-400">no endpoint yet</span>}
+          {hosts.map((h) => (
+            <label key={h} className="mr-3 inline-flex items-center gap-1 font-mono">
+              <input type="checkbox" checked={approved.includes(h)}
+                     onChange={(e) => setApproved(e.target.checked ? [...approved, h] : approved.filter((x) => x !== h))} />{h}
+            </label>
+          ))}
+        </fieldset>
+        <label className="text-xs">Repeats per case
+          <input type="number" min={1} max={10} className={`block w-24 ${field}`} value={repeats}
+                 onChange={(e) => setRepeats(e.target.value)} /></label>
+      </div>
+      <div className="flex items-center gap-3">
+        <button type="button" disabled={save.isPending} onClick={() => save.mutate()}
+                className="rounded bg-slate-900 px-3 py-1 text-sm text-white disabled:opacity-40">Save</button>
+        {save.isSuccess && !save.isPending && <span className="text-xs text-emerald-700">Saved.</span>}
+        {save.isError && <span className="text-xs text-red-700">{problem(save.error)}</span>}
+      </div>
+    </section>
+  );
+}
+
+const KINDS: { kind: AskEvalKind; label: string; help: string }[] = [
+  { kind: "release", label: "Release quality", help: "The production candidate, on the reviewed questions: does this version still answer right?" },
+  { kind: "benchmark", label: "Questions", help: "The chosen chat models on the same questions (two at least)." },
+  { kind: "vision", label: "Vision", help: "The chosen vision models on synthetic pictures: photos, racks, labels, tables, plots, schematics." },
+  { kind: "unified", label: "Unified", help: "Models ticked both as chat and as vision: questions and pictures, one report." },
+  { kind: "simulated", label: "Dry run", help: "Stand-in models, no server: checks the evaluation itself." },
+];
+
+/** Starting a run: the kind, then the models it may ask. */
+function RunPanel({ s, onStarted }: { s?: AskEvalSettings; onStarted: (id: string) => void }) {
+  const queryClient = useQueryClient();
+  const [kind, setKind] = useState<AskEvalKind>("release");
+  const [picked, setPicked] = useState<string[]>([]);
+  const offered = kind === "benchmark" ? s?.run_models ?? [] : kind === "vision" ? s?.run_vision_models ?? []
+                : kind === "unified" ? s?.run_unified_models ?? [] : [];
+  const choose = kind === "benchmark" || kind === "vision" || kind === "unified";
+  const chosen = picked.filter((m) => offered.includes(m));
+  const ready = kind === "simulated" || (kind === "release" ? (s?.run_models ?? []).length > 0
+                : chosen.length >= (kind === "benchmark" ? 2 : 1));
+  const start = useMutation({
+    mutationFn: () => askEvalApi.start(choose ? { kind, models: chosen } : { kind }),
+    onSuccess: (r) => {
+      onStarted(r.id);
+      for (const k of ["ask-eval-releases", "ask-eval-runs"]) queryClient.invalidateQueries({ queryKey: [k] });
+    },
+  });
+  const candidate = s?.release_model || (s?.run_models ?? [])[0];
+  return (
+    <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <h2 className="text-sm font-semibold text-slate-900">Run</h2>
+      {s && !s.database_configured && (
+        <p className="text-xs text-amber-700">No evaluation database is configured (ASK_EVAL_DATABASE_URL): runs can only be
+          made from a CI job or a cluster job and uploaded (docs/ask-eval.md).</p>
+      )}
+      {s?.database_configured && s.database_source === "same server" && (
+        <p className="text-xs text-slate-500">
+          Runs use the database <span className="font-mono">{s.database}</span> on this installation's PostgreSQL server,
+          made the first time a run starts — never this installation's own data.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Kind of run">
+        {KINDS.map((k) => (
+          <button key={k.kind} type="button" role="radio" aria-checked={kind === k.kind}
+                  onClick={() => { setKind(k.kind); setPicked([]); }}
+                  className={`rounded px-3 py-1 text-sm ${kind === k.kind ? "bg-slate-900 text-white" : "border border-slate-300"}`}>
+            {k.label}</button>
+        ))}
+      </div>
+      <p className="text-xs text-slate-500">{KINDS.find((k) => k.kind === kind)?.help}</p>
+      {kind === "release" && (
+        <p className="text-xs">Model: <span className="font-mono">{candidate ?? "none: tick a chat model under Endpoints and models"}</span></p>
+      )}
+      {choose && (
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          {offered.length === 0 && <span className="text-slate-400">
+            No model to choose: tick {kind === "unified" ? "a model both as chat and as vision" : `a ${kind === "vision" ? "vision" : "chat"} model`} under Endpoints and models.</span>}
+          {offered.map((m) => (
+            <label key={m} className="flex items-center gap-1 font-mono">
+              <input type="checkbox" aria-label={`run ${m}`} checked={chosen.includes(m)}
+                     onChange={(e) => setPicked(e.target.checked ? [...chosen, m] : chosen.filter((x) => x !== m))} />{m}
+            </label>
+          ))}
+          {offered.length > 1 && (
+            <button type="button" className="text-indigo-700 underline" onClick={() => setPicked(chosen.length === offered.length ? [] : offered)}>
+              {chosen.length === offered.length ? "none" : "all"}</button>
+          )}
+        </div>
+      )}
+      <button type="button" disabled={start.isPending || !ready} onClick={() => start.mutate()}
+              className="rounded bg-slate-900 px-3 py-1 text-sm text-white disabled:opacity-40">Start</button>
+      {start.isError && <p className="text-xs text-red-700">{problem(start.error)}</p>}
+    </section>
   );
 }
 
@@ -351,61 +552,27 @@ function FeedbackDrafts() {
   );
 }
 
-/** Administration › Ask evaluation: the model server, the history per release ("not run" when a release has no
- *  run), starting a run, and each run's report and drill-down. */
+
+/** Administration › Ask evaluation: the history per release ("not run" when a release has no run), starting a
+ *  run, each run's report and drill-down, and the endpoints whose models are compared. */
 export function AskEvaluationPage() {
-  const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: ["ask-eval-settings"], queryFn: askEvalApi.settings });
   const releases = useQuery({ queryKey: ["ask-eval-releases"], queryFn: askEvalApi.releases, refetchInterval: 8000 });
   const runs = useQuery({ queryKey: ["ask-eval-runs"], queryFn: askEvalApi.runs, refetchInterval: 8000 });
   const [open, setOpen] = useState<string | null>(null);
-  const [form, setForm] = useState<{ base_url?: string; api_key?: string; models?: string; vision_models?: string;
-                                     release_model?: string; approved_hosts?: string; judge_model?: string;
-                                     repeats?: string }>({});
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [seeing, setSeeing] = useState<string[]>([]);
-  const [both, setBoth] = useState<string[]>([]);
-  const refresh = () => {
-    for (const k of ["ask-eval-settings", "ask-eval-releases", "ask-eval-runs"]) queryClient.invalidateQueries({ queryKey: [k] });
-  };
-  const save = useMutation({
-    mutationFn: () => askEvalApi.saveSettings({
-      ...(form.base_url !== undefined ? { base_url: form.base_url } : {}),
-      ...(form.api_key ? { api_key: form.api_key } : {}),
-      ...(form.models !== undefined ? { models: list(form.models) } : {}),
-      ...(form.vision_models !== undefined ? { vision_models: list(form.vision_models) } : {}),
-      ...(form.release_model !== undefined ? { release_model: form.release_model || null } : {}),
-      ...(form.judge_model !== undefined ? { judge_model: form.judge_model || null } : {}),
-      ...(form.approved_hosts !== undefined ? { approved_hosts: form.approved_hosts.split(",").map((s) => s.trim()).filter(Boolean) } : {}),
-      ...(form.repeats ? { repeats: Number(form.repeats) } : {}),
-    }),
-    onSuccess: () => { setForm({}); refresh(); },
-  });
-  const saveEndpoints = useMutation({
-    mutationFn: (endpoints: AskEvalEndpointIn[]) => askEvalApi.saveSettings({ endpoints }),
-    onSuccess: () => refresh(),
-  });
-  const start = useMutation({
-    mutationFn: (v: { kind: AskEvalKind; models?: string[] }) => askEvalApi.start(v),
-    onSuccess: (r) => { setOpen(r.id); refresh(); },
-  });
   const s = settings.data;
-  const runModels = s?.run_models ?? s?.models ?? [];
-  const visionModels = s?.run_vision_models ?? s?.vision_models ?? [];
-  const unifiedModels = s?.run_unified_models ?? [];
-  const hasServer = !!s?.base_url || (s?.endpoints ?? []).length > 0;
-  const field = "w-full rounded border border-slate-300 px-2 py-1 text-sm";
+  const cols: { key: "release_quality" | "benchmark" | "vision" | "unified"; label: string }[] = [
+    { key: "release_quality", label: "Release quality" }, { key: "benchmark", label: "Questions" },
+    { key: "vision", label: "Vision" }, { key: "unified", label: "Unified" }];
 
   return (
     <div className="max-w-6xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Ask evaluation</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Whether this version of ARGUS still answers a reviewed set of questions correctly and safely, and how the
-          approved chat models compare on them, on one server or several. Questions are asked through the real Ask
-          flow in synthetic workspaces, in the evaluation's own database. The vision benchmark shows models
-          synthetic pictures — equipment photos, racks, nameplates, scanned tables, plots, PDF schematics — with
-          ARGUS's own prompts, and scores what they read against what was drawn. A release without a run says <i>not run</i>.
+          Whether this version of ARGUS still answers a reviewed set of questions correctly and safely, and how models
+          compare — on questions asked through the real Ask flow in synthetic workspaces, and on synthetic pictures
+          read with ARGUS's own prompts. A release without a run says <i>not run</i>.
         </p>
       </div>
 
@@ -414,21 +581,22 @@ export function AskEvaluationPage() {
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead><tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-              <th className="px-2 py-1">Release</th><th className="px-2 py-1">Release quality</th>
-              <th className="px-2 py-1">Model benchmark</th><th className="px-2 py-1">Vision</th>
-              <th className="px-2 py-1">Unified</th>
+              <th className="px-2 py-1">Release</th>
+              {cols.map((c) => <th key={c.key} className="px-2 py-1">{c.label}</th>)}
               <th className="px-2 py-1">Runs</th></tr></thead>
             <tbody>
               {(releases.data?.releases ?? []).map((r) => (
                 <tr key={r.release} className="border-b border-slate-100">
                   <td className="px-2 py-1 font-medium">{r.release}{r.current && <span className="ml-1 text-xs text-slate-400">(this one)</span>}</td>
-                  {([r.release_quality, r.benchmark, r.vision ?? { status: "not run" as const },
-                     r.unified ?? { status: "not run" as const }]).map((x, i) => (
-                    <td key={i} className="px-2 py-1">
-                      {"id" in x ? <button type="button" className="text-indigo-700 underline" onClick={() => setOpen(x.id)}>
-                        <Status run={x} /></button> : <Status run={x} />}
-                    </td>
-                  ))}
+                  {cols.map((c) => {
+                    const x = r[c.key] ?? { status: "not run" as const };
+                    return (
+                      <td key={c.key} className="px-2 py-1">
+                        {"id" in x ? <button type="button" className="text-indigo-700 underline" onClick={() => setOpen(x.id)}>
+                          <Status run={x} /></button> : <Status run={x} />}
+                      </td>
+                    );
+                  })}
                   <td className="px-2 py-1 text-xs text-slate-500">{r.runs}</td>
                 </tr>
               ))}
@@ -437,64 +605,7 @@ export function AskEvaluationPage() {
         </div>
       </section>
 
-      <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Run</h2>
-        {s && !s.database_configured && (
-          <p className="text-xs text-amber-700">No evaluation database is configured (ASK_EVAL_DATABASE_URL): runs can only be
-            made from a CI job or a cluster job and uploaded (docs/ask-eval.md).</p>
-        )}
-        {s?.database_configured && s.database_source === "same server" && (
-          <p className="text-xs text-slate-500">
-            Runs use the database <span className="font-mono">{s.database}</span> on this installation's PostgreSQL server,
-            made the first time a run starts — never this installation's own data.
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <button type="button" disabled={start.isPending || !hasServer}
-                  onClick={() => start.mutate({ kind: "release" })}
-                  className="rounded bg-slate-900 px-3 py-1 text-white disabled:opacity-40">Release quality</button>
-          <span className="text-slate-400">·</span>
-          {runModels.map((m) => (
-            <label key={m} className="flex items-center gap-1 text-xs">
-              <input type="checkbox" checked={chosen.includes(m)}
-                     onChange={(e) => setChosen(e.target.checked ? [...chosen, m] : chosen.filter((x) => x !== m))} />{m}
-            </label>
-          ))}
-          <button type="button" disabled={start.isPending || chosen.length < 2}
-                  onClick={() => start.mutate({ kind: "benchmark", models: chosen })}
-                  className="rounded border border-slate-300 px-3 py-1 disabled:opacity-40">Benchmark the selected models</button>
-          <button type="button" disabled={start.isPending} onClick={() => start.mutate({ kind: "simulated" })}
-                  className="rounded border border-slate-300 px-3 py-1 text-xs">Dry run (stand-ins)</button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-xs text-slate-500">Vision:</span>
-          {visionModels.length === 0 && <span className="text-xs text-slate-400">no vision model set</span>}
-          {visionModels.map((m) => (
-            <label key={`v-${m}`} className="flex items-center gap-1 text-xs">
-              <input type="checkbox" aria-label={`vision ${m}`} checked={seeing.includes(m)}
-                     onChange={(e) => setSeeing(e.target.checked ? [...seeing, m] : seeing.filter((x) => x !== m))} />{m}
-            </label>
-          ))}
-          <button type="button" disabled={start.isPending || seeing.length < 1}
-                  onClick={() => start.mutate({ kind: "vision", models: seeing })}
-                  className="rounded border border-slate-300 px-3 py-1 disabled:opacity-40">Vision benchmark</button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-xs text-slate-500" title="Models named both as chat and as vision models: the question benchmark and the vision benchmark, one report">
-            Unified (answers and sees):</span>
-          {unifiedModels.length === 0 && <span className="text-xs text-slate-400">no model is both a chat and a vision model</span>}
-          {unifiedModels.map((m) => (
-            <label key={`u-${m}`} className="flex items-center gap-1 text-xs">
-              <input type="checkbox" aria-label={`unified ${m}`} checked={both.includes(m)}
-                     onChange={(e) => setBoth(e.target.checked ? [...both, m] : both.filter((x) => x !== m))} />{m}
-            </label>
-          ))}
-          <button type="button" disabled={start.isPending || both.length < 1}
-                  onClick={() => start.mutate({ kind: "unified", models: both })}
-                  className="rounded border border-slate-300 px-3 py-1 disabled:opacity-40">Unified benchmark</button>
-        </div>
-        {start.isError && <p className="text-xs text-red-700">{problem(start.error)}</p>}
-      </section>
+      <RunPanel s={s} onStarted={setOpen} />
 
       {open && (
         <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
@@ -506,8 +617,10 @@ export function AskEvaluationPage() {
         </section>
       )}
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-slate-900">All runs</h2>
+      {s && <ModelSettings s={s} />}
+
+      <details className="space-y-2">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-900">All runs ({(runs.data ?? []).length})</summary>
         <ul className="text-sm">
           {(runs.data ?? []).map((r) => (
             <li key={r.id} className="flex flex-wrap gap-2 border-b border-slate-100 py-1">
@@ -517,39 +630,9 @@ export function AskEvaluationPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </details>
 
       <FeedbackDrafts />
-
-      <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Model server</h2>
-        <p className="text-xs text-slate-500">An OpenAI-compatible server. The key is stored encrypted and never shown;
-          leave it empty to keep the saved one. Cases asked as a person with restricted classes go only to the
-          approved hosts.</p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <label className="text-xs">Server base URL<input className={field} placeholder={s?.base_url ?? "https://…/v1"}
-                 value={form.base_url ?? ""} onChange={(e) => setForm({ ...form, base_url: e.target.value })} /></label>
-          <label className="text-xs">API key {s?.api_key_set ? "(saved)" : "(not set)"}<input type="password" autoComplete="off"
-                 className={field} value={form.api_key ?? ""} onChange={(e) => setForm({ ...form, api_key: e.target.value })} /></label>
-          <label className="text-xs">Approved chat models (comma-separated)<input className={field} placeholder={(s?.models ?? []).join(", ")}
-                 value={form.models ?? ""} onChange={(e) => setForm({ ...form, models: e.target.value })} /></label>
-          <label className="text-xs">Vision models (comma-separated)<input className={field} placeholder={(s?.vision_models ?? []).join(", ")}
-                 value={form.vision_models ?? ""} onChange={(e) => setForm({ ...form, vision_models: e.target.value })} /></label>
-          <label className="text-xs">Production candidate<input className={field} placeholder={s?.release_model ?? ""}
-                 value={form.release_model ?? ""} onChange={(e) => setForm({ ...form, release_model: e.target.value })} /></label>
-          <label className="text-xs">Judge model (optional)<input className={field} placeholder={s?.judge_model ?? ""}
-                 value={form.judge_model ?? ""} onChange={(e) => setForm({ ...form, judge_model: e.target.value })} /></label>
-          <label className="text-xs">Hosts approved for restricted content<input className={field} placeholder={(s?.approved_hosts ?? []).join(", ")}
-                 value={form.approved_hosts ?? ""} onChange={(e) => setForm({ ...form, approved_hosts: e.target.value })} /></label>
-          <label className="text-xs">Repeats per case<input className={field} type="number" min={1} max={10} placeholder={String(s?.repeats ?? 3)}
-                 value={form.repeats ?? ""} onChange={(e) => setForm({ ...form, repeats: e.target.value })} /></label>
-        </div>
-        <button type="button" disabled={save.isPending} onClick={() => save.mutate()}
-                className="rounded bg-slate-900 px-3 py-1 text-sm text-white disabled:opacity-40">Save</button>
-        {save.isError && <p className="text-xs text-red-700">{problem(save.error)}</p>}
-        <Endpoints saved={s?.endpoints ?? []} busy={saveEndpoints.isPending} onSave={(e) => saveEndpoints.mutate(e)} />
-        {saveEndpoints.isError && <p className="text-xs text-red-700">{problem(saveEndpoints.error)}</p>}
-      </section>
     </div>
   );
 }

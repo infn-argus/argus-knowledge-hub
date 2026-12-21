@@ -79,18 +79,24 @@ records would be visible to the questions and the run would write beside real da
 
 ## Configuration and secrets
 
-| Setting | Environment | Administration |
+| Setting | Environment | Administration (Endpoints and models) |
 |---|---|---|
-| Server (OpenAI-compatible) | `ASK_EVAL_API_BASE_URL` | Model server › base URL |
-| Key | `ASK_EVAL_API_KEY` | API key (stored encrypted with the installation's `IMPORT_SECRETS_KEY`, never returned) |
-| Chat models | `ASK_EVAL_MODELS` (comma-separated) | Approved chat models |
-| Vision models | `ASK_EVAL_VISION_MODELS` (comma-separated) | Vision models |
-| Further servers | `ASK_EVAL_ENDPOINTS` (JSON, below) | Further endpoints (each key encrypted, never returned) |
-| Production candidate | `ASK_EVAL_RELEASE_MODEL` (default: the first model) | Production candidate |
+| Server (OpenAI-compatible) | `ASK_EVAL_API_BASE_URL` | the `default` endpoint's base URL |
+| Key | `ASK_EVAL_API_KEY` | its API key (stored encrypted with the installation's `IMPORT_SECRETS_KEY`, never returned) |
+| Chat models | `ASK_EVAL_MODELS` (comma-separated) | ticked *Chat* among the models the server lists |
+| Vision models | `ASK_EVAL_VISION_MODELS` (comma-separated) | ticked *Vision* among the models the server lists |
+| Further servers | `ASK_EVAL_ENDPOINTS` (base URLs separated by commas, or JSON: below) | further endpoint cards (each key encrypted, never returned) |
+| Production candidate | `ASK_EVAL_RELEASE_MODEL` (default: the first model) | chosen among the chat models |
 | Embedding, re-ranker | `ASK_EVAL_EMBEDDING_MODEL`, `ASK_EVAL_RERANK_MODEL` | — |
-| Judge | `ASK_EVAL_JUDGE_MODEL`, `ASK_EVAL_JUDGE_BASE_URL`, `ASK_EVAL_JUDGE_API_KEY` | Judge model |
-| Restricted content | `ASK_EVAL_APPROVED_HOSTS` (hosts allowed to receive it) | Hosts approved for restricted content |
+| Judge | `ASK_EVAL_JUDGE_MODEL`, `ASK_EVAL_JUDGE_BASE_URL`, `ASK_EVAL_JUDGE_API_KEY` | chosen among the listed models (asked with that endpoint's key) |
+| Restricted content | `ASK_EVAL_APPROVED_HOSTS` (hosts allowed to receive it) | ticked among the endpoints' hosts |
 | Repeats, timeout, output budget | `ASK_EVAL_REPEATS`, `ASK_EVAL_CASE_TIMEOUT`, `ASK_EVAL_MAX_OUTPUT_TOKENS` | Repeats |
+
+In ARGUS every model is chosen among what its server lists (`GET /v1/admin/ask-eval/available`, asked with the
+saved keys, which stay on the server): a name cannot be mistyped. Models named like an embedding model or a
+re-ranker are listed apart, not offered for comparison. A saved name the server no longer serves is shown and
+dropped at the next save; a server that cannot be listed says why; two endpoints with the same address are pointed
+out (their models would be compared twice).
 
 Keys live only in the runner's secret store (GitHub environment `ask-eval`) or encrypted in ARGUS. They are never
 logged, never put in a report (the manifest says `api_key: set`), and taken out of any error a server echoes back.
@@ -103,8 +109,29 @@ Everything runs before these are supplied: the deterministic tests, the `simulat
 ### Several endpoints
 
 A benchmark can compare models served by different servers — the INFN AI server, a cloud provider, a GPU box on
-the bench — each with its own address and key. The server above is the endpoint `default`; further ones are a JSON
-list:
+the bench — each with its own address and key. The server of `ASK_EVAL_API_BASE_URL` is the endpoint `default`.
+
+**The simple form.** `ASK_EVAL_ENDPOINTS` is the further servers' base URLs, separated by commas; the key of the
+first is `ASK_EVAL_ENDPOINT_1_API_KEY`, of the second `ASK_EVAL_ENDPOINT_2_API_KEY`, and so on:
+
+```sh
+ASK_EVAL_ENDPOINTS=https://gateway-b.example.org/v1,https://api.example.com/v1
+ASK_EVAL_ENDPOINT_1_API_KEY=…   ASK_EVAL_ENDPOINT_2_API_KEY=…
+ASK_EVAL_MODELS=                 # empty: every model each server serves
+ASK_EVAL_VISION_MODELS=          # empty: every model each server serves, as far as it can see
+```
+
+* `ASK_EVAL_MODELS` empty: every model each server lists, embedding models and re-rankers left out (by name:
+  `*embed*`, `*rerank*`). Given (`qwen38-27b-fp8,dsv41-flash`): on each further server those of the list it serves;
+  on the main server all of them, so a name it does not serve is reported *unavailable* rather than silently left out.
+* `ASK_EVAL_VISION_MODELS` the same for pictures. Empty, every served model is tried: the vision preflight shows each
+  a drawn digit and reports one that rejects images as *unsupported*, never scored. A unified run asks this first,
+  so a model that cannot see is not taken through the questions.
+* A server is named after its host's first label (`gateway-b`; two alike: `ai-gateway`, `ai-gateway-2`), or as you
+  write it: `gw90=https://…/v1`. The lists are resolved when a run starts; a server that cannot be listed is said in
+  the log and in the report's manifest.
+
+**The JSON form**, for a different model list on each server:
 
 ```sh
 ASK_EVAL_ENDPOINTS='[
@@ -114,17 +141,21 @@ ASK_EVAL_ENDPOINTS='[
 ```
 
 `api_key_env` names the variable that holds the key (so the list itself holds none); `api_key` is accepted too,
-for local use. Names are lower-case letters, digits, `.`, `_` or `-`, and unique. With more than one endpoint a
-model is named `endpoint/model` everywhere — in `--models`, the table and the report — so the same model served
-by two servers is two rows. Each model is listed and preflighted at its own server and asked with its own key;
-the search index is built once, at the primary server (the first endpoint), so it is the same for every model.
-The manifest lists every endpoint (name, address, whether a key was set) and, for each model, the endpoint and
-host that answered. Restricted cases go to a model only if *its* server's host is approved.
+for local use; an empty or missing list means every model the server serves. Names are lower-case letters,
+digits, `.`, `_` or `-`, and unique. A malformed list is refused saying where and why (curly quotes, single
+quotes, a trailing comma), never echoing it.
 
-In ARGUS the further endpoints are edited under **Model server › Further endpoints**; a run started there passes
-them to its process with each key in its own `ASK_EVAL_ENDPOINT_<n>_API_KEY` variable. In GitHub, put the list in
-the secret `ASK_EVAL_ENDPOINTS` and the keys in the secrets `ASK_EVAL_ENDPOINT_1_API_KEY` …
-`ASK_EVAL_ENDPOINT_4_API_KEY`.
+With more than one endpoint a model is named `endpoint/model` everywhere — in `--models`, the table and the report —
+so the same model served by two servers is two rows. Each model is listed and preflighted at its own server and
+asked with its own key; the search index is built once, at the primary server (the first endpoint), so it is the
+same for every model. The manifest lists every endpoint (name, address, whether a key was set) and, for each model,
+the endpoint and host that answered. Restricted cases go to a model only if *its* server's host is approved.
+
+In ARGUS the endpoints are cards under **Endpoints and models** (**Add an endpoint**), each model ticked among those
+its server lists; a run started there passes them to its process with each key in its own
+`ASK_EVAL_ENDPOINT_<n>_API_KEY` variable. In GitHub: the secret `ASK_EVAL_ENDPOINTS` (either form) and the secrets
+`ASK_EVAL_ENDPOINT_1_API_KEY` … `ASK_EVAL_ENDPOINT_4_API_KEY`; the variables `ASK_EVAL_MODELS` and
+`ASK_EVAL_VISION_MODELS` (empty for every served model).
 
 ## Running it
 
@@ -142,7 +173,7 @@ ASK_EVAL_CONFIGURATIONS='[{"name":"A","model":"m1","embedding_model":"e1"},{"nam
   python -m app.ask_eval run --migrate --kind configurations --out out/
 ```
 
-From GitHub: **Actions → ask-eval → Run workflow** with the release tag, the kind, the models and the runner — a
+From GitHub: **Actions → ask-eval → Run workflow** with the release tag (`v1.35.208`; `1.35.208` works too), the kind, the models and the runner — a
 self-hosted runner's label when only it reaches the INFN AI server. From ARGUS: **Administration → Ask evaluation**
 (with `ASK_EVAL_DATABASE_URL` set). Progress is shown per case; a run that cannot finish is marked incomplete.
 
@@ -198,7 +229,7 @@ python -m app.ask_eval run --kind vision --models default/qwen-vl,cloud/gpt-v --
 
 A vision run needs **no database**: nothing of ARGUS's data is involved. **Preflight** shows each model a drawn
 digit; a server that rejects images is reported as *unsupported*, one that misreads it is kept with a warning.
-In ARGUS: **Run › Vision benchmark** with the vision models chosen; each case of a run opens on the picture the
+In ARGUS: **Run › Vision** with the vision models chosen; each case of a run opens on the picture the
 model was shown (drawn again by the server: `GET /v1/admin/ask-eval/vision/{case}/picture`).
 
 ## Unified: models that answer and see
@@ -210,7 +241,7 @@ rates (each part counts the same, whatever its number of cases). Critical and in
 both parts. The two parts follow, each whole — its own table, manifest and cases — so every number traces back.
 
 The models are those named both as chat and as vision models at the same endpoint (in ARGUS:
-**Run › Unified benchmark**, which offers only those; in the environment: in both `ASK_EVAL_MODELS` and
+**Run › Unified**, which offers only those; in the environment: in both `ASK_EVAL_MODELS` and
 `ASK_EVAL_VISION_MODELS`, or in both lists of an endpoint). A model that cannot take one part (it does not see,
 or does not call tools) is reported with that part's reason, not scored. A unified run needs the evaluation
 database (for its Ask part).

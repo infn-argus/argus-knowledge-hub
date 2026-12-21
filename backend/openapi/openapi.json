@@ -19070,6 +19070,75 @@
         ]
       }
     },
+    "/v1/admin/ask-eval/available": {
+      "get": {
+        "description": "What each saved endpoint's server lists, to choose the run's models from (the keys stay on the server).\nA server that cannot be reached says why; a saved name it does not list is reported, to be removed.",
+        "operationId": "available_models_v1_admin_ask_eval_available_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Available Models",
+        "tags": [
+          "ask-eval"
+        ]
+      }
+    },
     "/v1/admin/ask-eval/dataset": {
       "get": {
         "operationId": "dataset_summary_v1_admin_ask_eval_dataset_get",

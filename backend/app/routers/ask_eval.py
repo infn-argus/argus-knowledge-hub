@@ -183,6 +183,13 @@ def feedback_drafts(since: Optional[str] = None, workspace: Optional[str] = None
         "Content-Disposition": 'attachment; filename="ask-feedback-drafts.yaml"', "X-Drafts": str(count)})
 
 
+@router.get("/available")
+def available_models(db: Session = Depends(get_db), _=Depends(require_admin)):
+    """What each saved endpoint's server lists, to choose the run's models from (the keys stay on the server).
+    A server that cannot be reached says why; a saved name it does not list is reported, to be removed."""
+    return {"endpoints": service.available(service.settings(db))}
+
+
 @router.get("/dataset")
 def dataset_summary(_=Depends(require_admin)):
     from app.ask_eval import dataset

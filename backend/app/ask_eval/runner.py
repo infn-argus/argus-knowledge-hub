@@ -95,6 +95,16 @@ class EvalConfig:
             approved_hosts=split(env.get("ASK_EVAL_APPROVED_HOSTS")),
         )
 
+    def discover(self) -> list[str]:
+        """Resolve the models taken from the servers' lists (an empty model list, the simple ASK_EVAL_ENDPOINTS),
+        then name the run's models again. Returns why a server could not be listed, for each that could not."""
+        from app.services.llm import Endpoint, list_models
+        tg.discover(self.targets, lambda t: list_models(Endpoint(base_url=t.base_url, model="-", api_key=t.api_key)),
+                    scrub=self.scrub)
+        self.models = tg.labels(self.targets)
+        self.vision_models = tg.labels(self.targets, vision=True)
+        return [f"{t.name}: {t.error}" for t in self.targets if t.error]
+
     def endpoints(self) -> list:
         """The servers of the run: its targets, or the single server of base_url."""
         if self.targets:

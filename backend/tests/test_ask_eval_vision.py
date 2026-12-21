@@ -438,6 +438,8 @@ def test_a_model_that_cannot_see_is_not_a_unified_model():
 
 def test_a_unified_run_needs_models_that_are_both(tmp_path, capsys, monkeypatch):
     from app.ask_eval.__main__ import main
+    from app.services import llm
+    monkeypatch.setattr(llm, "list_models", lambda ep: (_ for _ in ()).throw(llm.LLMError("unreachable")))
     for k, v in ENV.items():
         monkeypatch.setenv(k, v)
     assert main(["run", "--kind", "unified", "--models", "default/llama-70b", "--out", str(tmp_path)]) == 2
@@ -471,3 +473,168 @@ def test_a_unified_run_starts_with_the_models_that_are_both(admin, monkeypatch):
     db.commit()
     db.close()
     client.put("/v1/admin/ask-eval/settings", json={"endpoints": [], "vision_models": [], "models": []})
+
+
+# --------------------------------------------------------------------------- choosing among what the servers list
+
+def test_the_models_to_choose_are_what_each_server_lists_with_stale_names_and_duplicates_said(admin, monkeypatch):
+    from app.services import llm
+    seen = {}
+
+    def list_models(ep):
+        seen[ep.base_url] = ep.api_key
+        if "down" in ep.base_url:
+            raise llm.LLMError("Could not reach https://down.example/v1: refused")
+        return ["dsv41-flash", "qwen3-8b", "qwen3-embedding-8b", "bge-reranker-v2-m3"]
+    monkeypatch.setattr(llm, "list_models", list_models)
+    client.put("/v1/admin/ask-eval/settings", json={
+        "base_url": "https://gw68.example/v1", "api_key": "sk-gw68-secret", "models": ["DeepSeek", "dsv41-flash"],
+        "endpoints": [{"name": "again", "base_url": "https://gw68.example/v1/", "api_key": "sk-again-secret"},
+                      {"name": "down", "base_url": "https://down.example/v1"}]})
+    r = client.get("/v1/admin/ask-eval/available")
+    assert r.status_code == 200 and "sk-gw68-secret" not in r.text and "sk-again-secret" not in r.text
+    by = {e["name"]: e for e in r.json()["endpoints"]}
+    assert {m["id"]: m["role"] for m in by["default"]["models"]} == {
+        "dsv41-flash": "chat", "qwen3-8b": "chat", "qwen3-embedding-8b": "embedding", "bge-reranker-v2-m3": "reranker"}
+    assert by["default"]["not_listed"] == ["DeepSeek"] and by["default"]["same_as"] is None
+    assert by["again"]["same_as"] == "default"
+    assert by["down"]["error"].startswith("Could not reach") and by["down"]["models"] == [] and by["down"]["not_listed"] == []
+    assert seen["https://gw68.example/v1"] == "sk-gw68-secret", "each server is asked with its own saved key"
+    assert seen["https://gw68.example/v1/"] == "sk-again-secret"
+    _admin(is_admin=False)
+    assert client.get("/v1/admin/ask-eval/available").status_code == 403
+    _admin()
+    client.put("/v1/admin/ask-eval/settings", json={"endpoints": [], "models": [], "clear_api_key": True})
+
+
+def test_a_judge_chosen_among_an_endpoints_models_is_asked_with_that_endpoints_key(admin):
+    from app.ask_eval import service
+    client.put("/v1/admin/ask-eval/settings", json={
+        "base_url": "https://gw68.example/v1", "api_key": "sk-gw68-secret", "models": ["m"],
+        "endpoints": [{"name": "gw90", "base_url": "https://gw90.example/v1", "api_key": "sk-gw90-secret", "models": ["g"]}],
+        "judge_model": "qwen-judge", "judge_base_url": "https://gw90.example/v1"})
+    db = SessionLocal()
+    env = service.config_env(service.settings(db), [], None)
+    db.close()
+    assert env["ASK_EVAL_JUDGE_API_KEY"] == "sk-gw90-secret"
+    client.put("/v1/admin/ask-eval/settings", json={"endpoints": [], "models": [], "judge_model": None,
+                                                    "judge_base_url": None, "clear_api_key": True})
+
+
+def test_a_malformed_endpoint_list_says_where_and_why_without_echoing_it():
+    def err(raw):
+        with pytest.raises(runner.EvalError) as e:
+            runner.EvalConfig.from_env({"ASK_EVAL_ENDPOINTS": raw})
+        return str(e.value)
+    assert "curly quotes" in err('[{“name”: "a", "base_url": "https://x"}]')
+    assert "single quotes" in err("[{'name': 'a'}]")
+    assert "trailing comma" in err('[{"name": "a", "base_url": "https://x"},]')
+    assert "line 2, column" in err('[\n  {"name" "a"}]')
+    secret = err("sk-live-abcdef123456")                    # read as the simple form: not a URL
+    assert "sk-live" not in secret and "not an http(s) URL" in secret
+    assert "sk-live" not in err("[sk-live-abcdef123456]") and "line 1, column 2" in err("[sk-live-abcdef123456]")
+    # Pasted as the shell line the docs show, or as one object: what was meant is read.
+    line = """ASK_EVAL_ENDPOINTS='[{"name": "cloud", "base_url": "https://c.example/v1", "models": ["m"]}]'"""
+    assert runner.EvalConfig.from_env({"ASK_EVAL_ENDPOINTS": line}).models == ["m"]
+    one = '{"name": "solo", "base_url": "https://s.example/v1", "models": ["m"]}'
+    assert runner.EvalConfig.from_env({"ASK_EVAL_ENDPOINTS": one}).models == ["m"]
+
+
+
+# --------------------------------------------------------------------------- the simple form, and "every model it serves"
+
+SERVED = {"https://gw68.example/v1": ["dsv41-flash", "qwen38-27b-pp2", "qwen3-embedding-8b"],
+          "https://gw90.example/v1": ["gemma-4-31b", "qwen35-122b", "qwen38-27b-fp8", "bge-reranker-v2-m3"]}
+
+
+def _serve(monkeypatch, keys=None):
+    from app.services import llm
+
+    def list_models(ep):
+        if keys is not None:
+            keys[ep.base_url] = ep.api_key
+        if ep.base_url not in SERVED:
+            raise llm.LLMError(f"Could not reach {ep.base_url}: refused")
+        return SERVED[ep.base_url]
+    monkeypatch.setattr(llm, "list_models", list_models)
+
+
+def test_the_simple_form_is_urls_with_numbered_keys_and_empty_lists_mean_every_served_model(monkeypatch):
+    keys = {}
+    _serve(monkeypatch, keys)
+    config = runner.EvalConfig.from_env({
+        "ASK_EVAL_ENDPOINTS": "https://gw68.example/v1, gw90=https://gw90.example/v1,https://down.example/v1",
+        "ASK_EVAL_ENDPOINT_1_API_KEY": "sk-one", "ASK_EVAL_ENDPOINT_2_API_KEY": "sk-two"})
+    assert [t.name for t in config.endpoints()] == ["gw68", "gw90", "down"]
+    assert config.models == [], "resolved when the run starts"
+    problems = config.discover()
+    assert config.models == ["gw68/dsv41-flash", "gw68/qwen38-27b-pp2", "gw90/gemma-4-31b", "gw90/qwen35-122b",
+                             "gw90/qwen38-27b-fp8"], "embedding models and re-rankers are not compared"
+    assert config.vision_models == config.models, "which can see is the vision preflight's to find"
+    assert problems == ["down: Could not reach https://down.example/v1: refused"]
+    assert keys == {"https://gw68.example/v1": "sk-one", "https://gw90.example/v1": "sk-two", "https://down.example/v1": None}
+    assert runner.endpoint(config, "gw90/gemma-4-31b").api_key == "sk-two"
+    assert config.public()["endpoints"][2]["error"].startswith("Could not reach")
+
+
+def test_a_model_list_given_picks_those_each_server_serves(monkeypatch):
+    _serve(monkeypatch)
+    config = runner.EvalConfig.from_env({
+        "ASK_EVAL_ENDPOINTS": "https://gw68.example/v1,https://gw90.example/v1",
+        "ASK_EVAL_MODELS": "qwen38-27b-fp8,dsv41-flash,glm53-flash", "ASK_EVAL_VISION_MODELS": "gemma-4-31b"})
+    config.discover()
+    names = [t.name for t in config.endpoints()]
+    assert config.models == [f"{names[0]}/dsv41-flash", f"{names[1]}/qwen38-27b-fp8"]
+    assert config.vision_models == [f"{names[1]}/gemma-4-31b"]
+
+
+def test_an_unnamed_server_is_named_after_its_host(monkeypatch):
+    targets = tg.parse({"ASK_EVAL_API_BASE_URL": "https://ai-gateway.site-a.example/v1",
+                        "ASK_EVAL_ENDPOINTS": "https://ai-gateway.site-b.example/v1,https://lab.example/v1"})
+    assert [t.name for t in targets] == ["default", "ai-gateway", "lab"]
+    twice = tg.parse({"ASK_EVAL_ENDPOINTS": "https://ai-gateway.a.example/v1,https://ai-gateway.b.example/v1"})
+    assert [t.name for t in twice] == ["ai-gateway", "ai-gateway-2"]
+    with pytest.raises(tg.TargetError, match="not an http"):
+        tg.parse({"ASK_EVAL_ENDPOINTS": "https://ok.example/v1,ftp://nope"})
+
+
+def test_the_main_server_with_no_model_list_offers_every_model_it_serves(monkeypatch):
+    _serve(monkeypatch)
+    config = runner.EvalConfig.from_env({"ASK_EVAL_API_BASE_URL": "https://gw68.example/v1"})
+    config.discover()
+    assert config.models == ["dsv41-flash", "qwen38-27b-pp2"]
+    named = runner.EvalConfig.from_env({"ASK_EVAL_API_BASE_URL": "https://gw68.example/v1", "ASK_EVAL_MODELS": "DeepSeek"})
+    named.discover()
+    assert named.models == ["DeepSeek"], "a model named explicitly stays, to be reported unavailable if not served"
+
+
+def test_a_unified_run_asks_questions_only_of_the_models_that_see(tmp_path, monkeypatch):
+    """Every served model, by default; the vision preflight first, so one that cannot see is reported and never
+    taken through the questions."""
+    from app.ask_eval import runner as ask_runner
+    from app.ask_eval.__main__ import main
+    from app.services import llm
+    _serve(monkeypatch)
+    for k, v in {"ASK_EVAL_API_BASE_URL": "https://gw68.example/v1"}.items():
+        monkeypatch.setenv(k, v)
+    for k in ("ASK_EVAL_MODELS", "ASK_EVAL_VISION_MODELS", "ASK_EVAL_ENDPOINTS"):
+        monkeypatch.delenv(k, raising=False)
+
+    def look(ep, image, mime, system, user, timeout=None):
+        if ep.vision_model == "qwen38-27b-pp2":
+            raise llm.LLMError("The endpoint answered 400: this model does not accept image input")
+        return "7"
+    monkeypatch.setattr(llm, "look", look)
+    asked = {}
+
+    def ask_run(db, ds, config, **kw):
+        asked["models"] = list(config.models)
+        raise ask_runner.EvalError("stop here")
+    monkeypatch.setattr(ask_runner, "run", ask_run)
+    assert main(["run", "--kind", "unified", "--out", str(tmp_path)]) == 2
+    assert asked["models"] == ["dsv41-flash"]
+
+
+def test_in_a_unified_row_the_vision_status_comes_first():
+    row = rpt.unified_row("m", None, {"model": "m", "status": "unsupported", "reason": "no images"})
+    assert row == {"model": "m", "status": "unsupported", "reason": "vision: no images"}

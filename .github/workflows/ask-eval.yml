@@ -8,9 +8,10 @@
 # Secrets (repository or environment "ask-eval"): ASK_EVAL_API_BASE_URL, ASK_EVAL_API_KEY, optionally
 # ASK_EVAL_JUDGE_API_KEY, ARGUS_URL and ARGUS_REPORT_TOKEN (an administrator's personal token). Variables:
 # ASK_EVAL_MODELS, ASK_EVAL_RELEASE_MODEL, ASK_EVAL_EMBEDDING_MODEL, ASK_EVAL_RERANK_MODEL, ASK_EVAL_JUDGE_MODEL,
-# ASK_EVAL_APPROVED_HOSTS, ASK_EVAL_VISION_MODELS. Further servers: the secret ASK_EVAL_ENDPOINTS, a JSON list of
-# {"name", "base_url", "api_key_env", "models", "vision_models"} whose api_key_env names one of the secrets
-# ASK_EVAL_ENDPOINT_1_API_KEY … ASK_EVAL_ENDPOINT_4_API_KEY. A runner that can reach the INFN AI server is chosen with the `runner` input (a
+# ASK_EVAL_APPROVED_HOSTS, ASK_EVAL_VISION_MODELS (model lists empty: every model each server serves). Further
+# servers: the secret ASK_EVAL_ENDPOINTS, their base URLs separated by commas, the key of the n-th in the secret
+# ASK_EVAL_ENDPOINT_<n>_API_KEY (1 to 4); or a JSON list of {"name", "base_url", "api_key_env", "models",
+# "vision_models"} (docs/ask-eval.md, "Several endpoints"). A runner that can reach the INFN AI server is chosen with the `runner` input (a
 # self-hosted runner's label).
 name: ask-eval
 
@@ -67,11 +68,18 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - name: The released backend image
+        env:
+          RELEASE: ${{ inputs.release }}
         run: |
-          version="${{ inputs.release }}"
+          # v1.35.208, 1.35.208 and v.1.35.208 all name release 1.35.208; anything else is refused plainly.
+          version=$(printf '%s' "$RELEASE" | tr -d '[:space:]'); version=${version#v}; version=${version#.}
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::release '$RELEASE' is not a release tag: give it as v1.35.208"; exit 2
+          fi
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker pull "ghcr.io/infn-argus/argus-knowledge-hub-backend:${version#v}"
-          echo "IMAGE=ghcr.io/infn-argus/argus-knowledge-hub-backend:${version#v}" >> "$GITHUB_ENV"
+          docker pull "ghcr.io/infn-argus/argus-knowledge-hub-backend:$version"
+          echo "IMAGE=ghcr.io/infn-argus/argus-knowledge-hub-backend:$version" >> "$GITHUB_ENV"
+          echo "TAG=v$version" >> "$GITHUB_ENV"
       - name: Run the evaluation
         env:
           ASK_EVAL_API_BASE_URL: ${{ secrets.ASK_EVAL_API_BASE_URL }}
@@ -94,7 +102,7 @@ jobs:
           ASK_EVAL_REPEATS: ${{ inputs.repeats }}
         run: |
           mkdir -p out
-          args=(--kind "$KIND" --release "${{ inputs.release }}" --out /out)
+          args=(--kind "$KIND" --release "$TAG" --out /out)
           [ "$KIND" = vision ] || args+=(--migrate)          # a vision run uses no database
           [ -n "$MODELS" ] && args+=(--models "$MODELS")
           set +e
@@ -111,7 +119,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ask-eval-${{ inputs.release }}-${{ inputs.kind }}-${{ github.run_id }}
+          name: ask-eval-${{ env.TAG }}-${{ inputs.kind }}-${{ github.run_id }}
           path: out/
           if-no-files-found: warn
       - name: Store the report in ARGUS
@@ -127,7 +135,6 @@ jobs:
         if: inputs.attach && hashFiles('out/report.public.json') != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release }}
           KIND: ${{ inputs.kind }}
         run: |
           cp out/report.public.json "ask-eval-$KIND-$TAG.json"
