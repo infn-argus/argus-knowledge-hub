@@ -327,6 +327,19 @@ def read_units(db: Session, workspace_id: str, actor: str, image: bytes, mime: s
                        validations=[], outcome="failed", error=str(e), started=started, model=ep.vision_model,
                        profile_id=profile_id, operation="rack.units", rule_id="ai.rack.units/1")
         return {"units": [], "rack": {}, "note": f"The units could not be read on the photo ({e})."}
+    units, rack = parse_units(reply, types)
+    run = assist._record(db, workspace_id, actor, "asset", ep, input_refs=refs, hashes=hashes, redactions={},
+                         output={"units": units, "rack": rack}, validations=[], outcome="proposed" if units else "draft_only",
+                         error=None, started=started, model=ep.vision_model, profile_id=profile_id,
+                         operation="rack.units", rule_id="ai.rack.units/1")
+    return {"units": units, "rack": rack, "run_id": run.id,
+            "note": None if units else "No unit could be told apart on this photo: photograph them one by one."}
+
+
+def parse_units(reply: str, types: list[str]) -> tuple[list[dict], dict]:
+    """The units and the rack a vision model's reply describes (UNITS_SYSTEM's JSON), each kind matched to one of
+    `types`; what cannot be read is left out, never guessed."""
+    from app.intake import assist
     data = assist._payload(reply) or {}
     by_name = {t.lower(): t for t in types}
     by_name.update({t.lower() + "es" if t.lower().endswith(("s", "x", "ch", "sh")) else t.lower() + "s": t
@@ -350,12 +363,7 @@ def read_units(db: Session, workspace_id: str, actor: str, image: bytes, mime: s
     r = data.get("rack") if isinstance(data.get("rack"), dict) else {}
     rack = {"label": _text(r.get("label")), "total_units": _int(r.get("total_units"), 1, 60),
             "evidence": _text(r.get("evidence"), 800)}
-    run = assist._record(db, workspace_id, actor, "asset", ep, input_refs=refs, hashes=hashes, redactions={},
-                         output={"units": units, "rack": rack}, validations=[], outcome="proposed" if units else "draft_only",
-                         error=None, started=started, model=ep.vision_model, profile_id=profile_id,
-                         operation="rack.units", rule_id="ai.rack.units/1")
-    return {"units": units, "rack": rack, "run_id": run.id,
-            "note": None if units else "No unit could be told apart on this photo: photograph them one by one."}
+    return units, rack
 
 
 def positions(units: list[dict], top_u: Optional[int]) -> list[Optional[int]]:

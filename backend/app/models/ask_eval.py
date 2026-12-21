@@ -50,6 +50,11 @@ class AskEvalSettings(Base):
     judge_base_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     encrypted_judge_key: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     approved_hosts: Mapped[list] = mapped_column(JSONB, default=list)
+    # The vision models of the server above (a vision run, app/ask_eval/vision).
+    vision_models: Mapped[list] = mapped_column(JSONB, default=list)
+    # Further servers a benchmark compares (app/ask_eval/targets.py): [{"name", "base_url", "encrypted_key",
+    # "models", "vision_models"}], each key encrypted like the one above and never returned.
+    endpoints: Mapped[list] = mapped_column(JSONB, default=list)
     repeats: Mapped[int] = mapped_column(Integer, default=3)
     case_timeout_s: Mapped[int] = mapped_column(Integer, default=300)
     max_output_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)

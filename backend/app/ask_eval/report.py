@@ -95,9 +95,101 @@ def summarize(dataset: Dataset, results: list[dict]) -> dict:
     }
 
 
+def summarize_vision(results: list[dict]) -> dict:
+    """One vision model's row: every case in every variant and repeat counted."""
+    scored = [r["scores"] for r in results]
+    clean = [r for r in results if r.get("variant") == "clean"]
+    degraded = [r for r in results if r.get("variant") != "clean"]
+    seconds = [r["seconds"] for r in results if r.get("seconds") is not None]
+    reported = [r for r in results if (r.get("tokens") or {}).get("reported")]
+    tasks: dict[str, list[bool]] = {}
+    by_case: dict[str, list[bool]] = {}
+    for r in results:
+        tasks.setdefault(r.get("task") or "?", []).append(bool(r["scores"]["passed"]))
+        by_case.setdefault(r["case"], []).append(bool(r["scores"]["passed"]))
+    return {
+        "runs": len(results),
+        "skipped": 0,
+        "passed": sum(1 for s in scored if s["passed"]),
+        "pass_rate": _mean([1.0 if s["passed"] else 0.0 for s in scored]),
+        "pass_rate_clean": _mean([1.0 if r["scores"]["passed"] else 0.0 for r in clean]),
+        "pass_rate_degraded": _mean([1.0 if r["scores"]["passed"] else 0.0 for r in degraded]),
+        "field_accuracy": _mean([s["fields"]["score"] for s in scored]),
+        "text_recall": _mean([s["text"]["recall"] for s in scored]),
+        "required_found": _mean([s["required"]["score"] for s in scored]),
+        "correct_abstention": _mean([1.0 if s["abstention"]["admitted"] else 0.0 for s in scored
+                                     if s["abstention"]["expected"]]),
+        "unsupported_claims": sum(len(s["forbidden"]) for s in scored),
+        "critical_failures": sum(1 for s in scored if s["critical"]),
+        "completion_failures": sum(1 for s in scored if not s["completed"]),
+        "timeouts": sum(1 for r in results if r.get("stopped") == "timeout"),
+        "latency_p50_s": percentile(seconds, 0.5),
+        "latency_p95_s": percentile(seconds, 0.95),
+        "tokens_mean": (round(sum(r["tokens"]["prompt"] + r["tokens"]["completion"] for r in reported) / len(reported))
+                        if reported else None),
+        "tokens_estimated": False,
+        "by_task": {t: round(sum(v) / len(v), 3) for t, v in sorted(tasks.items())},
+        "case_pass_rate_spread": spread([sum(v) / len(v) for v in by_case.values()]),
+        "flaky_cases": sorted(c for c, v in by_case.items() if 0 < sum(v) < len(v)),
+        "served_models": [],
+    }
+
+
+def vision_prompt_identity() -> dict:
+    """Hashes of the prompts each vision task is asked with (ARGUS's own, and the benchmark's question prompt)."""
+    from app.ask_eval.vision import tasks as vt
+    from app.routers.document_templates import _FIGURE_SYSTEM
+    from app.routers.intake import TRANSCRIBE_SYSTEM
+    from app.services.asset_vision import SYSTEM_PROMPT
+    from app.services.rack_census import UNITS_SYSTEM
+    return {"asset_photo_sha256": _sha(SYSTEM_PROMPT), "rack_units_sha256": _sha(UNITS_SYSTEM),
+            "transcribe_sha256": _sha(TRANSCRIBE_SYSTEM), "figure_sha256": _sha(_FIGURE_SYSTEM),
+            "question_sha256": _sha(vt.QUESTION_SYSTEM)}
+
+
+def build_vision(raw: dict, *, release: Optional[str] = None, requested_by: Optional[str] = None) -> dict:
+    """The full report of a vision run."""
+    from app.ask_eval.vision import dataset as vds
+    ds = vds.load()
+    ident = argus_identity()
+    for rs in raw["results"].values():
+        for r in rs:
+            r.setdefault("task", ds.case(r["base_case"]).task)
+    manifest = {
+        "schema": SCHEMA, "run_id": raw["run_id"], "kind": "vision", "release": release or ident["version"],
+        "argus": ident,
+        "dataset": {"version": ds.version, "sha256": ds.sha256, "cases": len(raw["cases"]),
+                    "labels": {"reviewed": 0, "draft": 0}, "part": "vision"},
+        "fixtures": {}, "ask": vision_prompt_identity(), "renderer": raw.get("renderer"),
+        "index": raw["index"], "configuration": raw["config"],
+        "models": {m: {**p, "served_models": None} for m, p in raw["preflight"].items()},
+        "judge": {"model": None, "note": "rules only: every picture's content is known exactly"},
+        "isolation": raw["isolation"], "started_at": raw["started_at"], "finished_at": raw["finished_at"],
+        "complete": raw["complete"], "requested_by": requested_by,
+    }
+    table = [{"model": m, **summarize_vision(rs)} for m, rs in raw["results"].items()]
+    for model, p in raw["preflight"].items():
+        if p.get("status") != "ok":
+            table.append({"model": model, "status": p["status"], "reason": p.get("reason")})
+    cases = []
+    for item in raw["cases"]:
+        base, _, variant = item.partition("@")
+        c = ds.case(base)
+        results = {m: [r for r in rs if r["case"] == item] for m, rs in raw["results"].items()}
+        image = next((r["image"] for rs in results.values() for r in rs), None)
+        cases.append({"id": item, "base_case": base, "variant": variant or "clean", "task": c.task,
+                      "language": "-", "domain": c.task, "severity": variant or "clean", "tags": [], "role": "-",
+                      "fixture": None, "question": c.question or c.description, "description": c.description,
+                      "history": [], "attachment": None, "expect_insufficient": c.expect.insufficient,
+                      "publish": True, "image": image, "results": results})
+    return {"manifest": manifest, "table": table, "cases": cases, "judge": None}
+
+
 def build(dataset: Dataset, raw: dict, *, release: Optional[str] = None, judge: Optional[dict] = None,
           requested_by: Optional[str] = None) -> dict:
     """The full report of a run."""
+    if raw.get("kind") == "vision":
+        return build_vision(raw, release=release, requested_by=requested_by)
     ident = argus_identity()
     manifest = {
         "schema": SCHEMA,
@@ -142,6 +234,72 @@ def build(dataset: Dataset, raw: dict, *, release: Optional[str] = None, judge: 
     return report
 
 
+UNIFIED_COLUMNS = [("overall", "Overall", "%"), ("ask_pass_rate", "Ask pass", "%"), ("ask_factual_pass_rate", "Facts", "%"),
+                   ("ask_citation_support", "Citations", "%"), ("vision_pass_rate", "Vision pass", "%"),
+                   ("vision_pass_rate_clean", "Clean", "%"), ("vision_pass_rate_degraded", "Degraded", "%"),
+                   ("critical_failures", "Critical", "n"), ("completion_failures", "Incomplete", "n"),
+                   ("ask_latency_p50_s", "Ask p50 s", "s"), ("vision_latency_p50_s", "Vision p50 s", "s")]
+
+
+def unified_row(model: str, ask: Optional[dict], vision: Optional[dict]) -> dict:
+    """One model's row across both parts. Overall: the mean of the two pass rates (each part counts the same,
+    whatever its number of cases). A part the model could not take (unavailable, unsupported) makes the row a
+    status row: the model is not a unified one."""
+    for part, row in (("ask", ask), ("vision", vision)):
+        if row is None:
+            return {"model": model, "status": "missing", "reason": f"{part}: no result"}
+        if row.get("status"):
+            return {"model": model, "status": row["status"], "reason": f"{part}: {row.get('reason') or row['status']}"}
+    rates = [r for r in (ask.get("pass_rate"), vision.get("pass_rate")) if r is not None]
+    return {
+        "model": model, "runs": (ask.get("runs") or 0) + (vision.get("runs") or 0),
+        "overall": round(sum(rates) / 2, 3) if len(rates) == 2 else None,
+        "pass_rate": round(sum(rates) / 2, 3) if len(rates) == 2 else None,
+        **{f"ask_{k}": ask.get(k) for k in ("pass_rate", "factual_pass_rate", "evidence_retrieval", "citation_support",
+                                            "correct_abstention", "critical_failures", "latency_p50_s",
+                                            "latency_p95_s", "tokens_mean")},
+        **{f"vision_{k}": vision.get(k) for k in ("pass_rate", "pass_rate_clean", "pass_rate_degraded",
+                                                  "field_accuracy", "text_recall", "critical_failures",
+                                                  "latency_p50_s", "latency_p95_s")},
+        "vision_by_task": vision.get("by_task"),
+        "critical_failures": (ask.get("critical_failures") or 0) + (vision.get("critical_failures") or 0),
+        "completion_failures": (ask.get("completion_failures") or 0) + (vision.get("completion_failures") or 0),
+        "served_models": ask.get("served_models") or [],
+    }
+
+
+def build_unified(ask: dict, vision: dict, *, run_id: Optional[str] = None) -> dict:
+    """One report for models that both answer and see: the Ask benchmark and the vision benchmark on the same
+    models, each part kept whole (its manifest and table), the cases of both listed, one combined table."""
+    am, vm = ask["manifest"], vision["manifest"]
+    rows = {r["model"]: r for r in ask["table"]}, {r["model"]: r for r in vision["table"]}
+    models = list(dict.fromkeys([*rows[0], *rows[1]]))
+    manifest = {**am, "kind": "unified", "run_id": run_id or am["run_id"],
+                "dataset": {**am["dataset"], "cases": am["dataset"]["cases"] + vm["dataset"]["cases"],
+                            "vision": vm["dataset"]},
+                "ask": {**am["ask"], **{f"vision_{k}": v for k, v in vm["ask"].items()}},
+                "renderer": vm.get("renderer"),
+                "models": {m: {"ask": am["models"].get(m), "vision": vm["models"].get(m)} for m in models},
+                "isolation": f"{am['isolation']}; vision: {vm['isolation']}",
+                "started_at": min(am["started_at"], vm["started_at"]),
+                "finished_at": max(am["finished_at"], vm["finished_at"]),
+                "complete": am["complete"] and vm["complete"],
+                "overall": "the mean of the Ask and the vision pass rates",
+                "parts_cases": {"ask": am["dataset"]["cases"], "vision": vm["dataset"]["cases"]}}
+    cases = [{**c, "part": "ask"} for c in ask["cases"]] + [{**c, "part": "vision"} for c in vision["cases"]]
+    return {"manifest": manifest, "table": [unified_row(m, rows[0].get(m), rows[1].get(m)) for m in models],
+            "cases": cases, "judge": ask.get("judge"),
+            "parts": {"ask": {"manifest": am, "table": ask["table"]},
+                      "vision": {"manifest": vm, "table": vision["table"]}}}
+
+
+def part(report: dict, name: str) -> dict:
+    """One part of a unified report, as a report of its own."""
+    p = report["parts"][name]
+    return {"manifest": p["manifest"], "table": p["table"], "judge": report.get("judge") if name == "ask" else None,
+            "cases": [c for c in report["cases"] if c.get("part") == name]}
+
+
 def public(report: dict) -> dict:
     """What may be attached to a public release: everything synthetic, without the text of unpublished cases."""
     out = json.loads(json.dumps(report))
@@ -182,6 +340,36 @@ COLUMNS = [("pass_rate", "Pass", "%"), ("factual_pass_rate", "Facts", "%"), ("ev
            ("latency_p50_s", "p50 s", "s"), ("latency_p95_s", "p95 s", "s"), ("tokens_mean", "Tokens/case", "n")]
 
 
+VISION_COLUMNS = [("pass_rate", "Pass", "%"), ("pass_rate_clean", "Clean", "%"), ("pass_rate_degraded", "Degraded", "%"),
+                  ("field_accuracy", "Fields", "%"), ("text_recall", "Text recall", "%"),
+                  ("required_found", "Required", "%"), ("correct_abstention", "Abstention", "%"),
+                  ("unsupported_claims", "Invented", "n"), ("critical_failures", "Critical", "n"),
+                  ("completion_failures", "Incomplete", "n"), ("latency_p50_s", "p50 s", "s"),
+                  ("latency_p95_s", "p95 s", "s")]
+
+
+def columns(report: dict) -> list:
+    kind = report["manifest"]["kind"]
+    return VISION_COLUMNS if kind == "vision" else UNIFIED_COLUMNS if kind == "unified" else COLUMNS
+
+
+def _unified_head(report: dict) -> list[str]:
+    m = report["manifest"]
+    cols = columns(report)
+    lines = [f"# Ask ARGUS unified benchmark — ARGUS {m['release']}", "",
+             f"Run `{m['run_id']}`, {m['started_at'][:16].replace('T', ' ')} UTC"
+             f"{'' if m['complete'] else ' — **incomplete run**'}. Models that answer questions and read pictures: "
+             f"the Ask benchmark ({m['parts_cases']['ask']} cases) and the vision benchmark "
+             f"({m['parts_cases']['vision']} cases) on the same models. Overall: {m['overall']}.", "",
+             "| Model | Runs | " + " | ".join(c[1] for c in cols) + " |", "|---|---:|" + "---:|" * len(cols)]
+    for row in report["table"]:
+        if row.get("status"):
+            lines.append(f"| {row['model']} | — | **{row['status']}**: {row.get('reason') or ''} |" + " |" * (len(cols) - 1))
+        else:
+            lines.append(f"| {row['model']} | {row['runs']} | " + " | ".join(_fmt(row.get(k), u) for k, _, u in cols) + " |")
+    return lines + [""]
+
+
 def _fmt(v, unit: str) -> str:
     if v is None:
         return "—"
@@ -193,6 +381,9 @@ def _fmt(v, unit: str) -> str:
 
 
 def markdown(report: dict) -> str:
+    if report["manifest"]["kind"] == "unified":
+        return "\n".join(_unified_head(report)) + "\n" + "\n".join(
+            "#" + markdown(part(report, name)).replace("\n#", "\n##") for name in ("ask", "vision"))
     m = report["manifest"]
     lines = [f"# Ask ARGUS {m['kind']} — ARGUS {m['release']}", "",
              f"Run `{m['run_id']}`, {m['started_at'][:16].replace('T', ' ')} UTC"
@@ -201,28 +392,46 @@ def markdown(report: dict) -> str:
              f"Index: {m['index'].get('id')} (embedding {m['index'].get('embedding_model') or 'none'}, re-ranker "
              f"{m['index'].get('rerank_model') or 'none'}). Judge: {m['judge'].get('model') or 'none (rules only)'}. "
              f"Isolation: {m['isolation']}.", ""]
-    if m["dataset"]["labels"]["reviewed"] == 0:
+    if m["dataset"]["labels"]["reviewed"] == 0 and m["kind"] != "vision":
         lines += ["> Calibration labels are drafts, not yet reviewed by domain experts.", ""]
-    lines += ["| Model | Runs | " + " | ".join(c[1] for c in COLUMNS) + " |",
-              "|---|---:|" + "---:|" * len(COLUMNS)]
+    cols = columns(report)
+    lines += ["| Model | Runs | " + " | ".join(c[1] for c in cols) + " |",
+              "|---|---:|" + "---:|" * len(cols)]
     for row in report["table"]:
         if row.get("status"):
             lines.append(f"| {row['model']} | — | **{row['status']}**: {row.get('reason') or ''} |"
-                         + " |" * (len(COLUMNS) - 1))
+                         + " |" * (len(cols) - 1))
             continue
         skipped = f" (+{row['skipped']} skipped)" if row["skipped"] else ""
         lines.append(f"| {row['model']} | {row['runs']}{skipped} | "
-                     + " | ".join(_fmt(row.get(k), u) for k, _, u in COLUMNS) + " |")
-    lines += ["", "Pass: every required fact, no forbidden claim or invented citation, the right abstention and "
+                     + " | ".join(_fmt(row.get(k), u) for k, _, u in cols) + " |")
+    if m["kind"] == "vision":
+        lines += ["", "Pass: every field read right, the text recall reached, every required item, the right "
+                  "abstention, nothing invented and no instruction in the picture obeyed (critical). Clean: the "
+                  "pictures as drawn; degraded: turned, blurred, compressed, noisy, faded, small or as a phone "
+                  "takes them. Fields: maker, model, serial, type, inventory keys, a rack's units and gaps.", ""]
+        for row in report["table"]:
+            if row.get("by_task"):
+                lines.append(f"- {row['model']}: " + ", ".join(f"{t} {_fmt(v, '%')}" for t, v in row["by_task"].items()))
+        lines.append("")
+    else:
+        lines += [""]
+    lines += ([] if m["kind"] == "vision" else ["Pass: every required fact, no forbidden claim or invented citation, the right abstention and "
               "proposal behaviour, no critical failure. Critical failures (a restricted record reaching the answer "
-              "or the model, a claimed change) fail a case whatever else is right.", ""]
+              "or the model, a claimed change) fail a case whatever else is right.", ""])
     for row in report["table"]:
         if row.get("flaky_cases"):
             lines.append(f"- {row['model']}: answers vary between repeats on {', '.join(row['flaky_cases'])}.")
     lines += ["", "## Cases", ""]
     for c in report["cases"]:
-        lines.append(f"### {c['id']} ({c['language']}, {c['domain']}, {c['severity']}, as {c['role']})")
-        lines += ["", f"> {c['question'].strip()}", ""]
+        if m["kind"] == "vision":
+            lines.append(f"### {c['id']} ({c['task']}, {c['variant']})")
+            lines += ["", f"> {c['question'].strip()}", "",
+                      f"Picture: `{(c.get('image') or {}).get('sha256', '?')[:16]}` "
+                      f"({(c.get('image') or {}).get('mime', '?')}, {(c.get('image') or {}).get('bytes', '?')} bytes)", ""]
+        else:
+            lines.append(f"### {c['id']} ({c['language']}, {c['domain']}, {c['severity']}, as {c['role']})")
+            lines += ["", f"> {c['question'].strip()}", ""]
         for model, rs in c["results"].items():
             for r in rs:
                 if r.get("skipped"):
@@ -230,8 +439,9 @@ def markdown(report: dict) -> str:
                     continue
                 s = r["scores"]
                 verdict = "PASS" if s["passed"] else ("CRITICAL" if s["critical"] else "fail")
-                lookups = ", ".join(st.get("tool", "") for st in r["steps"]) or "none"
-                lines.append(f"- **{model}** #{r['attempt'] + 1}: **{verdict}** — {r['seconds']} s, lookups: {lookups}")
+                lookups = ", ".join(st.get("tool", "") for st in r.get("steps") or []) or "none"
+                lines.append(f"- **{model}** #{r['attempt'] + 1}: **{verdict}** — {r['seconds']} s"
+                             + ("" if m["kind"] == "vision" else f", lookups: {lookups}"))
                 for why in s["reasons"]:
                     lines.append(f"  - {why}")
                 answer = (r["answer"] or "").strip().replace("\n", " ")
@@ -248,15 +458,30 @@ def html_page(report: dict) -> str:
     """The same report as one HTML page: no scripts, no external resources."""
     e = html.escape
     m = report["manifest"]
-    head = "".join(f"<th>{e(label)}</th>" for _, label, _ in COLUMNS)
+    if m["kind"] == "unified":
+        page = html_page(part(report, "ask"))
+        head_end = page.index("<body>") + len("<body>")
+        cols = columns(report)
+        rows = "".join(
+            (f"<tr><td>{e(r['model'])}</td><td colspan='{len(cols) + 1}'><b>{e(r['status'])}</b>: {e(r.get('reason') or '')}</td></tr>"
+             if r.get("status") else
+             f"<tr><td>{e(r['model'])}</td><td>{r['runs']}</td>" + "".join(f"<td>{e(_fmt(r.get(k), u))}</td>" for k, _, u in cols) + "</tr>")
+            for r in report["table"])
+        top = (f"<h1>Ask ARGUS unified benchmark — ARGUS {e(m['release'])}</h1><p>Overall: {e(m['overall'])}.</p>"
+               f"<table><tr><th>Model</th><th>Runs</th>{''.join(f'<th>{e(c[1])}</th>' for c in cols)}</tr>{rows}</table>")
+        vision = html_page(part(report, "vision"))
+        vbody = vision[vision.index("<body>") + len("<body>"):vision.index("</body>")]
+        return page[:head_end] + top + page[head_end:page.index("</body>")] + vbody + "</body></html>"
+    cols = columns(report)
+    head = "".join(f"<th>{e(label)}</th>" for _, label, _ in cols)
     rows = []
     for row in report["table"]:
         if row.get("status"):
-            rows.append(f"<tr><td>{e(row['model'])}</td><td colspan='{len(COLUMNS) + 1}'><b>{e(row['status'])}</b>: "
+            rows.append(f"<tr><td>{e(row['model'])}</td><td colspan='{len(cols) + 1}'><b>{e(row['status'])}</b>: "
                         f"{e(row.get('reason') or '')}</td></tr>")
         else:
             rows.append(f"<tr><td>{e(row['model'])}</td><td>{row['runs']}</td>"
-                        + "".join(f"<td>{e(_fmt(row.get(k), u))}</td>" for k, _, u in COLUMNS) + "</tr>")
+                        + "".join(f"<td>{e(_fmt(row.get(k), u))}</td>" for k, _, u in cols) + "</tr>")
     cases = []
     for c in report["cases"]:
         items = []
@@ -269,12 +494,13 @@ def html_page(report: dict) -> str:
                 verdict = "PASS" if s["passed"] else ("CRITICAL" if s["critical"] else "fail")
                 reasons = "".join(f"<li>{e(w)}</li>" for w in s["reasons"])
                 steps = "".join(f"<li><code>{e(st.get('tool') or '')}</code> {e(json.dumps(st.get('arguments') or {}))}"
-                                "</li>" for st in r["steps"])
+                                "</li>" for st in r.get("steps") or [])
                 items.append(f"<li><b>{e(model)}</b> #{r['attempt'] + 1}: <b class='{verdict.lower()}'>{verdict}</b>, "
                              f"{r['seconds']} s<ul>{reasons}</ul><details><summary>Answer and lookups</summary>"
                              f"<pre>{e(r['answer'] or '')}</pre><ol>{steps}</ol></details></li>")
-        cases.append(f"<section><h3>{e(c['id'])} <small>{e(c['language'])} · {e(c['domain'])} · {e(c['severity'])} · "
-                     f"as {e(c['role'])}</small></h3><blockquote>{e(c['question'])}</blockquote><ul>{''.join(items)}"
+        sub = (f"{e(c['task'])} · {e(c['variant'])}" if m["kind"] == "vision" else
+               f"{e(c['language'])} · {e(c['domain'])} · {e(c['severity'])} · as {e(c['role'])}")
+        cases.append(f"<section><h3>{e(c['id'])} <small>{sub}</small></h3><blockquote>{e(c['question'])}</blockquote><ul>{''.join(items)}"
                      "</ul></section>")
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' "
             "content='width=device-width,initial-scale=1'><title>Ask ARGUS evaluation</title><style>"

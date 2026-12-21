@@ -8,8 +8,12 @@
                                 personal token)
 
 KIND: release (the production candidate, ASK_EVAL_RELEASE_MODEL or the first of ASK_EVAL_MODELS), benchmark (every
-model of ASK_EVAL_MODELS), configurations (ASK_EVAL_CONFIGURATIONS: a JSON list of {"name", "model",
-"embedding_model", "rerank_model"}, each with its own index), simulated (the deterministic stand-ins: no server).
+model of ASK_EVAL_MODELS and of every endpoint of ASK_EVAL_ENDPOINTS), configurations (ASK_EVAL_CONFIGURATIONS: a
+JSON list of {"name", "model", "embedding_model", "rerank_model"}, each with its own index), simulated (the
+deterministic stand-ins: no server), unified (models that both answer and see: the Ask benchmark and the vision
+benchmark on the models named both in ASK_EVAL_MODELS and ASK_EVAL_VISION_MODELS, one report), vision (every vision model of ASK_EVAL_VISION_MODELS and of the endpoints, on
+synthetic pictures: equipment photos, racks, nameplates, scanned tables, plots, PDF schematics; no database;
+--standins for the deterministic stand-ins).
 """
 from __future__ import annotations
 
@@ -44,19 +48,46 @@ def cmd_validate(_args) -> int:
     return 0
 
 
-def cmd_run(args) -> int:
-    from app.ask_eval import dataset, judge as judge_mod, report as rpt, runner, standins
-    from app.db import SessionLocal
-    if args.migrate:
-        import subprocess
-        subprocess.run(["alembic", "upgrade", "head"], check=True, cwd=str(Path(__file__).resolve().parents[2]))
-    ds = dataset.load()
-    config = runner.EvalConfig.from_env()
-    if args.repeats:
-        config.repeats = args.repeats
-    if args.models:
-        config.models = [m.strip() for m in args.models.split(",") if m.strip()]
-    cases = [c.strip() for c in args.cases.split(",")] if args.cases else None
+def cmd_vision(args) -> int:
+    """A vision run: no database, the pictures drawn here, ARGUS's vision prompts and parsers."""
+    from app.ask_eval import report as rpt, runner
+    from app.ask_eval.vision import dataset as vds, runner as vrun, standins as vstand
+    try:
+        config = runner.EvalConfig.from_env()
+        if args.repeats:
+            config.repeats = args.repeats
+        if args.models:
+            config.vision_models = [m.strip() for m in args.models.split(",") if m.strip()]
+        ds = vds.load()
+        cases = [c.strip() for c in args.cases.split(",")] if args.cases else None
+        progress = _progress(args)
+        if args.standins:
+            config.vision_models = list(vstand.MODELS)
+            raw = vrun.run(ds, config, case_ids=cases, look_factory=vstand.factory(ds), progress=progress,
+                           run_id=args.run_id)
+        else:
+            if not config.endpoints() or not config.vision_models:
+                print("a vision run needs an endpoint with vision models (ASK_EVAL_API_BASE_URL and "
+                      "ASK_EVAL_VISION_MODELS, or ASK_EVAL_ENDPOINTS)", file=sys.stderr)
+                return 2
+            raw = vrun.run(ds, config, case_ids=cases, progress=progress, run_id=args.run_id)
+        report = rpt.build(None, raw, release=args.release)
+    except runner.EvalError as e:
+        print(f"ask-eval: {e}", file=sys.stderr)
+        return 2
+    sums = _write(Path(args.out), report)
+    print(_summary(rpt.markdown(report)))
+    print(json.dumps(sums))
+    return 0 if report["manifest"]["complete"] else 3
+
+
+def _summary(md: str) -> str:
+    """The report's text up to its (first) list of cases: what a run prints."""
+    import re
+    return re.split(r"(?m)^#+ Cases$", md, maxsplit=1)[0].rstrip() + "\n"
+
+
+def _progress(args):
     progress_file = Path(args.progress_file) if args.progress_file else None
 
     def progress(event: dict) -> None:
@@ -65,6 +96,104 @@ def cmd_run(args) -> int:
         if progress_file:
             with progress_file.open("a") as f:
                 f.write(line + "\n")
+    return progress
+
+
+def _judge(config, ds, raw):
+    """The optional judge's findings on an Ask run (None without a judge model)."""
+    from app.ask_eval import judge as judge_mod, runner
+    if not config.judge_model:
+        return None
+    from app.services.llm import Endpoint
+    jep = Endpoint(base_url=config.judge_base_url or config.base_url, model=config.judge_model,
+                   api_key=config.judge_api_key or config.api_key)
+    host = (__import__("urllib.parse").parse.urlparse(jep.base_url).hostname or "").lower()
+    j = judge_mod.Judge(jep, approved_for_restricted=host in {h.lower() for h in config.approved_hosts})
+    return judge_mod.run(j, ds, raw, lambda c: runner.restricted(ds, c))
+
+
+def cmd_unified(args) -> int:
+    """Models that answer and see: the Ask benchmark, then the vision benchmark, on the same models; one report.
+    The models are those named both as chat and as vision models (or --models, each of which must be both)."""
+    from app.ask_eval import dataset, report as rpt, runner, standins
+    from app.ask_eval.vision import dataset as vds, runner as vrun, standins as vstand
+    from app.db import SessionLocal
+    try:
+        config = runner.EvalConfig.from_env()
+    except runner.EvalError as e:
+        print(f"ask-eval: {e}", file=sys.stderr)
+        return 2
+    if args.repeats:
+        config.repeats = args.repeats
+    if args.standins:
+        models = list(vstand.MODELS)
+    else:
+        both = [m for m in config.models if m in set(config.vision_models)]
+        models = [m.strip() for m in args.models.split(",") if m.strip()] if args.models else both
+        missing = [m for m in models if m not in both]
+        if missing or not models:
+            print("a unified run needs models named both as chat and as vision models"
+                  + (f"; not both: {', '.join(missing)}" if missing else
+                     f" (chat: {', '.join(config.models) or 'none'}; vision: {', '.join(config.vision_models) or 'none'})"),
+                  file=sys.stderr)
+            return 2
+    if args.migrate:
+        import subprocess
+        subprocess.run(["alembic", "upgrade", "head"], check=True, cwd=str(Path(__file__).resolve().parents[2]))
+    ds, vset = dataset.load(), vds.load()
+    cases = [c.strip() for c in args.cases.split(",")] if args.cases else []
+    vision_ids = {c.id for c in vset.cases}
+    ask_cases = [c for c in cases if c.split("@")[0] not in vision_ids] or None   # --cases names either kind
+    vision_cases = [c for c in cases if c.split("@")[0] in vision_ids] or None
+    progress = _progress(args)
+    config.models, config.vision_models = list(models), list(models)
+    db = SessionLocal()
+    try:
+        if args.standins:
+            with standins.installed(ds):
+                raw = runner.run(db, ds, config, kind="simulated", case_ids=ask_cases,
+                                 endpoint_factory=standins.factory(ds), progress=progress, run_id=args.run_id,
+                                 allow_shared_database=args.allow_shared_database)
+        else:
+            raw = runner.run(db, ds, config, kind="benchmark", case_ids=ask_cases, progress=progress,
+                             run_id=args.run_id, allow_shared_database=args.allow_shared_database)
+        ask = rpt.build(ds, raw, release=args.release, judge=None if args.standins else _judge(config, ds, raw))
+        vraw = vrun.run(vset, config, case_ids=vision_cases, progress=progress, run_id=args.run_id,
+                        look_factory=vstand.factory(vset) if args.standins else None)
+        report = rpt.build_unified(ask, rpt.build(None, vraw, release=args.release), run_id=args.run_id)
+    except runner.EvalError as e:
+        print(f"ask-eval: {config.scrub(str(e))}", file=sys.stderr)
+        return 2
+    finally:
+        db.close()
+    sums = _write(Path(args.out), report)
+    print(_summary(rpt.markdown(report)))
+    print(json.dumps(sums))
+    return 0 if report["manifest"]["complete"] else 3
+
+
+def cmd_run(args) -> int:
+    from app.ask_eval import dataset, report as rpt, runner, standins
+    if args.kind == "vision":
+        return cmd_vision(args)
+    if args.kind == "unified":
+        return cmd_unified(args)
+    from app.db import SessionLocal
+    if args.migrate:
+        import subprocess
+        subprocess.run(["alembic", "upgrade", "head"], check=True, cwd=str(Path(__file__).resolve().parents[2]))
+    ds = dataset.load()
+    try:
+        config = runner.EvalConfig.from_env()
+    except runner.EvalError as e:
+        print(f"ask-eval: {e}", file=sys.stderr)
+        return 2
+    if args.repeats:
+        config.repeats = args.repeats
+    if args.models:
+        config.models = [m.strip() for m in args.models.split(",") if m.strip()]
+    cases = [c.strip() for c in args.cases.split(",")] if args.cases else None
+    progress = _progress(args)
 
     db = SessionLocal()
     try:
@@ -78,20 +207,14 @@ def cmd_run(args) -> int:
             raw = _configurations(db, ds, config, cases, progress, args)
         else:
             if not config.configured:
-                print("ASK_EVAL_API_BASE_URL and ASK_EVAL_MODELS are needed for a live run", file=sys.stderr)
+                print("an endpoint and its models are needed for a live run (ASK_EVAL_API_BASE_URL and ASK_EVAL_MODELS, "
+                      "or ASK_EVAL_ENDPOINTS)", file=sys.stderr)
                 return 2
             if args.kind == "release":
                 config.models = [os.environ.get("ASK_EVAL_RELEASE_MODEL") or config.models[0]]
             raw = runner.run(db, ds, config, kind=args.kind, case_ids=cases, progress=progress, run_id=args.run_id,
                              allow_shared_database=args.allow_shared_database)
-        judged = None
-        if config.judge_model and args.kind != "simulated":
-            from app.services.llm import Endpoint
-            jep = Endpoint(base_url=config.judge_base_url or config.base_url, model=config.judge_model,
-                           api_key=config.judge_api_key or config.api_key)
-            host = (__import__("urllib.parse").parse.urlparse(jep.base_url).hostname or "").lower()
-            j = judge_mod.Judge(jep, approved_for_restricted=host in {h.lower() for h in config.approved_hosts})
-            judged = judge_mod.run(j, ds, raw, lambda c: runner.restricted(ds, c))
+        judged = _judge(config, ds, raw) if args.kind != "simulated" else None
         report = rpt.build(ds, raw, release=args.release, judge=judged)
     except runner.EvalError as e:
         print(f"ask-eval: {config.scrub(str(e))}", file=sys.stderr)
@@ -99,7 +222,7 @@ def cmd_run(args) -> int:
     finally:
         db.close()
     sums = _write(Path(args.out), report)
-    print(rpt.markdown(report).split("## Cases")[0])
+    print(_summary(rpt.markdown(report)))
     print(json.dumps(sums))
     return 0 if report["manifest"]["complete"] else 3
 
@@ -176,7 +299,9 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("validate")
     r = sub.add_parser("run")
-    r.add_argument("--kind", choices=["release", "benchmark", "configurations", "simulated"], required=True)
+    r.add_argument("--kind", choices=["release", "benchmark", "configurations", "simulated", "vision", "unified"],
+                   required=True)
+    r.add_argument("--standins", action="store_true", help="vision, unified: the deterministic stand-ins, no server")
     r.add_argument("--models")
     r.add_argument("--repeats", type=int)
     r.add_argument("--cases")

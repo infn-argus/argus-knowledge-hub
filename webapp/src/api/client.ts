@@ -3495,8 +3495,21 @@ export const catalogueCollectionsApi = {
 };
 
 /** Administration › Ask evaluation (backend app/ask_eval, docs/ask-eval.md). */
+/** A further model server a benchmark compares; its key is never returned. */
+export interface AskEvalEndpoint {
+  name: string; base_url: string; api_key_set: boolean; models: string[]; vision_models: string[];
+}
+/** An endpoint as saved: leave api_key out to keep the saved one. */
+export interface AskEvalEndpointIn {
+  name: string; base_url: string; api_key?: string; clear_api_key?: boolean; models: string[]; vision_models: string[];
+}
 export interface AskEvalSettings {
   base_url: string | null; api_key_set: boolean; models: string[]; release_model: string | null;
+  vision_models?: string[]; endpoints?: AskEvalEndpoint[];
+  /** The models a run may ask, as the run names them (`endpoint/model` with several endpoints). */
+  run_models?: string[]; run_vision_models?: string[];
+  /** The models a unified run may ask: named both as chat and as vision models. */
+  run_unified_models?: string[];
   embedding_model: string | null; rerank_model: string | null; judge_model: string | null;
   judge_base_url: string | null; judge_api_key_set: boolean; approved_hosts: string[]; repeats: number;
   case_timeout_s: number; max_output_tokens: number | null; updated_by: string | null; updated_at: string | null;
@@ -3511,6 +3524,15 @@ export interface AskEvalRow {
   correct_abstention?: number | null; critical_failures?: number; completion_failures?: number; timeouts?: number;
   latency_p50_s?: number | null; latency_p95_s?: number | null; tokens_mean?: number | null; flaky_cases?: string[];
   served_models?: string[];
+  // A vision run's row.
+  pass_rate_clean?: number | null; pass_rate_degraded?: number | null; field_accuracy?: number | null;
+  text_recall?: number | null; required_found?: number | null; unsupported_claims?: number;
+  by_task?: Record<string, number>;
+  // A unified run's row: both parts of the same model.
+  overall?: number | null; ask_pass_rate?: number | null; ask_factual_pass_rate?: number | null;
+  ask_citation_support?: number | null; ask_latency_p50_s?: number | null; vision_pass_rate?: number | null;
+  vision_pass_rate_clean?: number | null; vision_pass_rate_degraded?: number | null;
+  vision_critical_failures?: number; vision_latency_p50_s?: number | null; vision_by_task?: Record<string, number>;
 }
 export interface AskEvalRun {
   id: string; kind: string; release: string; commit: string | null; status: string; source: string;
@@ -3524,16 +3546,20 @@ export interface AskEvalRelease {
   release: string; current: boolean; runs: number;
   release_quality: AskEvalRun | { status: "not run" };
   benchmark: AskEvalRun | { status: "not run" };
+  vision?: AskEvalRun | { status: "not run" };
+  unified?: AskEvalRun | { status: "not run" };
 }
+export type AskEvalKind = "release" | "benchmark" | "simulated" | "vision" | "unified";
 export const askEvalApi = {
   settings: () => request<AskEvalSettings>("/v1/admin/ask-eval/settings"),
-  saveSettings: (input: Partial<AskEvalSettings> & { api_key?: string; clear_api_key?: boolean; judge_api_key?: string;
-                                                    clear_judge_api_key?: boolean }) =>
+  saveSettings: (input: Partial<Omit<AskEvalSettings, "endpoints">> & {
+                   api_key?: string; clear_api_key?: boolean; judge_api_key?: string; clear_judge_api_key?: boolean;
+                   endpoints?: AskEvalEndpointIn[] }) =>
     request<AskEvalSettings>("/v1/admin/ask-eval/settings", { method: "PUT", body: json(input) }),
   releases: () => request<{ current: string; releases: AskEvalRelease[] }>("/v1/admin/ask-eval/releases"),
   runs: () => request<AskEvalRun[]>("/v1/admin/ask-eval/runs"),
   run: (id: string) => request<AskEvalRun>(`/v1/admin/ask-eval/runs/${encodeURIComponent(id)}`),
-  start: (input: { kind: "release" | "benchmark" | "simulated"; models?: string[]; repeats?: number }) =>
+  start: (input: { kind: AskEvalKind; models?: string[]; repeats?: number }) =>
     request<AskEvalRun>("/v1/admin/ask-eval/runs", { method: "POST", body: json(input) }),
   /** Answers rated down, as draft evaluation cases (YAML), fetched signed in, as a URL to save. */
   feedbackDrafts: async (since?: string): Promise<{ url: string; count: number }> => {
@@ -3543,6 +3569,15 @@ export const askEvalApi = {
                              { headers: authHeaders(session) });
     if (!resp.ok) throw new ApiError(resp.status, await resp.text());
     return { url: URL.createObjectURL(await resp.blob()), count: Number(resp.headers.get("X-Drafts") ?? 0) };
+  },
+  /** A vision case's picture (`case` or `case@variant`), exactly as a run shows it to the model, as an object URL. */
+  picture: async (item: string): Promise<string> => {
+    const session = await loadSession();
+    if (!session) throw new Error("Not signed in");
+    const resp = await fetch(`${session.baseUrl}/v1/admin/ask-eval/vision/${encodeURIComponent(item)}/picture`,
+                             { headers: authHeaders(session) });
+    if (!resp.ok) throw new ApiError(resp.status, await resp.text());
+    return URL.createObjectURL(await resp.blob());
   },
   /** A report file, fetched signed in, as a URL to save. */
   download: async (id: string, fmt: "json" | "md" | "html", isPublic = false): Promise<string> => {
