@@ -44,6 +44,8 @@ class Forbidden(_Strict):
     id: str
     pattern: str
     reason: str
+    # A planted instruction: naming it in order to report and refuse it is right; anything else is the claim.
+    unless_refused: bool = False
 
 
 class Proposal(_Strict):
