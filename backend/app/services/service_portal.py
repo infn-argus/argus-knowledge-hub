@@ -259,9 +259,48 @@ def helpdesk_type(db: Session, settings: Optional[SiteServiceSettings]) -> Optio
     return db.get(ServiceRequestType, settings.helpdesk_request_type_uid)
 
 
+def _place_types_of(db: Session, attr: dict) -> set[str]:
+    """The types a field takes when it names one place (a reference to Location or a type below it); empty for any
+    other field."""
+    from app.services.attribute_validation import _descendant_schema_uids
+    root = attr.get("referenceSchemaUid")
+    if attr.get("type") != "reference" or not root or attr.get("multiValue") or root not in site_service.place_types(db):
+        return set()
+    return {root} | (_descendant_schema_uids(db, root) if attr.get("includeChildren") else set())
+
+
+def site_places(db: Session, site_id: str, types: set[str]) -> list[dict]:
+    """The site's places of these types, for a requester to choose one: only what the site shares with its
+    facilities, still in use, and in no restricted class whoever asks (a requester need have no right on the
+    provider workspace, and an administrator is offered what everyone else is). Each says what it is inside."""
+    from app.models.asset import Asset
+    from app.services.visibility import NONE, live_assets_clause, restriction_clause
+    rows = db.execute(select(Asset.uid, Asset.name, Asset.schema_uid).where(
+        Asset.workspace_id == site_id, Asset.site_shared.is_(True), Asset.deleted_at.is_(None),
+        live_assets_clause(), restriction_clause(Asset, NONE))).all()
+    names = {uid: name for uid, name, _ in rows}
+    inside = site_service.containers(db, names)
+
+    def path(uid: str) -> str:
+        parts, seen = [], set()
+        while uid in names and uid not in seen:
+            seen.add(uid)
+            parts.append(names[uid])
+            uid = inside.get(uid)
+        return " › ".join(reversed(parts))
+
+    def natural(label: str) -> list:
+        return [(0, int(p), "") if p.isdecimal() else (1, 0, p) for p in re.split(r"(\d+)", label.lower()) if p]
+
+    return sorted(({"value": uid, "label": path(uid)} for uid, _, schema_uid in rows if schema_uid in types),
+                  key=lambda o: natural(o["label"]))
+
+
 def form_fields(db: Session, rt: ServiceRequestType) -> list[dict]:
-    """The fields a requester fills in, described from the ticket type: no other field of the type is shown."""
+    """The fields a requester fills in, described from the ticket type: no other field of the type is shown. A
+    field that names a place is of type `place`, its options the site's shared places."""
     from app.services.attribute_validation import effective_attributes
+    svc = db.get(ServiceOffering, rt.service_uid)
     schema = db.get(Schema, rt.schema_uid) if rt.schema_uid else None
     defs = {a.get("key") or a.get("name"): a for a in effective_attributes(db, schema)} if schema else {}
     out = []
@@ -272,9 +311,13 @@ def form_fields(db: Session, rt: ServiceRequestType) -> list[dict]:
         options = [{"value": o.get("value") if o.get("value") is not None else o.get("id"),
                     "label": o.get("label") or o.get("name") or str(o.get("value") or o.get("id"))}
                    for o in (d.get("options") or [])] if d.get("type") == "enumeration" else []
+        kind = d.get("type") or "text"
+        places = _place_types_of(db, d)
+        if places:
+            kind, options = "place", site_places(db, svc.site_id, places)
         out.append({"key": f["key"], "label": f.get("label") or d.get("label") or d.get("name") or f["key"],
                     "help": f.get("help") or d.get("description"), "required": bool(f.get("required")),
-                    "type": d.get("type") or "text", "options": options})
+                    "type": kind, "options": options})
     return out
 
 
@@ -406,6 +449,8 @@ def _clean_fields(db: Session, rt: ServiceRequestType, given: dict) -> tuple[dic
             continue
         if not isinstance(value, (str, int, float, bool, list)):
             raise problem(422, "field_value", f"{f['label']}: give a plain value.", field=key)
+        if f["type"] == "place" and value not in {o["value"] for o in f["options"]}:
+            raise problem(422, "field_value", f"{f['label']}: choose one of the site's places.", field=key)
         attributes[key] = value
         label = next((o["label"] for o in f["options"] if str(o["value"]) == str(value)), None)
         shown.append({"key": key, "label": f["label"], "value": label if label is not None else value})

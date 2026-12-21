@@ -235,11 +235,34 @@ function Field({ id, label, required, help, children }: {
   );
 }
 
+/** A place of the site: with many of them, typing narrows the list. The one chosen stays in it. */
+function PlaceSelect({ id, field, value, onChange }: { id: string; field: PortalField; value: string; onChange: (v: string) => void }) {
+  const [find, setFind] = useState("");
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = field.options.filter((o) => words.every((w) => o.label.toLowerCase().includes(w)));
+  const shown = field.options.filter((o) => o.value === value || found.includes(o));
+  return (
+    <>
+      {field.options.length > 10 && (
+        <input type="search" value={find} onChange={(e) => setFind(e.target.value)} className={INPUT}
+               aria-label={`Find: ${field.label}`} placeholder="Type to narrow the list"
+               onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
+      )}
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={INPUT} aria-required={field.required}>
+        <option value="">{field.options.length === 0 ? "No places to choose from" : found.length === 0 ? "No match" : "Choose…"}</option>
+        {shown.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </>
+  );
+}
+
 function RequesterField({ field, value, onChange }: { field: PortalField; value: string; onChange: (v: string) => void }) {
   const id = `f-${field.key}`;
   return (
     <Field id={id} label={field.label} required={field.required} help={field.help}>
-      {field.type === "enumeration" && field.options.length > 0 ? (
+      {field.type === "place" ? (
+        <PlaceSelect id={id} field={field} value={value} onChange={onChange} />
+      ) : field.type === "enumeration" && field.options.length > 0 ? (
         <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={INPUT} aria-required={field.required}>
           <option value="">Choose…</option>
           {field.options.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}

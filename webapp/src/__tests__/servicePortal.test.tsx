@@ -87,6 +87,32 @@ describe("the help centre", () => {
       route_version: "v1" });
   });
 
+  it("asks for a place of the site from a list that typing narrows, and sends its id", async () => {
+    params.value = { siteId: "lnf", requestTypeUid: "rt-net" };
+    const options = Array.from({ length: 12 }, (_, i) => ({ value: `b${i + 1}`, label: `Building ${i + 1} › Room A` }));
+    vi.spyOn(portalApi, "catalogue").mockResolvedValue(catalogue);
+    vi.spyOn(portalApi, "form").mockResolvedValue({ ...form, fields: [{ ...form.fields[0], type: "place", options }] });
+    vi.spyOn(portalApi, "preview").mockResolvedValue({ request_type_uid: "rt-net", request_type_name: "Wi-Fi or network problem",
+      service_name: "Network & connectivity", team_name: "Network team", provider_name: "LNF IT", helpdesk: false,
+      reason: "You chose Network & connectivity.", version: "v1" });
+    const submit = vi.spyOn(portalApi, "submit").mockResolvedValue({ uid: "req-1", key: "IT-TCK-1", created: true, site_id: "lnf" });
+    renderWith(<RequestForm />);
+    const select = await screen.findByRole("combobox", { name: /Building/ });
+    expect(select.querySelectorAll("option")).toHaveLength(13);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find: Building" }), { target: { value: "room 12" } });
+    expect(select.querySelectorAll("option")).toHaveLength(2);
+    fireEvent.change(select, { target: { value: "b12" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find: Building" }), { target: { value: "building 3" } });
+    expect(select).toHaveValue("b12");
+    fireEvent.change(screen.getByLabelText(/Summary/), { target: { value: "Leak" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    const sendButton = await screen.findByRole("button", { name: "Send request" });
+    expect(screen.getByText("Building 12 › Room A")).toBeInTheDocument();
+    fireEvent.click(sendButton);
+    await waitFor(() => expect(submit).toHaveBeenCalled());
+    expect(submit.mock.calls[0][1]).toMatchObject({ fields: { building: "b12" } });
+  });
+
   it("shows a request's public conversation and status, and sends a reply", async () => {
     params.value = { siteId: "lnf", uid: "req-1" };
     const detail: MyRequestDetail = {

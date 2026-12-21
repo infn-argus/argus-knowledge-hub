@@ -138,7 +138,7 @@ def place_types(db: Session) -> set[str]:
 
 # --------------------------------------------------------------------------- keeping site_shared right
 
-def _containers(db: Session, uids: Iterable[str]) -> dict[str, Optional[str]]:
+def containers(db: Session, uids: Iterable[str]) -> dict[str, Optional[str]]:
     """record uid -> the place it is directly inside (its confirmed placement), for these records."""
     from app.models.indoor import IndoorPlacement
     uids = list(uids)
@@ -154,7 +154,7 @@ def _shared_now(db: Session, site_id: str) -> dict[str, bool]:
     rows = db.execute(select(Asset.uid, Asset.schema_uid, Asset.site_withheld).where(
         Asset.workspace_id == site_id, Asset.deleted_at.is_(None))).all()
     withheld = {uid for uid, _, w in rows if w}
-    inside = _containers(db, [uid for uid, _, _ in rows])
+    inside = containers(db, [uid for uid, _, _ in rows])
     memo: dict[str, bool] = {}
 
     def blocked(uid: str, depth: int = 0) -> bool:
@@ -306,7 +306,7 @@ def _on_flush(session, flush_context, instances) -> None:
         for o in touched:
             should = o.workspace_id in sites and o.schema_uid in types and not o.site_withheld
             if should and o.uid:
-                parent = _containers(session, [o.uid]).get(o.uid)
+                parent = containers(session, [o.uid]).get(o.uid)
                 hops = 0
                 while parent and hops < 16 and should:
                     p = session.get(Asset, parent)
@@ -314,7 +314,7 @@ def _on_flush(session, flush_context, instances) -> None:
                         break
                     if p.site_withheld:
                         should = False
-                    parent = _containers(session, [parent]).get(parent)
+                    parent = containers(session, [parent]).get(parent)
                     hops += 1
             if o.site_shared != should:
                 o.site_shared = should
