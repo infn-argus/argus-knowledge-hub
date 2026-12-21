@@ -37,7 +37,7 @@ env:
   OIDC_CLIENT_ID: argus-knowledge-hub
   OIDC_LABEL: INFN login
   OIDC_TOKEN: id
-  OIDC_ALT_ISSUER: https://keycloak.90.147.174.30.myip.cloud.infn.it/realms/argus
+  OIDC_ALT_ISSUER: https://keycloak.argus.infn.it/realms/argus
   OIDC_ALT_CLIENT_ID: argus-mobile
   OIDC_ALT_LABEL: Google or ARGUS account
   # The hub's links and new QR labels are on INFN's domain; labels printed with its earlier name still open here.

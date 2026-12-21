@@ -59,7 +59,10 @@ class DirectOidcTests(unittest.TestCase):
         raw = re.search(r"name: OIDC_EXTRA_PROVIDERS\n\s+value: (\".*\")", result.stdout).group(1)
         issuers = {p["issuer"]: p["audience"] for p in json.loads(json.loads(raw))}
         self.assertEqual(issuers["https://securetoken.google.com/seraphic-camera-479521-s5"], "seraphic-camera-479521-s5")
+        # Keycloak is on INFN's domain; what it gave out under its earlier name is still accepted.
+        self.assertEqual(issuers["https://keycloak.argus.infn.it/realms/argus"], "argus-webapp")
         self.assertEqual(issuers["https://keycloak.90.147.174.30.myip.cloud.infn.it/realms/argus"], "argus-webapp")
+        self.assertIn('name: KC_HOSTNAME, value: "keycloak.argus.infn.it"', result.stdout)
         # INFN AAI gives out the INFN addresses: one it signs in counts as verified (docs/domain-groups.md).
         self.assertIn('name: OIDC_EMAIL_DOMAINS, value: "infn.it,*.infn.it"', result.stdout)
 

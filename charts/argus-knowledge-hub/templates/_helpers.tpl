@@ -14,7 +14,9 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 
 {{/* The API's environment, shared by the API and the portability jobs. */}}
 {{- define "argus.apiEnv" -}}
-{{- $kcIssuer := printf "https://%s/realms/%s" .Values.hosts.keycloak .Values.keycloak.realm -}}
+{{- $kcHost := .Values.keycloak.publicHost | default .Values.hosts.keycloak -}}
+{{- $kcIssuer := printf "https://%s/realms/%s" $kcHost .Values.keycloak.realm -}}
+{{- $kcJwks := printf "http://argus-keycloak:8080/realms/%s/protocol/openid-connect/certs" .Values.keycloak.realm -}}
 {{- $providers := .Values.api.extraProviders -}}
 {{ include "argus.secretEnv" (dict "name" "DATABASE_URL" "secret" .Values.existingSecret "key" "database-url") }}
 {{ include "argus.secretEnv" (dict "name" "TOKEN_PEPPER" "secret" .Values.existingSecret "key" "token-pepper") }}
@@ -26,7 +28,11 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- if and (or $oidc.issuer $oidc.jwksUri $oidc.audience) .Values.keycloak.enabled }}
 {{- /* Signing in with an external provider (INFN AAI) while the bundled Keycloak still runs: Keycloak's tokens stay
      trusted beside it — the mobile app and Keycloak's own Google sign-in use them. */}}
-{{- $providers = append ($providers | default list) (dict "issuer" $kcIssuer "jwks_uri" (printf "http://argus-keycloak:8080/realms/%s/protocol/openid-connect/certs" .Values.keycloak.realm) "audience" .Values.keycloak.clientId) }}
+{{- $providers = append ($providers | default list) (dict "issuer" $kcIssuer "jwks_uri" $kcJwks "audience" .Values.keycloak.clientId) }}
+{{- end }}
+{{- if and .Values.keycloak.enabled (ne $kcHost .Values.hosts.keycloak) }}
+{{- /* Keycloak moved to another name: the tokens it gave out under the earlier one are good until they expire. */}}
+{{- $providers = append ($providers | default list) (dict "issuer" (printf "https://%s/realms/%s" .Values.hosts.keycloak .Values.keycloak.realm) "jwks_uri" $kcJwks "audience" .Values.keycloak.clientId) }}
 {{- end }}
 {{- if or $oidc.issuer $oidc.jwksUri $oidc.audience }}
 - {name: OIDC_ISSUER, value: {{ required "api.oidc.issuer is required" $oidc.issuer | quote }}}
@@ -39,7 +45,7 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- else if .Values.keycloak.enabled }}
 # The issuer is the public address the browser signs in at; the keys are fetched inside the cluster.
 - {name: OIDC_ISSUER, value: {{ $kcIssuer | quote }}}
-- {name: OIDC_JWKS_URI, value: "http://argus-keycloak:8080/realms/{{ .Values.keycloak.realm }}/protocol/openid-connect/certs"}
+- {name: OIDC_JWKS_URI, value: {{ $kcJwks | quote }}}
 - {name: OIDC_AUDIENCE, value: {{ .Values.keycloak.clientId | quote }}}
 {{- end }}
 {{- if $oidc.tokenEndpoint }}
