@@ -1,12 +1,15 @@
 # Ask ARGUS evaluation (docs/ask-eval.md), started by hand: the release-quality run with the production candidate,
-# or a benchmark of the approved chat models, for one released version. It runs the released backend image against
+# a benchmark of the approved chat models (on one server or several), or the vision benchmark (synthetic pictures,
+# no database), for one released version. It runs the released backend image against
 # its own empty database, so nothing of a real installation is touched; the report is attached to the GitHub
 # release (the public version: synthetic data only) and, when ARGUS_URL is set, stored in that ARGUS.
 #
 # Secrets (repository or environment "ask-eval"): ASK_EVAL_API_BASE_URL, ASK_EVAL_API_KEY, optionally
 # ASK_EVAL_JUDGE_API_KEY, ARGUS_URL and ARGUS_REPORT_TOKEN (an administrator's personal token). Variables:
 # ASK_EVAL_MODELS, ASK_EVAL_RELEASE_MODEL, ASK_EVAL_EMBEDDING_MODEL, ASK_EVAL_RERANK_MODEL, ASK_EVAL_JUDGE_MODEL,
-# ASK_EVAL_APPROVED_HOSTS. A runner that can reach the INFN AI server is chosen with the `runner` input (a
+# ASK_EVAL_APPROVED_HOSTS, ASK_EVAL_VISION_MODELS. Further servers: the secret ASK_EVAL_ENDPOINTS, a JSON list of
+# {"name", "base_url", "api_key_env", "models", "vision_models"} whose api_key_env names one of the secrets
+# ASK_EVAL_ENDPOINT_1_API_KEY … ASK_EVAL_ENDPOINT_4_API_KEY. A runner that can reach the INFN AI server is chosen with the `runner` input (a
 # self-hosted runner's label).
 name: ask-eval
 
@@ -17,12 +20,12 @@ on:
         description: The release tag to evaluate (v1.35.94)
         required: true
       kind:
-        description: release (the production candidate) or benchmark (the selected models)
+        description: release (the production candidate), benchmark (the selected models) or vision (the vision models)
         type: choice
-        options: [release, benchmark, simulated]
+        options: [release, benchmark, vision, simulated]
         default: benchmark
       models:
-        description: Comma-separated chat models for a benchmark (empty = ASK_EVAL_MODELS)
+        description: Comma-separated models, endpoint/model with several endpoints (empty = all configured)
         required: false
       repeats:
         description: How many times each case is asked
@@ -73,7 +76,15 @@ jobs:
           ASK_EVAL_API_BASE_URL: ${{ secrets.ASK_EVAL_API_BASE_URL }}
           ASK_EVAL_API_KEY: ${{ secrets.ASK_EVAL_API_KEY }}
           ASK_EVAL_JUDGE_API_KEY: ${{ secrets.ASK_EVAL_JUDGE_API_KEY }}
-          ASK_EVAL_MODELS: ${{ inputs.models || vars.ASK_EVAL_MODELS }}
+          ASK_EVAL_MODELS: ${{ vars.ASK_EVAL_MODELS }}
+          ASK_EVAL_VISION_MODELS: ${{ vars.ASK_EVAL_VISION_MODELS }}
+          ASK_EVAL_ENDPOINTS: ${{ secrets.ASK_EVAL_ENDPOINTS }}
+          ASK_EVAL_ENDPOINT_1_API_KEY: ${{ secrets.ASK_EVAL_ENDPOINT_1_API_KEY }}
+          ASK_EVAL_ENDPOINT_2_API_KEY: ${{ secrets.ASK_EVAL_ENDPOINT_2_API_KEY }}
+          ASK_EVAL_ENDPOINT_3_API_KEY: ${{ secrets.ASK_EVAL_ENDPOINT_3_API_KEY }}
+          ASK_EVAL_ENDPOINT_4_API_KEY: ${{ secrets.ASK_EVAL_ENDPOINT_4_API_KEY }}
+          MODELS: ${{ inputs.models }}
+          KIND: ${{ inputs.kind }}
           ASK_EVAL_RELEASE_MODEL: ${{ vars.ASK_EVAL_RELEASE_MODEL }}
           ASK_EVAL_EMBEDDING_MODEL: ${{ vars.ASK_EVAL_EMBEDDING_MODEL }}
           ASK_EVAL_RERANK_MODEL: ${{ vars.ASK_EVAL_RERANK_MODEL }}
@@ -82,14 +93,19 @@ jobs:
           ASK_EVAL_REPEATS: ${{ inputs.repeats }}
         run: |
           mkdir -p out
+          args=(--kind "$KIND" --release "${{ inputs.release }}" --out /out)
+          [ "$KIND" = vision ] || args+=(--migrate)          # a vision run uses no database
+          [ -n "$MODELS" ] && args+=(--models "$MODELS")
           set +e
           docker run --rm --network host \
             -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/askeval -e TOKEN_PEPPER=ask-eval \
             -e ASK_EVAL_API_BASE_URL -e ASK_EVAL_API_KEY -e ASK_EVAL_JUDGE_API_KEY -e ASK_EVAL_MODELS \
+            -e ASK_EVAL_VISION_MODELS -e ASK_EVAL_ENDPOINTS -e ASK_EVAL_ENDPOINT_1_API_KEY -e ASK_EVAL_ENDPOINT_2_API_KEY \
+            -e ASK_EVAL_ENDPOINT_3_API_KEY -e ASK_EVAL_ENDPOINT_4_API_KEY \
             -e ASK_EVAL_RELEASE_MODEL -e ASK_EVAL_EMBEDDING_MODEL -e ASK_EVAL_RERANK_MODEL -e ASK_EVAL_JUDGE_MODEL \
             -e ASK_EVAL_APPROVED_HOSTS -e ASK_EVAL_REPEATS \
             -v "$PWD/out:/out" "$IMAGE" \
-            python -m app.ask_eval run --migrate --kind "${{ inputs.kind }}" --release "${{ inputs.release }}" --out /out
+            python -m app.ask_eval run "${args[@]}"
           echo "EXIT=$?" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -121,8 +137,10 @@ jobs:
           table=$(sed -n '/^| Model/,/^$/p' out/report.public.md)
           sha=$(head -c 64 out/SHA256SUMS | tail -c 64)
           body=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body)
-          body=$(printf '%s' "$body" | sed '/^## Ask ARGUS evaluation/,$d')
-          printf '%s\n\n## Ask ARGUS evaluation\n\n%s run %s (report `ask-eval-%s-%s.json`, SHA-256 of the full report %s):\n\n%s\n' \
+          # Each kind keeps its own section: a vision run never replaces the benchmark's table.
+          head="## Ask ARGUS evaluation: $KIND"
+          body=$(printf '%s' "$body" | awk -v h="$head" '$0 == h {skip=1; next} skip && /^## / {skip=0} !skip')
+          printf '%s\n\n'"$head"'\n\n%s run %s (report `ask-eval-%s-%s.json`, SHA-256 of the full report %s):\n\n%s\n' \
             "$body" "$KIND" "$(date -u +%F)" "$KIND" "$TAG" "$sha" "$table" > notes.md
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
       - name: Fail when the run failed

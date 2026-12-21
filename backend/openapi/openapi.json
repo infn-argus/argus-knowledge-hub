@@ -5365,6 +5365,59 @@
         "title": "EmailPreferenceIn",
         "type": "object"
       },
+      "EndpointIn": {
+        "description": "A further model server a benchmark compares. Its key is write-only: leave it out to keep the saved one.",
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "base_url": {
+            "maxLength": 500,
+            "title": "Base Url",
+            "type": "string"
+          },
+          "clear_api_key": {
+            "default": false,
+            "title": "Clear Api Key",
+            "type": "boolean"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "vision_models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Vision Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "base_url"
+        ],
+        "title": "EndpointIn",
+        "type": "object"
+      },
       "Epik8sImportConfigParams": {
         "description": "EPIK8s control configuration — one beamline's values.yaml.",
         "properties": {
@@ -13804,6 +13857,21 @@
             ],
             "title": "Embedding Model"
           },
+          "endpoints": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EndpointIn"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoints"
+          },
           "judge_api_key": {
             "anyOf": [
               {
@@ -13900,6 +13968,20 @@
               }
             ],
             "title": "Rerank Model"
+          },
+          "vision_models": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vision Models"
           }
         },
         "title": "SettingsIn",
@@ -15993,7 +16075,8 @@
             "enum": [
               "release",
               "benchmark",
-              "simulated"
+              "simulated",
+              "vision"
             ],
             "title": "Kind",
             "type": "string"
@@ -19157,7 +19240,7 @@
     },
     "/v1/admin/ask-eval/releases": {
       "get": {
-        "description": "Each release with its latest release-quality run and benchmark, or \"not run\".",
+        "description": "Each release with its latest release-quality run, benchmark and vision run, or \"not run\".",
         "operationId": "list_releases_v1_admin_ask_eval_releases_get",
         "parameters": [
           {
@@ -19712,7 +19795,7 @@
         ]
       },
       "put": {
-        "description": "Save the model server. The keys are encrypted and never returned; leave them out to keep the saved ones.",
+        "description": "Save the model servers (the main one and further endpoints). The keys are encrypted and never returned;\nleave them out to keep the saved ones.",
         "operationId": "put_settings_v1_admin_ask_eval_settings_put",
         "parameters": [
           {
@@ -19784,6 +19867,153 @@
           }
         ],
         "summary": "Put Settings",
+        "tags": [
+          "ask-eval"
+        ]
+      }
+    },
+    "/v1/admin/ask-eval/vision": {
+      "get": {
+        "description": "The vision cases: what each shows, its task and variants.",
+        "operationId": "vision_summary_v1_admin_ask_eval_vision_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Vision Summary",
+        "tags": [
+          "ask-eval"
+        ]
+      }
+    },
+    "/v1/admin/ask-eval/vision/{item}/picture": {
+      "get": {
+        "description": "A vision case's picture (``case`` or ``case@variant``), drawn as a run draws it: what the model was shown.\nIts SHA-256 is in the header, to compare with the report's.",
+        "operationId": "vision_picture_v1_admin_ask_eval_vision__item__picture_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "title": "Item",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Vision Picture",
         "tags": [
           "ask-eval"
         ]

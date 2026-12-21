@@ -8,8 +8,11 @@
                                 personal token)
 
 KIND: release (the production candidate, ASK_EVAL_RELEASE_MODEL or the first of ASK_EVAL_MODELS), benchmark (every
-model of ASK_EVAL_MODELS), configurations (ASK_EVAL_CONFIGURATIONS: a JSON list of {"name", "model",
-"embedding_model", "rerank_model"}, each with its own index), simulated (the deterministic stand-ins: no server).
+model of ASK_EVAL_MODELS and of every endpoint of ASK_EVAL_ENDPOINTS), configurations (ASK_EVAL_CONFIGURATIONS: a
+JSON list of {"name", "model", "embedding_model", "rerank_model"}, each with its own index), simulated (the
+deterministic stand-ins: no server), vision (every vision model of ASK_EVAL_VISION_MODELS and of the endpoints, on
+synthetic pictures: equipment photos, racks, nameplates, scanned tables, plots, PDF schematics; no database;
+--standins for the deterministic stand-ins).
 """
 from __future__ import annotations
 
@@ -44,19 +47,40 @@ def cmd_validate(_args) -> int:
     return 0
 
 
-def cmd_run(args) -> int:
-    from app.ask_eval import dataset, judge as judge_mod, report as rpt, runner, standins
-    from app.db import SessionLocal
-    if args.migrate:
-        import subprocess
-        subprocess.run(["alembic", "upgrade", "head"], check=True, cwd=str(Path(__file__).resolve().parents[2]))
-    ds = dataset.load()
-    config = runner.EvalConfig.from_env()
-    if args.repeats:
-        config.repeats = args.repeats
-    if args.models:
-        config.models = [m.strip() for m in args.models.split(",") if m.strip()]
-    cases = [c.strip() for c in args.cases.split(",")] if args.cases else None
+def cmd_vision(args) -> int:
+    """A vision run: no database, the pictures drawn here, ARGUS's vision prompts and parsers."""
+    from app.ask_eval import report as rpt, runner
+    from app.ask_eval.vision import dataset as vds, runner as vrun, standins as vstand
+    try:
+        config = runner.EvalConfig.from_env()
+        if args.repeats:
+            config.repeats = args.repeats
+        if args.models:
+            config.vision_models = [m.strip() for m in args.models.split(",") if m.strip()]
+        ds = vds.load()
+        cases = [c.strip() for c in args.cases.split(",")] if args.cases else None
+        progress = _progress(args)
+        if args.standins:
+            config.vision_models = list(vstand.MODELS)
+            raw = vrun.run(ds, config, case_ids=cases, look_factory=vstand.factory(ds), progress=progress,
+                           run_id=args.run_id)
+        else:
+            if not config.endpoints() or not config.vision_models:
+                print("a vision run needs an endpoint with vision models (ASK_EVAL_API_BASE_URL and "
+                      "ASK_EVAL_VISION_MODELS, or ASK_EVAL_ENDPOINTS)", file=sys.stderr)
+                return 2
+            raw = vrun.run(ds, config, case_ids=cases, progress=progress, run_id=args.run_id)
+        report = rpt.build(None, raw, release=args.release)
+    except runner.EvalError as e:
+        print(f"ask-eval: {e}", file=sys.stderr)
+        return 2
+    sums = _write(Path(args.out), report)
+    print(rpt.markdown(report).split("## Cases")[0])
+    print(json.dumps(sums))
+    return 0 if report["manifest"]["complete"] else 3
+
+
+def _progress(args):
     progress_file = Path(args.progress_file) if args.progress_file else None
 
     def progress(event: dict) -> None:
@@ -65,6 +89,29 @@ def cmd_run(args) -> int:
         if progress_file:
             with progress_file.open("a") as f:
                 f.write(line + "\n")
+    return progress
+
+
+def cmd_run(args) -> int:
+    from app.ask_eval import dataset, judge as judge_mod, report as rpt, runner, standins
+    if args.kind == "vision":
+        return cmd_vision(args)
+    from app.db import SessionLocal
+    if args.migrate:
+        import subprocess
+        subprocess.run(["alembic", "upgrade", "head"], check=True, cwd=str(Path(__file__).resolve().parents[2]))
+    ds = dataset.load()
+    try:
+        config = runner.EvalConfig.from_env()
+    except runner.EvalError as e:
+        print(f"ask-eval: {e}", file=sys.stderr)
+        return 2
+    if args.repeats:
+        config.repeats = args.repeats
+    if args.models:
+        config.models = [m.strip() for m in args.models.split(",") if m.strip()]
+    cases = [c.strip() for c in args.cases.split(",")] if args.cases else None
+    progress = _progress(args)
 
     db = SessionLocal()
     try:
@@ -78,7 +125,8 @@ def cmd_run(args) -> int:
             raw = _configurations(db, ds, config, cases, progress, args)
         else:
             if not config.configured:
-                print("ASK_EVAL_API_BASE_URL and ASK_EVAL_MODELS are needed for a live run", file=sys.stderr)
+                print("an endpoint and its models are needed for a live run (ASK_EVAL_API_BASE_URL and ASK_EVAL_MODELS, "
+                      "or ASK_EVAL_ENDPOINTS)", file=sys.stderr)
                 return 2
             if args.kind == "release":
                 config.models = [os.environ.get("ASK_EVAL_RELEASE_MODEL") or config.models[0]]
@@ -176,7 +224,8 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("validate")
     r = sub.add_parser("run")
-    r.add_argument("--kind", choices=["release", "benchmark", "configurations", "simulated"], required=True)
+    r.add_argument("--kind", choices=["release", "benchmark", "configurations", "simulated", "vision"], required=True)
+    r.add_argument("--standins", action="store_true", help="vision: the deterministic stand-ins, no server")
     r.add_argument("--models")
     r.add_argument("--repeats", type=int)
     r.add_argument("--cases")

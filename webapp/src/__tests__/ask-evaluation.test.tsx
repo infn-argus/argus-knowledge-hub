@@ -35,8 +35,8 @@ describe("Administration › Ask evaluation", () => {
     renderWith(<AskEvaluationPage />);
 
     await screen.findByText("1.35.95");
-    // Both of this release's columns and 1.35.94's release-quality column (and the page's own sentence).
-    expect(screen.getAllByText("not run")).toHaveLength(4);
+    // This release's three columns, 1.35.94's release-quality and vision columns (and the page's own sentence).
+    expect(screen.getAllByText("not run")).toHaveLength(6);
     expect(screen.getByText(/No evaluation database is configured/)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "finished" })[0]);
     await waitFor(() => expect(screen.getByText("75%")).toBeInTheDocument());
@@ -44,5 +44,54 @@ describe("Administration › Ask evaluation", () => {
     fireEvent.click(screen.getByText("linac-moxa-4003-cables"));
     expect(screen.getByText("required fact missing: x")).toBeInTheDocument();
     expect(screen.getByText(/cables not recorded/)).toBeInTheDocument();
+  });
+});
+
+describe("Administration › Ask evaluation: endpoints and vision", () => {
+  it("offers every endpoint's models, saves an endpoint without showing its key, and shows a vision run", async () => {
+    const settings = { base_url: "https://ai.example/v1", api_key_set: true, models: ["llama"], release_model: null,
+      vision_models: ["qwen-vl"], run_models: ["default/llama", "cloud/llama"], run_vision_models: ["default/qwen-vl", "cloud/gpt-v"],
+      endpoints: [{ name: "cloud", base_url: "https://cloud.example/v1", api_key_set: true, models: ["llama"], vision_models: ["gpt-v"] }],
+      embedding_model: null, rerank_model: null, judge_model: null, judge_base_url: null, judge_api_key_set: false,
+      approved_hosts: [], repeats: 3, case_timeout_s: 300, max_output_tokens: null, updated_by: null, updated_at: null,
+      database_configured: true };
+    vi.spyOn(askEvalApi, "settings").mockResolvedValue(settings);
+    const vrun: AskEvalRun = { ...run, id: "v1", kind: "vision", models: ["cloud/gpt-v"],
+      summary: [{ model: "cloud/gpt-v", runs: 31, pass_rate: 0.6, pass_rate_clean: 0.81, pass_rate_degraded: 0.42,
+                  field_accuracy: 0.9, text_recall: 0.93, required_found: 0.88, correct_abstention: 1, unsupported_claims: 2,
+                  critical_failures: 0, completion_failures: 0, latency_p50_s: 2, latency_p95_s: 5,
+                  by_task: { transcribe: 0.7, rack_units: 0.5 } }],
+      report: { cases: [{ id: "ocr-nameplate@blurred", task: "transcribe", variant: "blurred", question: "A nameplate",
+                          results: { "cloud/gpt-v": [{ attempt: 0, seconds: 2, answer: "VACUTRON",
+                                                       scores: { passed: false, critical: [], reasons: ["text recall 0.61 below 0.85"] } }] } }] } };
+    vi.spyOn(askEvalApi, "releases").mockResolvedValue({ current: "1.35.95", releases: [
+      { release: "1.35.95", current: true, runs: 1, release_quality: { status: "not run" }, benchmark: { status: "not run" }, vision: vrun }] });
+    vi.spyOn(askEvalApi, "runs").mockResolvedValue([vrun]);
+    vi.spyOn(askEvalApi, "run").mockResolvedValue(vrun);
+    Object.assign(URL, { revokeObjectURL: vi.fn() });                  // not in jsdom
+    const picture = vi.spyOn(askEvalApi, "picture").mockResolvedValue("blob:picture");
+    const start = vi.spyOn(askEvalApi, "start").mockResolvedValue(vrun);
+    const save = vi.spyOn(askEvalApi, "saveSettings").mockResolvedValue(settings);
+    renderWith(<AskEvaluationPage />);
+
+    await screen.findByText("cloud/llama");
+    expect(screen.getByText("default/llama")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("vision cloud/gpt-v"));
+    fireEvent.click(screen.getByRole("button", { name: "Vision benchmark" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ kind: "vision", models: ["cloud/gpt-v"] }));
+
+    await screen.findByText("81%");                                     // clean vs degraded
+    expect(screen.getByText("42%")).toBeInTheDocument();
+    expect(screen.getByText(/transcribe 70%/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("ocr-nameplate@blurred"));
+    expect(screen.getByText("text recall 0.61 below 0.85")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show the picture" }));
+    expect(await screen.findByAltText("The picture of ocr-nameplate@blurred")).toHaveAttribute("src", "blob:picture");
+    expect(picture).toHaveBeenCalledWith("ocr-nameplate@blurred");
+
+    expect(screen.getByDisplayValue("https://cloud.example/v1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save the endpoints" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ endpoints: [
+      { name: "cloud", base_url: "https://cloud.example/v1", models: ["llama"], vision_models: ["gpt-v"] }] }));
   });
 });

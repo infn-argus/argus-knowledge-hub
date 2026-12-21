@@ -34,11 +34,23 @@ def _release() -> str:
     return os.environ.get("ARGUS_VERSION") or "dev"
 
 
+class EndpointIn(BaseModel):
+    """A further model server a benchmark compares. Its key is write-only: leave it out to keep the saved one."""
+    name: str = Field(min_length=1, max_length=40)
+    base_url: str = Field(max_length=500)
+    api_key: Optional[str] = Field(default=None, max_length=2000)
+    clear_api_key: bool = False
+    models: list[str] = Field(default_factory=list)
+    vision_models: list[str] = Field(default_factory=list)
+
+
 class SettingsIn(BaseModel):
     base_url: Optional[str] = Field(default=None, max_length=500)
     api_key: Optional[str] = Field(default=None, max_length=2000)      # write-only
     clear_api_key: bool = False
     models: Optional[list[str]] = None
+    vision_models: Optional[list[str]] = None
+    endpoints: Optional[list[EndpointIn]] = Field(default=None, max_length=12)
     release_model: Optional[str] = None
     embedding_model: Optional[str] = None
     rerank_model: Optional[str] = None
@@ -61,21 +73,27 @@ def get_settings(_=Depends(require_admin), db: Session = Depends(get_db)):
 
 @router.put("/settings")
 def put_settings(body: SettingsIn, identity=Depends(require_admin), db: Session = Depends(get_db)):
-    """Save the model server. The keys are encrypted and never returned; leave them out to keep the saved ones."""
+    """Save the model servers (the main one and further endpoints). The keys are encrypted and never returned;
+    leave them out to keep the saved ones."""
     values = body.model_dump(exclude_unset=True)
     for k in ("base_url", "judge_base_url"):
         if values.get(k) and not str(values[k]).startswith(("https://", "http://")):
             raise HTTPException(status_code=422, detail=f"{k} is an http(s) URL")
-    if "models" in values:
-        values["models"] = [m.strip() for m in values["models"] or [] if m and m.strip()]
-    row = service.save_settings(db, values, _actor(identity))
+    for k in ("models", "vision_models"):
+        if k in values:
+            values[k] = [m.strip() for m in values[k] or [] if m and m.strip()]
+    try:
+        row = service.save_settings(db, values, _actor(identity))
+    except service.ServiceError as e:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(e))
     db.commit()
     return service.settings_out(row)
 
 
 @router.get("/releases")
 def list_releases(_=Depends(require_admin), db: Session = Depends(get_db)):
-    """Each release with its latest release-quality run and benchmark, or "not run"."""
+    """Each release with its latest release-quality run, benchmark and vision run, or "not run"."""
     return {"current": _release(), "releases": service.releases(db, _release())}
 
 
@@ -88,7 +106,7 @@ def list_runs(release: Optional[str] = None, _=Depends(require_admin), db: Sessi
 
 
 class StartIn(BaseModel):
-    kind: Literal["release", "benchmark", "simulated"]
+    kind: Literal["release", "benchmark", "simulated", "vision"]
     models: list[str] = Field(default_factory=list)
     repeats: Optional[int] = Field(default=None, ge=1, le=10)
     cases: Optional[list[str]] = None
@@ -174,3 +192,30 @@ def dataset_summary(_=Depends(require_admin)):
                                     "tags": c.tags, "role": c.role, "fixture": c.fixture} for c in ds.cases],
                          "labels": {"reviewed": sum(1 for lb in ds.human_labels if lb.get("status") == "reviewed"),
                                     "draft": sum(1 for lb in ds.human_labels if lb.get("status") != "reviewed")}})
+
+
+@router.get("/vision/{item}/picture")
+def vision_picture(item: str, _=Depends(require_admin)):
+    """A vision case's picture (``case`` or ``case@variant``), drawn as a run draws it: what the model was shown.
+    Its SHA-256 is in the header, to compare with the report's."""
+    from fastapi.responses import Response
+    from app.ask_eval.vision import dataset as vds, render
+    ds = vds.load()
+    base, _sep, variant = item.partition("@")
+    variant = variant or "clean"
+    case = next((c for c in ds.cases if c.id == base), None)
+    if case is None or variant not in case.variants:
+        raise HTTPException(status_code=404, detail="No such vision case")
+    image, mime = render.picture(case.image, variant, vds.seed(case, variant))
+    return Response(image, media_type=mime, headers={"X-Picture-SHA256": render.sha256(image),
+                                                     "Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/vision")
+def vision_summary(_=Depends(require_admin)):
+    """The vision cases: what each shows, its task and variants."""
+    from app.ask_eval.vision import dataset as vds
+    ds = vds.load()
+    return {"version": ds.version, "sha256": ds.sha256,
+            "cases": [{"id": c.id, "task": c.task, "description": c.description, "variants": c.variants,
+                       "question": c.question} for c in ds.cases]}

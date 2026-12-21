@@ -246,7 +246,8 @@ def test_unavailable_and_unsupported_models_are_reported_not_scored(ds, monkeypa
     config = runner.EvalConfig(base_url="https://models.example.org/v1", models=["good", "notools", "gone"],
                                api_key="sk-secret-key")
     out = runner.preflight(config, config.models)
-    assert out["good"] == {"status": "ok", "served_model": "good-2026-10"}
+    assert out["good"] == {"status": "ok", "served_model": "good-2026-10", "endpoint": "default",
+                           "server_host": "models.example.org"}
     assert out["notools"]["status"] == "unsupported" and out["gone"]["status"] == "unavailable"
     raw = {"run_id": "r", "kind": "benchmark", "started_at": "2026-11-12T00:00:00+00:00",
            "finished_at": "2026-11-12T00:00:00+00:00", "isolation": "dedicated", "index": {"id": "none"},
@@ -398,7 +399,7 @@ def test_a_run_is_started_only_against_its_own_database(admin, monkeypatch):
                         lambda target, args, **kw: SimpleNamespace(start=lambda: target(*args)))
     r = client.post("/v1/admin/ask-eval/runs", json={"kind": "simulated"})
     assert r.status_code == 202 and r.json()["status"] == "queued"
-    run_id, kind, _cases, env = started[0]
+    run_id, kind, _cases, env, _models = started[0]
     assert kind == "simulated" and env["DATABASE_URL"].endswith("/askeval")
     r = client.post("/v1/admin/ask-eval/runs", json={"kind": "simulated"})
     assert r.status_code == 409 and "one evaluation at a time" in r.json()["detail"]

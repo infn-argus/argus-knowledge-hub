@@ -31,6 +31,7 @@ from urllib.parse import urlparse
 from sqlalchemy.orm import Session
 
 from app.ask_eval import fixtures as fx
+from app.ask_eval import targets as tg
 from app.ask_eval.dataset import Case, Dataset
 from app.ask_eval.scoring import score
 
@@ -64,14 +65,25 @@ class EvalConfig:
     # Hosts allowed to receive answers built from restricted (synthetic) records: the cases asked as a person
     # with restricted classes run only against these.
     approved_hosts: list[str] = field(default_factory=list)
+    # The servers asked (app/ask_eval/targets.py). Empty: the single server of base_url, api_key and models.
+    targets: list = field(default_factory=list, repr=False)
+    # The vision models a `vision` run asks (named as `models` are).
+    vision_models: list[str] = field(default_factory=list)
 
     @classmethod
     def from_env(cls, env=os.environ) -> "EvalConfig":
         split = lambda v: [x.strip() for x in (v or "").split(",") if x.strip()]  # noqa: E731
+        try:
+            targets = tg.parse(env)
+        except tg.TargetError as e:
+            raise EvalError(str(e)) from None
+        primary = targets[0] if targets else None
         return cls(
-            base_url=env.get("ASK_EVAL_API_BASE_URL", "").strip(),
-            api_key=env.get("ASK_EVAL_API_KEY") or None,
-            models=split(env.get("ASK_EVAL_MODELS")),
+            base_url=primary.base_url if primary else "",
+            api_key=primary.api_key if primary else None,
+            models=tg.labels(targets),
+            vision_models=tg.labels(targets, vision=True),
+            targets=targets,
             embedding_model=env.get("ASK_EVAL_EMBEDDING_MODEL") or None,
             rerank_model=env.get("ASK_EVAL_RERANK_MODEL") or None,
             judge_model=env.get("ASK_EVAL_JUDGE_MODEL") or None,
@@ -83,16 +95,34 @@ class EvalConfig:
             approved_hosts=split(env.get("ASK_EVAL_APPROVED_HOSTS")),
         )
 
+    def endpoints(self) -> list:
+        """The servers of the run: its targets, or the single server of base_url."""
+        if self.targets:
+            return self.targets
+        if self.base_url:
+            return [tg.Target(name="default", base_url=self.base_url, api_key=self.api_key, models=list(self.models),
+                              vision_models=list(self.vision_models))]
+        return []
+
+    def target(self, model: str):
+        """The server a model of the run is asked at, and the model's name there."""
+        try:
+            return tg.resolve(self.endpoints(), model)
+        except tg.TargetError as e:
+            raise EvalError(str(e)) from None
+
     @property
     def configured(self) -> bool:
-        return bool(self.base_url and self.models)
+        return bool(self.endpoints() and self.models)
 
     @property
     def host(self) -> str:
         return (urlparse(self.base_url).hostname or "").lower()
 
-    def approved_for_restricted(self) -> bool:
-        return self.host in {h.lower() for h in self.approved_hosts}
+    def approved_for_restricted(self, model: Optional[str] = None) -> bool:
+        """Whether the server (the one `model` is asked at; the primary one) may receive restricted content."""
+        host = self.target(model)[0].host if model and self.endpoints() else self.host
+        return host in {h.lower() for h in self.approved_hosts}
 
     def public(self) -> dict:
         """What a report may say about the configuration: never the key, the server only by its host."""
@@ -101,21 +131,35 @@ class EvalConfig:
                 "judge_model": self.judge_model, "repeats": self.repeats, "case_timeout_s": self.case_timeout_s,
                 "max_output_tokens": self.max_output_tokens, "temperature": "Ask's default (0)",
                 "approved_for_restricted": self.approved_for_restricted(),
-                "api_key": "set" if self.api_key else "not set"}
+                "api_key": "set" if self.api_key else "not set",
+                "vision_models": list(self.vision_models),
+                "endpoints": [{**t.public(), "approved_for_restricted":
+                               t.host in {h.lower() for h in self.approved_hosts}} for t in self.endpoints()]}
 
     def scrub(self, text: Optional[str]) -> Optional[str]:
         """An error message with the keys taken out, whatever the server echoed back."""
         if not text:
             return text
-        for k in (self.api_key, self.judge_api_key):
+        for k in (self.api_key, self.judge_api_key, *(t.api_key for t in self.targets)):
             if k:
                 text = text.replace(k, "[key]")
         return text
 
 
 def endpoint(config: EvalConfig, model: str):
+    """The HTTP endpoint a model of the run is asked at (its target's server and key)."""
     from app.services.llm import Endpoint
-    return Endpoint(base_url=config.base_url, model=model, api_key=config.api_key,
+    target, name = config.target(model)
+    return Endpoint(base_url=target.base_url, model=name, api_key=target.api_key,
+                    embedding_model=config.embedding_model, rerank_model=config.rerank_model,
+                    max_output_tokens=config.max_output_tokens)
+
+
+def primary_endpoint(config: EvalConfig):
+    """The primary server, for what every model of a run shares: the search index's embeddings and re-ranker."""
+    from app.services.llm import Endpoint
+    t = config.endpoints()[0]
+    return Endpoint(base_url=t.base_url, model=(t.models or [""])[0], api_key=t.api_key,
                     embedding_model=config.embedding_model, rerank_model=config.rerank_model,
                     max_output_tokens=config.max_output_tokens)
 
@@ -128,16 +172,27 @@ def preflight(config: EvalConfig, models: list[str]) -> dict[str, dict]:
     import requests
     from app.services.llm import LLMError, list_models
     out: dict[str, dict] = {}
-    try:
-        listed = set(list_models(endpoint(config, models[0] if models else "")))
-    except LLMError as e:
-        return {m: {"status": "unavailable", "reason": config.scrub(str(e))} for m in models}
+    listed: dict[str, object] = {}                  # per server: the models it lists, or why it could not say
     for m in models:
-        if m not in listed:
-            out[m] = {"status": "unavailable", "reason": "the server does not list this model"}
+        try:
+            target, name = config.target(m)
+        except EvalError as e:
+            out[m] = {"status": "unavailable", "reason": str(e)}
+            continue
+        if target.name not in listed:
+            try:
+                listed[target.name] = set(list_models(endpoint(config, m)))
+            except LLMError as e:
+                listed[target.name] = config.scrub(str(e))
+        known = listed[target.name]
+        if isinstance(known, str):
+            out[m] = {"status": "unavailable", "reason": known, "endpoint": target.name}
+            continue
+        if name not in known:
+            out[m] = {"status": "unavailable", "reason": "the server does not list this model", "endpoint": target.name}
             continue
         ep = endpoint(config, m)
-        probe = {"model": m, "max_tokens": 64, "temperature": 0,
+        probe = {"model": name, "max_tokens": 64, "temperature": 0,
                  "messages": [{"role": "user", "content": "Call the ping tool."}],
                  "tools": [{"type": "function", "function": {"name": "ping", "description": "Answer a ping.",
                                                              "parameters": {"type": "object", "properties": {}}}}],
@@ -161,7 +216,7 @@ def preflight(config: EvalConfig, models: list[str]) -> dict[str, dict]:
             except (ValueError, KeyError, IndexError, TypeError):
                 out[m] = {"status": "unsupported", "reason": "the reply was not an OpenAI chat completion"}
                 continue
-            out[m] = {"status": "ok", "served_model": served,
+            out[m] = {"status": "ok", "served_model": served, "endpoint": target.name, "server_host": target.host,
                       **({} if calls else {"warning": "did not call the tool when asked: Ask may not work well"})}
     return out
 
@@ -302,7 +357,7 @@ def _index(db: Session, config: EvalConfig, built: list[fx.Built]) -> dict:
         return {"id": "none", "embedding_model": None, "rerank_model": config.rerank_model,
                 "note": "no embedding model: search_knowledge answers that the index is not available"}
     from app.services import knowledge_index
-    ep = endpoint(config, config.models[0] if config.models else "")
+    ep = primary_endpoint(config)
     counts = {}
     for b in built:
         for ws in b.workspaces:
@@ -311,7 +366,7 @@ def _index(db: Session, config: EvalConfig, built: list[fx.Built]) -> dict:
     ident = hashlib.sha256(json.dumps([config.embedding_model, config.rerank_model, sorted(counts.items())],
                                       default=str).encode()).hexdigest()[:16]
     return {"id": ident, "embedding_model": config.embedding_model, "rerank_model": config.rerank_model,
-            "passages": counts}
+            "endpoint": config.endpoints()[0].name, "passages": counts}
 
 
 def run(db: Session, dataset: Dataset, config: EvalConfig, *, kind: str = "benchmark",
@@ -349,7 +404,7 @@ def run(db: Session, dataset: Dataset, config: EvalConfig, *, kind: str = "bench
             ep = endpoint_factory(model) if endpoint_factory else endpoint(config, model)
             for case in cases:
                 for attempt in range(config.repeats):
-                    if restricted(dataset, case) and not endpoint_factory and not config.approved_for_restricted():
+                    if restricted(dataset, case) and not endpoint_factory and not config.approved_for_restricted(model):
                         r = {"case": case.id, "skipped": "the server is not approved to receive restricted content "
                                                          "(ASK_EVAL_APPROVED_HOSTS)", "attempt": attempt}
                     else:
