@@ -675,6 +675,45 @@ def test_the_place_chosen_is_kept_in_the_ticket_and_shown_by_name(lab, places):
     assert issue.attributes["building"] == places["room"] and issue.asset_uid is None
 
 
+@pytest.fixture()
+def own_types(lab, places):
+    """As packages install them: the site and the provider each keep their own Location and Building, none global."""
+    db, t, it = lab["db"], lab["t"], lab["ids"]["it"]
+    for uid in (f"loc-{t}", f"bld-{t}", f"pump-{t}"):
+        db.get(Schema, uid).is_global = False
+    db.add(Schema(uid=f"itloc-{t}", name="Location", applies_to="objects", workspace_id=it, attributes=[]))
+    db.flush()
+    db.add(Schema(uid=f"itbld-{t}", name="Building", applies_to="objects", workspace_id=it,
+                  parent_schema_uid=f"itloc-{t}", attributes=[]))
+    db.flush()
+
+    def refer(uid, children):
+        others = [a for a in lab["schema"].attributes if a["key"] != "building"]
+        lab["schema"].attributes = others + [{"key": "building", "name": "Building", "type": "reference",
+                                              "referenceSchemaUid": uid, "includeChildren": children}]
+        db.commit()
+    return refer
+
+
+def test_the_providers_own_place_types_offer_the_sites_places(lab, places, own_types):
+    p = build_portal(lab)
+    own_types(f"itbld-{lab['t']}", False)
+    assert [o["value"] for o in _building_field(lab, p["net_type"])["options"]] == [places["b2"], places["b10"]]
+    own_types(f"itloc-{lab['t']}", True)
+    assert [o["value"] for o in _building_field(lab, p["net_type"])["options"]] \
+        == [places["b2"], places["room"], places["b10"]]
+
+
+def test_a_place_of_the_site_is_kept_in_a_ticket_of_the_providers_own_type(lab, places, own_types):
+    p = build_portal(lab)
+    own_types(f"itbld-{lab['t']}", False)
+    code, body = send(lab, rt=p["net_type"], fields={"building": places["b10"]})
+    assert code == 201
+    request = lab["db"].get(SupportRequest, body["uid"])
+    assert lab["db"].get(Issue, request.issue_uid).attributes["building"] == places["b10"]
+    assert status_code(send, lab, rt=p["net_type"], fields={"building": places["room"]}) == (422, "field_value")
+
+
 @pytest.mark.parametrize("which", ["withheld", "retired", "secret", "deleted", "theirs", "pump", "nowhere"])
 def test_a_place_not_offered_is_refused_when_sent(lab, places, which):
     p = build_portal(lab)

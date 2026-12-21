@@ -259,14 +259,20 @@ def helpdesk_type(db: Session, settings: Optional[SiteServiceSettings]) -> Optio
     return db.get(ServiceRequestType, settings.helpdesk_request_type_uid)
 
 
-def _place_types_of(db: Session, attr: dict) -> set[str]:
+def _place_types_of(db: Session, attr: dict, site_id: str) -> set[str]:
     """The types a field takes when it names one place (a reference to Location or a type below it); empty for any
-    other field."""
-    from app.services.attribute_validation import _descendant_schema_uids
+    other field. The site's own copies of those types count: its buildings are of its Building, not of the
+    provider workspace's."""
+    from app.services.attribute_validation import _descendant_schema_uids, takes_type
     root = attr.get("referenceSchemaUid")
-    if attr.get("type") != "reference" or not root or attr.get("multiValue") or root not in site_service.place_types(db):
+    if attr.get("type") != "reference" or not root or attr.get("multiValue"):
         return set()
-    return {root} | (_descendant_schema_uids(db, root) if attr.get("includeChildren") else set())
+    places = site_service.place_types(db)
+    if root not in places:
+        return set()
+    of_site = db.scalars(select(Schema.uid).where(Schema.workspace_id == site_id, Schema.uid.in_(places)))
+    return ({root} | {uid for uid in of_site if takes_type(db, attr, uid)}
+            | (_descendant_schema_uids(db, root) if attr.get("includeChildren") else set()))
 
 
 def site_places(db: Session, site_id: str, types: set[str]) -> list[dict]:
@@ -312,7 +318,7 @@ def form_fields(db: Session, rt: ServiceRequestType) -> list[dict]:
                     "label": o.get("label") or o.get("name") or str(o.get("value") or o.get("id"))}
                    for o in (d.get("options") or [])] if d.get("type") == "enumeration" else []
         kind = d.get("type") or "text"
-        places = _place_types_of(db, d)
+        places = _place_types_of(db, d, svc.site_id)
         if places:
             kind, options = "place", site_places(db, svc.site_id, places)
         out.append({"key": f["key"], "label": f.get("label") or d.get("label") or d.get("name") or f["key"],

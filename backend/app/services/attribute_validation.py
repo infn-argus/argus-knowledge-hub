@@ -73,14 +73,14 @@ def offered_options(attr: dict, lineage: set) -> dict:
     return {**attr, "options": keep}
 
 
-def _same_shared_type(db: Session, attr: dict, target: Asset) -> bool:
-    """A global record of the type the field names, held by another workspace — a Product Model of the shared
-    catalogue for a workspace that keeps its own Product Model type: the same type, by name (or one of its
-    subtypes, when the field takes them)."""
+def takes_type(db: Session, attr: dict, schema_uid: Optional[str]) -> bool:
+    """Whether a type is, by name, the one a reference field names (or one below it, when the field takes
+    subtypes). Each workspace may keep its own copy of a packaged type, so the same type has several uids."""
     want = attr.get("referenceType")
-    if not want or not target.is_global:
-        return False
-    schema = db.get(Schema, target.schema_uid) if target.schema_uid else None
+    if not want and attr.get("referenceSchemaUid"):
+        named = db.get(Schema, attr["referenceSchemaUid"])
+        want = named.name if named else None
+    schema = db.get(Schema, schema_uid) if want and schema_uid else None
     seen: set[str] = set()
     while schema is not None and schema.uid not in seen:
         if schema.name == want:
@@ -90,6 +90,13 @@ def _same_shared_type(db: Session, attr: dict, target: Asset) -> bool:
         seen.add(schema.uid)
         schema = db.get(Schema, schema.parent_schema_uid) if schema.parent_schema_uid else None
     return False
+
+
+def _same_shared_type(db: Session, attr: dict, target: Asset) -> bool:
+    """A record another workspace shares, of the type the field names: a Product Model of the shared catalogue, or a
+    building of the site for one of its facilities, where this workspace keeps its own copy of that type. Whether
+    the record may be used from here is asked apart (_is_reference_visible)."""
+    return bool(target.is_global or target.site_shared) and takes_type(db, attr, target.schema_uid)
 
 
 def _is_reference_visible(db: Session, target: Asset, workspace_id: str) -> bool:
