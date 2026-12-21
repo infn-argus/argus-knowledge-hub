@@ -91,6 +91,9 @@ email:
   security: starttls
   from: michelottilabs@gmail.com
 keycloak:
+  # Keycloak's own name is on INFN's domain (Google's redirect URI for it is registered); the old name still serves it,
+  # and the tokens it gave out under that name are good until they expire.
+  publicHost: keycloak.argus.infn.it
   # "Sign in with Google" on the Keycloak page (Google Cloud project seraphic-camera-479521-s5).
   google:
     clientId: 3066477772-1kgsiiv1akqfk266eia6spmod8o5ujjt.apps.googleusercontent.com

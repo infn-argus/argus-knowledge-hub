@@ -95,6 +95,9 @@ web:
 keycloak:
   enabled: true
   realm: argus
+  # The name Keycloak gives itself (its issuer, and the sign-in pages it sends people to), when not hosts.keycloak:
+  # a name among hosts.aliases.keycloak. Tokens issued under hosts.keycloak stay trusted until they expire.
+  publicHost: ""
   clientId: argus-webapp
   adminUser: admin
   # Google as an identity provider in the realm: the OAuth client (type "Web application", redirect URI

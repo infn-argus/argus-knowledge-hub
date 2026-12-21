@@ -127,7 +127,7 @@ spec:
             {{- end }}
             # TLS ends at the ingress. The hostname fixes the issuer the API checks, whichever way a request
             # arrives (the API fetches the keys inside the cluster).
-            - {name: KC_HOSTNAME, value: {{ .Values.hosts.keycloak | quote }}}
+            - {name: KC_HOSTNAME, value: {{ .Values.keycloak.publicHost | default .Values.hosts.keycloak | quote }}}
             - {name: KC_HOSTNAME_STRICT_BACKCHANNEL, value: "false"}
             - {name: KC_PROXY, value: edge}
             - {name: KC_HTTP_ENABLED, value: "true"}
