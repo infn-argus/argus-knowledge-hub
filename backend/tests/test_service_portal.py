@@ -591,3 +591,92 @@ def test_ask_argus_proposes_a_help_centre_service_and_only_a_site_administrator_
     with pytest.raises(ask_actions.Refused) as e:
         propose("propose_help_centre_service", {**args, "name": "Network and connectivity service"})
     assert "already has a service called 'Network & connectivity'" in str(e.value), "the same service, not a new one"
+
+
+# --------------------------------------------------------------------------- places of the site
+
+@pytest.fixture()
+def places(lab):
+    """Two buildings and a room the site shares; and places a requester must never be offered."""
+    from app.models.asset import Asset
+    from app.models.indoor import IndoorPlacement
+    db, t, site = lab["db"], lab["t"], lab["ids"]["site"]
+    root = Schema(uid=f"loc-{t}", name="Location", applies_to="objects", workspace_id=site, is_global=True, attributes=[])
+    db.add(root)
+    db.flush()
+    building = Schema(uid=f"bld-{t}", name="Building", applies_to="objects", workspace_id=site, is_global=True,
+                      parent_schema_uid=root.uid, attributes=[])
+    pump = Schema(uid=f"pump-{t}", name="Pump", applies_to="objects", workspace_id=site, is_global=True, attributes=[])
+    db.add_all([building, pump])
+    db.flush()
+
+    def add(key, name, schema=building, ws=site, **extra):
+        db.add(Asset(uid=f"{key}-{t}", key=f"{key}-{t}", name=name, schema_uid=schema.uid, type=schema.name,
+                     workspace_id=ws, **{"attributes": {}, **extra}))
+    add("b10", "Building 10")
+    add("b2", "Building 2")
+    add("room", "Room 5", schema=root)
+    add("withheld", "Withheld", site_withheld=True)
+    add("retired", "Retired", record_status="Retired")
+    add("secret", "Secret", attributes={"classification": "restricted:security"})
+    add("deleted", "Deleted", deleted_at=datetime.now(timezone.utc))
+    add("theirs", "IT's own", ws=lab["ids"]["it"])
+    add("pump", "Pump", schema=pump)
+    db.flush()
+    db.add(IndoorPlacement(uid=f"pl-{t}", workspace_id=site, asset_uid=f"room-{t}", place_uid=f"b2-{t}",
+                           state="confirmed"))
+    db.flush()
+    from app.services import sites
+    sites.refresh(db, site)
+    attrs = [a for a in lab["schema"].attributes if a["key"] != "building"]
+    lab["schema"].attributes = attrs + [{"key": "building", "name": "Building", "type": "reference",
+                                         "referenceSchemaUid": root.uid, "includeChildren": True}]
+    db.commit()
+    return {k: f"{k}-{t}" for k in ("b10", "b2", "room", "withheld", "retired", "secret", "deleted", "theirs", "pump")}
+
+
+def _building_field(lab, rt, who="requester"):
+    form = r.request_type_form(lab["ids"]["site"], rt, identity=as_(lab, who), db=lab["db"])
+    return next(f for f in form["fields"] if f["key"] == "building")
+
+
+def test_a_field_for_a_place_offers_only_the_places_the_site_shares(lab, places):
+    from app.services import visibility
+    p = build_portal(lab)
+    field = _building_field(lab, p["net_type"])
+    assert field["type"] == "place"
+    expected = [{"value": places["b2"], "label": "Building 2"},
+                {"value": places["room"], "label": "Building 2 › Room 5"},
+                {"value": places["b10"], "label": "Building 10"}]
+    assert field["options"] == expected
+    before = visibility.current_grants()
+    try:                                                  # a viewer cleared for everything is offered no more
+        visibility.set_current_grants(visibility.Grants.all())
+        assert _building_field(lab, p["net_type"])["options"] == expected
+    finally:
+        visibility.set_current_grants(before)
+
+
+def test_a_field_for_one_type_of_place_offers_that_type_only(lab, places):
+    lab["schema"].attributes = [{"key": "building", "name": "Building", "type": "reference",
+                                 "referenceSchemaUid": f"bld-{lab['t']}"}, *lab["schema"].attributes[:-1]]
+    lab["db"].commit()
+    p = build_portal(lab)
+    assert [o["value"] for o in _building_field(lab, p["net_type"])["options"]] == [places["b2"], places["b10"]]
+
+
+def test_the_place_chosen_is_kept_in_the_ticket_and_shown_by_name(lab, places):
+    p = build_portal(lab)
+    code, body = send(lab, rt=p["net_type"], fields={"building": places["room"]})
+    assert code == 201
+    request = lab["db"].get(SupportRequest, body["uid"])
+    assert request.submitted[0]["value"] == "Building 2 › Room 5"
+    issue = lab["db"].get(Issue, request.issue_uid)
+    assert issue.attributes["building"] == places["room"] and issue.asset_uid is None
+
+
+@pytest.mark.parametrize("which", ["withheld", "retired", "secret", "deleted", "theirs", "pump", "nowhere"])
+def test_a_place_not_offered_is_refused_when_sent(lab, places, which):
+    p = build_portal(lab)
+    assert status_code(send, lab, rt=p["net_type"], fields={"building": places.get(which, "nowhere")}) \
+        == (422, "field_value")
