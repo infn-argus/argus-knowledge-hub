@@ -1,3 +1,4 @@
+import 'package:argus_field/core/config.dart';
 import 'package:argus_field/core/link_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,5 +61,17 @@ void main() {
     expect(parse('   '), isA<Refused>());
     expect(parse('A' * 600), isA<Refused>());
     expect(parse('ABC\u0000DEF'), isA<Refused>());
+  });
+
+  test('labels printed with the earlier name of the hub still open their records; other hosts still do not', () {
+    const old = 'argus-hub.90.147.174.30.myip.cloud.infn.it';
+    ScanResult both(String s) => parseScan(s, linkHost: 'hub.argus.infn.it', alsoHosts: const [old]);
+    expect((both('https://hub.argus.infn.it/asset/A-1') as ArgusPath).path, '/asset/A-1');
+    expect((both('https://$old/asset/A-1') as ArgusPath).path, '/asset/A-1');
+    expect(both('https://$old.evil.example/asset/A-1'), isA<LabelValue>());
+    expect(both('https://argus.infn.it/asset/A-1'), isA<LabelValue>());
+    expect(const AppConfig(environment: 'production', apiBase: 'https://api.argus.infn.it', linkHost: 'hub.argus.infn.it',
+            linkHostsAlso: ' $old , ', oidcIssuer: '', oidcClientId: '', oidcRedirect: '', appVersion: '1')
+        .linkHosts, ['hub.argus.infn.it', old]);
   });
 }

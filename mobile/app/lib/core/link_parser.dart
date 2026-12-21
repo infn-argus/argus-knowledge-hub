@@ -37,7 +37,7 @@ String? foreignLinkHost(String value) {
   return uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty ? uri.host : null;
 }
 
-ScanResult parseScan(String raw, {required String linkHost}) {
+ScanResult parseScan(String raw, {required String linkHost, List<String> alsoHosts = const []}) {
   final text = raw.trim();
   if (text.isEmpty) return const Refused('The label is empty.');
   if (text.length > 512) return const Refused('The label is too long to be an ARGUS label.');
@@ -51,7 +51,8 @@ ScanResult parseScan(String raw, {required String linkHost}) {
     final uri = Uri.tryParse(text);
     final web = scheme == 'https' || scheme == 'http';
     if (!web || uri == null || uri.host.isEmpty) return Refused('Links of type "$scheme:" are not followed.');
-    if (scheme == 'http' || uri.host.toLowerCase() != linkHost.toLowerCase()) return LabelValue(text);
+    final ours = [linkHost, ...alsoHosts].any((h) => h.toLowerCase() == uri.host.toLowerCase());
+    if (scheme == 'http' || !ours) return LabelValue(text);
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
     if (segments.length < 2 || !_argusKinds.contains(segments.first)) {
       return const Refused('The link is on the ARGUS host but is not a record link.');

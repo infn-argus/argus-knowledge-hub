@@ -40,7 +40,9 @@ env:
   OIDC_ALT_ISSUER: https://keycloak.90.147.174.30.myip.cloud.infn.it/realms/argus
   OIDC_ALT_CLIENT_ID: argus-mobile
   OIDC_ALT_LABEL: Google or ARGUS account
-  ARGUS_LINK_HOST: argus-hub.90.147.174.30.myip.cloud.infn.it
+  # The hub's links and new QR labels are on INFN's domain; labels printed with its earlier name still open here.
+  ARGUS_LINK_HOST: hub.argus.infn.it
+  ARGUS_LINK_HOSTS_ALSO: argus-hub.90.147.174.30.myip.cloud.infn.it
 
 jobs:
   apk:
@@ -111,6 +113,7 @@ jobs:
             --dart-define=OIDC_ALT_CLIENT_ID="$OIDC_ALT_CLIENT_ID" \
             --dart-define=OIDC_ALT_LABEL="$OIDC_ALT_LABEL" \
             --dart-define=ARGUS_LINK_HOST="$ARGUS_LINK_HOST" \
+            --dart-define=ARGUS_LINK_HOSTS_ALSO="$ARGUS_LINK_HOSTS_ALSO" \
             --dart-define=ARGUS_APP_VERSION="${{ steps.version.outputs.name }}" \
             --dart-define=ARGUS_DISTRIBUTION=github
           mv build/app/outputs/flutter-apk/app-release.apk "build/argus-field-${{ steps.version.outputs.name }}.apk"
@@ -147,6 +150,7 @@ jobs:
             --dart-define=OIDC_ALT_CLIENT_ID="$OIDC_ALT_CLIENT_ID" \
             --dart-define=OIDC_ALT_LABEL="$OIDC_ALT_LABEL" \
             --dart-define=ARGUS_LINK_HOST="$ARGUS_LINK_HOST" \
+            --dart-define=ARGUS_LINK_HOSTS_ALSO="$ARGUS_LINK_HOSTS_ALSO" \
             --dart-define=ARGUS_APP_VERSION="${{ steps.version.outputs.name }}" \
             --dart-define=ARGUS_DISTRIBUTION=play
           mv build/app/outputs/bundle/release/app-release.aab "build/argus-field-${{ steps.version.outputs.name }}.aab"
