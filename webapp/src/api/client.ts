@@ -3503,6 +3503,13 @@ export interface AskEvalEndpoint {
 export interface AskEvalEndpointIn {
   name: string; base_url: string; api_key?: string; clear_api_key?: boolean; models: string[]; vision_models: string[];
 }
+/** What one saved endpoint's server lists (GET /v1/admin/ask-eval/available). */
+export interface AskEvalAvailable {
+  name: string; base_url: string; host: string; error: string | null; same_as: string | null;
+  models: { id: string; role: "chat" | "embedding" | "reranker" }[];
+  /** Saved model names this server does not list. */
+  not_listed: string[];
+}
 export interface AskEvalSettings {
   base_url: string | null; api_key_set: boolean; models: string[]; release_model: string | null;
   vision_models?: string[]; endpoints?: AskEvalEndpoint[];
@@ -3552,10 +3559,11 @@ export interface AskEvalRelease {
 export type AskEvalKind = "release" | "benchmark" | "simulated" | "vision" | "unified";
 export const askEvalApi = {
   settings: () => request<AskEvalSettings>("/v1/admin/ask-eval/settings"),
-  saveSettings: (input: Partial<Omit<AskEvalSettings, "endpoints">> & {
+  saveSettings: (input: Partial<Omit<AskEvalSettings, "endpoints" | "base_url">> & { base_url?: string | null;
                    api_key?: string; clear_api_key?: boolean; judge_api_key?: string; clear_judge_api_key?: boolean;
                    endpoints?: AskEvalEndpointIn[] }) =>
     request<AskEvalSettings>("/v1/admin/ask-eval/settings", { method: "PUT", body: json(input) }),
+  available: () => request<{ endpoints: AskEvalAvailable[] }>("/v1/admin/ask-eval/available"),
   releases: () => request<{ current: string; releases: AskEvalRelease[] }>("/v1/admin/ask-eval/releases"),
   runs: () => request<AskEvalRun[]>("/v1/admin/ask-eval/runs"),
   run: (id: string) => request<AskEvalRun>(`/v1/admin/ask-eval/runs/${encodeURIComponent(id)}`),

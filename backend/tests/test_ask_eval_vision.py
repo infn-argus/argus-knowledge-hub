@@ -471,3 +471,49 @@ def test_a_unified_run_starts_with_the_models_that_are_both(admin, monkeypatch):
     db.commit()
     db.close()
     client.put("/v1/admin/ask-eval/settings", json={"endpoints": [], "vision_models": [], "models": []})
+
+
+# --------------------------------------------------------------------------- choosing among what the servers list
+
+def test_the_models_to_choose_are_what_each_server_lists_with_stale_names_and_duplicates_said(admin, monkeypatch):
+    from app.services import llm
+    seen = {}
+
+    def list_models(ep):
+        seen[ep.base_url] = ep.api_key
+        if "down" in ep.base_url:
+            raise llm.LLMError("Could not reach https://down.example/v1: refused")
+        return ["dsv41-flash", "qwen3-8b", "qwen3-embedding-8b", "bge-reranker-v2-m3"]
+    monkeypatch.setattr(llm, "list_models", list_models)
+    client.put("/v1/admin/ask-eval/settings", json={
+        "base_url": "https://gw68.example/v1", "api_key": "sk-gw68-secret", "models": ["DeepSeek", "dsv41-flash"],
+        "endpoints": [{"name": "again", "base_url": "https://gw68.example/v1/", "api_key": "sk-again-secret"},
+                      {"name": "down", "base_url": "https://down.example/v1"}]})
+    r = client.get("/v1/admin/ask-eval/available")
+    assert r.status_code == 200 and "sk-gw68-secret" not in r.text and "sk-again-secret" not in r.text
+    by = {e["name"]: e for e in r.json()["endpoints"]}
+    assert {m["id"]: m["role"] for m in by["default"]["models"]} == {
+        "dsv41-flash": "chat", "qwen3-8b": "chat", "qwen3-embedding-8b": "embedding", "bge-reranker-v2-m3": "reranker"}
+    assert by["default"]["not_listed"] == ["DeepSeek"] and by["default"]["same_as"] is None
+    assert by["again"]["same_as"] == "default"
+    assert by["down"]["error"].startswith("Could not reach") and by["down"]["models"] == [] and by["down"]["not_listed"] == []
+    assert seen["https://gw68.example/v1"] == "sk-gw68-secret", "each server is asked with its own saved key"
+    assert seen["https://gw68.example/v1/"] == "sk-again-secret"
+    _admin(is_admin=False)
+    assert client.get("/v1/admin/ask-eval/available").status_code == 403
+    _admin()
+    client.put("/v1/admin/ask-eval/settings", json={"endpoints": [], "models": [], "clear_api_key": True})
+
+
+def test_a_judge_chosen_among_an_endpoints_models_is_asked_with_that_endpoints_key(admin):
+    from app.ask_eval import service
+    client.put("/v1/admin/ask-eval/settings", json={
+        "base_url": "https://gw68.example/v1", "api_key": "sk-gw68-secret", "models": ["m"],
+        "endpoints": [{"name": "gw90", "base_url": "https://gw90.example/v1", "api_key": "sk-gw90-secret", "models": ["g"]}],
+        "judge_model": "qwen-judge", "judge_base_url": "https://gw90.example/v1"})
+    db = SessionLocal()
+    env = service.config_env(service.settings(db), [], None)
+    db.close()
+    assert env["ASK_EVAL_JUDGE_API_KEY"] == "sk-gw90-secret"
+    client.put("/v1/admin/ask-eval/settings", json={"endpoints": [], "models": [], "judge_model": None,
+                                                    "judge_base_url": None, "clear_api_key": True})

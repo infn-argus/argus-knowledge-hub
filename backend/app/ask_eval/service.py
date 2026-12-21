@@ -112,6 +112,43 @@ def model_names(row: AskEvalSettings, vision: bool = False) -> list[str]:
     return tg.labels(targets_of(row), vision=vision)
 
 
+def _role(model_id: str) -> str:
+    """What a listed model is for, from its name: an embedding model, a re-ranker, or (anything else) a model that
+    answers. Servers do not say; the names do (``*embed*``, ``*rerank*``)."""
+    n = model_id.lower()
+    return "embedding" if "embed" in n else "reranker" if "rerank" in n else "chat"
+
+
+def available(row: AskEvalSettings) -> list[dict]:
+    """Each saved endpoint with the models its server lists (asked with the saved key, which never leaves this
+    process), each model's role, and the saved names the server does not list. Endpoints are asked at once."""
+    from concurrent.futures import ThreadPoolExecutor
+    from app.services import llm
+    from app.services.crypto import decrypt_secret
+    keys = {"default": row.encrypted_key, **{e["name"]: e.get("encrypted_key") for e in row.endpoints or []}}
+    targets = targets_of(row)
+
+    def ask(t):
+        key = keys.get(t.name)
+        ep = llm.Endpoint(base_url=t.base_url, model="-", api_key=decrypt_secret(key) if key else None)
+        try:
+            return llm.list_models(ep), None
+        except llm.LLMError as e:
+            return None, str(e)
+    with ThreadPoolExecutor(max_workers=max(1, len(targets))) as pool:
+        listed = list(pool.map(ask, targets))
+    out, seen = [], {}
+    for t, (models, error) in zip(targets, listed):
+        host = t.host
+        chosen = set(t.models) | set(t.vision_models)
+        out.append({"name": t.name, "base_url": t.base_url, "host": host, "error": error,
+                    "same_as": seen.get(t.base_url.rstrip("/")),
+                    "models": [{"id": m, "role": _role(m)} for m in models or []],
+                    "not_listed": [] if models is None else sorted(m for m in chosen if m not in set(models))})
+        seen.setdefault(t.base_url.rstrip("/"), t.name)
+    return out
+
+
 def unified_names(row: AskEvalSettings) -> list[str]:
     """The models a unified run may ask: named both as chat and as vision models (at the same endpoint)."""
     vision = set(model_names(row, vision=True))
@@ -210,6 +247,14 @@ def config_env(row: AskEvalSettings, models: list[str], repeats: Optional[int]) 
         env["ASK_EVAL_API_KEY"] = decrypt_secret(row.encrypted_key)
     if row.encrypted_judge_key:
         env["ASK_EVAL_JUDGE_API_KEY"] = decrypt_secret(row.encrypted_judge_key)
+    elif row.judge_model and row.judge_base_url:
+        # A judge picked among an endpoint's models is asked with that endpoint's key.
+        same = next((e.get("encrypted_key") for e in row.endpoints or []
+                     if e["base_url"].rstrip("/") == row.judge_base_url.rstrip("/")), None)
+        if same is None and (row.base_url or "").rstrip("/") == row.judge_base_url.rstrip("/"):
+            same = row.encrypted_key
+        if same:
+            env["ASK_EVAL_JUDGE_API_KEY"] = decrypt_secret(same)
     if row.endpoints:
         listed = []
         for i, e in enumerate(row.endpoints):

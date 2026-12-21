@@ -67,11 +67,18 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - name: The released backend image
+        env:
+          RELEASE: ${{ inputs.release }}
         run: |
-          version="${{ inputs.release }}"
+          # v1.35.208, 1.35.208 and v.1.35.208 all name release 1.35.208; anything else is refused plainly.
+          version=$(printf '%s' "$RELEASE" | tr -d '[:space:]'); version=${version#v}; version=${version#.}
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::release '$RELEASE' is not a release tag: give it as v1.35.208"; exit 2
+          fi
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker pull "ghcr.io/infn-argus/argus-knowledge-hub-backend:${version#v}"
-          echo "IMAGE=ghcr.io/infn-argus/argus-knowledge-hub-backend:${version#v}" >> "$GITHUB_ENV"
+          docker pull "ghcr.io/infn-argus/argus-knowledge-hub-backend:$version"
+          echo "IMAGE=ghcr.io/infn-argus/argus-knowledge-hub-backend:$version" >> "$GITHUB_ENV"
+          echo "TAG=v$version" >> "$GITHUB_ENV"
       - name: Run the evaluation
         env:
           ASK_EVAL_API_BASE_URL: ${{ secrets.ASK_EVAL_API_BASE_URL }}
@@ -94,7 +101,7 @@ jobs:
           ASK_EVAL_REPEATS: ${{ inputs.repeats }}
         run: |
           mkdir -p out
-          args=(--kind "$KIND" --release "${{ inputs.release }}" --out /out)
+          args=(--kind "$KIND" --release "$TAG" --out /out)
           [ "$KIND" = vision ] || args+=(--migrate)          # a vision run uses no database
           [ -n "$MODELS" ] && args+=(--models "$MODELS")
           set +e
@@ -111,7 +118,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ask-eval-${{ inputs.release }}-${{ inputs.kind }}-${{ github.run_id }}
+          name: ask-eval-${{ env.TAG }}-${{ inputs.kind }}-${{ github.run_id }}
           path: out/
           if-no-files-found: warn
       - name: Store the report in ARGUS
@@ -127,7 +134,6 @@ jobs:
         if: inputs.attach && hashFiles('out/report.public.json') != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release }}
           KIND: ${{ inputs.kind }}
         run: |
           cp out/report.public.json "ask-eval-$KIND-$TAG.json"
