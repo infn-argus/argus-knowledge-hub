@@ -162,3 +162,14 @@ def test_a_record_moved_to_another_workspace_is_no_longer_shared_by_the_old_one(
     db.commit()
     assert not sees(lab, "lnf", pump)
     assert db.scalar(select(AssetShareReach.asset_uid).where(AssetShareReach.asset_uid == pump.uid)) is None
+
+
+def test_whoever_sees_a_record_can_read_what_its_fields_are_called(lab, call):  # noqa: F811
+    pump, building = lab["rec"]["sparc_pump"], lab["rec"]["building"]
+    assert call("GET", f"/v1/assets/{pump.uid}/type", "btf").status_code == 404
+    share(call, "sparc", pump, to=[lab["ids"]["btf"]])
+    chain = call("GET", f"/v1/assets/{pump.uid}/type", "btf").json()
+    assert [t["name"] for t in chain][:2] == ["Vacuum Pump", "Asset"] and chain[-1]["name"] == "Item"
+    assert "argus_lifecycle" in {a["key"] for t in chain for a in t["attributes"]}
+    assert call("GET", f"/v1/assets/{pump.uid}/type", "other").status_code == 404
+    assert call("GET", f"/v1/assets/{building.uid}/type", "sparc").json()[0]["name"] == "Building"      # a place of the site

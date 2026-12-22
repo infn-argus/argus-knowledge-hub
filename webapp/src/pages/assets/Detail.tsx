@@ -108,10 +108,18 @@ export function AssetDetail() {
     queryFn: () => assetsApi.get(uid!),
     enabled: !!uid,
   });
+  // Another workspace's record is looked at: only the workspace that owns it changes it, and the server says no.
+  const mine = !asset.data || currentWorkspaceForLocation === null || asset.data.workspace_id === currentWorkspaceForLocation;
   const schema = useQuery({
     queryKey: ["schemas", asset.data?.schema_uid],
     queryFn: () => schemasApi.get(asset.data!.schema_uid),
-    enabled: !!asset.data,
+    enabled: !!asset.data && mine,
+  });
+  // Another workspace's record: its type is that workspace's own, asked through the record.
+  const theirType = useQuery({
+    queryKey: ["asset-type", uid],
+    queryFn: () => assetsApi.typeChain(uid!),
+    enabled: !!asset.data && !mine,
   });
   const allSchemas = useQuery({ queryKey: ["schemas"], queryFn: schemasApi.list });
   const allAssets = useQuery({ queryKey: ["assets"], queryFn: () => assetsApi.list() });
@@ -130,17 +138,17 @@ export function AssetDetail() {
   const history = useQuery({
     queryKey: ["asset-history", uid],
     queryFn: () => assetSubresourcesApi.history(uid!),
-    enabled: !!uid,
+    enabled: !!asset.data && mine,
   });
   const comments = useQuery({
     queryKey: ["asset-comments", uid],
     queryFn: () => assetSubresourcesApi.comments(uid!),
-    enabled: !!uid,
+    enabled: !!asset.data && mine,
   });
   const labels = useQuery({
     queryKey: ["asset-labels", uid],
     queryFn: () => assetSubresourcesApi.labels(uid!),
-    enabled: !!uid,
+    enabled: !!asset.data && mine,
   });
 
   const deleteMutation = useMutation({
@@ -223,9 +231,10 @@ export function AssetDetail() {
   if (!asset.data) return <NotHere uid={uid!} />;
 
   const a = asset.data;
-  const allAttrDefs = effectiveAttributes(schema.data, allSchemas.data);
+  const type = mine ? schema.data : theirType.data?.[0];
+  const allAttrDefs = effectiveAttributes(type, mine ? allSchemas.data : theirType.data);
   const attrDefs = oneVendorField(allAttrDefs, a.attributes, "page");
-  const inherited = inheritedKeys(schema.data, allAttrDefs);
+  const inherited = inheritedKeys(type, allAttrDefs);
   // Only what has a value; the type's other fields one click away (a Switch need not list PBS segments).
   const filledDefs = attrDefs.filter((d) => !empty(a.attributes[d.key ?? d.name]));
   const assetName = (id: string) => allAssets.data?.find((x) => x.uid === id)?.name ?? id;
@@ -260,8 +269,8 @@ export function AssetDetail() {
             alt={a.name}
             size={64}
             busy={uploadAvatarMutation.isPending}
-            onPick={(file) => uploadAvatarMutation.mutate(file)}
-            onClear={() => clearAvatarMutation.mutate()}
+            onPick={mine ? (file) => uploadAvatarMutation.mutate(file) : undefined}
+            onClear={mine ? () => clearAvatarMutation.mutate() : undefined}
           />
           <div className="min-w-0">
             <h1 className="flex flex-wrap items-center gap-2 break-words text-xl font-semibold text-slate-900 sm:text-2xl">
@@ -283,24 +292,24 @@ export function AssetDetail() {
             <p className="break-all text-sm text-slate-500 sm:break-normal">
               {showKeys && <>{a.key} · </>}
               {/* The type, once, opening its definition: "Ion Pump · schema: Ion Pump" said it twice. */}
-              <Link to={`/schemas/${a.schema_uid}`} className="hover:underline" title="Open the type">
+              {mine || a.is_global ? <Link to={`/schemas/${a.schema_uid}`} className="hover:underline" title="Open the type">
                 {schema.data?.name ?? a.type}
-              </Link>
+              </Link> : a.type}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FollowButton subject="asset" uid={a.uid} />
-          <Link
+          {mine && <Link
             to={`/assets/${a.uid}/edit`}
             className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
           >
             Edit
-          </Link>
+          </Link>}
           <ExportMenu kind="asset" uid={a.uid}
                       className="rounded border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50" />
-          <TransferItemAction kind="asset" uid={a.uid} />
-          <button
+          {(mine || a.is_global) && <TransferItemAction kind="asset" uid={a.uid} />}
+          {mine && <button
             onClick={async () => {
               // Say what hangs on it first: a ticket loses its subject, a procedure the thing it describes.
               let hangs = "";
@@ -319,14 +328,14 @@ export function AssetDetail() {
             className="rounded border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
           >
             Delete
-          </button>
+          </button>}
         </div>
       </div>
 
       <AssetContextPanel assetUid={a.uid} />
 
       {/* Closed until wanted: open, it pushed the record's own attributes below the fold. */}
-      <details className="group mt-6 rounded-lg border border-slate-200 bg-white" data-testid="complete-from-file">
+      {mine && <details className="group mt-6 rounded-lg border border-slate-200 bg-white" data-testid="complete-from-file">
         <summary className="cursor-pointer list-none px-4 py-3 text-sm">
           <span className="font-medium text-slate-900">Complete from a file</span>
           <span className="ml-2 text-slate-500">a datasheet, a nameplate photo or a note</span>
@@ -335,12 +344,12 @@ export function AssetDetail() {
         <div className="border-t border-slate-100 p-2">
           <SuggestFromFile assetUid={a.uid} />
         </div>
-      </details>
+      </details>}
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title="Attributes">
           {attrDefs.length === 0 ? (
-            <p className="text-sm text-slate-400">This schema has no attributes defined.</p>
+            <p className="text-sm text-slate-400">{schema.isLoading || theirType.isLoading ? "Loading…" : "This schema has no attributes defined."}</p>
           ) : (
             <>
             {filledDefs.length === 0 && <p className="text-sm text-slate-400">No field filled in yet.</p>}
@@ -399,12 +408,12 @@ export function AssetDetail() {
           <div className="space-y-3 text-sm">
             <RelationList title="Outbound" relations={outbound}
                           other={(r) => r.to_asset_uid} name={assetName} outbound
-                          onRemove={(id) => deleteRelationMutation.mutate(id)} />
+                          onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />
             <RelationList title="Inbound" relations={inbound}
                           other={(r) => r.from_asset_uid} name={assetName} outbound={false}
-                          onRemove={(id) => deleteRelationMutation.mutate(id)} />
+                          onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />
           </div>
-          <form
+          {mine && <form
             onSubmit={(e) => {
               e.preventDefault();
               if (!relationType.trim()) { setRelationProblem("Say which relation (e.g. part of, powers, located in)."); return; }
@@ -447,7 +456,7 @@ export function AssetDetail() {
             >
               Add
             </button>
-          </form>
+          </form>}
           {relationProblem && <p role="alert" className="mt-1 text-[11px] text-rose-700">{relationProblem}</p>}
           {knownRelations.data && relationType.trim() && !knownRelations.data.relations[relationType.trim()] && (
             <p className="mt-1 text-[11px] text-amber-700">
@@ -460,7 +469,7 @@ export function AssetDetail() {
         <SectionCard
           title="Attachments"
           action={
-            <button
+            mine && <button
               onClick={() => fileInputRef.current?.click()}
               className="text-xs text-slate-600 hover:text-slate-900"
             >
@@ -503,7 +512,7 @@ export function AssetDetail() {
                     </span>
                   </span>
                   <span className="flex shrink-0 gap-3">
-                    {isImage && (
+                    {isImage && mine && (
                       <button
                         onClick={() => setAvatarMutation.mutate(att.uid)}
                         className="text-xs text-slate-600 hover:text-slate-900"
@@ -517,12 +526,12 @@ export function AssetDetail() {
                     >
                       Download
                     </button>
-                    <button
+                    {mine && <button
                       onClick={() => deleteAttachmentMutation.mutate(att.uid)}
                       className="text-xs text-red-500 hover:text-red-700"
                     >
                       Delete
-                    </button>
+                    </button>}
                   </span>
                 </li>
               );
@@ -533,7 +542,7 @@ export function AssetDetail() {
           </ul>
         </SectionCard>
 
-        <SectionCard title="Labels">
+        {mine && <SectionCard title="Labels">
           <ul className="space-y-3 text-sm">
             {labels.data?.map((l) => (
               <li key={l.uid} className="flex items-start gap-3">
@@ -625,7 +634,7 @@ export function AssetDetail() {
               Add
             </button>
           </form>
-        </SectionCard>
+        </SectionCard>}
 
         <LocationCard uid={a.uid} editable={a.workspace_id === currentWorkspaceForLocation} />
         <IndoorCard uid={a.uid} editable={a.workspace_id === currentWorkspaceForLocation} />
@@ -636,7 +645,7 @@ export function AssetDetail() {
           <SemanticRelated kind="asset" uid={a.uid} />
         </SectionCard>
 
-        <SectionCard title="History">
+        {mine && <SectionCard title="History">
           <ul className="space-y-2 text-sm">
             {history.data?.map((h) => (
               <li key={h.uid} className="border-l-2 border-slate-200 pl-2">
@@ -650,9 +659,9 @@ export function AssetDetail() {
             ))}
             {history.data?.length === 0 && <p className="text-slate-400">No history yet.</p>}
           </ul>
-        </SectionCard>
+        </SectionCard>}
 
-        <SectionCard title="Comments">
+        {mine && <SectionCard title="Comments">
           <ul className="space-y-2 text-sm">
             {comments.data?.map((c) => (
               <li key={c.uid}>
@@ -691,7 +700,7 @@ export function AssetDetail() {
               Comment
             </button>
           </form>
-        </SectionCard>
+        </SectionCard>}
       </div>
     </div>
   );
@@ -726,7 +735,7 @@ type RelationRow = { id: number; relation_type: string; from_asset_uid: string; 
 /** One direction's relations, by kind, each kind with its count and its first few; the rest on request. */
 export function RelationList({ title, relations, other, name, outbound, onRemove }: {
   title: string; relations: RelationRow[]; other: (r: RelationRow) => string; name: (uid: string) => string;
-  outbound: boolean; onRemove: (id: RelationRow["id"]) => void;
+  outbound: boolean; /** Absent where they are only looked at. */ onRemove?: (id: RelationRow["id"]) => void;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const kinds = new Map<string, RelationRow[]>();
@@ -752,7 +761,7 @@ export function RelationList({ title, relations, other, name, outbound, onRemove
                 {r.derivation && r.derivation !== "ledger" ? (
                   <span className="text-[11px] text-slate-400"
                         title="Follows from other facts (a location, an installation, a port): change those, not this">derived</span>
-                ) : (
+                ) : onRemove && (
                   <button onClick={() => onRemove(r.id)} className="text-xs text-red-500 hover:text-red-700">Remove</button>
                 )}
               </div>

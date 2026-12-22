@@ -158,6 +158,8 @@ with others at its site, **to look at**:
 - **Rights**: reading, with pictures and files, through the central visibility rule, so lists, search, the map, plans,
   the graph, Ask and the field app follow it. The others may name the record in a reference or a relation. They cannot
   edit it, nor place their records in it (`visibility.usable_in`).
+  Its page shows them whose it is and its fields, by the names its own type gives them (`GET /v1/assets/{uid}/type`),
+  without what would change it.
 - **Restricted** records are never shared, whoever holds the class.
 - **Said by** whoever may modify records in the owning workspace. Shares and their end are in *Changes to access*.
   Stopping one first lists the others' records related to what they would no longer see.

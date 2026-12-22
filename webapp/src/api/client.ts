@@ -331,6 +331,8 @@ export const schemasApi = {
 };
 
 export const assetsApi = {
+  /** Its type, then the type's ancestors: also of a record another workspace shares, whose types are not listed here. */
+  typeChain: (uid: string) => request<AppSchema[]>(`/v1/assets/${uid}/type`),
   list: (schemaUid?: string) =>
     request<Asset[]>(`/v1/assets${schemaUid ? `?schema_uid=${schemaUid}` : ""}`),
   /** The uids of the records whose key, name, a label (QR code, barcode, former key, alias), serial,

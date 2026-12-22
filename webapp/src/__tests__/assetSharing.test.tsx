@@ -1,7 +1,10 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sharingApi, type AssetSharesView } from "../api/client";
+import { Route, Routes } from "react-router-dom";
+import { assetsApi, schemasApi, sharingApi, workspacesApi, type AssetSharesView } from "../api/client";
+import type { AppSchema, Asset } from "../api/types";
 import { AssetSharing, ShareSelected } from "../components/AssetSharing";
+import { AssetDetail } from "../pages/assets/Detail";
 import { renderWith } from "../test/render";
 
 afterEach(() => vi.restoreAllMocks());
@@ -69,5 +72,40 @@ describe("sharing an asset inside the site", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share 2 assets" }));
     await waitFor(() => expect(share).toHaveBeenCalledWith({ record_uids: ["a", "b"], to: null, everything_inside: false }));
     await waitFor(() => expect(done).toHaveBeenCalled());
+  });
+});
+
+describe("a record another workspace shares", () => {
+  const record = (workspace_id: string) => ({
+    uid: "p", workspace_id, schema_uid: "btf:pump", key: "P1", name: "Pump one", type: "Vacuum Pump", avatar_icon_uid: null,
+    attributes: { serial: "SN-42" }, inbound_relations: [], outbound_relations: [], is_global: false, record_status: "Active",
+    deleted_at: null, created_at: "2026-12-10T00:00:00Z", updated_at: "2026-12-10T00:00:00Z" }) as Asset;
+  const type = { uid: "btf:pump", name: "Vacuum Pump", parent_schema_uid: null, applies_to: "objects",
+                 attributes: [{ key: "serial", name: "Serial number", type: "string" }] } as unknown as AppSchema;
+  const open = (workspace_id: string) => {
+    vi.spyOn(workspacesApi, "me").mockResolvedValue({ workspace_id: "lnf" } as never);
+    vi.spyOn(assetsApi, "get").mockResolvedValue(record(workspace_id));
+    vi.spyOn(schemasApi, "list").mockResolvedValue([]);
+    const chain = vi.spyOn(assetsApi, "typeChain").mockResolvedValue([type]);
+    const own = vi.spyOn(schemasApi, "get").mockResolvedValue(type);
+    renderWith(<Routes><Route path="/assets/:uid" element={<AssetDetail />} /></Routes>, { path: "/assets/p" });
+    return { chain, own };
+  };
+
+  it("shows its fields, by their names, and nothing that would change it", async () => {
+    const { chain } = open("btf");
+    expect(await screen.findByText("Serial number")).toBeInTheDocument();
+    expect(screen.getByText("SN-42")).toBeInTheDocument();
+    expect(chain).toHaveBeenCalledWith("p");
+    for (const name of ["Edit"]) expect(screen.queryByRole("link", { name })).toBeNull();
+    for (const name of ["Delete", "Upload", "+ Upload", "Comment"]) expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("offers them on this workspace's own", async () => {
+    const { chain } = open("lnf");
+    expect(await screen.findByText("Serial number")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    expect(chain).not.toHaveBeenCalled();
   });
 });
