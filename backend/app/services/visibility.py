@@ -21,6 +21,9 @@ A third way, between the two: a site's places (`site_shared`, kept by services/s
 workspaces at that site — LNF's buildings and rooms from SPARC and BTF — and from no other. It is the place
 that is shared, never what the site or another facility keeps in it.
 
+And a workspace may share its own assets with others at its site, to look at (services/sharing.py): the record is
+visible there, never edited there, and never when it is restricted.
+
 Restricted classes (asset-model-revision §4.3, I-ACL-1)
 --------------------------------------------------------
 A record (object or ticket) whose `classification` attribute is
@@ -118,12 +121,34 @@ def _site_of(asset: Asset, workspace_id: str) -> Optional[str]:
         return db.scalar(select(Workspace.site_id).where(Workspace.id == workspace_id))
 
 
-def reachable_in(asset: Asset, workspace_id: str) -> bool:
-    """Whether a record is reachable from a workspace — its own, global, or a place of the site the workspace is
-    at — before restricted classes are applied."""
+def usable_in(asset: Asset, workspace_id: str) -> bool:
+    """Whether a workspace may use a record as a place for its own: its own, global, or a place of its site. A rack
+    another facility shares to be looked at is not one."""
     if asset.workspace_id == workspace_id or bool(asset.is_global):
         return True
     return bool(getattr(asset, "site_shared", False)) and _site_of(asset, workspace_id) == asset.workspace_id
+
+
+def shared_with(asset: Asset, workspace_id: Optional[str] = None) -> bool:
+    """Whether the workspace that owns a record shares it with this one (or with any), inside their site."""
+    from sqlalchemy.orm import object_session
+
+    from app.models.sharing import AssetShareReach
+    db = object_session(asset)
+    if db is None or restricted_class(asset) is not None:
+        return False
+    q = select(AssetShareReach.asset_uid).where(AssetShareReach.asset_uid == asset.uid,
+                                                AssetShareReach.workspace_id == asset.workspace_id)
+    if workspace_id is not None:
+        q = q.where(AssetShareReach.to_workspace_id == workspace_id)
+    with db.no_autoflush:
+        return db.scalar(q.limit(1)) is not None
+
+
+def reachable_in(asset: Asset, workspace_id: str) -> bool:
+    """Whether a record is reachable from a workspace — its own, global, a place of the site the workspace is at, or
+    shared with it — before restricted classes are applied."""
+    return usable_in(asset, workspace_id) or shared_with(asset, workspace_id)
 
 
 def asset_visible_in(asset: Asset, workspace_id: str, grants: Optional[Grants] = None) -> bool:
@@ -137,8 +162,19 @@ def site_clause(workspace_id: str):
     return and_(Asset.site_shared.is_(True), Asset.workspace_id == site)
 
 
+def shared_clause(workspace_id: str):
+    """The records other workspaces of the site share with this one."""
+    from app.models.sharing import AssetShareReach
+    cls = Asset.attributes["classification"].astext
+    return and_(select(AssetShareReach.asset_uid).where(
+        AssetShareReach.asset_uid == Asset.uid, AssetShareReach.to_workspace_id == workspace_id,
+        AssetShareReach.workspace_id == Asset.workspace_id).correlate(Asset).exists(),
+        or_(cls.is_(None), not_(cls.like(f"{RESTRICTED_PREFIX}%"))))
+
+
 def visible_assets_clause(workspace_id: str, grants: Optional[Grants] = None):
-    base = or_(Asset.workspace_id == workspace_id, Asset.is_global.is_(True), site_clause(workspace_id))
+    base = or_(Asset.workspace_id == workspace_id, Asset.is_global.is_(True), site_clause(workspace_id),
+               shared_clause(workspace_id))
     extra = _restriction_clause(Asset, grants)
     return base if extra is None else and_(base, extra)
 

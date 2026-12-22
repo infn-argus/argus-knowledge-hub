@@ -142,6 +142,29 @@ make LNF a site and set its facilities; run the Edificio 2 transfer preview, rev
 
 ## Not in this proposal
 
-- Sharing a place with an arbitrary list of workspaces (a site covers the case).
+- Sharing a place with an arbitrary list of workspaces (a site covers the case; assets: *Sharing assets* below).
 - A deeper hierarchy of workspaces, or a workspace at several sites.
 - Facilities editing a site's places or plans.
+
+## Sharing assets (2026-12)
+
+A site's places are shared with its facilities; what stands in them is not. A workspace may share **its own assets**
+with others at its site, **to look at**:
+
+- **With** every workspace at the site (also those that join later), or named ones. Never outside the site: a share
+  with a workspace that leaves it stops being in force, and nothing can be shared by a workspace at no site.
+- **What**: a record, or everything of the sharing workspace inside one (a room, a building, a rack), now and later.
+  In the laboratory's room, a facility shares its own equipment only.
+- **Rights**: reading, with pictures and files, through the central visibility rule, so lists, search, the map, plans,
+  the graph, Ask and the field app follow it. The others may name the record in a reference or a relation. They cannot
+  edit it, nor place their records in it (`visibility.usable_in`).
+- **Restricted** records are never shared, whoever holds the class.
+- **Said by** whoever may modify records in the owning workspace. Shares and their end are in *Changes to access*.
+  Stopping one first lists the others' records related to what they would no longer see.
+
+`asset_shares` holds what was said; `asset_share_reach` (record, workspace) what follows, derived by
+`services/sharing.refresh` before every commit that changed a share, a placement, a rack mounting, a record's
+workspace or a workspace's site. Neither travels in an archive. Tests: tests/test_asset_sharing.py.
+
+Next: sharing with named people, who may have no role in any of the site's workspaces. Visibility is decided by
+workspace today, so every read path needs the person as well.

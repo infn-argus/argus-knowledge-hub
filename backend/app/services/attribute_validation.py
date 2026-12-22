@@ -96,11 +96,12 @@ def _same_shared_type(db: Session, attr: dict, target: Asset) -> bool:
     """A record another workspace shares, of the type the field names: a Product Model of the shared catalogue, or a
     building of the site for one of its facilities, where this workspace keeps its own copy of that type. Whether
     the record may be used from here is asked apart (_is_reference_visible)."""
-    return bool(target.is_global or target.site_shared) and takes_type(db, attr, target.schema_uid)
+    from app.services.visibility import shared_with
+    return bool(target.is_global or target.site_shared or shared_with(target)) and takes_type(db, attr, target.schema_uid)
 
 
 def _is_reference_visible(db: Session, target: Asset, workspace_id: str) -> bool:
-    """Own, global, or a place of the site the workspace is at (services/visibility.reachable_in)."""
+    """Own, global, a place of the site, or shared by another workspace of it (services/visibility.reachable_in)."""
     from app.services.visibility import reachable_in
     return reachable_in(target, workspace_id)
 

@@ -3409,6 +3409,45 @@ export const sitesApi = {
       `/v1/assets/${encodeURIComponent(assetUid)}/site-sharing`, { method: "PUT", body: json({ shared, confirm }) }),
 };
 
+export interface AssetShareView {
+  id: number;
+  everything_inside: boolean;
+  /** Said on this record; else it follows from sharing what is inside `record`. */
+  here: boolean;
+  record: { uid: string; key: string; name: string };
+  /** Null: every workspace at the site. */
+  to: { id: string; name: string } | null;
+  in_force: boolean;
+  records: number;
+  created_at: string;
+}
+
+export interface AssetSharesView {
+  uid: string;
+  own: boolean;
+  place: boolean;
+  restricted: boolean;
+  everyone: boolean;
+  site_place: boolean;
+  site: { id: string; name: string };
+  workspaces: { id: string; name: string }[];
+  shares: AssetShareView[];
+}
+
+export interface RelatedRecord { uid: string; key: string; name: string; workspace_id: string }
+
+/** Assets shared with other workspaces of the same site, to look at (docs/sites.md). */
+export const sharingApi = {
+  /** Null where there is nothing to share: no site, or another workspace's record. */
+  of: (uid: string) => request<AssetSharesView | null>(`/v1/assets/${encodeURIComponent(uid)}/shares`),
+  share: (input: { record_uids: string[]; to: string[] | null; everything_inside: boolean }) =>
+    request<{ shared: number; already: number; ids: number[] }>("/v1/asset-shares", { method: "POST", body: json(input) }),
+  /** Without `confirm`, records of the others related to what they would stop seeing are listed first. */
+  stop: (id: number, confirm = false) =>
+    request<{ id: number; preview?: boolean; related?: RelatedRecord[]; stopped?: boolean }>(
+      `/v1/asset-shares/${id}${confirm ? "?confirm=true" : ""}`, { method: "DELETE" }),
+};
+
 export interface PlaceSharing {
   uid: string;
   site: string;

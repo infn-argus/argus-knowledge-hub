@@ -13,6 +13,7 @@ import {
   useBrowseParams, useColumns, usePage, useSelection,
 } from "../../components/browse/Browse";
 import { countBy, TypeExplorer, typeFamily } from "../../components/browse/TypeExplorer";
+import { ShareSelected } from "../../components/AssetSharing";
 import { BulkActionsBar } from "../../components/BulkActionsBar";
 import { OwnerBadge } from "../../components/OwnerBadge";
 import { ListDate, SortHeader, useSort } from "../../components/SortableTable";
@@ -208,6 +209,7 @@ export function AssetSearch() {
         bulkDelete={rights.can_delete ? assetsApi.bulkDelete : undefined}
         onStarted={() => { queryClient.invalidateQueries({ queryKey: ["assets"] }); selection.clear(); }}
         onClear={selection.clear}
+        extra={rights.can_modify ? <ShareSelected selected={selection.selected} onDone={selection.clear} /> : undefined}
       />
 
       {assets.isLoading && <p className="text-sm text-slate-500">Loading…</p>}

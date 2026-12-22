@@ -32,6 +32,8 @@ import { assetDisplayName } from "../../lib/assetPresentation";
 import { AssetContextPanel } from "../../components/hub/ContextPanels";
 import { SemanticRelated } from "../../components/SemanticRelated";
 import { LocationCard } from "../../components/LocationCard";
+import { useRights } from "../../lib/permissions";
+import { AssetSharing } from "../../components/AssetSharing";
 import { IndoorCard } from "../../components/IndoorCard";
 import { RackCard } from "../../components/RackCard";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
@@ -80,6 +82,7 @@ async function downloadAttachment(uid: string, filename: string) {
 
 export function AssetDetail() {
   const currentWorkspaceForLocation = useCurrentWorkspaceId();
+  const canShare = useRights().can_modify;
   const showKeys = useShowKeys();
   const { uid } = useParams<{ uid: string }>();
   const queryClient = useQueryClient();
@@ -627,6 +630,7 @@ export function AssetDetail() {
         <LocationCard uid={a.uid} editable={a.workspace_id === currentWorkspaceForLocation} />
         <IndoorCard uid={a.uid} editable={a.workspace_id === currentWorkspaceForLocation} />
         <RackCard uid={a.uid} type={a.type} />
+        <AssetSharing uid={a.uid} canModify={canShare} />
 
         <SectionCard title="Related by meaning">
           <SemanticRelated kind="asset" uid={a.uid} />
