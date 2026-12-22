@@ -18,6 +18,17 @@ from typing import Any, Callable, Iterable, Optional
 from app.scene import expr, templates
 
 
+# The built-in template of a type (and of the types below it), with the attributes it reads from the record.
+TYPE_TEMPLATES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "Air Conditioner": ("air_conditioner", ("unit_kind",)),
+    "Radiator": ("radiator", ("n_sections",)),
+    "Boiler": ("boiler", ()),
+    "Fan Coil Unit": ("fan_coil", ()),
+    "Distribution Panel": ("distribution_panel", ()),
+    "Emergency Lighting Unit": ("emergency_light", ()),
+}
+
+
 @dataclass
 class Resolved:
     template: Optional[dict]                 # the template evaluated, or None for literal parts
@@ -100,6 +111,8 @@ class Library:
                 representation: str = "schematic") -> Resolved:
         """The geometry of record `uid` (None: not a record), falling back to the built-in `template_id` with
         `params` (the record's own numbers)."""
+        if template_id == "generic" and uid:
+            template_id, params = self._of_type(uid) or (template_id, params)
         found = self._definition(uid, representation) if uid else None
         if found is not None:
             d, level = found
@@ -107,6 +120,16 @@ class Library:
         # Nothing defined for this representation: the built-in template, in its own (schematic) representation.
         tpl = templates.get(template_id)
         return Resolved(tpl, params, "generic" if template_id == "generic" else "parametric", tpl["representation"])
+
+    def _of_type(self, uid: str) -> Optional[tuple[str, dict]]:
+        """The template of the record's type, the nearest one up the type tree, with the record's own values."""
+        a = self._assets.get(uid)
+        for _, name in self._lineage.get(uid, []):
+            if name in TYPE_TEMPLATES:
+                tid, keys = TYPE_TEMPLATES[name]
+                values = (a.attributes or {}) if a is not None else {}
+                return tid, {k: values[k] for k in keys if values.get(k) is not None}
+        return None
 
     def _definition(self, uid: str, representation: str):
         a = self._assets.get(uid)

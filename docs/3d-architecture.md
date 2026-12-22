@@ -196,7 +196,9 @@ Built-in templates live in `backend/app/scene/templates/`; later, packages and d
 - **Versioned**: a template's `id@version` is part of every compiled geometry's identity; a change is a new version.
 
 The current client rules are the first templates: `generic`, `rack`, `rack_unit`, `desk`, `beam_element` (all
-kinds), `room`, `route`, `slab`, `beam_pipe`.
+kinds), `room`, `route`, `slab`, `beam_pipe`. Building plant has its own: `air_conditioner` (by its kind of unit),
+`radiator`, `boiler`, `fan_coil`, `distribution_panel`, `emergency_light`, chosen by the record's type or the nearest
+type above it (`library.TYPE_TEMPLATES`).
 
 ### 3.5 Representations
 

@@ -1,0 +1,44 @@
+{
+ "id": "emergency_light",
+ "version": 1,
+ "representation": "schematic",
+ "description": "An emergency lamp, high on the wall.",
+ "params": {},
+ "dims": {
+  "w": "0.32",
+  "h": "0.13",
+  "d": "0.08"
+ },
+ "parts": [
+  {
+   "part": "body",
+   "prim": "box",
+   "size": [
+    0.32,
+    0.13,
+    0.07
+   ],
+   "at": [
+    0,
+    2.35,
+    0
+   ],
+   "colour": "#f8fafc"
+  },
+  {
+   "part": "lens",
+   "prim": "box",
+   "size": [
+    0.28,
+    0.09,
+    0.01
+   ],
+   "at": [
+    0,
+    2.35,
+    0.04
+   ],
+   "colour": "#22c55e"
+  }
+ ]
+}

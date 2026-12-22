@@ -1,0 +1,44 @@
+{
+ "id": "fan_coil",
+ "version": 1,
+ "representation": "schematic",
+ "description": "A floor-standing fan coil: its cabinet, and the grille the air leaves by on top.",
+ "params": {},
+ "dims": {
+  "w": "1.0",
+  "h": "0.57",
+  "d": "0.23"
+ },
+ "parts": [
+  {
+   "part": "body",
+   "prim": "box",
+   "size": [
+    1.0,
+    0.5,
+    0.23
+   ],
+   "at": [
+    0,
+    0.3,
+    0
+   ],
+   "colour": "#e2e8f0"
+  },
+  {
+   "part": "grille",
+   "prim": "box",
+   "size": [
+    0.8,
+    0.02,
+    0.12
+   ],
+   "at": [
+    0,
+    0.56,
+    0
+   ],
+   "colour": "#475569"
+  }
+ ]
+}

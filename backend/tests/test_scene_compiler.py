@@ -294,6 +294,31 @@ def test_geometry_resolves_from_the_record_then_its_model_then_its_type_then_the
     assert r.resolved_from == "asset" and r.compiled_parts()[0]["part"] == "custom"
 
 
+def test_building_plant_is_drawn_by_its_type_with_its_own_values():
+    from types import SimpleNamespace
+
+    from app.scene.library import TYPE_TEMPLATES
+    for tid, _ in TYPE_TEMPLATES.values():
+        t = templates.get(tid)
+        assert templates.parts(t, {}) and templates.dims(t, {})
+    lib = Library()
+
+    def drawn(type_name, above=(), **attributes):
+        lib._assets["u"] = SimpleNamespace(uid="u", workspace_id="w", attributes=attributes)
+        lib._lineage["u"] = [("w", n) for n in (type_name, *above)]
+        return lib.resolve("u", "generic", {"layer": "fixed"})
+
+    indoor, outdoor = drawn("Air Conditioner"), drawn("Air Conditioner", unit_kind="outdoor")
+    assert indoor.resolved_from == "parametric" and [p["part"] for p in indoor.compiled_parts()] == ["body", "outlet"]
+    assert "fan" in [p["part"] for p in outdoor.compiled_parts()]
+    assert len(drawn("Radiator", n_sections=6).compiled_parts()) == 7
+    assert len(drawn("Radiator", n_sections=-3).compiled_parts()) == 11              # a value that makes no sense
+    assert drawn("Wall radiator", above=("Radiator",)).template["id"] == "radiator"    # a workspace's own subtype
+    assert drawn("Pump").resolved_from == "generic"
+    # What the record is placed as wins: a desk or a rack is not redrawn by its type.
+    assert lib.resolve("u", "rack", {"units": 42}).template["id"] == "rack"
+
+
 def test_the_endpoints_serve_the_scene_for_the_viewer_with_an_etag(world):
     w, h = world, world["headers"]
     hall = _unit(w, "Hall S", "Building")

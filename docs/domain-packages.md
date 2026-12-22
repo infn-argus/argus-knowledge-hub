@@ -71,7 +71,8 @@ computing them from the 1.35.25 packages).
 | administration | 1.0.0 | administration | core-records | administration |
 | tech-transfer | 1.0.0 | technology transfer office | core-records | technology-transfer |
 | accelerator | 2.1.0 | INFN ARGUS | core-objects, it, safety, vacuum-cryo, optics-alignment | accelerator-catalogue |
-| electrical, hydraulic, hvac | 1.1.0 | INFN ARGUS | core-objects | … |
+| electrical, hydraulic | 1.1.0 | INFN ARGUS | core-objects | … |
+| hvac | 1.2.0 | INFN ARGUS | core-objects | … Air Conditioner, Radiator and Boiler since 1.2.0 |
 
 IT 1.4.0 adds **IT Service** (under IT Record) with **Web Service**, **Database Service** and **Directory
 Service**: where a service runs (`delivered_by` / `redundantly_delivered_by` → the core verbs *delivered by* and

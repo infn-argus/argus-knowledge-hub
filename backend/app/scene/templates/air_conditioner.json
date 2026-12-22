@@ -1,0 +1,137 @@
+{
+ "id": "air_conditioner",
+ "version": 1,
+ "representation": "schematic",
+ "description": "An air conditioner by its kind of unit: the indoor unit high on the wall, the outdoor unit with its fan, or a ducted unit under the ceiling. Its front looks towards +z.",
+ "params": {
+  "unit_kind": {
+   "type": "string",
+   "default": "indoor"
+  }
+ },
+ "dims": {
+  "w": "1.0 if unit_kind == 'ducted' else 0.85",
+  "h": "0.75 if unit_kind == 'outdoor' else (0.28 if unit_kind == 'ducted' else 0.29)",
+  "d": "0.6 if unit_kind == 'ducted' else (0.32 if unit_kind == 'outdoor' else 0.2)"
+ },
+ "parts": [
+  {
+   "variants": {
+    "on": "unit_kind",
+    "cases": {
+     "outdoor": [
+      {
+       "part": "body",
+       "prim": "box",
+       "size": [
+        0.85,
+        0.65,
+        0.32
+       ],
+       "at": [
+        0,
+        0.425,
+        0
+       ],
+       "colour": "#e2e8f0"
+      },
+      {
+       "part": "feet",
+       "prim": "box",
+       "size": [
+        0.7,
+        0.1,
+        0.3
+       ],
+       "at": [
+        0,
+        0.05,
+        0
+       ],
+       "colour": "#475569"
+      },
+      {
+       "part": "fan",
+       "prim": "cylinder",
+       "size": [
+        0.5,
+        0.5,
+        0.02
+       ],
+       "at": [
+        -0.12,
+        0.43,
+        0.17
+       ],
+       "colour": "#475569"
+      }
+     ],
+     "ducted": [
+      {
+       "part": "body",
+       "prim": "box",
+       "size": [
+        1.0,
+        0.28,
+        0.6
+       ],
+       "at": [
+        0,
+        2.7,
+        0
+       ],
+       "colour": "#cbd5e1"
+      },
+      {
+       "part": "outlet",
+       "prim": "box",
+       "size": [
+        0.8,
+        0.18,
+        0.06
+       ],
+       "at": [
+        0,
+        2.7,
+        0.33
+       ],
+       "colour": "#475569"
+      }
+     ]
+    },
+    "default": [
+     {
+      "part": "body",
+      "prim": "box",
+      "size": [
+       0.85,
+       0.29,
+       0.2
+      ],
+      "at": [
+       0,
+       2.25,
+       0
+      ],
+      "colour": "#f8fafc"
+     },
+     {
+      "part": "outlet",
+      "prim": "box",
+      "size": [
+       0.75,
+       0.04,
+       0.02
+      ],
+      "at": [
+       0,
+       2.13,
+       0.11
+      ],
+      "colour": "#475569"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "id": "radiator",
+ "version": 1,
+ "representation": "schematic",
+ "description": "A radiator under a window: its sections side by side, as many as its record says, else ten.",
+ "params": {
+  "n_sections": {
+   "type": "number",
+   "default": null
+  }
+ },
+ "let": {
+  "n": "n_sections if is_int(n_sections) and 1 <= n_sections <= 60 else 10"
+ },
+ "dims": {
+  "w": "n * 0.08",
+  "h": "0.72",
+  "d": "0.1"
+ },
+ "parts": [
+  {
+   "repeat": {
+    "count": "n",
+    "as": "i"
+   },
+   "parts": [
+    {
+     "part": "section",
+     "prim": "box",
+     "size": [
+      0.065,
+      0.6,
+      0.1
+     ],
+     "at": [
+      "(i - (n - 1) / 2) * 0.08",
+      0.42,
+      0
+     ],
+     "colour": "#f1f5f9"
+    }
+   ]
+  },
+  {
+   "part": "pipe",
+   "prim": "box",
+   "size": [
+    "n * 0.08",
+    0.03,
+    0.03
+   ],
+   "at": [
+    0,
+    0.16,
+    0
+   ],
+   "colour": "#dc2626"
+  }
+ ]
+}

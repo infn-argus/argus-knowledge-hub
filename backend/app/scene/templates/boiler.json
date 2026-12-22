@@ -1,0 +1,59 @@
+{
+ "id": "boiler",
+ "version": 1,
+ "representation": "schematic",
+ "description": "A wall-hung boiler with its flue.",
+ "params": {},
+ "dims": {
+  "w": "0.45",
+  "h": "0.75",
+  "d": "0.35"
+ },
+ "parts": [
+  {
+   "part": "body",
+   "prim": "box",
+   "size": [
+    0.45,
+    0.75,
+    0.35
+   ],
+   "at": [
+    0,
+    1.45,
+    0
+   ],
+   "colour": "#f8fafc"
+  },
+  {
+   "part": "panel",
+   "prim": "box",
+   "size": [
+    0.3,
+    0.1,
+    0.01
+   ],
+   "at": [
+    0,
+    1.2,
+    0.18
+   ],
+   "colour": "#334155"
+  },
+  {
+   "part": "flue",
+   "prim": "box",
+   "size": [
+    0.1,
+    0.6,
+    0.1
+   ],
+   "at": [
+    0,
+    2.1,
+    -0.05
+   ],
+   "colour": "#94a3b8"
+  }
+ ]
+}
