@@ -40,7 +40,7 @@ export interface ScenePose {
   t: Vec3;
   yaw?: number;
   q?: [number, number, number, number];
-  provenance: { source: string; record?: string | null; snapped_to_beam?: boolean };
+  provenance: { source: string; record?: string | null; snapped_to_beam?: boolean; against_wall?: boolean };
   uncertainty: { h_m: number; v_m: number; yaw_rad: number };
 }
 

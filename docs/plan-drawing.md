@@ -46,3 +46,28 @@ Indoors → Floor plans → **draw a plan**, and **edit drawing** on an SVG plan
 server's preview, with a transparent layer over it to drag rooms (new ones on empty space, a room to move it; half a
 metre a step), the selected room's name, number, position, size and room record, the room records of the place to
 add, and whether to place them.
+
+## Walls read from a PDF
+
+A plan uploaded as a PDF made by a CAD program keeps its lines, and the 3D view builds the walls, doors and windows
+from them (`services/plan_walls.py`, `scene/fabric.py`). Nothing is recorded and nobody draws anything: the reading is
+kept beside the drawing's file and made again when the scale changes. It needs the plan **placed on the map**, for its
+scale.
+
+- **A wall** is two parallel lines 5 to 62 cm apart, in the heaviest pen the drawing is mostly made with, that hold
+  together over 20 m or more (a legend or a title block does not).
+- **A door** is a quarter of a circle 0.5 to 1.7 m wide whose shut side is in line with a wall. It is drawn open, as on
+  the plan.
+- **A window** is a gap in a wall crossed by thinner lines.
+- **Heights**: the ceiling is the floor's own height, else the one the drawing says ("H = 3,90 m", when it says only
+  one), else 3 m. Doors are 2.1 m, windows from 0.9 to 2.2 m: usual values, not measures.
+- **What hangs on a wall** or stands against it (air conditioners, fan coils, radiators, panels, emergency lamps) is
+  drawn against the nearest wall within 1 m, its front to the room. Its placement is not changed. One whose facing was
+  said keeps it.
+
+- **A room known only by its point** on the plan is drawn as its floor: the space the walls close around the point,
+  doors shut. When the drawing does not close it (a hall open to a corridor, two rooms in one space) it is a square mark
+  at its point. Either can be picked, and is what "See it in 3D" goes to.
+
+Not read: walls that are curved or at an angle to the sheet, thin partitions drawn with a light pen, scans and photos.
+In the 3D view **Walls and doors** shows or hides them and **Low walls** cuts them to see inside.

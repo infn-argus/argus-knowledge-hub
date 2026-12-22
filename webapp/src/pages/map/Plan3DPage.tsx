@@ -14,12 +14,14 @@ import { LAYER_COLOUR } from "./PlanLayersPage";
 import { useRights } from "../../lib/permissions";
 import { isEmbedded } from "../../api/session";
 
-type Shown = "places" | "beamline" | "racks" | "fixed" | "devices" | "zones" | "paths";
+type Shown = "places" | "beamline" | "racks" | "fixed" | "devices" | "zones" | "paths" | "walls";
 const SHOWN: { id: Shown; label: string }[] = [
   { id: "places", label: "Rooms" }, { id: "racks", label: "Racks and units" }, { id: "beamline", label: "Beamline" },
   { id: "fixed", label: "Fixed plant" }, { id: "devices", label: "Other devices" }, { id: "zones", label: "Zones" },
-  { id: "paths", label: "Cables and pipes" },
+  { id: "paths", label: "Cables and pipes" }, { id: "walls", label: "Walls and doors" },
 ];
+/** Walls cut low, to see into the rooms from the side. */
+const LOW_WALLS = 0.35;
 const UNIT_COLOURS = ["#334155", "#1d4ed8", "#047857", "#7c3aed", "#b45309", "#be123c", "#0e7490"];
 const colourOfType = (t: string) => {
   let h = 0;
@@ -115,7 +117,8 @@ export default function Plan3DPage() {
   const sceneQ = useQuery({ queryKey: ["plan-scene3d", uid], queryFn: () => indoorApi.scene3d(uid), enabled: !!uid && engine === "scene3d" });
   const q = engine === "scene3d" ? sceneQ : legacyQ;
   const image = usePlanImage(uid);
-  const [on, setOn] = useState<Set<Shown>>(new Set(["places", "racks", "beamline", "fixed", "devices"]));
+  const [on, setOn] = useState<Set<Shown>>(new Set(["places", "racks", "beamline", "fixed", "devices", "walls"]));
+  const [lowWalls, setLowWalls] = useState(false);
   const [relationsOn, setRelationsOn] = useState(false);
   const [types, setTypes] = useState<Set<string> | null>(null);
   const [onlySelected, setOnlySelected] = useState(true);
@@ -152,6 +155,7 @@ export default function Plan3DPage() {
     const p = model?.placeOf(id);
     return p ? { ...p, ...saved(id) } : null;
   };
+  const hasWalls = !!doc?.layers.some((l) => l.id === "walls");   // read from the plan's own drawing
   const allTypes = useMemo(() => [...new Set((model?.relations ?? []).map((r) => r.type))].sort(), [model]);
   const chosen = types ?? new Set(allTypes);
 
@@ -176,6 +180,9 @@ export default function Plan3DPage() {
     sun.position.set(30, 60, 20);
     scene.add(sun);
 
+    // The drawing lies on the floor its walls stand on (an upper one: just above its slab).
+    const base = doc?.entities.find((e) => e.kind === "wall")?.pose.t[1] ?? 0;
+    const floorY = base ? base + 0.01 : 0;
     const fw = model.widthPx * model.mpp, fd = model.heightPx * model.mpp;
     // The whole floor in view, from the south and above, whatever the shape of the window: the distance at which
     // its width fits the horizontal field and its depth the vertical one, with a margin.
@@ -184,8 +191,8 @@ export default function Plan3DPage() {
       const across = (fw / 2) / (Math.tan(half) * camera.aspect);
       const deep = (fd / 2) / Math.tan(half);
       const dist = 1.18 * Math.max(across, deep * 0.75);
-      controls.target.set(fw / 2, 0, fd / 2);
-      camera.position.set(fw / 2, dist * 0.82, fd / 2 + dist * 0.57);   // about 55° above the floor
+      controls.target.set(fw / 2, floorY, fd / 2);
+      camera.position.set(fw / 2, floorY + dist * 0.82, fd / 2 + dist * 0.57);   // about 55° above the floor
       controls.update();
     };
     reset();
@@ -200,7 +207,7 @@ export default function Plan3DPage() {
     const floorMat = new THREE.MeshBasicMaterial({ color: "#ffffff", side: THREE.DoubleSide });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), floorMat);
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(fw / 2, 0, fd / 2);
+    floor.position.set(fw / 2, floorY, fd / 2);
     scene.add(floor);
     if (image.data) {
       new THREE.TextureLoader().load(image.data, (tex) => {
@@ -384,7 +391,9 @@ export default function Plan3DPage() {
     const w = world.current;
     if (!w) return;
     for (const s of SHOWN) w.groups[s.id].visible = on.has(s.id);
-  }, [on, model, image.data]);
+    // Cut about the floor each stands on, not about the ground.
+    for (const g of w.groups.walls.children) g.scale.y = lowWalls ? LOW_WALLS : 1;
+  }, [on, lowWalls, model, image.data]);
 
   // The selection and the relations drawn.
   useEffect(() => {
@@ -410,6 +419,20 @@ export default function Plan3DPage() {
           const lit = mesh.material.clone();
           lit.emissive = new THREE.Color(selected.colour);
           lit.emissiveIntensity = selected.emissive ?? 0.55;
+          w.tinted.set(mesh, mesh.material);
+          mesh.material = lit;
+        });
+      }
+      if (area) {
+        // A room or a zone: its floor (or glass) in the selection's colour, what stands in it still seen.
+        o.traverse((x) => {
+          const mesh = x as THREE.Mesh;
+          if (!mesh.isMesh || !(mesh.material instanceof THREE.MeshLambertMaterial)) return;
+          const lit = mesh.material.clone();
+          lit.color = new THREE.Color(selected.colour);
+          lit.emissive = new THREE.Color(selected.colour);
+          lit.emissiveIntensity = selected.emissive ?? 0.55;
+          lit.opacity = mesh.userData.part === "floor" ? 0.6 : 0.25;
           w.tinted.set(mesh, mesh.material);
           mesh.material = lit;
         });
@@ -527,6 +550,7 @@ export default function Plan3DPage() {
             {embedded ? <>One finger turns, two fingers zoom and move. Tap something to see what it is.</> : <>
             <Link to={`/plans/${model.uid}`} className="text-indigo-700 hover:underline">Back to the plan</Link>
             {" · "}Drag to turn, scroll to zoom where you point, right-drag to move, double-click to go to something.</>}
+            {hasWalls && " Walls, doors and windows are read from the drawing; their heights are usual ones unless the floor or the drawing says its own."}
             {model.scaleFrom && <span className="text-amber-700"> The plan is not placed on the map: its scale is {model.scaleFrom === "beamline" ? "estimated from the elements' positions along the beam" : "assumed"}.</span>}
           </p>
         </div>
@@ -539,9 +563,12 @@ export default function Plan3DPage() {
         </div>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="What to show">
-        {SHOWN.map((s) => (
+        {SHOWN.filter((s) => s.id !== "walls" || hasWalls).map((s) => (
           <button key={s.id} type="button" aria-pressed={on.has(s.id)} onClick={() => setOn(toggle(on, s.id))} className={chip(on.has(s.id))}>{s.label}</button>
         ))}
+        {hasWalls && on.has("walls") && (
+          <button type="button" aria-pressed={lowWalls} onClick={() => setLowWalls(!lowWalls)} className={chip(lowWalls)}>Low walls</button>
+        )}
         <button type="button" aria-pressed={relationsOn} onClick={() => setRelationsOn(!relationsOn)}
                 className={`${chip(relationsOn)} font-medium`}>Relations {model.relations.length}</button>
       </div>

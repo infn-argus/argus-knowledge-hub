@@ -360,6 +360,7 @@
       "beam_model",
       "map_fit",
       "plan_point",
+      "drawing",
       "field",
       "rack_mounting",
       "catalogue",
@@ -525,7 +526,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(asset|plan|level|room|slab|pipe|component|mount|part):"
+     "pattern": "^(asset|plan|level|room|slab|pipe|wall|door|window|component|mount|part):"
     },
     "kind": {
      "enum": [
@@ -541,6 +542,9 @@
       "fixed",
       "beam_element",
       "beam_pipe",
+      "wall",
+      "door",
+      "window",
       "cable",
       "route",
       "slab",
