@@ -103,8 +103,8 @@ export function TokenGate({ children }: { children: ReactNode }) {
     );
   }
 
-  // The help centre names its site itself: someone who only asks for help never has to pick a workspace.
-  if (profile.authType === "oidc" && !profile.activeWorkspaceId && !window.location.pathname.startsWith("/support")) {
+  // The help centre names its site itself, and what is shared with a person is in no workspace: neither needs one picked.
+  if (profile.authType === "oidc" && !profile.activeWorkspaceId && !/^\/(support|shared)(\/|$)/.test(window.location.pathname)) {
     return (
       <WorkspacePicker
         profile={profile}

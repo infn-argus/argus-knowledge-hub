@@ -90,7 +90,8 @@ export function WorkspacePicker({
         {workspaces?.length === 0 && !isAdmin && (
           <p className="text-sm text-slate-500">
             You don't have access to any workspace yet — ask an admin to add{" "}
-            {profile.name} to one.
+            {profile.name} to one. If somebody shared an asset with you, it is
+            in <a href="/shared" className="text-indigo-700 underline">Shared with me</a>.
           </p>
         )}
         {workspaces?.length === 0 && isAdmin && (

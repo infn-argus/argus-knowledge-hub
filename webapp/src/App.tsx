@@ -23,6 +23,7 @@ import { AdminWorkspaces } from "./pages/admin/Workspaces";
 import { ExportDetailPage } from "./pages/admin/portability/ExportDetail";
 import { ImportDetailPage } from "./pages/admin/portability/ImportDetail";
 import { PortabilityPage } from "./pages/admin/portability/Portability";
+import { SharedRecordPage, SharedWithMePage } from "./pages/shared/SharedWithMe";
 import { TypeMigrationDetailPage } from "./pages/admin/typeMigration/TypeMigrationDetail";
 import { TypeMigrationsPage } from "./pages/admin/typeMigration/TypeMigrations";
 import { AssetDetail } from "./pages/assets/Detail";
@@ -139,6 +140,9 @@ export function App() {
         <Route path="/support/:siteId/new/:requestTypeUid" element={<RequestForm />} />
         <Route path="/support/:siteId/requests" element={<MyRequests />} />
         <Route path="/support/:siteId/requests/:uid" element={<RequestDetail />} />
+        {/* What is shared with a person by name: no workspace needed either (docs/sites.md). */}
+        <Route path="/shared" element={<SharedWithMePage />} />
+        <Route path="/shared/:uid" element={<SharedRecordPage />} />
         <Route element={<AppShell />}>
           <Route path="/" element={<Dashboard />} />
 

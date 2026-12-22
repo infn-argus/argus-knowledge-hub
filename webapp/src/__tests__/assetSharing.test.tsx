@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route, Routes } from "react-router-dom";
-import { assetsApi, schemasApi, sharingApi, workspacesApi, type AssetSharesView } from "../api/client";
+import { assetsApi, directoryApi, schemasApi, sharingApi, workspacesApi, type AssetSharesView } from "../api/client";
 import type { AppSchema, Asset } from "../api/types";
 import { AssetSharing, ShareSelected } from "../components/AssetSharing";
 import { AssetDetail } from "../pages/assets/Detail";
@@ -11,7 +11,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const view = (over: Partial<AssetSharesView> = {}): AssetSharesView => ({
   uid: "p", own: true, place: false, restricted: false, everyone: false, site_place: false, site: { id: "lnf", name: "LNF" },
-  workspaces: [{ id: "lnf", name: "LNF" }, { id: "btf", name: "BTF" }], shares: [], ...over });
+  workspaces: [{ id: "lnf", name: "LNF" }, { id: "btf", name: "BTF" }], shares: [], people: [], ...over });
 const said = { id: 7, everything_inside: false, here: true, record: { uid: "p", key: "P1", name: "Pump" },
                to: { id: "btf", name: "BTF" }, in_force: true, records: 1, created_at: "2026-12-22T10:00:00Z" };
 
@@ -27,6 +27,35 @@ describe("sharing an asset inside the site", () => {
     fireEvent.click(screen.getByLabelText("BTF"));
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await waitFor(() => expect(share).toHaveBeenCalledWith({ record_uids: ["p"], to: ["btf"], everything_inside: false }));
+  });
+
+  it("shares it with people by address, and stops", async () => {
+    const of = vi.spyOn(sharingApi, "of").mockResolvedValue(view());
+    const people = vi.spyOn(sharingApi, "shareWithPeople").mockResolvedValue({ shared: 2, already: 0, ids: [1, 2] });
+    const site = vi.spyOn(sharingApi, "share");
+    const g = { description: null, email: null, source: "local", active: true, member_count: 3, workspaces: [] };
+    vi.spyOn(directoryApi, "groups").mockResolvedValue([{ ...g, uid: "g1", name: "Vacuum service", home_site_id: "lnf" },
+      { ...g, uid: "g2", name: "Elsewhere", home_site_id: "eli" }] as unknown as Awaited<ReturnType<typeof directoryApi.groups>>);
+    const { unmount } = renderWith(<AssetSharing uid="p" canModify />);
+    fireEvent.click(await screen.findByRole("button", { name: "Share…" }));
+    fireEvent.click(screen.getByLabelText("Only these people or groups"));
+    expect(screen.getByRole("button", { name: "Share" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("E-mail addresses"), { target: { value: "a@example.org, b@example.org" } });
+    fireEvent.click(await screen.findByLabelText(/Vacuum service/));
+    expect(screen.queryByLabelText(/Elsewhere/)).toBeNull();                          // another site's group
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() => expect(people).toHaveBeenCalledWith({ record_uids: ["p"], emails: ["a@example.org", "b@example.org"], group_uids: ["g1"], everything_inside: false }));
+    expect(site).not.toHaveBeenCalled();
+    unmount();
+    of.mockResolvedValue(view({ people: [{ ...said, email: "a@example.org", group: null, reaches: 0 },
+      { ...said, id: 8, email: null, group: { uid: "g1", name: "Vacuum service" }, reaches: 3 }] }));
+    const stop = vi.spyOn(sharingApi, "stopPerson").mockResolvedValue({ id: 7, stopped: true });
+    renderWith(<AssetSharing uid="p" canModify />);
+    expect(await screen.findByText(/nobody has signed in with this address/)).toBeInTheDocument();
+    expect(screen.getByText("Group Vacuum service")).toBeInTheDocument();
+    expect(screen.queryByText("Only this workspace sees it.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop sharing with a@example.org" }));
+    await waitFor(() => expect(stop).toHaveBeenCalledWith(7));
   });
 
   it("lists the others' related records before it stops", async () => {

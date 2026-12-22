@@ -3434,7 +3434,36 @@ export interface AssetSharesView {
   site: { id: string; name: string };
   workspaces: { id: string; name: string }[];
   shares: AssetShareView[];
+  people: PersonShareView[];
 }
+
+/** A share with a person, by address, or with a group. `reaches`: how many people it opens something for now. */
+export interface PersonShareView {
+  id: number; email: string | null; group: { uid: string; name: string } | null; reaches: number; in_force: boolean; everything_inside: boolean; here: boolean; records: number;
+  record: { uid: string; key: string; name: string }; created_at: string;
+}
+
+export interface SharedRecord {
+  uid: string; key: string; name: string; type: string; status: string;
+  workspace: { id: string; name: string } | null; shared_by: string | null; shared_at: string;
+}
+export interface SharedRecordView extends SharedRecord {
+  fields: { key: string; name: string; type: string; unit: string | null; value: unknown; records: { uid: string; name: string }[] }[];
+  files: { uid: string; filename: string; mime_type: string | null; size_bytes: number | null }[];
+}
+
+/** What is shared with whoever signed in, by name: read in no workspace (docs/sites.md, "Sharing with people"). */
+export const sharedWithMeApi = {
+  list: () => request<{ email: string; verified: boolean; records: SharedRecord[] }>("/v1/shared-with-me"),
+  get: (uid: string) => request<SharedRecordView>(`/v1/shared-with-me/${encodeURIComponent(uid)}`),
+  file: async (uid: string): Promise<Blob> => {
+    const session = await loadSession();
+    if (!session) throw new Error("Not signed in");
+    const resp = await fetch(`${session.baseUrl}/v1/shared-with-me/files/${encodeURIComponent(uid)}`, { headers: authHeaders(session) });
+    if (!resp.ok) throw new ApiError(resp.status, await resp.json().catch(() => null));
+    return resp.blob();
+  },
+};
 
 export interface RelatedRecord { uid: string; key: string; name: string; workspace_id: string }
 
@@ -3444,6 +3473,9 @@ export const sharingApi = {
   of: (uid: string) => request<AssetSharesView | null>(`/v1/assets/${encodeURIComponent(uid)}/shares`),
   share: (input: { record_uids: string[]; to: string[] | null; everything_inside: boolean }) =>
     request<{ shared: number; already: number; ids: number[] }>("/v1/asset-shares", { method: "POST", body: json(input) }),
+  shareWithPeople: (input: { record_uids: string[]; emails: string[]; group_uids: string[]; everything_inside: boolean }) =>
+    request<{ shared: number; already: number; ids: number[] }>("/v1/asset-shares/people", { method: "POST", body: json(input) }),
+  stopPerson: (id: number) => request<{ id: number; stopped: boolean }>(`/v1/asset-shares/people/${id}`, { method: "DELETE" }),
   /** Without `confirm`, records of the others related to what they would stop seeing are listed first. */
   stop: (id: number, confirm = false) =>
     request<{ id: number; preview?: boolean; related?: RelatedRecord[]; stopped?: boolean }>(
