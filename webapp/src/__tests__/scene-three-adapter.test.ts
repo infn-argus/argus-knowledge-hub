@@ -12,7 +12,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { buildScene, relationsOf } from "../scene/renderers/three/adapter";
+import { PROXY } from "../scene/renderers/three/batches";
+import { engineOf } from "../pages/map/Plan3DPage";
+import { buildScene, relationsOf, type BuiltScene } from "../scene/renderers/three/adapter";
 import type { SceneDocument } from "../scene/types";
 
 const DIR = join(__dirname, "../../../docs/scene/fixtures");
@@ -29,11 +31,27 @@ interface Legacy {
 }
 
 /** What the three.js scene holds, in the shape of a *.legacy.json. */
-function drawn(root: THREE.Object3D): Legacy {
+function drawn(root: THREE.Object3D, built: BuiltScene): Legacy {
+  const instanceParts = new Map(built.batches.map((b) => [b.mesh, b.parts]));
   root.updateMatrixWorld(true);
   const out: Legacy = { bodies: [], extrusions: [], polylines: [], tubes: [], anchors: {} };
   const kinds: Record<string, string> = { walls: "room", area: "zone", slab: "room_slab" };
+  const seen: THREE.Object3D[] = [];      // what a camera draws: the meshes on its layer, and each batch's instances
   root.traverse((o) => {
+    const batch = o as THREE.InstancedMesh;
+    if (batch.isInstancedMesh) {
+      const parts = instanceParts.get(batch)!;
+      for (let k = 0; k < batch.count; k++) {
+        const m = new THREE.Mesh(batch.geometry, batch.material);
+        batch.getMatrixAt(k, m.matrixWorld);
+        m.matrixWorld.premultiply(batch.matrixWorld);
+        if (Math.abs(m.matrixWorld.determinant()) < 1e-12) continue;
+        m.userData = parts[k].userData;
+        seen.push(m);
+      }
+    } else if (o.layers.isEnabled(0)) seen.push(o);
+  });
+  seen.forEach((o) => {
     const d = o.userData as { part?: string; prim?: string; owner?: string | null; edges?: boolean };
     if (!d.prim || d.edges) return;
     const mesh = o as THREE.Mesh;
@@ -86,8 +104,7 @@ describe("the three.js adapter draws what the page drew", () => {
   for (const f of fixtures) {
     it(f, () => {
       const root = new THREE.Group();
-      buildScene(load(f), root, LAYERS);
-      const got = drawn(root);
+      const got = drawn(root, buildScene(load(f), root, LAYERS));
       const want = JSON.parse(readFileSync(join(DIR, f.replace(".scene.json", ".legacy.json")), "utf8")) as Legacy;
 
       expect(got.bodies.length).toBe(want.bodies.length);
@@ -198,5 +215,71 @@ describe("picking and selection", () => {
     const box = g.children[0] as THREE.Mesh<THREE.BoxGeometry>;
     expect(box.geometry.parameters.height).toBe(2);
     expect(box.userData.uid).toBe(eq.record!.uid);
+  });
+});
+
+describe("repeated parts are drawn in one call", () => {
+  /** A hall of `n` copies of a fixture's first rack unit, each standing on the plan. */
+  const hall = (n: number): SceneDocument => {
+    const rr = load("rack-room.scene.json");
+    const unit = rr.entities.find((e) => e.kind === "rack_unit")!;
+    return { ...rr, entities: Array.from({ length: n }, (_, k) => ({ ...unit, id: `asset:u${k}`, parent: rr.scene.id,
+      record: { ...unit.record!, uid: `u${k}` }, pose: { ...unit.pose, t: [k, 0, 0] as V3 } })) };
+  };
+  const where = (b: BuiltScene, k: number) => {
+    const m = new THREE.Matrix4();
+    b.batches[0].mesh.getMatrixAt(k, m);
+    return { x: new THREE.Vector3().setFromMatrixPosition(m).x, size: m.determinant() };
+  };
+
+  it("one batch for all, each still picked as itself", () => {
+    const root = new THREE.Group();
+    const b = buildScene(hall(500), root, LAYERS);
+    root.updateMatrixWorld(true);
+    expect(b.batches.length).toBe(1);
+    expect(b.batches[0].mesh.count).toBe(500);
+    let calls = 0;
+    root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.layers.isEnabled(0)) calls++; });
+    expect(calls).toBe(1);
+    const ray = new THREE.Raycaster(new THREE.Vector3(37, 10, 0), new THREE.Vector3(0, -1, 0));
+    ray.layers.enable(PROXY);
+    expect(ray.intersectObjects(b.pickable, false)[0].object.userData.uid).toBe("u37");
+  });
+
+  it("a tinted part is drawn by itself until it has its own material back; a moved one is drawn where it went", () => {
+    const b = buildScene(hall(6), new THREE.Group(), LAYERS);
+    const mesh = b.byUid.get("u2")!.children[0] as THREE.Mesh;
+    const own = mesh.material;
+    mesh.material = (own as THREE.Material).clone();
+    b.sync();
+    expect(mesh.layers.isEnabled(0)).toBe(true);
+    expect(where(b, 2).size).toBe(0);
+    expect(where(b, 3).size).toBeCloseTo(1);
+    mesh.material = own;
+    b.movable.get("u2")!.position.x = 90;
+    b.sync();
+    expect(mesh.layers.isEnabled(0)).toBe(false);
+    expect(where(b, 2).size).toBeCloseTo(1);
+    expect(where(b, 2).x).toBeCloseTo(90);
+  });
+
+  it("few, or see-through, parts are left as they are", () => {
+    expect(buildScene(hall(3), new THREE.Group(), LAYERS).batches.length).toBe(0);
+    const doc = hall(8);
+    const gid = doc.entities[0].geometry.schematic, g = doc.geometries[gid];
+    const glass = { ...doc, geometries: { ...doc.geometries, [gid]: { ...g, parts: g.parts.map((p) => ({ ...p, opacity: 0.5 })) } } };
+    expect(buildScene(glass, new THREE.Group(), LAYERS).batches.length).toBe(0);
+  });
+});
+
+describe("which drawing the page uses", () => {
+  it("the server's scene, unless the previous one was asked for", () => {
+    localStorage.clear();
+    expect(engineOf(null)).toBe("scene3d");
+    localStorage.setItem("argus.plan3d.previous", "1");
+    expect(engineOf(null)).toBe("legacy");
+    expect(engineOf("scene3d")).toBe("scene3d");
+    localStorage.clear();
+    expect(engineOf("legacy")).toBe("legacy");
   });
 });

@@ -23,7 +23,7 @@ CONTRACT = "argus.scene/1.0"
 RELATION_PALETTE = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#ca8a04", "#db2777",
                     "#4f46e5", "#0f766e"]
 STYLES = {
-    "selected": {"colour": "#f59e0b", "emissive": 0.35, "outline": True, "pin": True},
+    "selected": {"colour": "#f59e0b", "emissive": 0.55, "outline": True, "pin": True, "pin_colour": "#ea580c"},
     "hovered": {"colour": "#fbbf24", "emissive": 0.15, "outline": True},
     "related": {"colour": "#38bdf8", "emissive": 0.1, "outline": True},
     "search_hit": {"colour": "#22c55e", "emissive": 0.2, "outline": True},

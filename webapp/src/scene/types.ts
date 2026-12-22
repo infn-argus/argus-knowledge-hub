@@ -65,7 +65,7 @@ export interface SceneEntity {
   actions?: string[];
 }
 
-export interface SceneStyle { colour?: string; emissive?: number; outline?: boolean; pin?: boolean; opacity?: number;
+export interface SceneStyle { colour?: string; emissive?: number; outline?: boolean; pin?: boolean; pin_colour?: string; opacity?: number;
   badge?: string; dashed?: boolean }
 
 export interface SceneCamera {
