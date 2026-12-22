@@ -446,8 +446,8 @@
     },
     "types": {
       "file": "records/types.jsonl",
-      "rows": 122,
-      "sha256": "a922fcccf9f894a49a7ae3193ddeeeb59cff019e1542a01e0b525a766da7eb0b"
+      "rows": 125,
+      "sha256": "2c0d163c82c6f00834ebccf4935b9be798f1303d78bb124b6e54c63895b244f8"
     },
     "workspace": {
       "file": "records/workspace.jsonl",
@@ -457,7 +457,7 @@
     "workspace_packages": {
       "file": "records/workspace_packages.jsonl",
       "rows": 9,
-      "sha256": "e3d7dfa74ad20a3fd2d3532994096aa88374352eb53b553dadb4fe453eb57c8e"
+      "sha256": "8e4bac9bf025953359669338709db44c2c842f463eac76aa8b1bcf7f86b6138b"
     }
   },
   "files": [
@@ -1078,8 +1078,8 @@
     },
     {
       "path": "records/types.jsonl",
-      "sha256": "a922fcccf9f894a49a7ae3193ddeeeb59cff019e1542a01e0b525a766da7eb0b",
-      "size": 156784
+      "sha256": "2c0d163c82c6f00834ebccf4935b9be798f1303d78bb124b6e54c63895b244f8",
+      "size": 159412
     },
     {
       "path": "records/workspace.jsonl",
@@ -1088,7 +1088,7 @@
     },
     {
       "path": "records/workspace_packages.jsonl",
-      "sha256": "e3d7dfa74ad20a3fd2d3532994096aa88374352eb53b553dadb4fe453eb57c8e",
+      "sha256": "8e4bac9bf025953359669338709db44c2c842f463eac76aa8b1bcf7f86b6138b",
       "size": 1814
     }
   ],
@@ -1144,9 +1144,9 @@
       "version": "1.1.0"
     },
     {
-      "checksum": "fe9521c6fb31b1cb2c3639b4e20ca693a705eedd4500f9bc86fbe3d20e5d7aac",
+      "checksum": "a87f58eee4156b1cc481681a668a135b94b631ad629b2229fabd3c59a296cbe5",
       "id": "hvac",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "checksum": "f62f155a74a7e00b41d2d77e45838de1fc22cd3f0854518618154a061c948316",

@@ -1,5 +1,5 @@
 {"$row": 10, "checksum": "ddf40e9ee864b4c531021191808eae93625f58fd8c38d080d94c2ee7f4b9d979", "options": {"scope": "all"}, "package_id": "electrical", "version": "1.1.0", "workspace_id": "valmora-linac-demo"}
-{"$row": 11, "checksum": "fe9521c6fb31b1cb2c3639b4e20ca693a705eedd4500f9bc86fbe3d20e5d7aac", "options": {"scope": "all"}, "package_id": "hvac", "version": "1.1.0", "workspace_id": "valmora-linac-demo"}
+{"$row": 11, "checksum": "a87f58eee4156b1cc481681a668a135b94b631ad629b2229fabd3c59a296cbe5", "options": {"scope": "all"}, "package_id": "hvac", "version": "1.2.0", "workspace_id": "valmora-linac-demo"}
 {"$row": 12, "checksum": "5d5d2dc312381760191d609b91ac5bf82fb4f62843beaae45aba95ab0ae01f8b", "options": {"scope": "all"}, "package_id": "hydraulic", "version": "1.1.0", "workspace_id": "valmora-linac-demo"}
 {"$row": 13, "checksum": "9c637b3d86552b7220e452f2951478ef76e41d7e5690f0799675a8f808ded24e", "options": {"scope": "all"}, "package_id": "plant", "version": "1.0.0", "workspace_id": "valmora-linac-demo"}
 {"$row": 14, "checksum": "f62f155a74a7e00b41d2d77e45838de1fc22cd3f0854518618154a061c948316", "options": {"scope": "all"}, "package_id": "administration", "version": "1.0.0", "workspace_id": "valmora-linac-demo"}
