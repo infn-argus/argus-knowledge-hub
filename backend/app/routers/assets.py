@@ -26,6 +26,7 @@ from app.schemas.asset import (
     RelationCreate,
     RelationOut,
 )
+from app.schemas.schema import SchemaOut
 from app.services import asset_keys, markdown_export, pdf_export, versions
 from app.services.attribute_validation import validate_attributes
 from app.services.current_user_attrs import stamp_current_user_attributes
@@ -343,6 +344,20 @@ def get_asset(
     out.version = versions.asset_version(db, uid)
     response.headers["ETag"] = versions.etag(out.version)
     return out
+
+
+@router.get("/{uid}/type", response_model=list[SchemaOut])
+def asset_type(
+    uid: str, workspace_id: str = Depends(require_permission("read")), db: Session = Depends(get_db), grants=Depends(get_grants),
+):
+    """The type of a record this workspace sees, then its ancestors, nearest first: what its fields are called. The
+    type of a record shared from another workspace is that workspace's own, which GET /v1/schemas does not open."""
+    schema = db.get(Schema, _get_visible_asset(uid, workspace_id, db, grants).schema_uid)
+    chain: list[Schema] = []
+    while schema is not None and schema not in chain:
+        chain.append(schema)
+        schema = db.get(Schema, schema.parent_schema_uid) if schema.parent_schema_uid else None
+    return chain
 
 
 @router.get("/{uid}/markdown", **markdown_export.OPENAPI)

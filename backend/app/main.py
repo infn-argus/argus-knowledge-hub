@@ -328,6 +328,8 @@ app.include_router(catalogue_collections.glpi_router)
 app.include_router(catalogue_collections.system_router)
 from app.routers import sites as sites_router  # noqa: E402
 app.include_router(sites_router.router)
+from app.routers import sharing as sharing_router  # noqa: E402
+app.include_router(sharing_router.router)              # assets shared inside a site (docs/sites.md)
 app.include_router(catalogue.types_router)
 for _r in beam_model.ROUTERS:
     app.include_router(_r)

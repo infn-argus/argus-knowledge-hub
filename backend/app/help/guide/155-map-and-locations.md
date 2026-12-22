@@ -119,6 +119,15 @@ facility by facility, the equipment placed there. Those placements end: each rec
 gave it on the map, and its history says why. *Share it again* brings the places back; the placements are made
 again by hand.
 
+**Sharing assets with others at the site.** A place is shared, not what is inside it. To let other workspaces of the
+site see an asset — a facility its power supplies to another, the laboratory its electrical panels to the facilities —
+open it and use **Sharing › Share…**: with every workspace at the site, or only some. On a room, a building or a rack,
+*every asset of ours inside it* shares what is there now and what is put there later; on another workspace's room it
+shares only your own assets in it. In the asset list, select several and **Share…**. The others **look at it**, with its
+pictures and files, and can name it on their own records; only your workspace changes it. *Sharing* says who sees a
+record and why, and *Stop sharing* ends it, first listing their records that are related to it. A restricted record is
+never shared, nor is anything outside the site. Workspace settings › Access › *Changes to access* keeps who shared what.
+
 **Moving a place to the laboratory.** A record's *Copy/Move…* is previewed first: the report lists the records
 going, their floors and plans (whether their files are there and their fit kept), the placements carried or
 ending, the equipment of other workspaces placed in them, and every record naming them — whether it would still

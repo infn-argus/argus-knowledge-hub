@@ -502,9 +502,9 @@ def _follow_location(db: Session, asset: Asset, place: Asset, actor: Optional[st
 def _reachable_place(db: Session, place_uid: Optional[str], workspace_id: str) -> bool:
     """A place (and so its floors and plans) a record of `workspace_id` may be placed in: its own workspace's, a
     global one, or one its site shares with it (docs/sites.md)."""
-    from app.services.visibility import reachable_in
+    from app.services.visibility import usable_in
     place = db.get(Asset, place_uid) if place_uid else None
-    return place is not None and place.deleted_at is None and reachable_in(place, workspace_id)
+    return place is not None and place.deleted_at is None and usable_in(place, workspace_id)
 
 
 def remove(db: Session, asset: Asset, actor: Optional[str]) -> bool:

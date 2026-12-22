@@ -594,6 +594,7 @@ const CHANGE: Record<string, string> = {
   "group.created": "group created", "group.moved": "group moved", "group.renamed": "group renamed",
   "group.activated": "group reactivated", "group.deactivated": "group deactivated", "person.invited": "invited",
   "site.facility_moved": "facility moved", "site.role_set": "made a site", "site.role_removed": "no longer a site",
+  "asset.shared": "shared", "asset.unshared": "no longer shared",
 };
 
 /** The recorded changes to access here, and at this workspace's site (issue #26). */
@@ -615,6 +616,7 @@ export function AccessChanges({ workspaceId }: { workspaceId: string }) {
               {CHANGE[e.kind] ?? e.kind}{e.role_id ? ` · ${e.role_id}` : ""}
               {e.site_id && e.kind.startsWith("site") ? ` · ${e.site_id}` : ""}
               {e.detail?.from_site !== undefined ? ` · ${e.detail.from_site ?? "no site"} → ${e.detail.to_site ?? "no site"}` : ""}
+              {e.kind.startsWith("asset.") ? `${e.detail?.everything_inside ? " · with what is inside it" : ""} · ${String(e.detail?.to ?? "")}` : ""}
               {e.actor && <span className="text-slate-500"> · by {e.actor}</span>}
             </li>
           ))}

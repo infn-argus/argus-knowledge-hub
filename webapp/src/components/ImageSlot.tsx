@@ -22,8 +22,9 @@ export function ImageSlot({
   size?: number;
   rounded?: string;
   busy?: boolean;
-  onPick: (file: File) => void;
-  onClear: () => void;
+  /** Absent where the picture is only looked at: no controls. */
+  onPick?: (file: File) => void;
+  onClear?: () => void;
   /** Defaults to /v1/attachments/{uid}; pass iconsApi.fetchBlobUrl to show a
    * picture from the shared icon library instead of a plain attachment. */
   fetchBlobUrl?: (uid: string) => Promise<string>;
@@ -41,7 +42,7 @@ export function ImageSlot({
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) onPick(file);
+          if (file) onPick?.(file);
           // Reset so picking the same file twice still fires a change.
           e.target.value = "";
         }}
@@ -63,7 +64,7 @@ export function ImageSlot({
           {fallbackText.slice(0, 1).toUpperCase()}
         </div>
       )}
-      <div className="flex flex-col items-start gap-1">
+      {onPick && <div className="flex flex-col items-start gap-1">
         <button
           type="button"
           disabled={busy}
@@ -83,7 +84,7 @@ export function ImageSlot({
           </button>
         )}
         {extra}
-      </div>
+      </div>}
     </div>
   );
 }
