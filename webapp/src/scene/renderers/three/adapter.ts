@@ -5,10 +5,12 @@
  * how transparency is drawn.
  *
  * Each entity is a group at its pose (its parent's frame: a unit inside its rack's group), holding a mesh per part.
- * Entities that share a geometry share its buffers and materials: a rack room of identical units uploads one box.
+ * Entities that share a geometry share its buffers and materials, and repeated opaque parts are drawn in one call
+ * (batches.ts): a rack room of identical units is one box, drawn once.
  * Picking data sits on each mesh's `userData` (a `Picked`), and the record each entity stands for is in `byUid`.
  */
 import * as THREE from "three";
+import { batchParts, type Batch } from "./batches";
 import { uidOf, type SceneDocument, type SceneEntity, type ScenePart, type Vec3 } from "../../types";
 
 /** What a pick reports: the record, and how the page should treat it. */
@@ -35,6 +37,10 @@ export interface BuiltScene {
   pickable: THREE.Object3D[];
   /** The entity a record uid stands for. */
   entityOf: Map<string, SceneEntity>;
+  /** Repeated parts, drawn in one call each (batches.ts). */
+  batches: Batch[];
+  /** To call after moving an object or changing a mesh's material. */
+  sync: () => void;
 }
 
 /** Draws the scene into `target`, with a group per layer id in `layers` (anything else goes to `fallback`). */
@@ -204,7 +210,7 @@ export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: r
     return g;
   };
   for (const e of doc.entities) build(e);
-  return { groups, objects, byUid, movable, pickable, entityOf };
+  return { groups, objects, byUid, movable, pickable, entityOf, ...batchParts(Object.values(groups)) };
 }
 
 /** The relations overlay as the page draws it: record uids, colour, and the point each ends on. */

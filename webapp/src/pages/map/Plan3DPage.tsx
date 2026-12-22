@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { indoorApi, type PlanLayerId, type PlanSceneView } from "../../api/client";
 import { buildScene, relationsOf, type Picked } from "../../scene/renderers/three/adapter";
-import type { SceneDocument } from "../../scene/types";
+import { PROXY } from "../../scene/renderers/three/batches";
+import type { SceneDocument, SceneStyle } from "../../scene/types";
 import { usePlanImage } from "../../components/PlanView";
 import { BEAM_Y, RACK, anchors, arc, bodyOf, deskParts, drawnRelations, elementParts, floorOf, floorSlabs, pipeSegments, planPointOf, relationColour, turnOf, turned, unitBox, type Part } from "../../lib/scene3d";
 import { beamAxis, onBeam } from "../../lib/beamSymbols";
@@ -26,15 +27,19 @@ const colourOfType = (t: string) => {
   return UNIT_COLOURS[h % UNIT_COLOURS.length];
 };
 
-/** Which drawing the page uses (docs/3d-architecture.md roadmap P2): `legacy` builds the geometry here from
- *  `/scene`; `scene3d` draws the server's compiled scene (`/scene3d`) through the three.js adapter. `?engine=` picks
- *  one for a visit; the choice made with the page's switch is remembered in this browser. */
+/** Which drawing the page uses (docs/3d-architecture.md roadmap P2): `scene3d` draws the server's compiled scene
+ *  (`/scene3d`) through the three.js adapter; `legacy`, the drawing before it, builds the geometry here from `/scene`
+ *  and is kept for one release as a way back. `?engine=` picks one for a visit; the page's switch is remembered in
+ *  this browser. */
 type Engine = "legacy" | "scene3d";
-const ENGINE_KEY = "argus.plan3d.engine";
-function engineOf(param: string | null): Engine {
+const PREVIOUS_KEY = "argus.plan3d.previous";
+export function engineOf(param: string | null): Engine {
   if (param === "legacy" || param === "scene3d") return param;
-  try { return localStorage.getItem(ENGINE_KEY) === "scene3d" ? "scene3d" : "legacy"; } catch { return "legacy"; }
+  try { return localStorage.getItem(PREVIOUS_KEY) ? "legacy" : "scene3d"; } catch { return "scene3d"; }
 }
+
+/** How what is selected stands out when the scene does not say (the previous drawing). */
+const SELECTED: SceneStyle = { colour: "#f59e0b", emissive: 0.55, outline: true, pin: true, pin_colour: "#ea580c" };
 
 type P3v = [number, number, number];
 /** What the page needs besides the drawing, from either source. */
@@ -128,17 +133,24 @@ export default function Plan3DPage() {
                          scene: THREE.Scene; byUid: Map<string, THREE.Object3D>; reset: () => void;
                          groupOf: Map<string, THREE.Group>; fly: (o: THREE.Object3D) => void;
                          mark: THREE.Group; glow: THREE.Mesh; tinted: Map<THREE.Mesh, THREE.Material>;
-                         rest: Map<string, { at: THREE.Vector3; yaw: number }> } | null>(null);
+                         rest: Map<string, { at: THREE.Vector3; yaw: number }>; sync: () => void } | null>(null);
+  // Where the view was when the scene is built again (fetched anew, its drawing loaded): it stays there.
+  const seen = useRef<{ uid: string; target: THREE.Vector3; position: THREE.Vector3 } | null>(null);
 
   const v = engine === "legacy" ? legacyQ.data : undefined;
   const doc = engine === "scene3d" ? sceneQ.data : undefined;
   const model = useMemo(() => (doc ? modelOfScene(doc) : v ? modelOfView(v, rights.can_modify) : null),
                         [doc, v, rights.can_modify]);
-  // Where records were saved since the scene was loaded (the scene is not fetched again, so the view stays put).
-  const placed = useRef(new Map<string, { x: number; y: number; rotation: number }>());
+  const selected = doc?.styles?.selected ?? SELECTED;
+  // Where records were saved since the scene was fetched: what is fetched later says it itself.
+  const placed = useRef(new Map<string, { x: number; y: number; rotation: number; at: number }>());
+  const saved = (id: string) => {
+    const p = placed.current.get(id);
+    return p && p.at >= q.dataUpdatedAt ? { x: p.x, y: p.y, rotation: p.rotation } : undefined;
+  };
   const placeOf = (id: string) => {
     const p = model?.placeOf(id);
-    return p ? { ...p, ...placed.current.get(id) } : null;
+    return p ? { ...p, ...saved(id) } : null;
   };
   const allTypes = useMemo(() => [...new Set((model?.relations ?? []).map((r) => r.type))].sort(), [model]);
   const chosen = types ?? new Set(allTypes);
@@ -177,6 +189,12 @@ export default function Plan3DPage() {
       controls.update();
     };
     reset();
+    const kept = seen.current?.uid === model.uid ? seen.current : null;
+    if (kept) {
+      controls.target.copy(kept.target);
+      camera.position.copy(kept.position);
+      controls.update();
+    }
 
     // The drawing on the floor.
     const floorMat = new THREE.MeshBasicMaterial({ color: "#ffffff", side: THREE.DoubleSide });
@@ -198,9 +216,10 @@ export default function Plan3DPage() {
     let groupOf = new Map<string, THREE.Group>();   // what stands on this plan itself: what can be moved here
     // What the pointer can pick: every tagged mesh, a desk's parts too (the desk is selected as a whole).
     let pickable: THREE.Object3D[] = [];
+    let sync = () => {};
     if (doc) {
       // The server's scene, drawn by the adapter: every size, colour and position as the scene says.
-      ({ groups, byUid, movable: groupOf, pickable } = buildScene(doc, scene, SHOWN.map((x) => x.id)));
+      ({ groups, byUid, movable: groupOf, pickable, sync } = buildScene(doc, scene, SHOWN.map((x) => x.id)));
     } else if (v) {
       for (const s of SHOWN) {
         groups[s.id] = new THREE.Group();
@@ -216,9 +235,9 @@ export default function Plan3DPage() {
     }
     // Where each record that can be moved stands, to put it back when a move is dropped.
     const rest = new Map([...groupOf].map(([id, g]) => [id, { at: g.position.clone(), yaw: g.rotation.y }]));
-    for (const [id, p] of placed.current) {
-      const r = rest.get(id), g = groupOf.get(id);
-      if (r && g) {
+    for (const id of placed.current.keys()) {
+      const p = saved(id), r = rest.get(id), g = groupOf.get(id);
+      if (p && r && g) {
         r.at.set(p.x * model.mpp, r.at.y, p.y * model.mpp);
         r.yaw = turnOf(p.rotation);
         g.position.copy(r.at);
@@ -228,16 +247,16 @@ export default function Plan3DPage() {
 
     const relations = new THREE.Group();
     scene.add(relations);
-    const select = new THREE.BoxHelper(new THREE.Object3D(), "#f59e0b");
+    const select = new THREE.BoxHelper(new THREE.Object3D(), selected.colour);
     select.visible = false;
     scene.add(select);
     // What is selected stands out: tinted, in a glowing box, under a pin that bobs above it, seen from afar.
     const glow = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshBasicMaterial({ color: "#f59e0b", transparent: true, opacity: 0.18, depthWrite: false }));
+      new THREE.MeshBasicMaterial({ color: selected.colour, transparent: true, opacity: 0.18, depthWrite: false }));
     glow.visible = false;
     scene.add(glow);
     const mark = new THREE.Group();
-    const pinMat = new THREE.MeshBasicMaterial({ color: "#ea580c" });
+    const pinMat = new THREE.MeshBasicMaterial({ color: selected.pin_colour ?? selected.colour });
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 20), pinMat);
     cone.rotation.x = Math.PI;                 // pointing down at it
     cone.position.y = 0.28;
@@ -260,15 +279,16 @@ export default function Plan3DPage() {
       glide = { t0: performance.now(), from: [controls.target.clone(), camera.position.clone()],
                 to: [centre, centre.clone().add(away)] };
     };
-    world.current = { groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, tinted: new Map(), rest };
+    world.current = { groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, tinted: new Map(), rest, sync };
     const focused = focus ? byUid.get(focus) ?? (focusIn ? byUid.get(focusIn) : undefined) : undefined;
-    if (focused) {
+    if (focused && !kept) {
       setPicked(focused.userData as Picked);
       fly(focused);   // opened to show it: go to it
     }
 
     // Picking: a click (not a drag) selects; hovering names what is under the pointer.
     const ray = new THREE.Raycaster();
+    ray.layers.enable(PROXY);   // parts drawn in a batch are picked one by one
     const pointer = new THREE.Vector2();
     const hit = (ev: MouseEvent) => {
       const r = renderer.domElement.getBoundingClientRect();
@@ -341,12 +361,14 @@ export default function Plan3DPage() {
     loop();
     return () => {
       alive = false;
+      seen.current = { uid: model.uid, target: (glide?.to[0] ?? controls.target).clone(), position: (glide?.to[1] ?? camera.position).clone() };
       ro.disconnect();
       cancelAnimationFrame(frame);
       controls.dispose();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose?.();
+        if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
         const mat = m.material as THREE.Material | THREE.Material[] | undefined;
         (Array.isArray(mat) ? mat : mat ? [mat] : []).forEach((x) => x.dispose());
       });
@@ -370,7 +392,7 @@ export default function Plan3DPage() {
     if (!w || !model) return;
     const o = picked ? w.byUid.get(picked.uid) : undefined;
     w.scene.updateMatrixWorld(true); // the selection is measured where things stand, also before the first frame
-    w.select.visible = !!o;
+    w.select.visible = !!o && selected.outline !== false;
     if (o) w.select.setFromObject(o);
     // Its own colours back on what was selected before; this one tinted.
     for (const [mesh, mat] of w.tinted) {
@@ -386,8 +408,8 @@ export default function Plan3DPage() {
           const mesh = x as THREE.Mesh;
           if (!mesh.isMesh || !(mesh.material instanceof THREE.MeshLambertMaterial)) return;
           const lit = mesh.material.clone();
-          lit.emissive = new THREE.Color("#f59e0b");
-          lit.emissiveIntensity = 0.55;
+          lit.emissive = new THREE.Color(selected.colour);
+          lit.emissiveIntensity = selected.emissive ?? 0.55;
           w.tinted.set(mesh, mesh.material);
           mesh.material = lit;
         });
@@ -402,8 +424,9 @@ export default function Plan3DPage() {
       const big = Math.max(1, Math.min(4, Math.max(size.x, size.z) / 1.5));
       w.mark.scale.setScalar(big);
       w.mark.position.set(centre.x, (area ? box.min.y + 3 : box.max.y) + 0.35 * big, centre.z);
-      w.mark.visible = true;
+      w.mark.visible = selected.pin !== false;
     }
+    w.sync();
     for (const o of w.relations.children as THREE.Mesh[]) {
       o.geometry.dispose();
       (o.material as THREE.Material).dispose();
@@ -436,6 +459,7 @@ export default function Plan3DPage() {
         g.rotation.y = r.yaw;
       }
     }
+    w.sync();
     const o = picked ? w.byUid.get(picked.uid) : undefined;
     if (o) {
       w.scene.updateMatrixWorld(true);
@@ -464,7 +488,7 @@ export default function Plan3DPage() {
     },
     onSuccess: (_r, m) => {
       // Kept where it now is, without building the scene again (the view stays where it is).
-      placed.current.set(m.uid, { x: m.x, y: m.y, rotation: m.rotation });
+      placed.current.set(m.uid, { x: m.x, y: m.y, rotation: m.rotation, at: Date.now() });
       const r = world.current?.rest.get(m.uid);
       if (r && model) {
         r.at.set(m.x * model.mpp, r.at.y, m.y * model.mpp);
@@ -476,15 +500,21 @@ export default function Plan3DPage() {
   });
 
   if (q.isLoading) return <p className="p-6 text-sm text-slate-500">Loading the plan…</p>;
+  const chooseEngine = (e: Engine) => {
+    try {
+      if (e === "legacy") localStorage.setItem(PREVIOUS_KEY, "1"); else localStorage.removeItem(PREVIOUS_KEY);
+    } catch { /* private mode: for this visit only */ }
+    setMoving(null);
+    setEngine(e);
+  };
+  if ((q.isError || !model) && engine === "scene3d") return (
+    <p className="p-6 text-sm text-red-600">The plan could not be loaded.{" "}
+      <button type="button" onClick={() => setEngine("legacy")} className="underline">Try the previous drawing</button></p>
+  );
   if (q.isError || !model) return <p className="p-6 text-sm text-red-600">The plan could not be loaded.</p>;
 
   const names = model.names;
   const mine = picked ? model.relations.filter((r) => r.from === picked.uid || r.to === picked.uid) : [];
-  const chooseEngine = (e: Engine) => {
-    try { localStorage.setItem(ENGINE_KEY, e); } catch { /* private mode: for this visit only */ }
-    setMoving(null);
-    setEngine(e);
-  };
   const chip = (active: boolean) => `rounded-full border px-2.5 py-1 text-xs ${active ? "border-slate-400 bg-white text-slate-900" : "border-slate-200 bg-slate-50 text-slate-500"}`;
   const toggle = <T,>(set: Set<T>, x: T) => { const n = new Set(set); if (n.has(x)) n.delete(x); else n.add(x); return n; };
 
@@ -501,9 +531,9 @@ export default function Plan3DPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1 text-xs text-slate-600" title="The new drawing uses the 3D scene ARGUS compiles on the server, the one the app and AR will use.">
-            <input type="checkbox" checked={engine === "scene3d"} onChange={(e) => chooseEngine(e.target.checked ? "scene3d" : "legacy")} />
-            New drawing (preview)
+          <label className="flex items-center gap-1 text-xs text-slate-600" title="The 3D view as it was drawn before, kept for a while in case something is wrong with the new one.">
+            <input type="checkbox" checked={engine === "legacy"} onChange={(e) => chooseEngine(e.target.checked ? "legacy" : "scene3d")} />
+            Previous drawing
           </label>
           <button type="button" onClick={() => world.current?.reset()} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Reset view</button>
         </div>

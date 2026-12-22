@@ -1582,7 +1582,7 @@
  ],
  "revision": {
   "counter": null,
-  "etag": "6f07c22c2b61501fe8badf00eeeee1f9"
+  "etag": "0b978b2ec91a21353b397c1afca688a3"
  },
  "scene": {
   "as_of": null,
@@ -1623,9 +1623,10 @@
   },
   "selected": {
    "colour": "#f59e0b",
-   "emissive": 0.35,
+   "emissive": 0.55,
    "outline": true,
-   "pin": true
+   "pin": true,
+   "pin_colour": "#ea580c"
   },
   "uncertain": {
    "badge": "uncertain",
