@@ -1,0 +1,59 @@
+{
+ "id": "distribution_panel",
+ "version": 1,
+ "representation": "schematic",
+ "description": "An electrical panel on the wall, with its door.",
+ "params": {},
+ "dims": {
+  "w": "0.6",
+  "h": "0.9",
+  "d": "0.22"
+ },
+ "parts": [
+  {
+   "part": "body",
+   "prim": "box",
+   "size": [
+    0.6,
+    0.9,
+    0.2
+   ],
+   "at": [
+    0,
+    1.4,
+    0
+   ],
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "door",
+   "prim": "box",
+   "size": [
+    0.52,
+    0.8,
+    0.02
+   ],
+   "at": [
+    0,
+    1.4,
+    0.11
+   ],
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "warning",
+   "prim": "box",
+   "size": [
+    0.12,
+    0.12,
+    0.01
+   ],
+   "at": [
+    0,
+    1.6,
+    0.125
+   ],
+   "colour": "#facc15"
+  }
+ ]
+}

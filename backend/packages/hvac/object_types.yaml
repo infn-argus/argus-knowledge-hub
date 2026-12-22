@@ -28,6 +28,25 @@ object_types:
       parent: "HVAC Equipment"
       description: "Heats or cools one room."
       icon: tabler/propeller
+    - name: "Air Conditioner"
+      parent: "HVAC Equipment"
+      description: "Cools or heats a room with refrigerant: a split's indoor or outdoor unit, or a ducted unit."
+      icon: tabler/snowflake
+      attributes:
+        - {key: unit_kind, name: Unit, type: enumeration, options: [{id: indoor, value: Indoor unit}, {id: outdoor, value: Outdoor unit}, {id: ducted, value: Ducted unit}]}
+        - {key: refrigerant, name: Refrigerant, indexed: true}
+    - name: "Radiator"
+      parent: "HVAC Equipment"
+      description: "Heats a room from a hot-water circuit, or with electricity."
+      icon: tabler/temperature-minus
+      attributes:
+        - {key: n_sections, name: Number of sections, type: integer}
+    - name: "Boiler"
+      parent: "HVAC Equipment"
+      description: "Heats water for heating or for hot-water supply."
+      icon: tabler/temperature-minus
+      attributes:
+        - {key: fuel, name: Fuel, type: enumeration, options: [{id: gas, value: Gas}, {id: oil, value: Oil}, {id: electric, value: Electric}, {id: other, value: Other}]}
     - name: "Damper"
       parent: "HVAC Equipment"
       description: "Regulates or shuts air flow in a duct; a fire damper closes on alarm."

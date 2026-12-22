@@ -54,6 +54,7 @@ FIXED_TYPES = {
     "Klystron", "Modulator", "RF Station", "Chiller", "Heat Exchanger", "Water Pump", "Tank", "Air Handling Unit",
     "HVAC Equipment", "Switchboard", "Distribution Panel", "Transformer", "UPS", "Generator", "Air Compressor",
     "Laser System", "Cooling Tower", "Electronics Crate", "Power Distribution Unit", "Fan Coil Unit",
+    "Air Conditioner", "Radiator", "Boiler",
 }
 CLOSED_TICKETS = {"resolved", "closed"}
 
