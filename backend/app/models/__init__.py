@@ -90,6 +90,7 @@ from app.models import rack  # noqa: F401,E402
 from app.models import type_migration  # noqa: F401,E402
 from app.models import catalogue_entry  # noqa: F401,E402
 from app.models import geometry  # noqa: F401,E402
+from app.models import tour  # noqa: F401,E402
 from app.models import sharing  # noqa: F401,E402
 
 import app.catalogue.system  # noqa: E402,F401  (the catalogue workspace's guard)

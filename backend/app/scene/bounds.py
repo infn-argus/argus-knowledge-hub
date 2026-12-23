@@ -19,6 +19,9 @@ def bounds(parts: list[dict]) -> Optional[dict]:
             hd = abs(math.sin(yaw)) * s[0] / 2 + abs(math.cos(yaw)) * s[2] / 2
             take([c[0] - hw, c[1] - s[1] / 2, c[2] - hd])
             take([c[0] + hw, c[1] + s[1] / 2, c[2] + hd])
+        elif p["prim"] == "gltf":                       # its size is as it stands, already turned
+            take([p["at"][k] - p["size"][k] / 2 for k in range(3)])
+            take([p["at"][k] + p["size"][k] / 2 for k in range(3)])
         elif p["prim"] == "extrusion":
             for x, z in p.get("points", []):
                 take([x, p.get("base", 0.0), z])

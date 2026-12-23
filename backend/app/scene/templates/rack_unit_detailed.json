@@ -1,0 +1,716 @@
+{
+ "id": "rack_unit_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "Equipment in a rack as its kind usually looks from the front: servers with their drives, GPU servers with their fans, storage with rows of drives, switches with their ports, supplies with display and knobs; a 0U unit as a bar with outlets.",
+ "params": {
+  "zero": {
+   "type": "boolean",
+   "default": false
+  },
+  "height": {
+   "type": "number",
+   "default": 0.04445
+  },
+  "type": {
+   "type": "string",
+   "default": ""
+  },
+  "face": {
+   "type": "string",
+   "default": "front"
+  }
+ },
+ "let": {
+  "s": "-1 if face == 'rear' else 1",
+  "h": "height - 0.004",
+  "z": "s * -0.32",
+  "kd": "'gpu' if type in ['Server', 'Computing Node'] and height > 0.16 else ('server' if type in ['Server', 'Computing Node', 'IOC'] else ('storage' if type == 'Storage System' else ('net' if type in ['Switch', 'Router', 'Firewall', 'Serial Converter'] else ('patch' if type == 'Patch Panel' else 'other'))))",
+  "d": "0.7 if kd in ['gpu', 'server', 'storage'] else 0.35",
+  "kc": "'#334155' if kd in ['gpu', 'server', 'storage'] else '#475569'"
+ },
+ "dims": {
+  "w": "0.05 if zero else 0.52",
+  "h": "1.5 if zero else h",
+  "d": "0.05 if zero else d"
+ },
+ "parts": [
+  {
+   "repeat": {
+    "over": "[1] if zero else []",
+    "as": "if"
+   },
+   "parts": [
+    {
+     "part": "pdu",
+     "prim": "box",
+     "size": [
+      0.05,
+      1.5,
+      0.05
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "colour": "#1e293b"
+    },
+    {
+     "repeat": {
+      "count": 16,
+      "index": "i"
+     },
+     "parts": [
+      {
+       "part": "outlet",
+       "prim": "box",
+       "size": [
+        0.032,
+        0.045,
+        0.006
+       ],
+       "at": [
+        0,
+        "(i - 7.5) * 0.088",
+        "s * -0.027"
+       ],
+       "colour": "#e2e8f0"
+      }
+     ]
+    },
+    {
+     "part": "breaker",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.05,
+      0.008
+     ],
+     "at": [
+      0,
+      0.735,
+      "s * -0.027"
+     ],
+     "colour": "#b91c1c"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[1] if not zero else []",
+    "as": "if"
+   },
+   "parts": [
+    {
+     "part": "body",
+     "prim": "box",
+     "size": [
+      0.44,
+      "h",
+      "d"
+     ],
+     "at": [
+      0,
+      0,
+      "z + s * d / 2"
+     ],
+     "colour": "=kc"
+    },
+    {
+     "repeat": {
+      "over": "[-1, 1]",
+      "as": "q"
+     },
+     "parts": [
+      {
+       "part": "ear",
+       "prim": "box",
+       "size": [
+        0.03,
+        "h",
+        0.008
+       ],
+       "at": [
+        "q * 0.235",
+        0,
+        "z"
+       ],
+       "colour": "#cbd5e1"
+      },
+      {
+       "repeat": {
+        "over": "[1] if h > 0.08 else []",
+        "as": "g"
+       },
+       "parts": [
+        {
+         "part": "handle",
+         "prim": "tube",
+         "from": [
+          "q * 0.235",
+          "-h * 0.3",
+          "z - s * 0.03"
+         ],
+         "to": [
+          "q * 0.235",
+          "h * 0.3",
+          "z - s * 0.03"
+         ],
+         "radius": 0.005,
+         "colour": "#cbd5e1"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[1] if not zero and kd == 'gpu' else []",
+    "as": "if"
+   },
+   "parts": [
+    {
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      0.43,
+      "h - 0.008",
+      0.006
+     ],
+     "at": [
+      0,
+      0,
+      "z - s * 0.004"
+     ],
+     "colour": "#0b1220"
+    },
+    {
+     "repeat": {
+      "over": "[-1, 1]",
+      "as": "q"
+     },
+     "parts": [
+      {
+       "repeat": {
+        "count": 5,
+        "index": "i"
+       },
+       "parts": [
+        {
+         "part": "fan",
+         "prim": "cylinder",
+         "size": [
+          0.068,
+          0.068,
+          0.012
+         ],
+         "at": [
+          "(i - 2) * 0.083",
+          "h * 0.03 + q * 0.036 - 0.004",
+          "z - s * 0.008"
+         ],
+         "colour": "#334155"
+        },
+        {
+         "part": "hub",
+         "prim": "cylinder",
+         "size": [
+          0.022,
+          0.022,
+          0.016
+         ],
+         "at": [
+          "(i - 2) * 0.083",
+          "h * 0.03 + q * 0.036 - 0.004",
+          "z - s * 0.01"
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "part": "light",
+     "prim": "box",
+     "size": [
+      0.42,
+      0.005,
+      0.006
+     ],
+     "at": [
+      0,
+      "h / 2 - 0.01",
+      "z - s * 0.008"
+     ],
+     "colour": "#76b900"
+    },
+    {
+     "repeat": {
+      "count": 8,
+      "index": "i"
+     },
+     "parts": [
+      {
+       "part": "drive",
+       "prim": "box",
+       "size": [
+        0.045,
+        0.014,
+        0.006
+       ],
+       "at": [
+        "(i - 3.5) * 0.05",
+        "-h / 2 + 0.013",
+        "z - s * 0.008"
+       ],
+       "colour": "#64748b"
+      },
+      {
+       "part": "led",
+       "prim": "box",
+       "size": [
+        0.005,
+        0.005,
+        0.003
+       ],
+       "at": [
+        "(i - 3.5) * 0.05 + 0.017",
+        "-h / 2 + 0.013",
+        "z - s * 0.012"
+       ],
+       "colour": "#22c55e"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[1] if not zero and kd == 'server' else []",
+    "as": "if"
+   },
+   "parts": [
+    {
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      0.43,
+      "h - 0.006",
+      0.004
+     ],
+     "at": [
+      0,
+      0,
+      "z - s * 0.004"
+     ],
+     "colour": "#111827"
+    },
+    {
+     "repeat": {
+      "count": 8,
+      "index": "i"
+     },
+     "parts": [
+      {
+       "part": "drive",
+       "prim": "box",
+       "size": [
+        0.038,
+        "h * 0.72",
+        0.008
+       ],
+       "at": [
+        "-0.185 + i * 0.043",
+        0,
+        "z - s * 0.007"
+       ],
+       "colour": "#475569"
+      },
+      {
+       "part": "led",
+       "prim": "box",
+       "size": [
+        0.005,
+        0.005,
+        0.003
+       ],
+       "at": [
+        "-0.185 + i * 0.043",
+        "h * 0.27",
+        "z - s * 0.012"
+       ],
+       "colour": "#22c55e"
+      }
+     ]
+    },
+    {
+     "part": "badge",
+     "prim": "box",
+     "size": [
+      0.05,
+      "h * 0.35",
+      0.005
+     ],
+     "at": [
+      0.185,
+      "-h * 0.1",
+      "z - s * 0.008"
+     ],
+     "colour": "#1d4ed8"
+    },
+    {
+     "part": "button",
+     "prim": "box",
+     "size": [
+      0.01,
+      0.01,
+      0.004
+     ],
+     "at": [
+      0.185,
+      "h * 0.27",
+      "z - s * 0.008"
+     ],
+     "colour": "#38bdf8"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[1] if not zero and kd == 'storage' else []",
+    "as": "if"
+   },
+   "parts": [
+    {
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      0.43,
+      "h - 0.006",
+      0.004
+     ],
+     "at": [
+      0,
+      0,
+      "z - s * 0.004"
+     ],
+     "colour": "#0f172a"
+    },
+    {
+     "repeat": {
+      "count": "max(1, round(h / 0.045))",
+      "index": "r"
+     },
+     "parts": [
+      {
+       "repeat": {
+        "count": 6,
+        "index": "i"
+       },
+       "parts": [
+        {
+         "part": "drive",
+         "prim": "box",
+         "size": [
+          0.064,
+          "rh * 0.8",
+          0.01
+         ],
+         "at": [
+          "(i - 2.5) * 0.069",
+          "-h / 2 + (r + 0.5) * rh",
+          "z - s * 0.008"
+         ],
+         "colour": "#94a3b8"
+        },
+        {
+         "part": "latch",
+         "prim": "box",
+         "size": [
+          0.012,
+          "rh * 0.6",
+          0.004
+         ],
+         "at": [
+          "(i - 2.5) * 0.069 - 0.02",
+          "-h / 2 + (r + 0.5) * rh",
+          "z - s * 0.014"
+         ],
+         "colour": "#0e7490"
+        },
+        {
+         "part": "led",
+         "prim": "box",
+         "size": [
+          0.005,
+          0.005,
+          0.003
+         ],
+         "at": [
+          "(i - 2.5) * 0.069 + 0.024",
+          "-h / 2 + (r + 0.5) * rh",
+          "z - s * 0.014"
+         ],
+         "colour": "#38bdf8"
+        }
+       ]
+      }
+     ],
+     "let": {
+      "rh": "(h - 0.004) / max(1, round(h / 0.045))"
+     }
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[1] if not zero and kd == 'net' else []",
+    "as": "if"
+   },
+   "parts": [
+    {
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      0.43,
+      "h - 0.004",
+      0.004
+     ],
+     "at": [
+      0,
+      0,
+      "z - s * 0.004"
+     ],
+     "colour": "#0f3d4c"
+    },
+    {
+     "repeat": {
+      "count": 16,
+      "index": "i"
+     },
+     "parts": [
+      {
+       "repeat": {
+        "over": "[-1, 1]",
+        "as": "q"
+       },
+       "parts": [
+        {
+         "part": "port",
+         "prim": "box",
+         "size": [
+          0.014,
+          "h * 0.3",
+          0.005
+         ],
+         "at": [
+          "-0.17 + i * 0.0195",
+          "q * h * 0.2",
+          "z - s * 0.007"
+         ],
+         "colour": "#1e293b"
+        },
+        {
+         "part": "led",
+         "prim": "box",
+         "size": [
+          0.004,
+          0.003,
+          0.003
+         ],
+         "at": [
+          "-0.17 + i * 0.0195",
+          "q * h * 0.42",
+          "z - s * 0.008"
+         ],
+         "colour": "#22c55e"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "repeat": {
+      "count": 4,
+      "index": "i"
+     },
+     "parts": [
+      {
+       "part": "uplink",
+       "prim": "box",
+       "size": [
+        0.017,
+        "h * 0.5",
+        0.007
+       ],
+       "at": [
+        "0.15 + i * 0.019",
+        0,
+        "z - s * 0.008"
+       ],
+       "colour": "#cbd5e1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[1] if not zero and kd == 'patch' else []",
+    "as": "if"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "count": 24,
+      "index": "i"
+     },
+     "parts": [
+      {
+       "part": "port",
+       "prim": "box",
+       "size": [
+        0.012,
+        "h * 0.35",
+        0.006
+       ],
+       "at": [
+        "(i - 11.5) * 0.0175",
+        0,
+        "z - s * 0.005"
+       ],
+       "colour": "#1e293b"
+      }
+     ]
+    },
+    {
+     "repeat": {
+      "count": 6,
+      "index": "i"
+     },
+     "parts": [
+      {
+       "part": "cord",
+       "prim": "tube",
+       "from": [
+        "(i - 2.5) * 0.07",
+        0,
+        "z - s * 0.006"
+       ],
+       "to": [
+        "(i - 2.5) * 0.06",
+        "-h * 0.9",
+        "z - s * 0.05"
+       ],
+       "radius": 0.003,
+       "colour": "#eab308"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[1] if not zero and kd == 'other' else []",
+    "as": "if"
+   },
+   "parts": [
+    {
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      0.43,
+      "h - 0.006",
+      0.004
+     ],
+     "at": [
+      0,
+      0,
+      "z - s * 0.004"
+     ],
+     "colour": "#cbd5e1"
+    },
+    {
+     "part": "display",
+     "prim": "box",
+     "size": [
+      0.11,
+      "h * 0.45",
+      0.005
+     ],
+     "at": [
+      -0.12,
+      "h * 0.08",
+      "z - s * 0.007"
+     ],
+     "colour": "#052e16"
+    },
+    {
+     "part": "digits",
+     "prim": "box",
+     "size": [
+      0.08,
+      "h * 0.14",
+      0.004
+     ],
+     "at": [
+      -0.12,
+      "h * 0.08",
+      "z - s * 0.01"
+     ],
+     "colour": "#4ade80"
+    },
+    {
+     "repeat": {
+      "over": "[0, 0.04]",
+      "as": "q"
+     },
+     "parts": [
+      {
+       "part": "knob",
+       "prim": "cylinder",
+       "size": [
+        0.022,
+        0.022,
+        0.018
+       ],
+       "at": [
+        "q",
+        "h * 0.05",
+        "z - s * 0.014"
+       ],
+       "colour": "#1e293b"
+      }
+     ]
+    },
+    {
+     "repeat": {
+      "count": 6,
+      "index": "i"
+     },
+     "parts": [
+      {
+       "part": "vent",
+       "prim": "box",
+       "size": [
+        0.008,
+        "h * 0.55",
+        0.004
+       ],
+       "at": [
+        "0.085 + i * 0.018",
+        0,
+        "z - s * 0.007"
+       ],
+       "colour": "#475569"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

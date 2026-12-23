@@ -1,0 +1,2551 @@
+{
+ "id": "beam_element_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A beam element as such a one is built (its yoke, coils, cells, supports\u2026), about the same beam and as long as beam_element: usual shapes for its kind, not measured ones.",
+ "params": {
+  "kind": {
+   "type": "string",
+   "default": "element"
+  },
+  "length": {
+   "type": "number",
+   "default": null
+  }
+ },
+ "let": {
+  "b": "1.2"
+ },
+ "parts": [
+  {
+   "variants": {
+    "on": "kind",
+    "cases": {
+     "cavity": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 1.0]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "part": "body",
+         "prim": "cylinder",
+         "size": [
+          0.1,
+          0.1,
+          "L - 0.08"
+         ],
+         "at": [
+          0,
+          "b",
+          0
+         ],
+         "colour": "#b87333"
+        },
+        {
+         "repeat": {
+          "count": "max(2, min(90, floor(L / 0.045)))",
+          "index": "i"
+         },
+         "parts": [
+          {
+           "part": "cell",
+           "prim": "cylinder",
+           "size": [
+            0.13,
+            0.13,
+            0.014
+           ],
+           "at": [
+            0,
+            "b",
+            "-(L - 0.16) / 2 + i * (L - 0.16) / (max(2, min(90, floor(L / 0.045))) - 1)"
+           ],
+           "colour": "#c98a4b"
+          }
+         ]
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "coupler",
+           "prim": "box",
+           "size": [
+            0.17,
+            0.15,
+            0.07
+           ],
+           "at": [
+            0,
+            "b",
+            "q * (L / 2 - 0.05)"
+           ],
+           "colour": "#d4a373"
+          },
+          {
+           "part": "waveguide",
+           "prim": "box",
+           "size": [
+            0.075,
+            0.32,
+            0.036
+           ],
+           "at": [
+            0,
+            "b + 0.235",
+            "q * (L / 2 - 0.05)"
+           ],
+           "colour": "#a8763e"
+          },
+          {
+           "part": "waveguide_flange",
+           "prim": "box",
+           "size": [
+            0.125,
+            0.022,
+            0.085
+           ],
+           "at": [
+            0,
+            "b + 0.4",
+            "q * (L / 2 - 0.05)"
+           ],
+           "colour": "#cbd5e1"
+          },
+          {
+           "part": "flange",
+           "prim": "cylinder",
+           "size": [
+            0.115,
+            0.115,
+            0.02
+           ],
+           "at": [
+            0,
+            "b",
+            "q * (L / 2 - 0.004)"
+           ],
+           "colour": "#cbd5e1"
+          },
+          {
+           "part": "rf_load",
+           "prim": "box",
+           "size": [
+            0.05,
+            0.05,
+            0.05
+           ],
+           "at": [
+            0.11,
+            "b",
+            "q * (L / 2 - 0.05)"
+           ],
+           "colour": "#64748b"
+          }
+         ]
+        },
+        {
+         "repeat": {
+          "over": "[[0.082, 0.05], [-0.082, 0.05], [0.082, -0.05], [-0.082, -0.05]]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "cooling",
+           "prim": "tube",
+           "from": [
+            "q[0]",
+            "b + q[1]",
+            "-(L / 2 - 0.12)"
+           ],
+           "to": [
+            "q[0]",
+            "b + q[1]",
+            "L / 2 - 0.12"
+           ],
+           "radius": 0.009,
+           "colour": "#0284c7"
+          }
+         ]
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "water",
+           "prim": "tube",
+           "from": [
+            "q * 0.082",
+            "b + 0.05",
+            "-q * (L / 2 - 0.12)"
+           ],
+           "to": [
+            "q * 0.082",
+            0.72,
+            "-q * (L / 2 - 0.12)"
+           ],
+           "radius": 0.011,
+           "colour": "#dc2626"
+          }
+         ]
+        },
+        {
+         "part": "strongback",
+         "prim": "box",
+         "size": [
+          0.16,
+          0.14,
+          "L - 0.05"
+         ],
+         "at": [
+          0,
+          "b - 0.33",
+          0
+         ],
+         "colour": "#eab308"
+        },
+        {
+         "repeat": {
+          "count": "max(2, round(L / 0.75) + 1)",
+          "index": "i"
+         },
+         "parts": [
+          {
+           "part": "cradle",
+           "prim": "box",
+           "size": [
+            0.15,
+            0.2,
+            0.03
+           ],
+           "at": [
+            0,
+            "b - 0.165",
+            "-(L - 0.3) / 2 + i * (L - 0.3) / (max(2, round(L / 0.75) + 1) - 1)"
+           ],
+           "colour": "#94a3b8"
+          }
+         ]
+        },
+        {
+         "repeat": {
+          "over": "[-0.36, 0, 0.36] if L > 1.6 else ([-0.3, 0.3] if L > 0.6 else [0])",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "leg",
+           "prim": "box",
+           "size": [
+            0.14,
+            "b - 0.42",
+            0.14
+           ],
+           "at": [
+            0,
+            "(b - 0.42) / 2 + 0.02",
+            "q * L"
+           ],
+           "colour": "#475569"
+          },
+          {
+           "part": "foot",
+           "prim": "box",
+           "size": [
+            0.34,
+            0.02,
+            0.3
+           ],
+           "at": [
+            0,
+            0.01,
+            "q * L"
+           ],
+           "colour": "#64748b"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "quadrupole": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.15]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "yoke",
+           "prim": "box",
+           "size": [
+            0.42,
+            0.06,
+            "L"
+           ],
+           "at": [
+            0,
+            "b + q * 0.18",
+            0
+           ],
+           "colour": "#b91c1c"
+          },
+          {
+           "part": "yoke",
+           "prim": "box",
+           "size": [
+            0.06,
+            0.3,
+            "L"
+           ],
+           "at": [
+            "q * 0.18",
+            "b",
+            0
+           ],
+           "colour": "#b91c1c"
+          }
+         ]
+        },
+        {
+         "repeat": {
+          "count": "max(1, min(12, round(L / 0.1)))",
+          "index": "i"
+         },
+         "parts": [
+          {
+           "repeat": {
+            "over": "[[1, 1], [1, -1], [-1, 1], [-1, -1]]",
+            "as": "q"
+           },
+           "parts": [
+            {
+             "part": "pole",
+             "prim": "tube",
+             "from": [
+              "q[0] * 0.0247485",
+              "b + q[1] * 0.0247485",
+              "z"
+             ],
+             "to": [
+              "q[0] * 0.14142",
+              "b + q[1] * 0.14142",
+              "z"
+             ],
+             "radius": 0.026,
+             "colour": "#7f1d1d"
+            },
+            {
+             "part": "coil",
+             "prim": "tube",
+             "from": [
+              "q[0] * 0.049497",
+              "b + q[1] * 0.049497",
+              "z"
+             ],
+             "to": [
+              "q[0] * 0.120207",
+              "b + q[1] * 0.120207",
+              "z"
+             ],
+             "radius": 0.0455,
+             "colour": "#b87333"
+            }
+           ]
+          }
+         ],
+         "let": {
+          "z": "(i + 0.5) * L / max(1, min(12, round(L / 0.1))) - L / 2"
+         }
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "lifting_eye",
+           "prim": "tube",
+           "from": [
+            "q * 0.12",
+            "b + 0.21",
+            0
+           ],
+           "to": [
+            "q * 0.12",
+            "b + 0.25",
+            0
+           ],
+           "radius": 0.014,
+           "colour": "#cbd5e1"
+          },
+          {
+           "part": "shim",
+           "prim": "box",
+           "size": [
+            0.05,
+            0.05,
+            "L + 0.01"
+           ],
+           "at": [
+            "q * 0.185",
+            "b + 0.185",
+            0
+           ],
+           "colour": "#7f1d1d"
+          }
+         ]
+        },
+        {
+         "part": "terminals",
+         "prim": "box",
+         "size": [
+          0.09,
+          0.13,
+          "min(L, 0.12)"
+         ],
+         "at": [
+          0.26,
+          "b + 0.05",
+          0
+         ],
+         "colour": "#f1f5f9"
+        },
+        {
+         "repeat": {
+          "over": "[0.02, 0.08]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "cable",
+           "prim": "tube",
+           "from": [
+            0.28,
+            "b + q",
+            0
+           ],
+           "to": [
+            0.33,
+            0.05,
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#1e293b"
+          }
+         ]
+        },
+        {
+         "part": "water",
+         "prim": "tube",
+         "from": [
+          -0.215,
+          "b - 0.05",
+          0
+         ],
+         "to": [
+          -0.26,
+          0.05,
+          0
+         ],
+         "radius": 0.01,
+         "colour": "#0284c7"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "flange",
+           "prim": "cylinder",
+           "size": [
+            0.08,
+            0.08,
+            0.018
+           ],
+           "at": [
+            0,
+            "b",
+            "q * (L / 2 + 0.012)"
+           ],
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "base",
+         "prim": "box",
+         "size": [
+          0.4,
+          0.02,
+          "min(L, 0.3) + 0.1"
+         ],
+         "at": [
+          0,
+          0.01,
+          0
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "pedestal",
+         "prim": "box",
+         "size": [
+          0.26,
+          "b - 0.21 - 0.08",
+          "min(L, 0.3)"
+         ],
+         "at": [
+          0,
+          "(b - 0.21 - 0.08) / 2 + 0.02",
+          0
+         ],
+         "colour": "#475569"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "adjuster",
+           "prim": "tube",
+           "from": [
+            "q * 0.1",
+            "b - 0.21 - 0.07",
+            0
+           ],
+           "to": [
+            "q * 0.1",
+            "b - 0.21",
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "plate",
+         "prim": "box",
+         "size": [
+          0.32,
+          0.015,
+          "min(L, 0.3) + 0.04"
+         ],
+         "at": [
+          0,
+          "b - 0.21 - 0.03",
+          0
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ],
+     "corrector": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.08]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "yoke",
+           "prim": "box",
+           "size": [
+            0.26,
+            0.03,
+            "L"
+           ],
+           "at": [
+            0,
+            "b + q * 0.115",
+            0
+           ],
+           "colour": "#1d4ed8"
+          },
+          {
+           "part": "yoke",
+           "prim": "box",
+           "size": [
+            0.03,
+            0.2,
+            "L"
+           ],
+           "at": [
+            "q * 0.115",
+            "b",
+            0
+           ],
+           "colour": "#1d4ed8"
+          },
+          {
+           "part": "coil",
+           "prim": "box",
+           "size": [
+            0.13,
+            0.045,
+            "L + 0.025"
+           ],
+           "at": [
+            0,
+            "b + q * 0.085",
+            0
+           ],
+           "colour": "#b87333"
+          },
+          {
+           "part": "coil",
+           "prim": "box",
+           "size": [
+            0.045,
+            0.13,
+            "L + 0.025"
+           ],
+           "at": [
+            "q * 0.085",
+            "b",
+            0
+           ],
+           "colour": "#b87333"
+          }
+         ]
+        },
+        {
+         "part": "terminals",
+         "prim": "box",
+         "size": [
+          0.05,
+          0.06,
+          0.04
+         ],
+         "at": [
+          0.155,
+          "b + 0.06",
+          0
+         ],
+         "colour": "#f1f5f9"
+        },
+        {
+         "part": "cable",
+         "prim": "tube",
+         "from": [
+          0.18,
+          "b + 0.06",
+          0
+         ],
+         "to": [
+          0.22,
+          0.05,
+          0
+         ],
+         "radius": 0.008,
+         "colour": "#1e293b"
+        },
+        {
+         "part": "base",
+         "prim": "box",
+         "size": [
+          0.26,
+          0.02,
+          "0.12 + 0.1"
+         ],
+         "at": [
+          0,
+          0.01,
+          0
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "pedestal",
+         "prim": "box",
+         "size": [
+          0.12,
+          "b - 0.13 - 0.08",
+          "0.12"
+         ],
+         "at": [
+          0,
+          "(b - 0.13 - 0.08) / 2 + 0.02",
+          0
+         ],
+         "colour": "#475569"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "adjuster",
+           "prim": "tube",
+           "from": [
+            "q * 0.03",
+            "b - 0.13 - 0.07",
+            0
+           ],
+           "to": [
+            "q * 0.03",
+            "b - 0.13",
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "plate",
+         "prim": "box",
+         "size": [
+          0.18,
+          0.015,
+          "0.12 + 0.04"
+         ],
+         "at": [
+          0,
+          "b - 0.13 - 0.03",
+          0
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ],
+     "solenoid": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.2]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "repeat": {
+          "count": "max(2, min(20, round(L / 0.05)))",
+          "index": "i"
+         },
+         "parts": [
+          {
+           "part": "pancake",
+           "prim": "cylinder",
+           "size": [
+            0.4,
+            0.4,
+            "L / max(2, min(20, round(L / 0.05))) * 0.8"
+           ],
+           "at": [
+            0,
+            "b",
+            "(i + 0.5) * L / max(2, min(20, round(L / 0.05))) - L / 2"
+           ],
+           "colour": "#b87333"
+          },
+          {
+           "part": "terminal",
+           "prim": "box",
+           "size": [
+            0.05,
+            0.03,
+            0.02
+           ],
+           "at": [
+            0.215,
+            "b + 0.06",
+            "(i + 0.5) * L / max(2, min(20, round(L / 0.05))) - L / 2"
+           ],
+           "colour": "#eab308"
+          }
+         ]
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "end_plate",
+           "prim": "cylinder",
+           "size": [
+            0.48,
+            0.48,
+            0.025
+           ],
+           "at": [
+            0,
+            "b",
+            "q * (L / 2 + 0.0125)"
+           ],
+           "colour": "#334155"
+          },
+          {
+           "part": "foot",
+           "prim": "box",
+           "size": [
+            0.34,
+            0.05,
+            0.03
+           ],
+           "at": [
+            0,
+            "b - 0.24",
+            "q * (L / 2 + 0.0125)"
+           ],
+           "colour": "#334155"
+          }
+         ]
+        },
+        {
+         "repeat": {
+          "over": "[[0.17, 0.17], [-0.17, 0.17], [0.17, -0.17], [-0.17, -0.17]]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "tie_rod",
+           "prim": "tube",
+           "from": [
+            "q[0] * 1.2",
+            "b + q[1] * 0.95",
+            "-(L / 2 + 0.03)"
+           ],
+           "to": [
+            "q[0] * 1.2",
+            "b + q[1] * 0.95",
+            "L / 2 + 0.03"
+           ],
+           "radius": 0.01,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "base",
+         "prim": "box",
+         "size": [
+          0.44,
+          0.02,
+          "min(L, 0.3) + 0.1"
+         ],
+         "at": [
+          0,
+          0.01,
+          0
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "pedestal",
+         "prim": "box",
+         "size": [
+          0.3,
+          "b - 0.26 - 0.08",
+          "min(L, 0.3)"
+         ],
+         "at": [
+          0,
+          "(b - 0.26 - 0.08) / 2 + 0.02",
+          0
+         ],
+         "colour": "#475569"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "adjuster",
+           "prim": "tube",
+           "from": [
+            "q * 0.12",
+            "b - 0.26 - 0.07",
+            0
+           ],
+           "to": [
+            "q * 0.12",
+            "b - 0.26",
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "plate",
+         "prim": "box",
+         "size": [
+          0.36,
+          0.015,
+          "min(L, 0.3) + 0.04"
+         ],
+         "at": [
+          0,
+          "b - 0.26 - 0.03",
+          0
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ],
+     "gun": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.3]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "part": "cathode_flange",
+         "prim": "cylinder",
+         "size": [
+          0.24,
+          0.24,
+          0.03
+         ],
+         "at": [
+          0,
+          "b",
+          "L / 2 + 0.02"
+         ],
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "half_cell",
+         "prim": "cylinder",
+         "size": [
+          0.24,
+          0.24,
+          "L * 0.3"
+         ],
+         "at": [
+          0,
+          "b",
+          "L * 0.32"
+         ],
+         "colour": "#b87333"
+        },
+        {
+         "part": "iris",
+         "prim": "cylinder",
+         "size": [
+          0.17,
+          0.17,
+          "L * 0.06"
+         ],
+         "at": [
+          0,
+          "b",
+          "L * 0.14"
+         ],
+         "colour": "#8a5a2b"
+        },
+        {
+         "part": "full_cell",
+         "prim": "cylinder",
+         "size": [
+          0.24,
+          0.24,
+          "L * 0.44"
+         ],
+         "at": [
+          0,
+          "b",
+          "-L * 0.11"
+         ],
+         "colour": "#b87333"
+        },
+        {
+         "part": "exit",
+         "prim": "cylinder",
+         "size": [
+          0.12,
+          0.12,
+          "L * 0.17"
+         ],
+         "at": [
+          0,
+          "b",
+          "-L * 0.415"
+         ],
+         "colour": "#cbd5e1"
+        },
+        {
+         "repeat": {
+          "over": "[0.32, -0.02, -0.2]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "cooling_ring",
+           "prim": "cylinder",
+           "size": [
+            0.265,
+            0.265,
+            0.014
+           ],
+           "at": [
+            0,
+            "b",
+            "q * L"
+           ],
+           "colour": "#0284c7"
+          }
+         ]
+        },
+        {
+         "part": "waveguide",
+         "prim": "box",
+         "size": [
+          0.09,
+          0.3,
+          0.05
+         ],
+         "at": [
+          0,
+          "b + 0.26",
+          "-L * 0.11"
+         ],
+         "colour": "#a8763e"
+        },
+        {
+         "part": "waveguide_flange",
+         "prim": "box",
+         "size": [
+          0.14,
+          0.022,
+          0.1
+         ],
+         "at": [
+          0,
+          "b + 0.41",
+          "-L * 0.11"
+         ],
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "tuner",
+         "prim": "tube",
+         "from": [
+          0.1,
+          "b",
+          "-L * 0.11"
+         ],
+         "to": [
+          0.2,
+          "b",
+          "-L * 0.11"
+         ],
+         "radius": 0.016,
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "pickup",
+         "prim": "tube",
+         "from": [
+          -0.1,
+          "b",
+          "-L * 0.11"
+         ],
+         "to": [
+          -0.19,
+          "b",
+          "-L * 0.11"
+         ],
+         "radius": 0.012,
+         "colour": "#eab308"
+        },
+        {
+         "part": "laser_port",
+         "prim": "tube",
+         "from": [
+          0.05,
+          "b",
+          "-L * 0.42"
+         ],
+         "to": [
+          0.16,
+          "b + 0.03",
+          "-L * 0.95"
+         ],
+         "radius": 0.014,
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "cathode_puller",
+         "prim": "tube",
+         "from": [
+          0,
+          "b",
+          "L / 2 + 0.03"
+         ],
+         "to": [
+          0,
+          "b",
+          "L / 2 + 0.3"
+         ],
+         "radius": 0.025,
+         "colour": "#94a3b8"
+        },
+        {
+         "part": "cathode_drive",
+         "prim": "box",
+         "size": [
+          0.09,
+          0.09,
+          0.1
+         ],
+         "at": [
+          0,
+          "b",
+          "L / 2 + 0.33"
+         ],
+         "colour": "#1e293b"
+        },
+        {
+         "part": "base",
+         "prim": "box",
+         "size": [
+          0.4,
+          0.02,
+          "min(L, 0.3) + 0.1"
+         ],
+         "at": [
+          0,
+          0.01,
+          0
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "pedestal",
+         "prim": "box",
+         "size": [
+          0.26,
+          "b - 0.14 - 0.08",
+          "min(L, 0.3)"
+         ],
+         "at": [
+          0,
+          "(b - 0.14 - 0.08) / 2 + 0.02",
+          0
+         ],
+         "colour": "#475569"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "adjuster",
+           "prim": "tube",
+           "from": [
+            "q * 0.1",
+            "b - 0.14 - 0.07",
+            0
+           ],
+           "to": [
+            "q * 0.1",
+            "b - 0.14",
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "plate",
+         "prim": "box",
+         "size": [
+          0.32,
+          0.015,
+          "min(L, 0.3) + 0.04"
+         ],
+         "at": [
+          0,
+          "b - 0.14 - 0.03",
+          0
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ],
+     "dipole": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.4]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "yoke",
+           "prim": "box",
+           "size": [
+            0.5,
+            0.13,
+            "L"
+           ],
+           "at": [
+            0,
+            "b + q * 0.165",
+            0
+           ],
+           "colour": "#0f766e"
+          },
+          {
+           "part": "pole",
+           "prim": "box",
+           "size": [
+            0.2,
+            0.07,
+            "L - 0.03"
+           ],
+           "at": [
+            0.08,
+            "b + q * 0.066",
+            0
+           ],
+           "colour": "#115e59"
+          },
+          {
+           "part": "coil",
+           "prim": "box",
+           "size": [
+            0.34,
+            0.05,
+            "L + 0.12"
+           ],
+           "at": [
+            0.08,
+            "b + q * 0.068",
+            0
+           ],
+           "colour": "#b87333"
+          }
+         ]
+        },
+        {
+         "part": "yoke_back",
+         "prim": "box",
+         "size": [
+          0.13,
+          0.2,
+          "L"
+         ],
+         "at": [
+          -0.185,
+          "b",
+          0
+         ],
+         "colour": "#0f766e"
+        },
+        {
+         "part": "chamber",
+         "prim": "box",
+         "size": [
+          0.16,
+          0.035,
+          "L + 0.16"
+         ],
+         "at": [
+          0.06,
+          "b",
+          0
+         ],
+         "colour": "#cbd5e1"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "lifting_eye",
+           "prim": "tube",
+           "from": [
+            "q * 0.15",
+            "b + 0.23",
+            0
+           ],
+           "to": [
+            "q * 0.15",
+            "b + 0.28",
+            0
+           ],
+           "radius": 0.018,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "terminals",
+         "prim": "box",
+         "size": [
+          0.08,
+          0.16,
+          0.12
+         ],
+         "at": [
+          -0.29,
+          "b + 0.05",
+          0
+         ],
+         "colour": "#f1f5f9"
+        },
+        {
+         "repeat": {
+          "over": "[0, 0.08]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "cable",
+           "prim": "tube",
+           "from": [
+            -0.31,
+            "b + q",
+            0
+           ],
+           "to": [
+            -0.36,
+            0.05,
+            0
+           ],
+           "radius": 0.016,
+           "colour": "#1e293b"
+          }
+         ]
+        },
+        {
+         "part": "base",
+         "prim": "box",
+         "size": [
+          0.54,
+          0.02,
+          "min(L, 0.3) + 0.1"
+         ],
+         "at": [
+          0,
+          0.01,
+          0
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "pedestal",
+         "prim": "box",
+         "size": [
+          0.4,
+          "b - 0.24 - 0.08",
+          "min(L, 0.3)"
+         ],
+         "at": [
+          0,
+          "(b - 0.24 - 0.08) / 2 + 0.02",
+          0
+         ],
+         "colour": "#475569"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "adjuster",
+           "prim": "tube",
+           "from": [
+            "q * 0.17",
+            "b - 0.24 - 0.07",
+            0
+           ],
+           "to": [
+            "q * 0.17",
+            "b - 0.24",
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "plate",
+         "prim": "box",
+         "size": [
+          0.46,
+          0.015,
+          "min(L, 0.3) + 0.04"
+         ],
+         "at": [
+          0,
+          "b - 0.24 - 0.03",
+          0
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ],
+     "bpm": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.06]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "part": "body",
+         "prim": "cylinder",
+         "size": [
+          0.075,
+          0.075,
+          "L"
+         ],
+         "at": [
+          0,
+          "b",
+          0
+         ],
+         "colour": "#cbd5e1"
+        },
+        {
+         "repeat": {
+          "over": "[[1, 1], [1, -1], [-1, 1], [-1, -1]]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "feedthrough",
+           "prim": "tube",
+           "from": [
+            "q[0] * 0.022",
+            "b + q[1] * 0.022",
+            0
+           ],
+           "to": [
+            "q[0] * 0.055",
+            "b + q[1] * 0.055",
+            0
+           ],
+           "radius": 0.008,
+           "colour": "#eab308"
+          },
+          {
+           "part": "coax",
+           "prim": "tube",
+           "from": [
+            "q[0] * 0.055",
+            "b + q[1] * 0.055",
+            0
+           ],
+           "to": [
+            "0.12 + q[0] * 0.01",
+            "b - 0.3 + q[1] * 0.01",
+            0
+           ],
+           "radius": 0.004,
+           "colour": "#1e293b"
+          }
+         ]
+        },
+        {
+         "part": "bellows",
+         "prim": "cylinder",
+         "size": [
+          0.07,
+          0.07,
+          0.05
+         ],
+         "at": [
+          0,
+          "b",
+          "L / 2 + 0.045"
+         ],
+         "colour": "#94a3b8"
+        },
+        {
+         "repeat": {
+          "count": "4",
+          "index": "i"
+         },
+         "parts": [
+          {
+           "part": "fold",
+           "prim": "cylinder",
+           "size": [
+            0.082,
+            0.082,
+            0.005
+           ],
+           "at": [
+            0,
+            "b",
+            "L / 2 + 0.027 + i * 0.012"
+           ],
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "flange",
+           "prim": "cylinder",
+           "size": [
+            0.09,
+            0.09,
+            0.018
+           ],
+           "at": [
+            0,
+            "b",
+            "q * (L / 2 + 0.012)"
+           ],
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "base",
+         "prim": "box",
+         "size": [
+          0.24000000000000002,
+          0.02,
+          "0.1 + 0.1"
+         ],
+         "at": [
+          0,
+          0.01,
+          0
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "pedestal",
+         "prim": "box",
+         "size": [
+          0.1,
+          "b - 0.06 - 0.08",
+          "0.1"
+         ],
+         "at": [
+          0,
+          "(b - 0.06 - 0.08) / 2 + 0.02",
+          0
+         ],
+         "colour": "#475569"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "adjuster",
+           "prim": "tube",
+           "from": [
+            "q * 0.020000000000000004",
+            "b - 0.06 - 0.07",
+            0
+           ],
+           "to": [
+            "q * 0.020000000000000004",
+            "b - 0.06",
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "plate",
+         "prim": "box",
+         "size": [
+          0.16,
+          0.015,
+          "0.1 + 0.04"
+         ],
+         "at": [
+          0,
+          "b - 0.06 - 0.03",
+          0
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ],
+     "screen": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.14]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "part": "chamber",
+         "prim": "cylinder",
+         "size": [
+          0.12,
+          0.12,
+          "max(L, 0.14)"
+         ],
+         "at": [
+          0,
+          "b",
+          0
+         ],
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "cross",
+         "prim": "tube",
+         "from": [
+          0,
+          "b - 0.12",
+          0
+         ],
+         "to": [
+          0,
+          "b + 0.14",
+          0
+         ],
+         "radius": 0.05,
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "window",
+         "prim": "tube",
+         "from": [
+          0,
+          "b",
+          0
+         ],
+         "to": [
+          0.13,
+          "b",
+          0
+         ],
+         "radius": 0.04,
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "flange_top",
+         "prim": "tube",
+         "from": [
+          0,
+          "b + 0.14",
+          0
+         ],
+         "to": [
+          0,
+          "b + 0.16",
+          0
+         ],
+         "radius": 0.07,
+         "colour": "#94a3b8"
+        },
+        {
+         "part": "bellows",
+         "prim": "tube",
+         "from": [
+          0,
+          "b + 0.16",
+          0
+         ],
+         "to": [
+          0,
+          "b + 0.3",
+          0
+         ],
+         "radius": 0.032,
+         "colour": "#64748b"
+        },
+        {
+         "part": "slide",
+         "prim": "box",
+         "size": [
+          0.05,
+          0.42,
+          0.025
+         ],
+         "at": [
+          0,
+          "b + 0.38",
+          0.055
+         ],
+         "colour": "#1e293b"
+        },
+        {
+         "part": "rod",
+         "prim": "tube",
+         "from": [
+          0,
+          "b + 0.3",
+          0
+         ],
+         "to": [
+          0,
+          "b + 0.5",
+          0
+         ],
+         "radius": 0.01,
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "motor",
+         "prim": "box",
+         "size": [
+          0.07,
+          0.1,
+          0.07
+         ],
+         "at": [
+          0,
+          "b + 0.56",
+          0.02
+         ],
+         "colour": "#4d7c0f"
+        },
+        {
+         "part": "lens",
+         "prim": "tube",
+         "from": [
+          0.14,
+          "b",
+          0
+         ],
+         "to": [
+          0.24,
+          "b",
+          0
+         ],
+         "radius": 0.028,
+         "colour": "#1e293b"
+        },
+        {
+         "part": "camera",
+         "prim": "box",
+         "size": [
+          0.09,
+          0.06,
+          0.06
+         ],
+         "at": [
+          0.285,
+          "b",
+          0
+         ],
+         "colour": "#65a30d"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "flange",
+           "prim": "cylinder",
+           "size": [
+            0.15,
+            0.15,
+            0.02
+           ],
+           "at": [
+            0,
+            "b",
+            "q * (max(L, 0.14) / 2 + 0.01)"
+           ],
+           "colour": "#94a3b8"
+          }
+         ]
+        },
+        {
+         "part": "base",
+         "prim": "box",
+         "size": [
+          0.28,
+          0.02,
+          "0.14 + 0.1"
+         ],
+         "at": [
+          0,
+          0.01,
+          0
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "pedestal",
+         "prim": "box",
+         "size": [
+          0.14,
+          "b - 0.13 - 0.08",
+          "0.14"
+         ],
+         "at": [
+          0,
+          "(b - 0.13 - 0.08) / 2 + 0.02",
+          0
+         ],
+         "colour": "#475569"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "adjuster",
+           "prim": "tube",
+           "from": [
+            "q * 0.04000000000000001",
+            "b - 0.13 - 0.07",
+            0
+           ],
+           "to": [
+            "q * 0.04000000000000001",
+            "b - 0.13",
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "plate",
+         "prim": "box",
+         "size": [
+          0.2,
+          0.015,
+          "0.14 + 0.04"
+         ],
+         "at": [
+          0,
+          "b - 0.13 - 0.03",
+          0
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ],
+     "monitor": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.1]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "part": "chamber",
+         "prim": "cylinder",
+         "size": [
+          0.12,
+          0.12,
+          "max(L, 0.14)"
+         ],
+         "at": [
+          0,
+          "b",
+          0
+         ],
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "cross",
+         "prim": "tube",
+         "from": [
+          0,
+          "b - 0.12",
+          0
+         ],
+         "to": [
+          0,
+          "b + 0.14",
+          0
+         ],
+         "radius": 0.05,
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "window",
+         "prim": "tube",
+         "from": [
+          0,
+          "b",
+          0
+         ],
+         "to": [
+          0.13,
+          "b",
+          0
+         ],
+         "radius": 0.04,
+         "colour": "#cbd5e1"
+        },
+        {
+         "part": "flange_top",
+         "prim": "tube",
+         "from": [
+          0,
+          "b + 0.14",
+          0
+         ],
+         "to": [
+          0,
+          "b + 0.16",
+          0
+         ],
+         "radius": 0.07,
+         "colour": "#94a3b8"
+        },
+        {
+         "part": "cylinder",
+         "prim": "tube",
+         "from": [
+          0,
+          "b + 0.16",
+          0
+         ],
+         "to": [
+          0,
+          "b + 0.42",
+          0
+         ],
+         "radius": 0.035,
+         "colour": "#a3e635"
+        },
+        {
+         "part": "valve_block",
+         "prim": "box",
+         "size": [
+          0.09,
+          0.04,
+          0.09
+         ],
+         "at": [
+          0,
+          "b + 0.44",
+          0
+         ],
+         "colour": "#1e293b"
+        },
+        {
+         "part": "air",
+         "prim": "tube",
+         "from": [
+          0.04,
+          "b + 0.4",
+          0
+         ],
+         "to": [
+          0.2,
+          "b + 0.1",
+          0
+         ],
+         "radius": 0.005,
+         "colour": "#1d4ed8"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "flange",
+           "prim": "cylinder",
+           "size": [
+            0.15,
+            0.15,
+            0.02
+           ],
+           "at": [
+            0,
+            "b",
+            "q * (max(L, 0.14) / 2 + 0.01)"
+           ],
+           "colour": "#94a3b8"
+          }
+         ]
+        },
+        {
+         "part": "base",
+         "prim": "box",
+         "size": [
+          0.28,
+          0.02,
+          "0.14 + 0.1"
+         ],
+         "at": [
+          0,
+          0.01,
+          0
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "pedestal",
+         "prim": "box",
+         "size": [
+          0.14,
+          "b - 0.13 - 0.08",
+          "0.14"
+         ],
+         "at": [
+          0,
+          "(b - 0.13 - 0.08) / 2 + 0.02",
+          0
+         ],
+         "colour": "#475569"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "adjuster",
+           "prim": "tube",
+           "from": [
+            "q * 0.04000000000000001",
+            "b - 0.13 - 0.07",
+            0
+           ],
+           "to": [
+            "q * 0.04000000000000001",
+            "b - 0.13",
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "plate",
+         "prim": "box",
+         "size": [
+          0.2,
+          0.015,
+          "0.14 + 0.04"
+         ],
+         "at": [
+          0,
+          "b - 0.13 - 0.03",
+          0
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ],
+     "charge": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.08]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "part": "toroid",
+         "prim": "cylinder",
+         "size": [
+          0.24,
+          0.24,
+          "L"
+         ],
+         "at": [
+          0,
+          "b",
+          0
+         ],
+         "colour": "#7e22ce"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "shield",
+           "prim": "cylinder",
+           "size": [
+            0.27,
+            0.27,
+            0.012
+           ],
+           "at": [
+            0,
+            "b",
+            "q * (L / 2 + 0.006)"
+           ],
+           "colour": "#94a3b8"
+          },
+          {
+           "part": "ceramic",
+           "prim": "cylinder",
+           "size": [
+            0.06,
+            0.06,
+            0.03
+           ],
+           "at": [
+            0,
+            "b",
+            "q * (L / 2 + 0.03)"
+           ],
+           "colour": "#f1f5f9"
+          }
+         ]
+        },
+        {
+         "part": "connector",
+         "prim": "box",
+         "size": [
+          0.05,
+          0.05,
+          0.05
+         ],
+         "at": [
+          0,
+          "b + 0.15",
+          0
+         ],
+         "colour": "#eab308"
+        },
+        {
+         "part": "coax",
+         "prim": "tube",
+         "from": [
+          0,
+          "b + 0.17",
+          0
+         ],
+         "to": [
+          0.2,
+          "b - 0.3",
+          0
+         ],
+         "radius": 0.005,
+         "colour": "#1e293b"
+        },
+        {
+         "part": "base",
+         "prim": "box",
+         "size": [
+          0.26,
+          0.02,
+          "0.1 + 0.1"
+         ],
+         "at": [
+          0,
+          0.01,
+          0
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "pedestal",
+         "prim": "box",
+         "size": [
+          0.12,
+          "b - 0.14 - 0.08",
+          "0.1"
+         ],
+         "at": [
+          0,
+          "(b - 0.14 - 0.08) / 2 + 0.02",
+          0
+         ],
+         "colour": "#475569"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "adjuster",
+           "prim": "tube",
+           "from": [
+            "q * 0.03",
+            "b - 0.14 - 0.07",
+            0
+           ],
+           "to": [
+            "q * 0.03",
+            "b - 0.14",
+            0
+           ],
+           "radius": 0.012,
+           "colour": "#cbd5e1"
+          }
+         ]
+        },
+        {
+         "part": "plate",
+         "prim": "box",
+         "size": [
+          0.18,
+          0.015,
+          "0.1 + 0.04"
+         ],
+         "at": [
+          0,
+          "b - 0.14 - 0.03",
+          0
+         ],
+         "colour": "#94a3b8"
+        }
+       ]
+      }
+     ],
+     "dump": [
+      {
+       "repeat": {
+        "over": "[length if length and length > 0 else 0.8]",
+        "as": "L"
+       },
+       "parts": [
+        {
+         "part": "core",
+         "prim": "cylinder",
+         "size": [
+          0.24,
+          0.24,
+          "L"
+         ],
+         "at": [
+          0,
+          "b",
+          0.02
+         ],
+         "colour": "#64748b"
+        },
+        {
+         "part": "shielding_below",
+         "prim": "box",
+         "size": [
+          1.1,
+          "b - 0.2",
+          "L + 0.3"
+         ],
+         "at": [
+          0,
+          "(b - 0.2) / 2",
+          -0.1
+         ],
+         "colour": "#a8a29e"
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "lead",
+           "prim": "box",
+           "size": [
+            0.35,
+            0.5,
+            "L"
+           ],
+           "at": [
+            "q * 0.32",
+            "b + 0.05",
+            0
+           ],
+           "colour": "#475569"
+          },
+          {
+           "part": "concrete",
+           "prim": "box",
+           "size": [
+            0.12,
+            "b + 0.6",
+            "L + 0.3"
+           ],
+           "at": [
+            "q * 0.56",
+            "(b + 0.6) / 2",
+            -0.1
+           ],
+           "colour": "#d6d3d1"
+          }
+         ]
+        },
+        {
+         "part": "cap",
+         "prim": "box",
+         "size": [
+          1.0,
+          0.3,
+          "L"
+         ],
+         "at": [
+          0,
+          "b + 0.45",
+          0
+         ],
+         "colour": "#a8a29e"
+        },
+        {
+         "part": "back",
+         "prim": "box",
+         "size": [
+          1.0,
+          0.7,
+          0.2
+         ],
+         "at": [
+          0,
+          "b + 0.1",
+          "-L / 2 - 0.12"
+         ],
+         "colour": "#475569"
+        },
+        {
+         "part": "entrance",
+         "prim": "cylinder",
+         "size": [
+          0.16,
+          0.16,
+          0.08
+         ],
+         "at": [
+          0,
+          "b",
+          "L / 2 + 0.04"
+         ],
+         "colour": "#cbd5e1"
+        },
+        {
+         "repeat": {
+          "count": "5",
+          "index": "i"
+         },
+         "parts": [
+          {
+           "part": "warning",
+           "prim": "box",
+           "size": [
+            0.09,
+            0.05,
+            0.012
+           ],
+           "at": [
+            "-0.36 + i * 0.18",
+            "b + 0.55",
+            "L / 2 + 0.006"
+           ],
+           "colour": "#eab308"
+          }
+         ]
+        },
+        {
+         "repeat": {
+          "over": "[-1, 1]",
+          "as": "q"
+         },
+         "parts": [
+          {
+           "part": "water",
+           "prim": "tube",
+           "from": [
+            "q * 0.05",
+            "b + 0.1",
+            "L / 2"
+           ],
+           "to": [
+            "q * 0.05",
+            "b + 0.1",
+            "L / 2 + 0.12"
+           ],
+           "radius": 0.012,
+           "colour": "#1d4ed8"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "default": [
+     {
+      "repeat": {
+       "over": "[length if length and length > 0 else 0.2]",
+       "as": "L"
+      },
+      "parts": [
+       {
+        "part": "body",
+        "prim": "cylinder",
+        "size": [
+         0.12,
+         0.12,
+         "L"
+        ],
+        "at": [
+         0,
+         "b",
+         0
+        ],
+        "colour": "#94a3b8"
+       },
+       {
+        "repeat": {
+         "over": "[-1, 1]",
+         "as": "q"
+        },
+        "parts": [
+         {
+          "part": "flange",
+          "prim": "cylinder",
+          "size": [
+           0.15,
+           0.15,
+           0.018
+          ],
+          "at": [
+           0,
+           "b",
+           "q * (L / 2 + 0.012)"
+          ],
+          "colour": "#cbd5e1"
+         }
+        ]
+       },
+       {
+        "part": "base",
+        "prim": "box",
+        "size": [
+         0.26,
+         0.02,
+         "0.12 + 0.1"
+        ],
+        "at": [
+         0,
+         0.01,
+         0
+        ],
+        "colour": "#64748b"
+       },
+       {
+        "part": "pedestal",
+        "prim": "box",
+        "size": [
+         0.12,
+         "b - 0.08 - 0.08",
+         "0.12"
+        ],
+        "at": [
+         0,
+         "(b - 0.08 - 0.08) / 2 + 0.02",
+         0
+        ],
+        "colour": "#475569"
+       },
+       {
+        "repeat": {
+         "over": "[-1, 1]",
+         "as": "q"
+        },
+        "parts": [
+         {
+          "part": "adjuster",
+          "prim": "tube",
+          "from": [
+           "q * 0.03",
+           "b - 0.08 - 0.07",
+           0
+          ],
+          "to": [
+           "q * 0.03",
+           "b - 0.08",
+           0
+          ],
+          "radius": 0.012,
+          "colour": "#cbd5e1"
+         }
+        ]
+       },
+       {
+        "part": "plate",
+        "prim": "box",
+        "size": [
+         0.18,
+         0.015,
+         "0.12 + 0.04"
+        ],
+        "at": [
+         0,
+         "b - 0.08 - 0.03",
+         0
+        ],
+        "colour": "#94a3b8"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

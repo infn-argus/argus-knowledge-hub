@@ -1,6 +1,6 @@
 # One 3D for the web, ARGUS Field and AR
 
-Status: **revision 3, final for implementation** (2026-12-20). P0, P1 and P2 are implemented (§16); the rest is
+Status: **revision 3, final for implementation** (2026-12-20). P0, P1 and P2 are implemented, P5 and the first of the tours in part (§17); the rest is
 the agreed direction. Each phase ships on its own; the current 3D (web page and the app's embedded view) stays
 until its replacement passes the compatibility and parity tests of §13.
 
@@ -210,7 +210,7 @@ One entity, several geometries, each resolved by §3.1 independently:
 |---|---|---|
 | `schematic` | readable symbols at plan scale (today's look) | built-in templates |
 | `physical` | real dimensions and shape | product model / type definitions, GLB |
-| `detailed` | high-detail mesh (doors, ports, labels) | GLB LOD 2 |
+| `detailed` | high-detail shape (doors, ports, labels) | built-in templates by type (`library.DETAILED_TYPES`), a model uploaded |
 | `functional` | what it does, not what it looks like: functional positions, signal/beam flow | beam model components, positions |
 | `maintenance` | access envelopes, service clearances, replaceable parts, access points | definitions (points, envelopes) |
 | `physics` | apertures, effective lengths, field regions, the beam's reference trajectory | beam model (definitions, datasets) |
@@ -604,7 +604,128 @@ conditions and their live source; iOS distribution.
 
 ---
 
-## 16. Roadmap
+## 16. Facility Explorer and tours
+
+Exploring and touring are ways of looking at the scenes above, not another system. There is no second geometry, no
+second renderer and no second identity: a mode moves the camera, a tour lists places to look from.
+
+### 16.1 One scene, several modes
+
+| Mode | What moves | State |
+|---|---|---|
+| orbit | the camera about a point | web |
+| walk | the eyes, 1.65 m above the floor; arrows or W A S D, drag to look, buttons for touch | web |
+| fly | the same, up and down too | web |
+| tour | the camera, from stop to stop, in the mode each stop names | web |
+| AR | the device, through `T_device←site` (§8) | P7, P8 |
+
+The mode is a property of the view (`webapp/src/scene/renderers/three/walk.ts`), never of the scene, and what is
+selected is kept when it changes. On foot nothing stops the eyes at a wall yet: that comes with the navigation graph (§6).
+
+### 16.2 A tour
+
+`facility_tours`: `uid, workspace_id, name, description, published, stops[], version, created_by, updated_by`. A stop:
+
+```json
+{"id": "…", "title": "RF gun", "text": "Here the beam is born…", "plan_uid": "…", "record_uid": "…",
+ "mode": "walk", "camera": {"t": [6.1, 1.65, 9.2], "target": [5.2, 1.2, 8.0]}, "dwell_s": 8}
+```
+
+- The camera is in metres in the frame `plan:<uid>`: the same numbers serve any adapter, and AR through that frame's
+  transform. It is what was seen when the stop was made; a record moved since is still the one named.
+- `record_uid` is what the stop is about: its page, its tickets and its documents are the record's, not copied.
+- Stops may be on several plans. Going to one on another floor or in another building opens that plan's scene at it.
+- The tour and the stop are in the address (`/plans/{uid}/3d?tour=…&stop=3`): a link, a reload and another floor keep
+  the place. The same pair is what carries progress into the app and AR.
+
+### 16.3 Permissions
+
+A tour never shows more than its viewer may see. A draft is read by who may modify the workspace, a published one by who
+may read it. Each scene is compiled for the viewer (§9.3). A stop on a plan they may not see is left out and only counted
+(`left_out`); a record they may not see is not named. Who sees only part of a tour cannot save it, so as not to lose the
+rest. What a stop's **text** says is read by everyone the tour is for: the editor is who minds that.
+
+### 16.4 API
+
+`GET /v1/tours`, `GET /v1/tours/{uid}`, `POST /v1/tours`, `PUT /v1/tours/{uid}` (with the `version` that was edited;
+409 when it is no longer the last), `DELETE /v1/tours/{uid}`. Tours travel in workspace bundles and in archives.
+
+### 16.5 The editor
+
+On the 3D page itself: go where the stop should be, select what it is about, **Add the view shown now**, write what to
+say. Stops are reordered, retaken from the view, given their time, removed. Nothing is typed as coordinates.
+
+### 16.6 What comes next, on the parts it needs
+
+| Step | Needs | Delivers |
+|---|---|---|
+| T1 (done) | — | walk and fly; tours made and followed on the web |
+| T2 pictures and film | attachments | a stop's media, as attachments of records, by the reader's rights |
+| T3 site to equipment | building scenes (P8), levels | going down from the site's map to a building, a floor, a room; a stairs or lift transition in place of opening a page |
+| T4 paths | navigation graph (P6) | the way walked between stops, along doors and corridors; walls that stop the eyes |
+| T5 the app | native renderer (P4) | tours followed natively; until then in the app's embedded view of this page, online |
+| T6 offline | revisions, caching and revocation (P4, §9.6) | a tour kept with the scenes of its stops, and forgotten with the right to them |
+| T7 on foot, in AR | alignment (P7), AR view (P8) | the same stops reached by walking to them: near one, its words; tour, stop and selection kept when changing mode |
+
+Loading as one goes and levels of detail (§9.5, §12) serve tours as they do the rest: a tour adds no loading of its own.
+
+### 16.7 Ask ARGUS as the guide
+
+Ask ARGUS finds, shows and puts tours together on the same scenes. **The model names records; it never gives a
+coordinate, a camera, a distance or a way to walk.** The server compiles the scene for the person asking
+(`services/scene_guide.py`) and works those out.
+
+| Tool | Does | Changes |
+|---|---|---|
+| `scene_plans` | the plans that can be seen, with their buildings | nothing |
+| `scene_find` | what stands on a plan: its room, straight-line distance from a record or from the person, open tickets, restriction, how well its place is known | nothing |
+| `show_in_3d` | sends the page a `view` event: camera, the record, others outlined, an overlay (tickets, restricted areas, relations) | the person's view only |
+| `propose_tour` | a new tour, or a change to one, kept as a proposal of the conversation | nothing until applied |
+
+What things are and what is true of them comes from Ask's other tools (records, documents, tickets, graph, root causes,
+beam model). The instructions say what each kind of tour (general, educational, operational, maintenance, diagnostic,
+physics) draws on.
+
+**Where to look from** (`scene/viewpoint.py`): places around the record at eye height, its front first; not inside
+anything, inside its room, nothing in the line of sight. When there is none it looks from above, and the proposal says how
+many stops are so. A room is seen whole.
+
+**What is checked in a proposal**: every record is there, visible to the person, and drawn on a plan; every stop has
+words; every key in `based_on` is found again for that person. All that is wrong is told at once, for the model to correct.
+A stop then has, beside §16.2:
+
+```json
+{"also": ["…"], "basis": ["PROC-012", "VL-CH-1"], "origin": "ask"}
+```
+
+`also` are other records outlined there, `basis` is what the text rests on (shown to editors only, as it may name a ticket),
+`origin` is `ask` until a person has read or changed the text, then `ask_read`. The check is that sources exist, not that
+each sentence follows from them: that is what reading is for.
+
+**A person decides, twice.** Applying a proposal keeps a draft, with that person's rights. Publishing is refused (422)
+while any stop is still `ask`. A published tour is never changed by a proposal: the change is a new draft.
+
+**Follow-ups**: a question from the 3D page carries where the person is (`scene` in `POST /v1/ai/chat`: plan, camera, mode,
+selection, tour and stop). It is looked up again with their rights and given to the model as data: what is selected, the
+room, what is ahead, the tour's stops and the words of the present one. So "this", "after this" and "make it shorter" work,
+and what is shown leaves the tour where it was, to return to.
+
+**Voice**: a question can be spoken (the workspace's speech-to-text model); stops and answers are read aloud by a
+voice of the browser (the best one on the device, or the one chosen there; an online voice only when chosen), and a playing tour goes on when the words are said.
+
+| Step | Needs | Delivers |
+|---|---|---|
+| G1 (done) | — | the tools above, the panel on the 3D page, spoken questions and narration on the web |
+| G2 | navigation graph (P6) | `scene_route`: ways and times from the graph, by the person's access; until then Ask says a route is not known |
+| G3 | T5, native renderer (P4) | the same `view` events and tours in the app's own 3D, with its hands-free voice; until then in the embedded page |
+| G4 | T2 | documents' figures and pictures proposed for a stop |
+| G5 | revisions (P4), T6 | tours and their scenes offline; Ask itself needs the network, a kept tour and its narration do not |
+| G6 | T7, AR (P7, P8) | the guide in AR: `view` becomes an arrow to the thing, never a moved camera |
+| G7 | — | what a tour names checked again later: a stop whose record moved or was retired is told to its editors |
+
+---
+
+## 17. Roadmap
 
 | Phase | Delivers | Exit |
 |---|---|---|
@@ -613,8 +734,8 @@ conditions and their live source; iOS distribution.
 | **P2 Web adapter** | three.js adapter (instancing, styles, typed actions); `Plan3DPage` on `scene3d` behind a switch until screenshot parity | screenshots and interaction conformance pass; switch removed |
 | P3 Flutter benchmark | prototypes, `argus_ar` minimal, Flutter ≥ 3.47.6, app version header | report; backend chosen |
 | P4 Flutter renderer, revisions, offline | native renderer; WebView 3D removed after parity; revision counter, complete patches, scope fingerprints, caching and revocation | parity with the web on fixtures; offline from cache; revocation test |
-| P5 Geometry management | 3D tab; secure import pipeline; blobs; points; proposals | GLB on a product model shown on web and app; units mount by points; cables on ports |
-| P6 Navigation | graph, authoring, routing, offline routing, 2D/3D/walkthrough | routes correct per profile and viewer |
+| P5 Geometry management (in part) | 3D tab; secure import pipeline; blobs; points; proposals | GLB on a product model shown on web and app; units mount by points; cables on ports |
+| P6 Navigation | graph, authoring, routing, offline routing, 2D/3D/walkthrough; tours' paths (T4) | routes correct per profile and viewer |
 | P7 AR alignment + validation | references, label capture, solver, quality, validation mode, metrics, replay | §10 acceptance at ANNEX and AB1 before release |
 | P8 AR use and more variants | AR view with actions and navigation; beam fiducials; building scenes; historical/planned/configuration variants; physics/functional representations from the beam model | LINAC aligned on fiducials; variants schema-valid and parity-tested |
 
@@ -634,7 +755,20 @@ conditions and their live source; iOS distribution.
   (`SizeCard.tsx`), for the record or for every unit of its product model. A size is a confirmed definition with `dims`
   (metres; `bottom` is its underside above the floor) and a colour, and `fit.py` stretches the template to it. A new
   one supersedes the last. Racks, units in them and desks keep the size that follows from what they hold.
-- Not yet built: uploaded models, points and proposals (the rest of P5). Revision counters and patches come
+- Uploaded models (P5): `POST /v1/assets/{uid}/geometry/model/check`, `PUT/DELETE …/geometry/model`,
+  `GET /v1/geometry/blobs/{sha256}`, and **Upload a 3D model** on the same card. A GLB is read in a process of its own with
+  limits (`scene/glb.py`, `scene/models.py`), kept as an attachment of its record, and drawn in place of the usual shape.
+- Detailed shapes: `*_detailed.json` templates by type, shown by default and switched on the page; waveguides are drawn from the
+  klystron that `feeds` a structure to the structure they `connect to` (`scene/waveguides.py`). They are what such things
+  usually look like: neither surveyed nor the maker's. Racks are open frames whose units show what they are (servers,
+  GPU servers, storage, switches, power strips); plant, boards, doors, and fire and emergency equipment have shapes too.
+- The lines drawn to what the selected record is related to say how it is related, up to 12 of them; past that, on hover.
+- Restricted areas are tinted by how strict they are, and where they overlap the strictest one shows.
+- Walk, fly and tours (§16, T1): `backend/app/routers/tours.py`, `webapp/src/components/TourPanel.tsx`, migration
+  `a1c4e7b9d250`. The linac demo comes with one (`backend/scripts/demo_tours/medium-linac.json`).
+- Ask ARGUS in 3D (§16.7, G1): `backend/app/services/scene_guide.py`, `backend/app/scene/viewpoint.py`,
+  `webapp/src/components/GuidePanel.tsx`; tests `test_scene_guide.py`, `guidePanel.test.tsx`.
+- Not yet built: points and proposals (the rest of P5). Revision counters and patches come
   in P4; navigation, AR and variants later.
 
 **P2 is done.** The web's three.js adapter draws `scene3d`: `webapp/src/scene/types.ts` (the contract's

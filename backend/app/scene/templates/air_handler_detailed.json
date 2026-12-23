@@ -1,0 +1,136 @@
+{
+ "id": "air_handler_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "An air handling unit: its sections with doors, and the ducts it feeds.",
+ "params": {},
+ "dims": {
+  "w": 2.2,
+  "h": 2.4,
+  "d": 1.0
+ },
+ "parts": [
+  {
+   "part": "base",
+   "prim": "box",
+   "size": [
+    2.2,
+    0.1,
+    1.0
+   ],
+   "at": [
+    0,
+    0.05,
+    0
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "repeat": {
+    "count": 3,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "section",
+     "prim": "box",
+     "size": [
+      0.71,
+      1.2,
+      0.95
+     ],
+     "at": [
+      "-0.73 + i * 0.73",
+      0.7,
+      0
+     ],
+     "colour": "#e2e8f0"
+    },
+    {
+     "part": "door",
+     "prim": "box",
+     "size": [
+      0.55,
+      1.0,
+      0.02
+     ],
+     "at": [
+      "-0.73 + i * 0.73",
+      0.7,
+      -0.485
+     ],
+     "colour": "#cbd5e1"
+    },
+    {
+     "part": "handle",
+     "prim": "tube",
+     "from": [
+      "-0.52 + i * 0.73",
+      0.6,
+      -0.51
+     ],
+     "to": [
+      "-0.52 + i * 0.73",
+      0.8,
+      -0.51
+     ],
+     "radius": 0.012,
+     "colour": "#1e293b"
+    }
+   ]
+  },
+  {
+   "part": "window",
+   "prim": "box",
+   "size": [
+    0.18,
+    0.18,
+    0.012
+   ],
+   "at": [
+    0,
+    0.95,
+    -0.5
+   ],
+   "colour": "#0f172a"
+  },
+  {
+   "repeat": {
+    "over": "[-0.73, 0.73]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "duct",
+     "prim": "box",
+     "size": [
+      0.5,
+      1.1,
+      0.5
+     ],
+     "at": [
+      "q",
+      1.85,
+      0.1
+     ],
+     "colour": "#cbd5e1"
+    },
+    {
+     "part": "flange",
+     "prim": "box",
+     "size": [
+      0.56,
+      0.04,
+      0.56
+     ],
+     "at": [
+      "q",
+      1.36,
+      0.1
+     ],
+     "colour": "#94a3b8"
+    }
+   ]
+  }
+ ]
+}

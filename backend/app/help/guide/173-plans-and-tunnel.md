@@ -1,7 +1,7 @@
 ---
 title: Floor plans by layer, and the tunnel
 summary: A floor plan with what is on it, layer by layer — rooms and accesses, beamline, racks (one point each, opening their elevation), main fixed plant, other devices, cables and pipes, zones, open tickets and activities — and the tunnel along a beam path, with the hardware installed at each element and where it is.
-keywords: [3D, three dimensions, beamline, beam pipe, magnet, linac, control room, workstation, desk, monitor, console, facing, rotation, relations, floor plan, plan, layers, layer, rack, room, zone, cable, pipe, ticket, activity, tunnel, beamline, s, longitudinal, beam path, where is]
+keywords: [tour, virtual tour, guided tour, walk, fly, guide, voice, 3D, three dimensions, beamline, beam pipe, magnet, linac, control room, workstation, desk, monitor, console, facing, rotation, relations, floor plan, plan, layers, layer, rack, room, zone, cable, pipe, ticket, activity, tunnel, beamline, s, longitudinal, beam path, where is]
 order: 173
 ---
 
@@ -68,6 +68,30 @@ in pixels in the placing form. On a plan placed on the map, the line is to scale
 **Relations** draws how the records are related as coloured arcs — what powers what, what feeds, cools, controls
 or connects to what. By default only those of the record you click; untick *only those of the record selected* to
 see them all, and choose the types. Where a record is (its room, its rack) is shown by placing it, not as a line.
+
+### Walking, flying and tours
+
+**Orbit**, **Walk** and **Fly** (top right) change how you move: on foot the view is at eye height; drag to look, use
+the arrows or W A S D to go.
+
+A **tour** is a list of stops with something said at each, on one or several plans. **Tours** beside the view lists them:
+click one to follow it, then **Next**, or **Play** to let it go on by itself. **Read aloud** reads each stop, with
+the best voice this computer gives the browser; choose another beside it. More natural voices can be installed (on a Mac:
+System Settings → Accessibility → Spoken Content); Siri's own voices are not available to web pages.
+Who may change records can make one with **New tour**: go where a stop should be, select what it is about, **Add the
+view shown now as a stop**, and write what to say. It is a draft until *Shown to everyone who can read this workspace*
+is ticked and it is saved.
+
+### Asking from the 3D view
+
+**Ask ARGUS here**, beside the view, knows what you are looking at: *What is this?*, *What has open tickets here?*, *Show
+me the chillers* (the view goes there). **Speak** asks by voice, when the workspace has a speech-to-text model. It needs the
+workspace's AI to be set up.
+
+It can also make a tour: *Make a maintenance tour of this floor*, or, during one, *Add the pump after this*. The tour is
+proposed, not made: **Apply** keeps it as a draft. Open the draft with **Edit**, read what is said at each stop (the records
+it rests on are listed there), correct it or press **I have read it**, and only then can it be published. ARGUS does not know the
+ways to walk between places yet: the distances it gives are in a straight line.
 
 ## The tunnel
 

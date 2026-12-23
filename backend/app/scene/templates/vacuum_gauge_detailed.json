@@ -1,0 +1,122 @@
+{
+ "id": "vacuum_gauge_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A vacuum gauge head on its post.",
+ "params": {},
+ "dims": {
+  "w": 0.2,
+  "h": 1.32,
+  "d": 0.2
+ },
+ "parts": [
+  {
+   "part": "post",
+   "prim": "box",
+   "size": [
+    0.05,
+    1.1,
+    0.05
+   ],
+   "at": [
+    0,
+    0.55,
+    0
+   ],
+   "colour": "#475569"
+  },
+  {
+   "part": "base",
+   "prim": "box",
+   "size": [
+    0.2,
+    0.02,
+    0.2
+   ],
+   "at": [
+    0,
+    0.01,
+    0
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "part": "tube",
+   "prim": "tube",
+   "from": [
+    0,
+    1.1,
+    0
+   ],
+   "to": [
+    0,
+    1.2,
+    0
+   ],
+   "radius": 0.02,
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "flange",
+   "prim": "tube",
+   "from": [
+    0,
+    1.12,
+    0
+   ],
+   "to": [
+    0,
+    1.135,
+    0
+   ],
+   "radius": 0.035,
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "head",
+   "prim": "box",
+   "size": [
+    0.07,
+    0.11,
+    0.07
+   ],
+   "at": [
+    0,
+    1.26,
+    0
+   ],
+   "colour": "#1e293b"
+  },
+  {
+   "part": "display",
+   "prim": "box",
+   "size": [
+    0.045,
+    0.03,
+    0.006
+   ],
+   "at": [
+    0,
+    1.28,
+    -0.038
+   ],
+   "colour": "#22c55e"
+  },
+  {
+   "part": "cable",
+   "prim": "tube",
+   "from": [
+    0,
+    1.32,
+    0
+   ],
+   "to": [
+    0.14,
+    0.03,
+    0
+   ],
+   "radius": 0.006,
+   "colour": "#1e293b"
+  }
+ ]
+}

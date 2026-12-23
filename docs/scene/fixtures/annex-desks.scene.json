@@ -182,6 +182,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:1cbf464b8e15e48c",
     "schematic": "g:694589b4d0b8666a"
    },
    "id": "asset:486d12fa-5ab7-517f-8c4e-aff7081b69be",
@@ -212,6 +213,7 @@
     "uid": "486d12fa-5ab7-517f-8c4e-aff7081b69be"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -236,6 +238,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:e4d31247f2e9130d",
     "schematic": "g:b79939a22c2b23b9"
    },
    "id": "asset:76e33361-df0e-5157-a963-9ae662067340",
@@ -266,6 +269,7 @@
     "uid": "76e33361-df0e-5157-a963-9ae662067340"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -290,6 +294,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:0cc45caac327d25a",
     "schematic": "g:7b99a86d44aeb5dd"
    },
    "id": "asset:720c47c2-06b3-5f30-85e8-82b30ab023f2",
@@ -320,6 +325,7 @@
     "uid": "720c47c2-06b3-5f30-85e8-82b30ab023f2"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -344,6 +350,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:06460beaf4efe840",
     "schematic": "g:da462caef101ef49"
    },
    "id": "asset:e17060c3-6ef6-5546-b9b2-c0c635ef6ef3",
@@ -374,6 +381,7 @@
     "uid": "e17060c3-6ef6-5546-b9b2-c0c635ef6ef3"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -531,6 +539,2313 @@
   "units": "m"
  },
  "geometries": {
+  "g:06460beaf4efe840": {
+   "bounds": {
+    "max": [
+     0.98,
+     1.62,
+     1.08
+    ],
+    "min": [
+     -0.98,
+     0.0,
+     -0.425
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.722,
+      0.0
+     ],
+     "colour": "#e2e8f0",
+     "part": "top",
+     "prim": "box",
+     "size": [
+      1.96,
+      0.035,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.72,
+      0.425
+     ],
+     "colour": "#475569",
+     "part": "edge",
+     "prim": "box",
+     "size": [
+      1.96,
+      0.04,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      -0.92,
+      0.35,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.7,
+      0.75
+     ]
+    },
+    {
+     "at": [
+      -0.92,
+      0.015,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.03,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.92,
+      0.35,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.7,
+      0.75
+     ]
+    },
+    {
+     "at": [
+      0.92,
+      0.015,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.03,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.47,
+      -0.345
+     ],
+     "colour": "#94a3b8",
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      1.8,
+      0.42,
+      0.015
+     ]
+    },
+    {
+     "at": [
+      0.76,
+      0.24,
+      -0.05
+     ],
+     "colour": "#1e293b",
+     "part": "computer",
+     "prim": "box",
+     "record": "e17060c3-6ef6-5546-b9b2-c0c635ef6ef3",
+     "size": [
+      0.19,
+      0.44,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      0.76,
+      0.4,
+      0.172
+     ],
+     "colour": "#22c55e",
+     "part": "power_lamp",
+     "prim": "cylinder",
+     "record": "e17060c3-6ef6-5546-b9b2-c0c635ef6ef3",
+     "size": [
+      0.02,
+      0.02,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      -0.05,
+      0.75,
+      0.225
+     ],
+     "colour": "#334155",
+     "part": "keyboard",
+     "prim": "box",
+     "record": "e17060c3-6ef6-5546-b9b2-c0c635ef6ef3",
+     "size": [
+      0.44,
+      0.018,
+      0.14
+     ]
+    },
+    {
+     "at": [
+      0.29,
+      0.753,
+      0.225
+     ],
+     "colour": "#1e293b",
+     "part": "mouse",
+     "prim": "box",
+     "record": "e17060c3-6ef6-5546-b9b2-c0c635ef6ef3",
+     "size": [
+      0.06,
+      0.025,
+      0.1
+     ]
+    },
+    {
+     "at": [
+      -0.62,
+      1.06,
+      -0.265
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "6ae48fd4-3e7e-5dc6-be62-b32935f27680",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      -0.62,
+      1.06,
+      -0.247
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "6ae48fd4-3e7e-5dc6-be62-b32935f27680",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      -0.82,
+      0.94,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "6ae48fd4-3e7e-5dc6-be62-b32935f27680",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.74,
+      0.975,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "6ae48fd4-3e7e-5dc6-be62-b32935f27680",
+     "size": [
+      0.05,
+      0.11,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.66,
+      1.01,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "6ae48fd4-3e7e-5dc6-be62-b32935f27680",
+     "size": [
+      0.05,
+      0.18,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.58,
+      0.9575,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "6ae48fd4-3e7e-5dc6-be62-b32935f27680",
+     "size": [
+      0.05,
+      0.075,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.5,
+      0.9925,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "6ae48fd4-3e7e-5dc6-be62-b32935f27680",
+     "size": [
+      0.05,
+      0.145,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.42,
+      0.94,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "6ae48fd4-3e7e-5dc6-be62-b32935f27680",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.06,
+      -0.265
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.06,
+      -0.247
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      -0.2,
+      0.94,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      0.975,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0",
+     "size": [
+      0.05,
+      0.11,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.04,
+      1.01,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0",
+     "size": [
+      0.05,
+      0.18,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.04,
+      0.9575,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0",
+     "size": [
+      0.05,
+      0.075,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.12,
+      0.9925,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0",
+     "size": [
+      0.05,
+      0.145,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.2,
+      0.94,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "03f27c19-ec5e-5eb3-ab61-0a222e3588b0",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.62,
+      1.06,
+      -0.265
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.62,
+      1.06,
+      -0.247
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.42,
+      0.94,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.5,
+      0.975,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496",
+     "size": [
+      0.05,
+      0.11,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.58,
+      1.01,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496",
+     "size": [
+      0.05,
+      0.18,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.66,
+      0.9575,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496",
+     "size": [
+      0.05,
+      0.075,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.74,
+      0.9925,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496",
+     "size": [
+      0.05,
+      0.145,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.82,
+      0.94,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "b7dd17b7-b50c-5ada-a6d4-6e8413bac496",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.62,
+      1.44,
+      -0.265
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "d6e48d35-8364-5e74-9417-02900e203127",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      -0.62,
+      1.44,
+      -0.247
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "d6e48d35-8364-5e74-9417-02900e203127",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      -0.82,
+      1.32,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "d6e48d35-8364-5e74-9417-02900e203127",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.74,
+      1.355,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "d6e48d35-8364-5e74-9417-02900e203127",
+     "size": [
+      0.05,
+      0.11,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.66,
+      1.39,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "d6e48d35-8364-5e74-9417-02900e203127",
+     "size": [
+      0.05,
+      0.18,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.58,
+      1.3375,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "d6e48d35-8364-5e74-9417-02900e203127",
+     "size": [
+      0.05,
+      0.075,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.5,
+      1.3725,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "d6e48d35-8364-5e74-9417-02900e203127",
+     "size": [
+      0.05,
+      0.145,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.42,
+      1.32,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "d6e48d35-8364-5e74-9417-02900e203127",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.44,
+      -0.265
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "ef4caf2b-b2ed-518b-aa5a-86899906bae0",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.44,
+      -0.247
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "ef4caf2b-b2ed-518b-aa5a-86899906bae0",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      -0.2,
+      1.32,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "ef4caf2b-b2ed-518b-aa5a-86899906bae0",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      1.355,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "ef4caf2b-b2ed-518b-aa5a-86899906bae0",
+     "size": [
+      0.05,
+      0.11,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.04,
+      1.39,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "ef4caf2b-b2ed-518b-aa5a-86899906bae0",
+     "size": [
+      0.05,
+      0.18,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.04,
+      1.3375,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "ef4caf2b-b2ed-518b-aa5a-86899906bae0",
+     "size": [
+      0.05,
+      0.075,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.12,
+      1.3725,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "ef4caf2b-b2ed-518b-aa5a-86899906bae0",
+     "size": [
+      0.05,
+      0.145,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.2,
+      1.32,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "ef4caf2b-b2ed-518b-aa5a-86899906bae0",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.0,
+      0.05,
+      0.805
+     ],
+     "part": "chair_base",
+     "prim": "tube",
+     "radius": 0.27,
+     "to": [
+      0.0,
+      0.08,
+      0.805
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.0,
+      0.08,
+      0.805
+     ],
+     "part": "chair_post",
+     "prim": "tube",
+     "radius": 0.03,
+     "to": [
+      0.0,
+      0.44,
+      0.805
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.48,
+      0.805
+     ],
+     "colour": "#1e3a8a",
+     "part": "chair_seat",
+     "prim": "box",
+     "size": [
+      0.5,
+      0.08,
+      0.48
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.88,
+      1.045
+     ],
+     "colour": "#1e3a8a",
+     "part": "chair_back",
+     "prim": "box",
+     "size": [
+      0.46,
+      0.6,
+      0.07
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      0.68,
+      0.825
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      0.58,
+      0.845
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm_post",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.04
+     ]
+    },
+    {
+     "at": [
+      0.28,
+      0.68,
+      0.825
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      0.28,
+      0.58,
+      0.845
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm_post",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.04
+     ]
+    }
+   ],
+   "ref": "desk_detailed@1",
+   "representation": "detailed"
+  },
+  "g:0cc45caac327d25a": {
+   "bounds": {
+    "max": [
+     0.9,
+     1.3,
+     1.08
+    ],
+    "min": [
+     -0.9,
+     0.0,
+     -0.425
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.722,
+      0.0
+     ],
+     "colour": "#e2e8f0",
+     "part": "top",
+     "prim": "box",
+     "size": [
+      1.8,
+      0.035,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.72,
+      0.425
+     ],
+     "colour": "#475569",
+     "part": "edge",
+     "prim": "box",
+     "size": [
+      1.8,
+      0.04,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      -0.84,
+      0.35,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.7,
+      0.75
+     ]
+    },
+    {
+     "at": [
+      -0.84,
+      0.015,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.03,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.84,
+      0.35,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.7,
+      0.75
+     ]
+    },
+    {
+     "at": [
+      0.84,
+      0.015,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.03,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.47,
+      -0.345
+     ],
+     "colour": "#94a3b8",
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      1.64,
+      0.42,
+      0.015
+     ]
+    },
+    {
+     "at": [
+      0.68,
+      0.24,
+      -0.05
+     ],
+     "colour": "#1e293b",
+     "part": "computer",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.19,
+      0.44,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      0.68,
+      0.4,
+      0.172
+     ],
+     "colour": "#22c55e",
+     "part": "power_lamp",
+     "prim": "cylinder",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.02,
+      0.02,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      -0.05,
+      0.75,
+      0.225
+     ],
+     "colour": "#334155",
+     "part": "keyboard",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.44,
+      0.018,
+      0.14
+     ]
+    },
+    {
+     "at": [
+      0.29,
+      0.753,
+      0.225
+     ],
+     "colour": "#1e293b",
+     "part": "mouse",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.06,
+      0.025,
+      0.1
+     ]
+    },
+    {
+     "at": [
+      -0.405,
+      1.11,
+      -0.2
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.42,
+      0.38,
+      0.03
+     ],
+     "yaw": 0.27
+    },
+    {
+     "at": [
+      -0.4,
+      1.11,
+      -0.182
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.4,
+      0.35,
+      0.004
+     ],
+     "yaw": 0.27
+    },
+    {
+     "at": [
+      0.0,
+      1.11,
+      -0.255
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.42,
+      0.38,
+      0.03
+     ],
+     "yaw": 0.0
+    },
+    {
+     "at": [
+      0.0,
+      1.11,
+      -0.237
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.4,
+      0.35,
+      0.004
+     ],
+     "yaw": 0.0
+    },
+    {
+     "at": [
+      0.405,
+      1.11,
+      -0.2
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.42,
+      0.38,
+      0.03
+     ],
+     "yaw": -0.27
+    },
+    {
+     "at": [
+      0.4,
+      1.11,
+      -0.182
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.4,
+      0.35,
+      0.004
+     ],
+     "yaw": -0.27
+    },
+    {
+     "at": [
+      -0.13,
+      0.98,
+      -0.233
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.05,
+      0.05,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.065,
+      1.015,
+      -0.233
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.05,
+      0.12,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.05,
+      -0.233
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.05,
+      0.19,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.065,
+      0.9975,
+      -0.233
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.05,
+      0.085,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.13,
+      1.0325,
+      -0.233
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.05,
+      0.155,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.26,
+      -0.233
+     ],
+     "colour": "#f8fafc",
+     "part": "heading",
+     "prim": "box",
+     "record": "720c47c2-06b3-5f30-85e8-82b30ab023f2",
+     "size": [
+      0.34,
+      0.03,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.85,
+      -0.295
+     ],
+     "colour": "#475569",
+     "part": "arm",
+     "prim": "box",
+     "size": [
+      0.06,
+      0.22,
+      0.05
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.748,
+      -0.255
+     ],
+     "colour": "#475569",
+     "part": "stand",
+     "prim": "box",
+     "size": [
+      0.4,
+      0.015,
+      0.2
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.0,
+      0.05,
+      0.805
+     ],
+     "part": "chair_base",
+     "prim": "tube",
+     "radius": 0.27,
+     "to": [
+      0.0,
+      0.08,
+      0.805
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.0,
+      0.08,
+      0.805
+     ],
+     "part": "chair_post",
+     "prim": "tube",
+     "radius": 0.03,
+     "to": [
+      0.0,
+      0.44,
+      0.805
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.48,
+      0.805
+     ],
+     "colour": "#1e3a8a",
+     "part": "chair_seat",
+     "prim": "box",
+     "size": [
+      0.5,
+      0.08,
+      0.48
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.88,
+      1.045
+     ],
+     "colour": "#1e3a8a",
+     "part": "chair_back",
+     "prim": "box",
+     "size": [
+      0.46,
+      0.6,
+      0.07
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      0.68,
+      0.825
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      0.58,
+      0.845
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm_post",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.04
+     ]
+    },
+    {
+     "at": [
+      0.28,
+      0.68,
+      0.825
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      0.28,
+      0.58,
+      0.845
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm_post",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.04
+     ]
+    }
+   ],
+   "ref": "desk_detailed@1",
+   "representation": "detailed"
+  },
+  "g:1cbf464b8e15e48c": {
+   "bounds": {
+    "max": [
+     1.29,
+     1.24,
+     1.08
+    ],
+    "min": [
+     -1.29,
+     0.0,
+     -0.425
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.722,
+      0.0
+     ],
+     "colour": "#e2e8f0",
+     "part": "top",
+     "prim": "box",
+     "size": [
+      2.58,
+      0.035,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.72,
+      0.425
+     ],
+     "colour": "#475569",
+     "part": "edge",
+     "prim": "box",
+     "size": [
+      2.58,
+      0.04,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      -1.23,
+      0.35,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.7,
+      0.75
+     ]
+    },
+    {
+     "at": [
+      -1.23,
+      0.015,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.03,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      1.23,
+      0.35,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.7,
+      0.75
+     ]
+    },
+    {
+     "at": [
+      1.23,
+      0.015,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.03,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.47,
+      -0.345
+     ],
+     "colour": "#94a3b8",
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      2.42,
+      0.42,
+      0.015
+     ]
+    },
+    {
+     "at": [
+      1.07,
+      0.24,
+      -0.05
+     ],
+     "colour": "#1e293b",
+     "part": "computer",
+     "prim": "box",
+     "record": "486d12fa-5ab7-517f-8c4e-aff7081b69be",
+     "size": [
+      0.19,
+      0.44,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      1.07,
+      0.4,
+      0.172
+     ],
+     "colour": "#22c55e",
+     "part": "power_lamp",
+     "prim": "cylinder",
+     "record": "486d12fa-5ab7-517f-8c4e-aff7081b69be",
+     "size": [
+      0.02,
+      0.02,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      -0.05,
+      0.75,
+      0.225
+     ],
+     "colour": "#334155",
+     "part": "keyboard",
+     "prim": "box",
+     "record": "486d12fa-5ab7-517f-8c4e-aff7081b69be",
+     "size": [
+      0.44,
+      0.018,
+      0.14
+     ]
+    },
+    {
+     "at": [
+      0.29,
+      0.753,
+      0.225
+     ],
+     "colour": "#1e293b",
+     "part": "mouse",
+     "prim": "box",
+     "record": "486d12fa-5ab7-517f-8c4e-aff7081b69be",
+     "size": [
+      0.06,
+      0.025,
+      0.1
+     ]
+    },
+    {
+     "at": [
+      -0.93,
+      1.06,
+      -0.265
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      -0.93,
+      1.06,
+      -0.247
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      -1.13,
+      0.94,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -1.05,
+      0.975,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+     "size": [
+      0.05,
+      0.11,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.97,
+      1.01,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+     "size": [
+      0.05,
+      0.18,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.89,
+      0.9575,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+     "size": [
+      0.05,
+      0.075,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.81,
+      0.9925,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+     "size": [
+      0.05,
+      0.145,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.73,
+      0.94,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "2b2b3d5a-8f39-5501-8b4f-8010a2489702",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.31,
+      1.06,
+      -0.265
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      -0.31,
+      1.06,
+      -0.247
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      -0.51,
+      0.94,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.43,
+      0.975,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95",
+     "size": [
+      0.05,
+      0.11,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.35,
+      1.01,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95",
+     "size": [
+      0.05,
+      0.18,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.27,
+      0.9575,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95",
+     "size": [
+      0.05,
+      0.075,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.19,
+      0.9925,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95",
+     "size": [
+      0.05,
+      0.145,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.11,
+      0.94,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "fb8b6f67-c8d7-5d81-9b7c-b82751e55c95",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.31,
+      1.06,
+      -0.265
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "67aaf4c4-3912-5204-a882-5c6edb59a454",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.31,
+      1.06,
+      -0.247
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "67aaf4c4-3912-5204-a882-5c6edb59a454",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.11,
+      0.94,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "67aaf4c4-3912-5204-a882-5c6edb59a454",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.19,
+      0.975,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "67aaf4c4-3912-5204-a882-5c6edb59a454",
+     "size": [
+      0.05,
+      0.11,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.27,
+      1.01,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "67aaf4c4-3912-5204-a882-5c6edb59a454",
+     "size": [
+      0.05,
+      0.18,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.35,
+      0.9575,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "67aaf4c4-3912-5204-a882-5c6edb59a454",
+     "size": [
+      0.05,
+      0.075,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.43,
+      0.9925,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "67aaf4c4-3912-5204-a882-5c6edb59a454",
+     "size": [
+      0.05,
+      0.145,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.51,
+      0.94,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "67aaf4c4-3912-5204-a882-5c6edb59a454",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.93,
+      1.06,
+      -0.265
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "785e9fac-0187-596a-888e-aa66a06bae00",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.93,
+      1.06,
+      -0.247
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "785e9fac-0187-596a-888e-aa66a06bae00",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.73,
+      0.94,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "785e9fac-0187-596a-888e-aa66a06bae00",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.81,
+      0.975,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "785e9fac-0187-596a-888e-aa66a06bae00",
+     "size": [
+      0.05,
+      0.11,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.89,
+      1.01,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "785e9fac-0187-596a-888e-aa66a06bae00",
+     "size": [
+      0.05,
+      0.18,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.97,
+      0.9575,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "785e9fac-0187-596a-888e-aa66a06bae00",
+     "size": [
+      0.05,
+      0.075,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      1.05,
+      0.9925,
+      -0.243
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "785e9fac-0187-596a-888e-aa66a06bae00",
+     "size": [
+      0.05,
+      0.145,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      1.13,
+      0.94,
+      -0.243
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "785e9fac-0187-596a-888e-aa66a06bae00",
+     "size": [
+      0.05,
+      0.04,
+      0.003
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.0,
+      0.05,
+      0.805
+     ],
+     "part": "chair_base",
+     "prim": "tube",
+     "radius": 0.27,
+     "to": [
+      0.0,
+      0.08,
+      0.805
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.0,
+      0.08,
+      0.805
+     ],
+     "part": "chair_post",
+     "prim": "tube",
+     "radius": 0.03,
+     "to": [
+      0.0,
+      0.44,
+      0.805
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.48,
+      0.805
+     ],
+     "colour": "#1e3a8a",
+     "part": "chair_seat",
+     "prim": "box",
+     "size": [
+      0.5,
+      0.08,
+      0.48
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.88,
+      1.045
+     ],
+     "colour": "#1e3a8a",
+     "part": "chair_back",
+     "prim": "box",
+     "size": [
+      0.46,
+      0.6,
+      0.07
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      0.68,
+      0.825
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      0.58,
+      0.845
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm_post",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.04
+     ]
+    },
+    {
+     "at": [
+      0.28,
+      0.68,
+      0.825
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      0.28,
+      0.58,
+      0.845
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm_post",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.04
+     ]
+    }
+   ],
+   "ref": "desk_detailed@1",
+   "representation": "detailed"
+  },
   "g:3dc1c2aefdef6dff": {
    "bounds": {
     "max": [
@@ -1581,6 +3896,559 @@
    "ref": "desk@1",
    "representation": "schematic"
   },
+  "g:e4d31247f2e9130d": {
+   "bounds": {
+    "max": [
+     0.9,
+     1.3,
+     1.08
+    ],
+    "min": [
+     -0.9,
+     0.0,
+     -0.425
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.722,
+      0.0
+     ],
+     "colour": "#e2e8f0",
+     "part": "top",
+     "prim": "box",
+     "size": [
+      1.8,
+      0.035,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.72,
+      0.425
+     ],
+     "colour": "#475569",
+     "part": "edge",
+     "prim": "box",
+     "size": [
+      1.8,
+      0.04,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      -0.84,
+      0.35,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.7,
+      0.75
+     ]
+    },
+    {
+     "at": [
+      -0.84,
+      0.015,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.03,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.84,
+      0.35,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.7,
+      0.75
+     ]
+    },
+    {
+     "at": [
+      0.84,
+      0.015,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.03,
+      0.85
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.47,
+      -0.345
+     ],
+     "colour": "#94a3b8",
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      1.64,
+      0.42,
+      0.015
+     ]
+    },
+    {
+     "at": [
+      0.68,
+      0.24,
+      -0.05
+     ],
+     "colour": "#1e293b",
+     "part": "computer",
+     "prim": "box",
+     "record": "76e33361-df0e-5157-a963-9ae662067340",
+     "size": [
+      0.19,
+      0.44,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      0.68,
+      0.4,
+      0.172
+     ],
+     "colour": "#22c55e",
+     "part": "power_lamp",
+     "prim": "cylinder",
+     "record": "76e33361-df0e-5157-a963-9ae662067340",
+     "size": [
+      0.02,
+      0.02,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      -0.05,
+      0.75,
+      0.225
+     ],
+     "colour": "#334155",
+     "part": "keyboard",
+     "prim": "box",
+     "record": "76e33361-df0e-5157-a963-9ae662067340",
+     "size": [
+      0.44,
+      0.018,
+      0.14
+     ]
+    },
+    {
+     "at": [
+      0.29,
+      0.753,
+      0.225
+     ],
+     "colour": "#1e293b",
+     "part": "mouse",
+     "prim": "box",
+     "record": "76e33361-df0e-5157-a963-9ae662067340",
+     "size": [
+      0.06,
+      0.025,
+      0.1
+     ]
+    },
+    {
+     "at": [
+      -0.405,
+      1.11,
+      -0.2
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.42,
+      0.38,
+      0.03
+     ],
+     "yaw": 0.27
+    },
+    {
+     "at": [
+      -0.4,
+      1.11,
+      -0.182
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.4,
+      0.35,
+      0.004
+     ],
+     "yaw": 0.27
+    },
+    {
+     "at": [
+      0.0,
+      1.11,
+      -0.255
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.42,
+      0.38,
+      0.03
+     ],
+     "yaw": 0.0
+    },
+    {
+     "at": [
+      0.0,
+      1.11,
+      -0.237
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.4,
+      0.35,
+      0.004
+     ],
+     "yaw": 0.0
+    },
+    {
+     "at": [
+      0.405,
+      1.11,
+      -0.2
+     ],
+     "colour": "#0f172a",
+     "part": "screen",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.42,
+      0.38,
+      0.03
+     ],
+     "yaw": -0.27
+    },
+    {
+     "at": [
+      0.4,
+      1.11,
+      -0.182
+     ],
+     "colour": "#0c4a6e",
+     "part": "screen_face",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.4,
+      0.35,
+      0.004
+     ],
+     "yaw": -0.27
+    },
+    {
+     "at": [
+      -0.13,
+      0.98,
+      -0.233
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.05,
+      0.05,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.065,
+      1.015,
+      -0.233
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.05,
+      0.12,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.05,
+      -0.233
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.05,
+      0.19,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.065,
+      0.9975,
+      -0.233
+     ],
+     "colour": "#22d3ee",
+     "part": "trace",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.05,
+      0.085,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.13,
+      1.0325,
+      -0.233
+     ],
+     "colour": "#4ade80",
+     "part": "trace",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.05,
+      0.155,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.26,
+      -0.233
+     ],
+     "colour": "#f8fafc",
+     "part": "heading",
+     "prim": "box",
+     "record": "b2cf2320-012c-5e2f-8b35-f94ef5aabd87",
+     "size": [
+      0.34,
+      0.03,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.85,
+      -0.295
+     ],
+     "colour": "#475569",
+     "part": "arm",
+     "prim": "box",
+     "size": [
+      0.06,
+      0.22,
+      0.05
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.748,
+      -0.255
+     ],
+     "colour": "#475569",
+     "part": "stand",
+     "prim": "box",
+     "size": [
+      0.4,
+      0.015,
+      0.2
+     ]
+    },
+    {
+     "at": [
+      -0.65,
+      0.81,
+      -0.05
+     ],
+     "colour": "#cbd5e1",
+     "part": "printer",
+     "prim": "box",
+     "record": "7909d1be-ca3a-5de8-bdf1-f4510068b993",
+     "size": [
+      0.3,
+      0.14,
+      0.25
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.0,
+      0.05,
+      0.805
+     ],
+     "part": "chair_base",
+     "prim": "tube",
+     "radius": 0.27,
+     "to": [
+      0.0,
+      0.08,
+      0.805
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.0,
+      0.08,
+      0.805
+     ],
+     "part": "chair_post",
+     "prim": "tube",
+     "radius": 0.03,
+     "to": [
+      0.0,
+      0.44,
+      0.805
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.48,
+      0.805
+     ],
+     "colour": "#1e3a8a",
+     "part": "chair_seat",
+     "prim": "box",
+     "size": [
+      0.5,
+      0.08,
+      0.48
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.88,
+      1.045
+     ],
+     "colour": "#1e3a8a",
+     "part": "chair_back",
+     "prim": "box",
+     "size": [
+      0.46,
+      0.6,
+      0.07
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      0.68,
+      0.825
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      0.58,
+      0.845
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm_post",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.04
+     ]
+    },
+    {
+     "at": [
+      0.28,
+      0.68,
+      0.825
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      0.28,
+      0.58,
+      0.845
+     ],
+     "colour": "#1e293b",
+     "part": "chair_arm_post",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.04
+     ]
+    }
+   ],
+   "ref": "desk_detailed@1",
+   "representation": "detailed"
+  },
   "g:f3baef9bd99a3270": {
    "bounds": {
     "max": [
@@ -1789,11 +4657,12 @@
   }
  },
  "representations": [
-  "schematic"
+  "schematic",
+  "detailed"
  ],
  "revision": {
   "counter": null,
-  "etag": "a79cd336fc5c68bf397397a34dd31818"
+  "etag": "b356f1713ebe5d90c5be1035364973c9"
  },
  "scene": {
   "as_of": null,

@@ -1,0 +1,131 @@
+{
+ "id": "optical_table_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "An optical table: its honeycomb top on four isolators, with mirrors and lenses on it.",
+ "params": {},
+ "dims": {
+  "w": 2.0,
+  "h": 1.05,
+  "d": 1.0
+ },
+ "parts": [
+  {
+   "part": "top",
+   "prim": "box",
+   "size": [
+    2.0,
+    0.2,
+    1.0
+   ],
+   "at": [
+    0,
+    0.8,
+    0
+   ],
+   "colour": "#475569"
+  },
+  {
+   "part": "surface",
+   "prim": "box",
+   "size": [
+    1.98,
+    0.01,
+    0.98
+   ],
+   "at": [
+    0,
+    0.905,
+    0
+   ],
+   "colour": "#1f2937"
+  },
+  {
+   "repeat": {
+    "over": "[[-0.8, -0.35], [0.8, -0.35], [-0.8, 0.35], [0.8, 0.35]]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "isolator",
+     "prim": "tube",
+     "from": [
+      "q[0]",
+      0,
+      "q[1]"
+     ],
+     "to": [
+      "q[0]",
+      0.7,
+      "q[1]"
+     ],
+     "radius": 0.08,
+     "colour": "#cbd5e1"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[[-0.6, -0.25], [-0.1, -0.25], [0.45, -0.25], [0.45, 0.2], [-0.1, 0.2], [-0.6, 0.2]]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "post",
+     "prim": "tube",
+     "from": [
+      "q[0]",
+      0.91,
+      "q[1]"
+     ],
+     "to": [
+      "q[0]",
+      1.0,
+      "q[1]"
+     ],
+     "radius": 0.012,
+     "colour": "#cbd5e1"
+    },
+    {
+     "part": "optic",
+     "prim": "cylinder",
+     "size": [
+      0.05,
+      0.05,
+      0.012
+     ],
+     "at": [
+      "q[0]",
+      1.03,
+      "q[1]"
+     ],
+     "colour": "#7dd3fc"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[[-0.6, -0.25, 0.45, -0.25], [0.45, -0.25, 0.45, 0.2], [0.45, 0.2, -0.6, 0.2]]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "light",
+     "prim": "tube",
+     "from": [
+      "q[0]",
+      1.03,
+      "q[1]"
+     ],
+     "to": [
+      "q[2]",
+      1.03,
+      "q[3]"
+     ],
+     "radius": 0.003,
+     "colour": "#ef4444"
+    }
+   ]
+  }
+ ]
+}

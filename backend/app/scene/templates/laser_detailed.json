@@ -1,0 +1,143 @@
+{
+ "id": "laser_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A laser head on its bench, with its power supply under it.",
+ "params": {},
+ "dims": {
+  "w": 1.1,
+  "h": 1.1,
+  "d": 0.6
+ },
+ "parts": [
+  {
+   "part": "bench",
+   "prim": "box",
+   "size": [
+    1.1,
+    0.05,
+    0.6
+   ],
+   "at": [
+    0,
+    0.88,
+    0
+   ],
+   "colour": "#475569"
+  },
+  {
+   "repeat": {
+    "over": "[-0.5, 0.5]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.86,
+      0.55
+     ],
+     "at": [
+      "q",
+      0.43,
+      0
+     ],
+     "colour": "#64748b"
+    }
+   ]
+  },
+  {
+   "part": "head",
+   "prim": "box",
+   "size": [
+    0.8,
+    0.18,
+    0.24
+   ],
+   "at": [
+    0,
+    1.0,
+    0
+   ],
+   "colour": "#0f172a"
+  },
+  {
+   "part": "stripe",
+   "prim": "box",
+   "size": [
+    0.8,
+    0.02,
+    0.245
+   ],
+   "at": [
+    0,
+    1.04,
+    0
+   ],
+   "colour": "#b91c1c"
+  },
+  {
+   "part": "aperture",
+   "prim": "tube",
+   "from": [
+    0.4,
+    1.0,
+    0
+   ],
+   "to": [
+    0.45,
+    1.0,
+    0
+   ],
+   "radius": 0.02,
+   "colour": "#eab308"
+  },
+  {
+   "part": "supply",
+   "prim": "box",
+   "size": [
+    0.6,
+    0.35,
+    0.45
+   ],
+   "at": [
+    0,
+    0.25,
+    0
+   ],
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "display",
+   "prim": "box",
+   "size": [
+    0.16,
+    0.08,
+    0.01
+   ],
+   "at": [
+    -0.1,
+    0.32,
+    -0.23
+   ],
+   "colour": "#0ea5e9"
+  },
+  {
+   "part": "warning",
+   "prim": "box",
+   "size": [
+    0.08,
+    0.07,
+    0.006
+   ],
+   "at": [
+    0.25,
+    1.0,
+    -0.123
+   ],
+   "colour": "#eab308"
+  }
+ ]
+}

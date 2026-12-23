@@ -593,14 +593,14 @@ def _sse(event: dict) -> str:
 
 def _chat_events(workspace_id: str, owner: str, question: str, conversation_id: Optional[str],
                  endpoint: Endpoint, grants, can_propose: bool = False, voice: bool = False,
-                 attachments: Optional[list] = None, viewer=None):
+                 attachments: Optional[list] = None, viewer=None, identity=None, scene: Optional[dict] = None):
     """The turn, with who is asking set again before every step. A streamed response is advanced one step at a
     time, each in a fresh copy of the request's context: what one step sets is gone at the next, so a lookup
     late in the turn would see neither the person's restricted-class grants nor who they are."""
     from app.services.visibility import set_current_grants
     from app.services.who_has_access import set_viewer
     turn = _chat_turn(workspace_id, owner, question, conversation_id, endpoint, grants, can_propose, voice,
-                      attachments, viewer)
+                      attachments, viewer, identity, scene)
     try:
         while True:
             set_current_grants(grants)
@@ -618,7 +618,7 @@ def _chat_events(workspace_id: str, owner: str, question: str, conversation_id: 
 
 def _chat_turn(workspace_id: str, owner: str, question: str, conversation_id: Optional[str],
                endpoint: Endpoint, grants, can_propose: bool = False, voice: bool = False,
-               attachments: Optional[list] = None, viewer=None):
+               attachments: Optional[list] = None, viewer=None, identity=None, scene: Optional[dict] = None):
     """The chat turn as server-sent events, saved as it ends. Runs after the request's own session is
     gone, so it has its own, and the viewer's restricted-class grants are set again here: the lookups
     must see what the person may see, no more."""
@@ -650,12 +650,14 @@ def _chat_turn(workspace_id: str, owner: str, question: str, conversation_id: Op
         db.commit()
         yield _sse({"type": "conversation", "id": conversation.id, "title": conversation.title})
         from app.services import ask_actions
-        proposer = ask_actions.Proposer(db, workspace_id, conversation.id, seq) if can_propose else None
+        from app.services.scene_guide import Guide
+        guide = Guide(db, workspace_id, identity, grants, scene) if identity is not None else None
+        proposer = ask_actions.Proposer(db, workspace_id, conversation.id, seq, guide) if can_propose else None
         try:
             from app.services.ask import with_attachments
             for event in ask_events(db, workspace_id, endpoint, with_attachments(question, files),
                                     history=history, proposer=proposer,
-                                    context=ask_actions.context(db, conversation.id), voice=voice):
+                                    context=ask_actions.context(db, conversation.id), voice=voice, guide=guide):
                 if event["type"] == "step":
                     steps.append({k: event[k] for k in ("tool", "arguments", "result", "error", "seconds")})
                 if event["type"] == "done":
@@ -718,7 +720,8 @@ def chat(
         _chat_events(workspace_id, owner, question, body.conversation_id, endpoint_for(config), current_grants(),
                      can_propose=_may_change(db, identity, workspace_id), voice=body.voice,
                      attachments=[a.model_dump() for a in body.attachments],
-                     viewer=viewer_for(db, identity, workspace_id)),
+                     viewer=viewer_for(db, identity, workspace_id), identity=identity,
+                     scene=body.scene.model_dump() if body.scene else None),
         media_type="text/event-stream",
         # Proxies (the cluster's ingress, nginx) would otherwise hold the events back until the end.
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},

@@ -1,0 +1,265 @@
+{
+ "id": "chiller_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A water chiller: its two shells, compressor, panel and pipes on a frame.",
+ "params": {},
+ "dims": {
+  "w": 2.1,
+  "h": 1.75,
+  "d": 1.1
+ },
+ "parts": [
+  {
+   "repeat": {
+    "over": "[-0.7, 0.7]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "frame",
+     "prim": "box",
+     "size": [
+      0.12,
+      0.5,
+      1.0
+     ],
+     "at": [
+      "q",
+      0.25,
+      0
+     ],
+     "colour": "#475569"
+    }
+   ]
+  },
+  {
+   "part": "skid",
+   "prim": "box",
+   "size": [
+    1.9,
+    0.08,
+    1.1
+   ],
+   "at": [
+    0,
+    0.04,
+    0
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "part": "shell",
+   "prim": "tube",
+   "from": [
+    -0.85,
+    0.62,
+    0.15
+   ],
+   "to": [
+    0.85,
+    0.62,
+    0.15
+   ],
+   "radius": 0.22,
+   "colour": "#1d4ed8"
+  },
+  {
+   "repeat": {
+    "over": "[-1, 1]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "flange",
+     "prim": "tube",
+     "from": [
+      "q * 0.85",
+      0.62,
+      0.15
+     ],
+     "to": [
+      "q * 0.89",
+      0.62,
+      0.15
+     ],
+     "radius": 0.25,
+     "colour": "#cbd5e1"
+    }
+   ]
+  },
+  {
+   "part": "shell",
+   "prim": "tube",
+   "from": [
+    -0.85,
+    1.08,
+    0.15
+   ],
+   "to": [
+    0.85,
+    1.08,
+    0.15
+   ],
+   "radius": 0.22,
+   "colour": "#0e7490"
+  },
+  {
+   "repeat": {
+    "over": "[-1, 1]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "flange",
+     "prim": "tube",
+     "from": [
+      "q * 0.85",
+      1.08,
+      0.15
+     ],
+     "to": [
+      "q * 0.89",
+      1.08,
+      0.15
+     ],
+     "radius": 0.25,
+     "colour": "#cbd5e1"
+    }
+   ]
+  },
+  {
+   "part": "compressor",
+   "prim": "tube",
+   "from": [
+    -0.45,
+    1.5,
+    0.1
+   ],
+   "to": [
+    0.25,
+    1.5,
+    0.1
+   ],
+   "radius": 0.2,
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "motor",
+   "prim": "tube",
+   "from": [
+    0.25,
+    1.5,
+    0.1
+   ],
+   "to": [
+    0.6,
+    1.5,
+    0.1
+   ],
+   "radius": 0.16,
+   "colour": "#334155"
+  },
+  {
+   "part": "suction",
+   "prim": "tube",
+   "from": [
+    -0.2,
+    1.1,
+    0.12
+   ],
+   "to": [
+    -0.2,
+    1.4,
+    0.12
+   ],
+   "radius": 0.06,
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "panel",
+   "prim": "box",
+   "size": [
+    0.6,
+    0.8,
+    0.18
+   ],
+   "at": [
+    0.45,
+    0.95,
+    -0.42
+   ],
+   "colour": "#e2e8f0"
+  },
+  {
+   "part": "display",
+   "prim": "box",
+   "size": [
+    0.2,
+    0.13,
+    0.01
+   ],
+   "at": [
+    0.45,
+    1.15,
+    -0.515
+   ],
+   "colour": "#0f172a"
+  },
+  {
+   "part": "reading",
+   "prim": "box",
+   "size": [
+    0.13,
+    0.04,
+    0.004
+   ],
+   "at": [
+    0.45,
+    1.15,
+    -0.522
+   ],
+   "colour": "#38bdf8"
+  },
+  {
+   "repeat": {
+    "over": "[[0.55, 0], [0.7, 1]]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "water",
+     "prim": "tube",
+     "from": [
+      -0.89,
+      "q[0]",
+      "0.05 + q[1] * 0.2"
+     ],
+     "to": [
+      -1.15,
+      "q[0]",
+      "0.05 + q[1] * 0.2"
+     ],
+     "radius": 0.05,
+     "colour": "='#dc2626' if q[1] else '#0284c7'"
+    },
+    {
+     "part": "riser",
+     "prim": "tube",
+     "from": [
+      -1.15,
+      "q[0]",
+      "0.05 + q[1] * 0.2"
+     ],
+     "to": [
+      -1.15,
+      2.3,
+      "0.05 + q[1] * 0.2"
+     ],
+     "radius": 0.05,
+     "colour": "='#dc2626' if q[1] else '#0284c7'"
+    }
+   ]
+  }
+ ]
+}

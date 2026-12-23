@@ -1,0 +1,62 @@
+{
+ "id": "rf_station_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "An RF station: the marked floor its klystron and modulator stand on.",
+ "params": {},
+ "parts": [
+  {
+   "part": "floor",
+   "prim": "box",
+   "size": [
+    1.9,
+    0.012,
+    2.6
+   ],
+   "at": [
+    0,
+    0.006,
+    0
+   ],
+   "colour": "#e2e8f0"
+  },
+  {
+   "repeat": {
+    "over": "[-1, 1]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "line",
+     "prim": "box",
+     "size": [
+      0.06,
+      0.014,
+      2.6
+     ],
+     "at": [
+      "q * 0.95",
+      0.008,
+      0
+     ],
+     "colour": "#eab308"
+    },
+    {
+     "part": "line",
+     "prim": "box",
+     "size": [
+      1.96,
+      0.014,
+      0.06
+     ],
+     "at": [
+      0,
+      0.008,
+      "q * 1.3"
+     ],
+     "colour": "#eab308"
+    }
+   ]
+  }
+ ]
+}

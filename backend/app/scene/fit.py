@@ -33,6 +33,8 @@ def fitted(parts: list[dict], dims: dict, bounds: dict, centred: bool = False) -
             # A cylinder stays round, as thick as fits in what it was stretched to.
             q["size"] = [w * min(across, f[1]), h * min(across, f[1]), d * along] if p["prim"] == "cylinder" else \
                 [w * across, h * f[1], d * along]
+        elif p["prim"] == "gltf":
+            q["at"], q["size"] = at(p["at"]), [p["size"][k] * f[k] for k in range(3)]
         elif p["prim"] == "tube":
             q["from"], q["to"] = at(p["from"]), at(p["to"])
         elif p["prim"] == "polyline":

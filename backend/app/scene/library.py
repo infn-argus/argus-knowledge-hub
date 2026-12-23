@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
-from app.scene import expr, fit, templates
+from app.scene import expr, fit, models, templates
 from app.scene.bounds import bounds
 
 
@@ -25,9 +25,33 @@ TYPE_TEMPLATES: dict[str, tuple[str, tuple[str, ...]]] = {
     "Radiator": ("radiator", ("n_sections",)),
     "Boiler": ("boiler", ()),
     "Fan Coil Unit": ("fan_coil", ()),
-    "Distribution Panel": ("distribution_panel", ()),
+    "Distribution Panel": ("distribution_panel", ()), "Fire Alarm Panel": ("distribution_panel", ()),
     "Emergency Lighting Unit": ("emergency_light", ()),
 }
+
+
+# As such things are built, where the scene is looked at closely (the `detailed` representation): by the built-in
+# template of the usual drawing, or by type.
+DETAILED = {"beam_element": "beam_element_detailed", "rack": "rack_detailed", "rack_unit": "rack_unit_detailed",
+            "desk": "desk_detailed"}
+DETAILED_TYPES = {
+    "Klystron": "klystron_detailed", "Modulator": "modulator_detailed", "RF Station": "rf_station_detailed",
+    "Waveguide Section": "waveguide_detailed", "Low-Level RF Unit": "cabinet_detailed", "Power Supply": "cabinet_detailed",
+    "Vacuum Controller": "cabinet_detailed", "Ion Pump": "ion_pump_detailed", "Vacuum Valve": "vacuum_valve_detailed",
+    "Vacuum Gauge": "vacuum_gauge_detailed", "Optical Table": "optical_table_detailed", "Laser System": "laser_detailed",
+    "Laser Oscillator": "laser_detailed", "Tank": "tank_detailed", "Dewar": "tank_detailed",
+    "Shielding Element": "shielding_detailed", "Camera": "camera_detailed",
+    "Survey Reference Point": "survey_point_detailed", "Switchboard": "cabinet_detailed", "UPS": "cabinet_detailed",
+    "Electronics Crate": "cabinet_detailed", "Interlock Unit": "cabinet_detailed", "PLC": "cabinet_detailed",
+    "Fire Extinguisher": "extinguisher_detailed", "Safety Equipment": "emergency_stop_detailed",
+    "HVAC Equipment": "cooling_unit_detailed", "Fire Suppression System": "tank_detailed",
+    "Chiller": "chiller_detailed", "Water Pump": "pump_detailed", "Heat Exchanger": "heat_exchanger_detailed",
+    "Transformer": "transformer_detailed", "Air Handling Unit": "air_handler_detailed",
+    "Distribution Panel": "distribution_panel_detailed", "Fire Alarm Panel": "fire_panel_detailed", "Door": "door_detailed",
+}
+DETAILED_KINDS = {("IT Peripheral", "peripheral_kind", "display wall"): "video_wall_detailed"}   # by what a record says it is
+DETAILED_READS = {"door_detailed": ("door_kind",)}      # the attributes a detailed template reads from the record
+NOT_ON_A_POST = {"Door", "Overhead Crane"}       # what a small device's stand would misrepresent
 
 
 @dataclass
@@ -41,8 +65,11 @@ class Resolved:
     dims: Optional[dict] = None              # a definition's own dimensions, over the template's
     points: list = field(default_factory=list)
     materials: Optional[dict] = None
+    model: Optional[dict] = None             # an uploaded model (models.py), drawn instead of the template's parts
 
     def compiled_parts(self) -> list[dict]:
+        if self.model:
+            return [models.part(self.model, self.template["id"], bounds(templates.parts(self.template, self.params)), self.dims)]
         if self.parts is not None:
             return list(self.parts)
         parts = templates.parts(self.template, self.params)
@@ -61,13 +88,15 @@ class Resolved:
         return bool(self.dims) and self.template is not None and self.template["id"] not in fit.OWN_MEASURE
 
     def compiled_dims(self) -> Optional[dict]:
+        if self.model:
+            return dict(zip(("w", "h", "d"), self.compiled_parts()[0]["size"]))
         own = templates.dims(self.template, self.params) if self.template else None
         if self.dims and (self.template is None or self._sized()):
             return {**(own or {}), **{k: float(self.dims[k]) for k in ("w", "h", "d") if self.dims.get(k)}}
         return own
 
     def ref(self) -> str:
-        return templates.ref(self.template) if self.template else f"definition:{self.definition['uid']}"
+        return templates.ref(self.template) if self.template and not self.model else f"definition:{self.definition['uid']}"
 
 
 class Library:
@@ -79,6 +108,7 @@ class Library:
         self._defs: dict[tuple[str, str, str, str], Any] = {}      # (scope, workspace, target, representation)
         self._model_of: dict[str, str] = {}
         self._lineage: dict[str, list[tuple[str, str]]] = {}        # asset uid → [(workspace, type name)]
+        self._files: set[str] = set()                               # the uploaded models that are still there
 
     # ------------------------------------------------------------------ loading
 
@@ -118,6 +148,10 @@ class Library:
         for d in self.db.scalars(select(GeometryDefinition).where(GeometryDefinition.state == "confirmed",
                                                                   GeometryDefinition.target.in_(targets))):
             self._defs[(d.scope, d.workspace_id, d.target, d.representation)] = d
+        files = {f for d in self._defs.values() if (f := ((d.body or {}).get("model") or {}).get("attachment"))} - self._files
+        if files:
+            from app.models.attachment import Attachment
+            self._files |= set(self.db.scalars(select(Attachment.uid).where(Attachment.uid.in_(files))))
         models = set(self._model_of.values()) - set(self._assets)
         for a in self.db.scalars(select(Asset).where(Asset.uid.in_(models))) if models else ():
             self._assets[a.uid] = a
@@ -137,6 +171,23 @@ class Library:
         # Nothing defined for this representation: the built-in template, in its own (schematic) representation.
         tpl = templates.get(template_id)
         return Resolved(tpl, params, "generic" if template_id == "generic" else "parametric", tpl["representation"])
+
+    def detail(self, uid: Optional[str], res: Resolved) -> Optional[Resolved]:
+        """The detailed drawing of what `res` draws, when there is one. What was given a size, a model or a drawing of
+        its own is drawn as that says, near or far."""
+        if res.definition is not None or res.template is None:
+            return None
+        tid, params = DETAILED.get(res.template["id"]), res.params
+        if tid is None and res.template["id"] in ("generic", "distribution_panel"):
+            tid = next((DETAILED_TYPES[n] for _, n in self._lineage.get(uid or "", []) if n in DETAILED_TYPES), None)
+            values = getattr(self._assets.get(uid or ""), "attributes", None) or {}
+            tid = next((t for (n, k, v), t in DETAILED_KINDS.items() if str(values.get(k) or "").strip().lower() == v
+                        and any(n == x for _, x in self._lineage.get(uid or "", []))), tid)
+            params = {k: values[k] for k in DETAILED_READS.get(tid, ()) if values.get(k) is not None}
+            if tid is None and uid and res.template["id"] == "generic" and res.params.get("layer") == "devices" and \
+                    not NOT_ON_A_POST & {n for _, n in self._lineage.get(uid, [])}:
+                tid = "instrument_detailed"
+        return Resolved(templates.get(tid), params, res.resolved_from, "detailed") if tid else None
 
     def _of_type(self, uid: str) -> Optional[tuple[str, dict]]:
         """The template of the record's type, the nearest one up the type tree, with the record's own values."""
@@ -185,6 +236,9 @@ class Library:
         env = {"record": record, "default": params}
         for k, v in (body.get("params") or {}).items():
             merged[k] = expr.evaluate(v[1:], env) if isinstance(v, str) and v.startswith("=") else v
+        model = body.get("model")
+        if model and tpl["id"] not in models.KEEPS_OWN and model.get("attachment") in self._files:
+            common["model"] = model              # its file deleted: drawn as it would be without one
         return Resolved(tpl, merged, **common)
 
 

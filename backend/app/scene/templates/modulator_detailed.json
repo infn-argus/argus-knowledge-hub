@@ -1,0 +1,175 @@
+{
+ "id": "modulator_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A modulator: three cabinets with doors, vents and its control panel.",
+ "params": {},
+ "dims": {
+  "w": 2.4,
+  "h": 2.0,
+  "d": 0.95
+ },
+ "parts": [
+  {
+   "repeat": {
+    "count": "3",
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "cabinet",
+     "prim": "box",
+     "size": [
+      0.78,
+      1.95,
+      0.95
+     ],
+     "at": [
+      "-0.8 + i * 0.8",
+      1.03,
+      0
+     ],
+     "colour": "#e2e8f0"
+    },
+    {
+     "part": "door",
+     "prim": "box",
+     "size": [
+      0.72,
+      1.8,
+      0.02
+     ],
+     "at": [
+      "-0.8 + i * 0.8",
+      1.05,
+      -0.485
+     ],
+     "colour": "#cbd5e1"
+    },
+    {
+     "part": "handle",
+     "prim": "tube",
+     "from": [
+      "-0.52 + i * 0.8",
+      0.95,
+      -0.51
+     ],
+     "to": [
+      "-0.52 + i * 0.8",
+      1.15,
+      -0.51
+     ],
+     "radius": 0.012,
+     "colour": "#1e293b"
+    },
+    {
+     "repeat": {
+      "count": "6",
+      "index": "j"
+     },
+     "parts": [
+      {
+       "part": "vent",
+       "prim": "box",
+       "size": [
+        0.45,
+        0.018,
+        0.012
+       ],
+       "at": [
+        "-0.8 + i * 0.8",
+        "0.3 + j * 0.045",
+        -0.498
+       ],
+       "colour": "#64748b"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "part": "plinth",
+   "prim": "box",
+   "size": [
+    2.4,
+    0.06,
+    0.9
+   ],
+   "at": [
+    0,
+    0.03,
+    0
+   ],
+   "colour": "#1e293b"
+  },
+  {
+   "part": "screen",
+   "prim": "box",
+   "size": [
+    0.3,
+    0.2,
+    0.012
+   ],
+   "at": [
+    -0.8,
+    1.55,
+    -0.5
+   ],
+   "colour": "#0ea5e9"
+  },
+  {
+   "repeat": {
+    "over": "['#22c55e', '#eab308', '#dc2626']",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "lamp",
+     "prim": "box",
+     "size": [
+      0.04,
+      0.04,
+      0.02
+     ],
+     "at": [
+      "-0.06 + (0 if q == '#22c55e' else (0.06 if q == '#eab308' else 0.12))",
+      1.6,
+      -0.5
+     ],
+     "colour": "=q"
+    }
+   ]
+  },
+  {
+   "part": "warning",
+   "prim": "box",
+   "size": [
+    0.14,
+    0.12,
+    0.01
+   ],
+   "at": [
+    0.8,
+    1.5,
+    -0.498
+   ],
+   "colour": "#eab308"
+  },
+  {
+   "part": "high_voltage",
+   "prim": "tube",
+   "from": [
+    -1.17,
+    0.6,
+    0
+   ],
+   "to": [
+    -1.5,
+    0.6,
+    0
+   ],
+   "radius": 0.035,
+   "colour": "#b91c1c"
+  }
+ ]
+}

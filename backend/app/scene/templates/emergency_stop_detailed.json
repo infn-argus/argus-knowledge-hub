@@ -1,0 +1,104 @@
+{
+ "id": "emergency_stop_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "An emergency stop: its red button on a yellow box.",
+ "params": {},
+ "dims": {
+  "w": 0.2,
+  "h": 1.33,
+  "d": 0.2
+ },
+ "parts": [
+  {
+   "part": "base",
+   "prim": "box",
+   "size": [
+    0.2,
+    0.02,
+    0.2
+   ],
+   "at": [
+    0,
+    0.01,
+    0
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "part": "post",
+   "prim": "box",
+   "size": [
+    0.05,
+    1.05,
+    0.05
+   ],
+   "at": [
+    0,
+    0.54,
+    0
+   ],
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "box",
+   "prim": "box",
+   "size": [
+    0.13,
+    0.16,
+    0.1
+   ],
+   "at": [
+    0,
+    1.13,
+    0
+   ],
+   "colour": "#eab308"
+  },
+  {
+   "part": "collar",
+   "prim": "cylinder",
+   "size": [
+    0.075,
+    0.075,
+    0.02
+   ],
+   "at": [
+    0,
+    1.13,
+    -0.058
+   ],
+   "colour": "#1e293b"
+  },
+  {
+   "part": "button",
+   "prim": "cylinder",
+   "size": [
+    0.065,
+    0.065,
+    0.03
+   ],
+   "at": [
+    0,
+    1.13,
+    -0.08
+   ],
+   "colour": "#dc2626"
+  },
+  {
+   "part": "sign",
+   "prim": "box",
+   "size": [
+    0.16,
+    0.09,
+    0.006
+   ],
+   "at": [
+    0,
+    1.28,
+    -0.02
+   ],
+   "colour": "#dc2626"
+  }
+ ]
+}

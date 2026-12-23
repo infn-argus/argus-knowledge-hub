@@ -1,0 +1,169 @@
+{
+ "id": "transformer_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A power transformer: its tank with cooling fins, bushings and conservator.",
+ "params": {},
+ "dims": {
+  "w": 1.9,
+  "h": 1.8,
+  "d": 1.5
+ },
+ "parts": [
+  {
+   "part": "pad",
+   "prim": "box",
+   "size": [
+    1.9,
+    0.1,
+    1.5
+   ],
+   "at": [
+    0,
+    0.05,
+    0
+   ],
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "tank",
+   "prim": "box",
+   "size": [
+    1.3,
+    1.2,
+    0.75
+   ],
+   "at": [
+    0,
+    0.75,
+    0
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "part": "lid",
+   "prim": "box",
+   "size": [
+    1.4,
+    0.05,
+    0.85
+   ],
+   "at": [
+    0,
+    1.37,
+    0
+   ],
+   "colour": "#475569"
+  },
+  {
+   "repeat": {
+    "count": 12,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "over": "[-1, 1]",
+      "as": "q"
+     },
+     "parts": [
+      {
+       "part": "fin",
+       "prim": "box",
+       "size": [
+        0.02,
+        0.9,
+        0.22
+       ],
+       "at": [
+        "-0.58 + i * 0.105",
+        0.72,
+        "q * 0.49"
+       ],
+       "colour": "#475569"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "count": 3,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "count": 4,
+      "index": "j"
+     },
+     "parts": [
+      {
+       "part": "bushing",
+       "prim": "tube",
+       "from": [
+        "-0.4 + i * 0.4",
+        "1.4 + j * 0.08",
+        0.15
+       ],
+       "to": [
+        "-0.4 + i * 0.4",
+        "1.44 + j * 0.08",
+        0.15
+       ],
+       "radius": "0.06 - j * 0.006",
+       "colour": "#7c2d12"
+      }
+     ]
+    },
+    {
+     "part": "terminal",
+     "prim": "tube",
+     "from": [
+      "-0.4 + i * 0.4",
+      1.7,
+      0.15
+     ],
+     "to": [
+      "-0.4 + i * 0.4",
+      1.78,
+      0.15
+     ],
+     "radius": 0.012,
+     "colour": "#b87333"
+    }
+   ]
+  },
+  {
+   "part": "conservator",
+   "prim": "tube",
+   "from": [
+    -0.45,
+    1.65,
+    -0.2
+   ],
+   "to": [
+    0.45,
+    1.65,
+    -0.2
+   ],
+   "radius": 0.13,
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "sign",
+   "prim": "box",
+   "size": [
+    0.22,
+    0.2,
+    0.006
+   ],
+   "at": [
+    0,
+    0.9,
+    -0.61
+   ],
+   "colour": "#eab308"
+  }
+ ]
+}

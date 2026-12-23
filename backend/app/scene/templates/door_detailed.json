@@ -1,0 +1,285 @@
+{
+ "id": "door_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A door in its frame; a shielding one is thick, slides on a rail and has its warning light.",
+ "params": {
+  "door_kind": {
+   "type": "string",
+   "default": "standard"
+  }
+ },
+ "dims": {
+  "w": "2.0 if door_kind == 'shielding' else 1.0",
+  "h": 2.35,
+  "d": 0.55
+ },
+ "parts": [
+  {
+   "repeat": {
+    "over": "[1] if door_kind == 'shielding' else []",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "leaf",
+     "prim": "box",
+     "size": [
+      2.0,
+      2.35,
+      0.55
+     ],
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "colour": "#94a3b8"
+    },
+    {
+     "repeat": {
+      "over": "[-1, 1]",
+      "as": "r"
+     },
+     "parts": [
+      {
+       "part": "edge",
+       "prim": "box",
+       "size": [
+        0.12,
+        2.35,
+        0.57
+       ],
+       "at": [
+        "r * 0.94",
+        1.2,
+        0
+       ],
+       "colour": "#eab308"
+      },
+      {
+       "repeat": {
+        "count": 6,
+        "index": "i"
+       },
+       "parts": [
+        {
+         "part": "stripe",
+         "prim": "box",
+         "size": [
+          0.122,
+          0.17,
+          0.572
+         ],
+         "at": [
+          "r * 0.94",
+          "0.25 + i * 0.38",
+          0
+         ],
+         "colour": "#1e293b"
+        }
+       ]
+      },
+      {
+       "part": "sign",
+       "prim": "box",
+       "size": [
+        0.36,
+        0.32,
+        0.01
+       ],
+       "at": [
+        0,
+        1.75,
+        "r * 0.285"
+       ],
+       "colour": "#eab308"
+      },
+      {
+       "part": "trefoil",
+       "prim": "cylinder",
+       "size": [
+        0.17,
+        0.17,
+        0.006
+       ],
+       "at": [
+        0,
+        1.76,
+        "r * 0.293"
+       ],
+       "colour": "#1e293b"
+      },
+      {
+       "part": "trefoil",
+       "prim": "cylinder",
+       "size": [
+        0.06,
+        0.06,
+        0.006
+       ],
+       "at": [
+        0,
+        1.76,
+        "r * 0.298"
+       ],
+       "colour": "#eab308"
+      },
+      {
+       "part": "handle",
+       "prim": "box",
+       "size": [
+        0.05,
+        0.5,
+        0.06
+       ],
+       "at": [
+        0.62,
+        1.1,
+        "r * 0.31"
+       ],
+       "colour": "#1e293b"
+      }
+     ]
+    },
+    {
+     "part": "rail",
+     "prim": "box",
+     "size": [
+      4.2,
+      0.14,
+      0.62
+     ],
+     "at": [
+      0,
+      2.5,
+      0
+     ],
+     "colour": "#334155"
+    },
+    {
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.4,
+      0.26,
+      0.3
+     ],
+     "at": [
+      1.7,
+      2.68,
+      0
+     ],
+     "colour": "#1d4ed8"
+    },
+    {
+     "part": "lamp_box",
+     "prim": "box",
+     "size": [
+      0.5,
+      0.16,
+      0.12
+     ],
+     "at": [
+      0,
+      2.68,
+      0.25
+     ],
+     "colour": "#1e293b"
+    },
+    {
+     "part": "lamp",
+     "prim": "box",
+     "size": [
+      0.44,
+      0.1,
+      0.01
+     ],
+     "at": [
+      0,
+      2.68,
+      0.315
+     ],
+     "colour": "#dc2626"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[] if door_kind == 'shielding' else [1]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "leaf",
+     "prim": "box",
+     "size": [
+      0.9,
+      2.05,
+      0.05
+     ],
+     "at": [
+      0,
+      1.03,
+      0
+     ],
+     "colour": "='#b91c1c' if door_kind == 'fire_door' else '#94a3b8'"
+    },
+    {
+     "repeat": {
+      "over": "[-1, 1]",
+      "as": "r"
+     },
+     "parts": [
+      {
+       "part": "frame",
+       "prim": "box",
+       "size": [
+        0.05,
+        2.12,
+        0.1
+       ],
+       "at": [
+        "r * 0.475",
+        1.06,
+        0
+       ],
+       "colour": "#64748b"
+      },
+      {
+       "part": "handle",
+       "prim": "tube",
+       "from": [
+        0.32,
+        1.02,
+        "r * 0.05"
+       ],
+       "to": [
+        0.42,
+        1.02,
+        "r * 0.05"
+       ],
+       "radius": 0.012,
+       "colour": "#cbd5e1"
+      }
+     ]
+    },
+    {
+     "part": "lintel",
+     "prim": "box",
+     "size": [
+      1.0,
+      0.05,
+      0.1
+     ],
+     "at": [
+      0,
+      2.1,
+      0
+     ],
+     "colour": "#64748b"
+    }
+   ]
+  }
+ ]
+}

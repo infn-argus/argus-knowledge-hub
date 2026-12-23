@@ -126,7 +126,7 @@ import type {
   ReshapeResult,
   ReshapeSaved,
   ReshapeGeneration,
-  ChatEvent,
+  ChatEvent, SceneNow,
   KnowledgeStatus,
   SemanticGraph,
   ImpactResult,
@@ -1319,6 +1319,8 @@ export const linksApi = {
 export type ChatAttachment = { name: string; format: string | null; text: string; truncated?: boolean };
 
 export const aiApi = {
+  /** What was said in a recording, by the workspace's speech-to-text model; nothing is kept. */
+  transcribe: (file: File) => upload<{ text: string }>("/v1/ai/transcribe", { file }),
   readAttachment: (file: File) => upload<ChatAttachment>("/v1/ai/chat/attachments", { file }),
   getConfig: () => request<LLMConfig | null>("/v1/ai/config"),
   saveConfig: (input: LLMConfigInput) =>
@@ -1782,7 +1784,7 @@ export const domainsApi = {
 /** A chat turn as it is worked out: each server-sent event is handed to `onEvent` as it arrives. Resolves
  * when the turn ends; rejects with an ApiError when the request is refused before it starts. */
 export async function streamChat(
-  body: { question: string; conversation_id?: string | null; attachments?: ChatAttachment[] },
+  body: { question: string; conversation_id?: string | null; attachments?: ChatAttachment[]; voice?: boolean; scene?: SceneNow | null },
   onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
@@ -2690,9 +2692,21 @@ export const indoorApi = {
 /** The real size a record is drawn with in 3D, in metres; `bottom`: its underside above the floor. */
 export interface GeometrySize { w: number | null; h: number | null; d: number | null; bottom: number | null;
   colour: string | null; source: string | null; version: number; by: string | null; at: string | null }
-export interface SizeLevel { uid: string; key: string | null; name: string; size: GeometrySize | null; may_edit: boolean }
+export interface SizeLevel { uid: string; key: string | null; name: string; size: GeometrySize | null;
+  /** The uploaded model it is drawn with, and how large that is of its own, in metres. */
+  model?: { name: string; w: number; h: number; d: number; triangles: number | null; by: string | null; at: string | null } | null;
+  may_edit: boolean }
 /** `asset` is null on a product model's own page: what is given there is its units'. */
 export interface GeometrySizes { sizable: boolean; placed: boolean; asset: SizeLevel | null; product_model: SizeLevel | null }
+
+export type ModelUnit = "m" | "cm" | "mm" | "in";
+export interface ModelCheck { size: [number, number, number]; unit: ModelUnit; triangles: number; images: number; bytes: number }
+
+const formOf = (fields: Record<string, string | File>) => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  return form;
+};
 
 export const geometryApi = {
   size: (uid: string) => request<GeometrySizes>(`/v1/assets/${uid}/geometry/size`),
@@ -2700,6 +2714,41 @@ export const geometryApi = {
     request<GeometrySizes>(`/v1/assets/${uid}/geometry/size`, { method: "PUT", body: json(input) }),
   removeSize: (uid: string, scope: "asset" | "product_model") =>
     request<GeometrySizes>(`/v1/assets/${uid}/geometry/size?scope=${scope}`, { method: "DELETE" }),
+  /** How large a GLB is, in its own units; an ApiError says why it cannot be used. Nothing is saved. */
+  checkModel: (uid: string, scope: "asset" | "product_model", file: File) =>
+    request<ModelCheck>(`/v1/assets/${uid}/geometry/model/check`, { method: "POST", body: formOf({ scope, file }) }),
+  setModel: (uid: string, scope: "asset" | "product_model", file: File, unit: ModelUnit, turn: number) =>
+    request<GeometrySizes>(`/v1/assets/${uid}/geometry/model`, { method: "PUT", body: formOf({ scope, unit, turn: String(turn), file }) }),
+  removeModel: (uid: string, scope: "asset" | "product_model") =>
+    request<GeometrySizes>(`/v1/assets/${uid}/geometry/model?scope=${scope}`, { method: "DELETE" }),
+  /** The file of a scene's model, by its `sha256:…`. */
+  blob: async (asset: string): Promise<ArrayBuffer> => {
+    const session = await loadSession();
+    if (!session) throw new Error("Not signed in");
+    const resp = await fetch(`${session.baseUrl}/v1/geometry/blobs/${asset.replace("sha256:", "")}`, { headers: authHeaders(session) });
+    if (!resp.ok) throw new ApiError(resp.status, null);
+    return resp.arrayBuffer();
+  },
+};
+
+export type TourMode = "orbit" | "walk" | "fly";
+/** A place to look from in a plan's 3D, in metres in that plan's frame, and what to say there. */
+export interface TourStop { id: string; title: string; text: string; plan_uid: string; record_uid: string | null; mode: TourMode;
+  camera: { t: [number, number, number]; target: [number, number, number] }; dwell_s: number;
+  /** Other records outlined here; what the text rests on (for its editors); `ask` until a person has read what Ask ARGUS wrote. */
+  also?: string[]; basis?: string[]; origin?: "ask" | "ask_read" | null;
+  record?: { uid: string; key: string | null; name: string; type: string } | null; plan_name?: string }
+/** `left_out`: how many stops are on plans this person may not see. */
+export interface Tour { uid: string; name: string; description: string | null; published: boolean; version: number;
+  stops: TourStop[]; left_out: number; may_edit: boolean }
+export type TourInput = Pick<Tour, "name" | "description" | "published" | "version" | "stops">;
+
+export const toursApi = {
+  list: () => request<Tour[]>("/v1/tours"),
+  get: (uid: string) => request<Tour>(`/v1/tours/${uid}`),
+  create: (t: TourInput) => request<Tour>("/v1/tours", { method: "POST", body: json(t) }),
+  change: (uid: string, t: TourInput) => request<Tour>(`/v1/tours/${uid}`, { method: "PUT", body: json(t) }),
+  remove: (uid: string) => request<void>(`/v1/tours/${uid}`, { method: "DELETE" }),
 };
 
 export const placesApi = {

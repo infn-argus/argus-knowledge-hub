@@ -151,7 +151,7 @@ and served by `GET /v1/workspaces/{id}/tour`, which the cockpit shows as **Start
   its VLAN; contracts, licences, purchase orders. 416 relations, 4 floor plans, 70 placements, 75 map shapes, 16
   tickets (one on a single switch port), 13 documents (architecture, port map, HPC and LLM design, runbooks, SLA,
   CAB minutes, reports), 14 activities and series, 5 people.
-* `medium-linac` — Valmora Linac Laboratory (fictional): 304 records across accelerator, civil, safety,
+* `medium-linac` — Valmora Linac Laboratory (fictional): 499 records across accelerator, civil, safety,
   electrical, HVAC, vacuum, optics, plant, hydraulic, administration and IT; a beam model (gun → 4 accelerating
   structures → diagnostics → main dump, with a spectrometer branch: 31 positions on 2 paths — magnets,
   correctors, monitors, a Faraday cup, sector valves — design values in the machine's own frame) bound to the
