@@ -453,6 +453,16 @@ calibrated anchors) with their own uncertainty; weighted yaw-constrained least s
 states (`aligned` < 5 cm, `rough` < 30 cm, `limited`, `lost`, `relocalised` anchor-relative, drift-limited); AR
 draws the `physical` representation, and refuses `assumed` scales.
 
+**The trial (2026-12-23), before any of it is built into the app.** `/plans/{uid}/ar` in the web app
+(`webapp/src/pages/map/PlanARPage.tsx`; WebXR, so Chrome on an Android phone that ARCore supports; offered on the 3D
+page where the browser can) answers one question first: how far off is a plan laid over its room by hand. Two records
+are marked on the floor under them, the farthest apart by default; the plan is turned and moved onto them, never
+stretched (`webapp/src/scene/ar/align.ts`, the least squares above with equal weights); others are then marked where
+they really are, with nothing drawn meanwhile. It tells each one's distance from its drawing, the middle and the worst,
+the first marks taken again (the phone's drift), and the best fit of all the marks with the room's scale against the
+plan's, which tells a plan that is wrong from a mark that is. The result stays in the browser; the server learns
+nothing. The checked points are not surveyed, so this does not replace §10.
+
 ---
 
 ## 9. Revisions, patches, delivery, offline, security
