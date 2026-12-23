@@ -1,0 +1,75 @@
+/** The 3D page around its drawing: finding a record and going to it, positions that are approximate, a plan that does
+ *  not load. The drawing itself has no WebGL here: the renderer is a stand-in. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SceneDocument } from "../scene/types";
+
+vi.mock("three", async (original) => ({
+  ...(await original<typeof import("three")>()),
+  WebGLRenderer: class {
+    domElement = document.createElement("canvas");
+    capabilities = { getMaxAnisotropy: () => 1 };
+    setPixelRatio() {} setSize() {} render() {} dispose() {}
+  },
+}));
+vi.mock("../components/PlanView", () => ({ usePlanImage: () => ({ data: undefined }) }));
+vi.mock("../lib/permissions", () => ({ useRights: () => ({ can_modify: true }) }));
+const scene3d = vi.hoisted(() => vi.fn());
+vi.mock("../api/client", async (original) => {
+  const m = await original<typeof import("../api/client")>();
+  return { ...m, indoorApi: { ...m.indoorApi, scene3d } };
+});
+import Plan3DPage from "../pages/map/Plan3DPage";
+
+const doc = JSON.parse(readFileSync(join(__dirname, "../../../docs/scene/fixtures/rack-room.scene.json"), "utf8")) as SceneDocument;
+const rack = doc.entities.find((e) => e.kind === "rack")!.record!;
+
+const open = () => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={["/plans/p/3d"]}><Routes><Route path="/plans/:uid/3d" element={<Plan3DPage />} /></Routes></MemoryRouter>
+  </QueryClientProvider>);
+
+beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  scene3d.mockReset();
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+describe("the 3D page", () => {
+  it("finds a record by what is typed, and Enter selects it, showing its layer again", async () => {
+    scene3d.mockResolvedValue(doc);
+    open();
+    const box = await screen.findByLabelText("Find on this plan");
+    fireEvent.click(screen.getByRole("button", { name: "Racks and units" }));
+    expect(screen.getByRole("button", { name: "Racks and units" }).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.change(box, { target: { value: rack.key ?? rack.name } });
+    expect(within(screen.getByLabelText("Found")).getAllByRole("button")[0].textContent).toBe(rack.key || rack.name);
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(within(await screen.findByLabelText("Selected")).getByRole("link").getAttribute("href")).toBe(`/assets/${rack.uid}`);
+    expect(screen.getByRole("button", { name: "Racks and units" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(box, { target: { value: "nothing is called this" } });
+    expect(screen.getByRole("status").textContent).toBe("Nothing on this plan matches.");
+  });
+
+  it("offers the approximate positions only when there are some, and says how far off the selected one may be", async () => {
+    scene3d.mockResolvedValue({ ...doc, entities: doc.entities.map((e) => ({ ...e, pose: { ...e.pose, uncertainty: { ...e.pose.uncertainty, h_m: 2.04 } } })) });
+    open();
+    const box = await screen.findByLabelText("Find on this plan");
+    expect(screen.getByRole("button", { name: /Approximate positions/ })).toBeTruthy();
+    fireEvent.change(box, { target: { value: rack.key ?? rack.name } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(await screen.findByText(/known to about 2 m/)).toBeTruthy();
+  });
+
+  it("a plan that does not load can be tried again, and the previous drawing is no longer offered", async () => {
+    scene3d.mockRejectedValueOnce(new Error("no")).mockResolvedValue(doc);
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText("Find on this plan")).toBeTruthy();
+    expect(screen.queryByText(/previous drawing/i)).toBeNull();
+  });
+});

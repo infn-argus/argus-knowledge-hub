@@ -59,7 +59,7 @@ installed there now — confirmed installations of the ledger and confirmed beam
 `rooms` are bands along `s`: consecutive elements whose hardware is in the same room. The web page is
 `/tunnel/{path}`, linked from the beam model page.
 
-## The 3D view — `GET /v1/plans/{uid}/scene`, page `/plans/{uid}/3d`
+## The 3D view — `GET /v1/plans/{uid}/scene3d`, page `/plans/{uid}/3d`
 
 A simplified 3D view of a floor plan (three.js, loaded only when the page is opened): the drawing on the floor,
 rooms as glass walls 2.8 m high, zones tinted on the floor, cables and pipes as lines, racks as 2 m cabinets with
@@ -79,6 +79,13 @@ a click on the plane of its floor gives the plan point (`planPointOf`, kept on t
 `rotation`; **Save** is `PUT /v1/assets/{uid}/indoors` with its current place and level kept. The scene is not built
 again: the item keeps its new point in the page.
 
+What is pointed at is tinted and outlined, and so is what the selection is related to, each in its own colour.
+**Find on this plan** outlines the records whose key, name or type hold every word typed, whatever their separators
+(`ac 43` finds `LNF-AC-0043`), and lists the first eight; Enter, or a click, goes to one, showing its layer if it was
+off. **Approximate positions** is there when some records are not known to stand within half a metre of where they
+are drawn: it thins them, and the panel says how far off the selected one may be. The colours are the scene's
+(`styles`; docs/3d-architecture.md §7.2).
+
 ARGUS Field shows the same view in a web view: `/embed/plans/{uid}/3d` (webapp `main.tsx` → `Plan3DEmbed`) waits for
 the app to call `window.argusEmbed({baseUrl, token, workspaceId})` once the page says `{ready: true}` on the
 `ArgusApp` channel — the session lives in memory only (`setEmbeddedSession`), never in storage or the address; the
@@ -93,8 +100,8 @@ desk it is used at (`shape: "desk"`): a 1.6 × 0.8 m top at 0.74 m, the computer
 attached monitors (`peripherals`: IT Peripherals whose *Attached to* names it, or with an `attached to` relation to
 it) at the back facing the person, two to a row — four make the usual two-by-two wall; with none said, one screen
 standing for the workstation. Its other peripherals (a printer) stand at the desk's left end. A click on a screen
-that is a monitor's record selects that monitor; the rest of the desk selects the workstation. The shapes are drawn
-by `lib/scene3d.ts` (`deskParts`): further ones (a cabinet, a chiller) go there.
+that is a monitor's record selects that monitor; the rest of the desk selects the workstation. The shapes are the
+server's templates (`backend/app/scene/templates/`): further ones (a cabinet, a chiller) go there.
 
 A **beam element** (any type below *Beam Element*: magnets, cavities, the gun, BPMs, screens, a dump) is on the
 *beamline* layer, on the plan as in 3D, and the scene gives it `element`: its kind (`gun`, `cavity`, `solenoid`,
@@ -102,7 +109,7 @@ A **beam element** (any type below *Beam Element*: magnets, cavities, the gun, B
 beam (*Magnetic/effective length*) and its `s` (*s position*), from its record. The 3D view draws each kind as a
 simple shape that long (a usual length when none is recorded) at 1.2 m, turned the way its placement faces — the
 beam runs the way the element faces — and joins the elements with the beam pipe in the order of `s`, between
-neighbours less than 4 m apart (`elementParts`, `pipeSegments` in `lib/scene3d.ts`). To draw a beamline to scale,
+neighbours less than 4 m apart (the `beam_element` template and `placement.py` in `backend/app/scene/`). To draw a beamline to scale,
 place its elements on a plan placed on the map, each at its point along the line, facing the beam's direction.
 The placing form takes the point as typed pixels too.
 
