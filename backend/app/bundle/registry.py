@@ -296,7 +296,7 @@ NOT_CARRIED = {
     "site_administrators": "who administers a site is decided in each installation, not carried by a workspace",
     "site_group_role_bindings": "a site-wide grant belongs to the site, not to a workspace: never made by an import",
     **{t: "who else at a site sees a workspace's assets is decided there, and names workspaces the archive may not hold"
-       for t in ("asset_shares", "asset_share_reach")},
+       for t in ("asset_shares", "asset_share_reach", "asset_person_shares")},
     "access_events": "the record of changes to access is this installation's own, kept where they were made",
     "alembic_version": "the database's own schema revision",
     "spatial_ref_sys": "PostGIS's catalogue of coordinate systems, the same in every installation",

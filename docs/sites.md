@@ -168,5 +168,24 @@ with others at its site, **to look at**:
 `services/sharing.refresh` before every commit that changed a share, a placement, a rack mounting, a record's
 workspace or a workspace's site. Neither travels in an archive. Tests: tests/test_asset_sharing.py.
 
-Next: sharing with named people, who may have no role in any of the site's workspaces. Visibility is decided by
-workspace today, so every read path needs the person as well.
+### Sharing with people
+
+A workspace at a site may also share an asset, or everything of its own inside a place, with **named people**, by
+e-mail address, and with **groups**: people who have no role in the workspace, or in any.
+
+- **Who**: whoever signs in with that address, once their identity provider says it is verified (the rule of groups by
+  e-mail domain), also when they had never signed in. Nothing is sent to them: whoever shares gives them the address
+  `/shared`.
+  A group is whoever is in it now, as for a role given to it: an active group of the installation or of this site, never
+  another site's.
+- **What they see**: a page of their own, *Shared with me*: the records, their filled fields by name, their pictures and
+  files. Not tickets, documents, relations, history or the map. A field of a restricted class, a person or a group is
+  left out; a reference is named only when its record is shared with them too. Restricted records are never shared.
+- **Kept apart**: visibility stays decided by workspace. These shares open nothing in a workspace, so no list, search,
+  graph or Ask answer changes. They are read only by `/v1/shared-with-me` (services/person_sharing.py), and live in
+  `asset_person_shares`: in `asset_shares` a row without a workspace means the whole site.
+- **Said by** whoever may modify records in the owning workspace, and recorded in *Changes to access*. A share ends when
+  stopped, when the record moves to another workspace, while the workspace is at no site, or with
+  the group: deactivated, deleted or given to another site.
+
+Tests: tests/test_person_sharing.py, webapp/src/__tests__/sharedWithMe.test.tsx.

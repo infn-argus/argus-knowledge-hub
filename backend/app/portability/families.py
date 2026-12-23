@@ -603,7 +603,7 @@ NOT_EXPORTED: dict[str, str] = {
           "the target keeps its own" for t in ("catalogue_entries", "catalogue_installations", "catalogue_pins",
                                                "catalogue_proposals", "package_installations", "package_snapshots")},
     **{t: "who else at a site sees a workspace's assets is decided there, and names workspaces the archive may not hold"
-       for t in ("asset_shares", "asset_share_reach")},
+       for t in ("asset_shares", "asset_share_reach", "asset_person_shares")},
     "access_events": "the record of changes to access is this installation's own, kept where they were made",
     "ledger_audit_digests": "this installation's digests of its own ledger; the archive is signed instead",
     "ledger_bulk_changes": "a bulk change's request on this installation; what it changed travels as ledger events",
