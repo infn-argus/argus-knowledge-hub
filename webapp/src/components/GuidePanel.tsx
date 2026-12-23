@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { aiApi, ApiError, streamChat } from "../api/client";
-import type { AskAction, ChatEvent, GuideView, SceneNow } from "../api/types";
+import type { AskAction, ChatEvent, GuideRoute, GuideView, SceneNow } from "../api/types";
 import { canSpeak, langOf, quiet, speak } from "../lib/speech";
 import { AiOrb } from "./AiOrb";
 import { MarkdownView } from "./MarkdownView";
@@ -16,7 +16,7 @@ const why = (e: unknown) => (e instanceof ApiError ? String(e.detail ?? e.messag
 /** Ask ARGUS beside the 3D view: it is told where the person is looking, moves the view to what it shows, and proposes
  * tours, which are kept only when they are applied here. The conversation is the same as on the Ask page. */
 export function GuidePanel({ now, touring, mayEdit, onView }: {
-  now: () => SceneNow; touring: boolean; mayEdit: boolean; onView: (v: GuideView) => void;
+  now: () => SceneNow; touring: boolean; mayEdit: boolean; onView: (v: GuideView | GuideRoute) => void;
 }) {
   const queryClient = useQueryClient();
   const status = useQuery({ queryKey: ["ai-status"], queryFn: aiApi.status, staleTime: 60_000, retry: false });

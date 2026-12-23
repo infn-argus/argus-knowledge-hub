@@ -31,6 +31,7 @@ from app.models.indoor import FloorPlan, IndoorPlacement, PlaceLevel
 from app.models.rack import RackMounting
 from app.models.geometry import GeometryDefinition
 from app.models.tour import FacilityTour
+from app.models.ways import IndoorWays
 from app.models.issue import Issue, IssueComment, IssueHistory, IssueLink
 from app.models.membership import Membership
 from app.models.package import WorkspacePackage
@@ -219,6 +220,7 @@ def build() -> list[Family]:
         Family("rack_mountings", RackMounting, _ws(RackMounting)),
         Family("geometry_definitions", GeometryDefinition, _ws(GeometryDefinition)),
         Family("facility_tours", FacilityTour, _ws(FacilityTour)),
+        Family("indoor_ways", IndoorWays, _ws(IndoorWays)),
         Family("beam_model_documents", BeamModelDocument, _ws(BeamModelDocument)),
         Family("beam_model_values", BeamModelValue, _ws(BeamModelValue)),
         Family("beam_asset_bindings", BeamAssetBinding, _ws(BeamAssetBinding)),

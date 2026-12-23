@@ -116,7 +116,7 @@ def test_it_finds_what_stands_on_the_plan_the_person_is_at_and_takes_them_to_it(
     assert where["plan"] == "Hall G plan" and where["selected"]["name"] == "Gun G" and where["ahead_nearest_first"]
     found = json.loads(step(evs)["result"])
     assert [r["name"] for r in found["found_here"]][:2] == ["Gun G", "Pump G"] and found["found_here"][1]["straight_line_m"] > 1
-    assert "coordinates" not in str(found) and "no map of the walkable ways" in found["route"]
+    assert "coordinates" not in str(found)
     [view] = [e["view"] for e in evs if e["type"] == "view"]
     assert view["plan_uid"] == hall["plan"] and view["record_uid"] == hall["Pump G"] and view["also"] == [hall["Gun G"]] and view["overlay"] == "relations"
     assert len(view["camera"]["t"]) == 3 and "_view" not in step(evs, 1)["result"]
@@ -199,3 +199,39 @@ def test_what_the_person_may_not_see_is_not_found_shown_or_told(hall, monkeypatc
     evs = ask(hall, plan_uid=hall["plan"], record_uid=hidden)
     assert "Pump G" not in sent[0][0]["content"] and "Pump G" not in step(evs)["result"]
     assert "no record" in step(evs, 1)["error"] and "no record" in step(evs, 2)["error"]
+
+
+def _ways(hall):
+    way = {"nodes": [{"id": "a", "kind": "junction", "x": 200, "y": 250}, {"id": "b", "kind": "door", "name": "East door", "x": 600, "y": 250}],
+           "edges": [{"a": "a", "b": "b"}]}
+    assert client.put(f"/v1/plans/{hall['plan']}/ways", headers=hall["h"], json=way).status_code == 200
+
+
+def test_the_way_is_told_as_the_ways_say_it_and_drawn_by_the_page(hall, monkeypatch):
+    _ways(hall)
+    scripted_stream(monkeypatch, [lookup("scene_route", {"to": key(hall, "Pump G")}), lookup("scene_route", {"to": key(hall, "Pump G"), "from": key(hall, "Gun G"), "step_free": True}),
+                                  lookup("scene_route", {"to": key(hall, "Loose G")}), answer("That way.")])
+    evs = ask(hall, "How do I get to the pump?", plan_uid=hall["plan"], camera={"t": [20, 1.65, 15], "target": [22, 1.2, 15]}, mode="walk")
+    here = json.loads(step(evs)["result"])
+    assert here["found"] and here["m_on_foot"] == pytest.approx(55, abs=0.5) and here["legs"][0]["by"] == ["East door"]
+    assert not {"points", "at", "_view"} & set(str(here).replace("'", " ").split()) and here["not_known"] == []
+    two = json.loads(step(evs, 1)["result"])
+    assert two["m_on_foot"] == pytest.approx(50, abs=0.5) and "free of steps" in two["not_known"][0]
+    none = json.loads(step(evs, 2)["result"])
+    assert none["found"] is False and "not on any floor plan" in none["why"]
+    views = [e["view"] for e in evs if e["type"] == "view"]
+    assert views == [{"plan_uid": hall["plan"], "route": {"to": hall["Pump G"], "at": f"{hall['plan']},20.00,15.00"}},
+                     {"plan_uid": hall["plan"], "route": {"to": hall["Pump G"], "from": hall["Gun G"], "steps": "no"}}]
+
+
+def test_a_way_is_not_made_up_where_none_is_drawn_or_the_start_is_not_known(hall, monkeypatch):
+    scripted_stream(monkeypatch, [lookup("scene_route", {"to": key(hall, "Pump G"), "from": key(hall, "Gun G")}), lookup("scene_route", {"to": key(hall, "Pump G")}), answer("No.")])
+    evs = ask(hall, "How do I get there?")
+    assert "not drawn yet" in json.loads(step(evs)["result"])["why"] and "where from" in step(evs, 1)["error"]
+    assert not [e for e in evs if e["type"] == "view"]
+
+
+def test_the_stops_of_a_proposed_tour_are_told_apart_on_foot_where_ways_are_drawn(hall, monkeypatch):
+    _ways(hall)
+    scripted_stream(monkeypatch, [_tour(hall, {"record": key(hall, "Gun G"), "say": "One."}, {"record": key(hall, "Pump G"), "say": "Two."}), answer("Proposed.")])
+    assert json.loads(step(ask(hall, "Make a tour"))["result"])["between_stops"] == [{"to": "Pump G", "m_on_foot": pytest.approx(50, abs=0.5)}]

@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-23T21:28:37.696826+00:00",
+  "created_at": "2026-12-23T22:55:04.678608+00:00",
   "created_by": "ARGUS demo authors",
   "demo": {
     "description": "A medium-sized electron linac (fictional Valmora): buildings, floor plans and racks, the beam model from MAD-X with design and test beam optics, RF, vacuum, magnets and their supplies, magnet cooling water, electrical distribution, civil HVAC and offices with phones and network outlets, controls on EPIK8s with backups to an external data centre, radiation protection, purchasing with inventory numbers, tickets, runbooks and contracts.",
@@ -25,6 +25,11 @@
         "link": "/plans/9725cd2b-a190-4a3c-a088-14c6482c1642/3d?tour=dc8d61a5-a17e-4cc3-b820-aee7d232a719&stop=1",
         "text": "The machine as a tour in 3D: from the gun to the dump, to the klystrons and to the server room. At any stop, walk on by yourself.",
         "title": "Walk through it in 3D"
+      },
+      {
+        "link": "/plans/9725cd2b-a190-4a3c-a088-14c6482c1642/3d?from=vl-ws-op1&to=vl-rk-s04",
+        "text": "On foot from the control room to the GPU racks in the next building: how far it is, by which doors, and what restricted areas it goes through. Click anything and ask How do I get there?",
+        "title": "Find the way"
       },
       {
         "link": "/racks/vl-rk-s04",
@@ -191,7 +196,7 @@
     "beam_asset_bindings": {
       "file": "records/beam_asset_bindings.jsonl",
       "rows": 31,
-      "sha256": "c26496e67c3826772b594175faf7bbc7ed9710d4b142da6048d215c509b08e07"
+      "sha256": "fbe05262f84cf17cbbb84024862122b49504df81cb4092d6572f6d1e98ea669c"
     },
     "beam_model_documents": {
       "file": "records/beam_model_documents.jsonl",
@@ -201,7 +206,7 @@
     "beam_model_values": {
       "file": "records/beam_model_values.jsonl",
       "rows": 60,
-      "sha256": "a5ff5682c4beecd600127b9124788cef5ef07c4c4fac3d8c3787ae9cd3feed67"
+      "sha256": "5e1c22950de23295d635b06ce56843472b9c6c6dcbb288fa9d2d42ce3b98a834"
     },
     "document_folders": {
       "file": "records/document_folders.jsonl",
@@ -221,7 +226,7 @@
     "document_relations": {
       "file": "records/document_relations.jsonl",
       "rows": 134,
-      "sha256": "f7dfeabcb5ec55c62b0698da496402d2f30423420cb88c12bafe9924e752683e"
+      "sha256": "ebb75980f54c020a158b8e30c151a6263f1c0cc2953620220f3b30b6c2099b88"
     },
     "document_revisions": {
       "file": "records/document_revisions.jsonl",
@@ -241,7 +246,7 @@
     "documents": {
       "file": "records/documents.jsonl",
       "rows": 23,
-      "sha256": "cc9294aa2a62d991fe3c9f0d01d63fd06abbf25978c35b7bcd7016e5e8ef3f71"
+      "sha256": "c240b212e84d035adb1f2c54f9d05c39f7b73368bf1cd8a3227436ebb3f3324a"
     },
     "equipment_class_requests": {
       "file": "records/equipment_class_requests.jsonl",
@@ -256,7 +261,7 @@
     "floor_plans": {
       "file": "records/floor_plans.jsonl",
       "rows": 4,
-      "sha256": "516d491c3e0c34923643dfd40813d7fdafe59b6cf9ec3d51d329c84efee12325"
+      "sha256": "f13aa3806e8e8a363ef0739f57e38000b3815cdc82e908a9c292616654b7371f"
     },
     "geometry_definitions": {
       "file": "records/geometry_definitions.jsonl",
@@ -292,6 +297,11 @@
       "file": "records/indoor_placements.jsonl",
       "rows": 270,
       "sha256": "a2dc913dd8d8295568463772404b08f50e239b84aae725d96ae790058585ca58"
+    },
+    "indoor_ways": {
+      "file": "records/indoor_ways.jsonl",
+      "rows": 4,
+      "sha256": "fa5fe9d678b9bdc30c2533b7146e6fee19b0908b41764d9c0d2446f7a8d1f032"
     },
     "llm_configs": {
       "file": "records/llm_configs.jsonl",
@@ -336,7 +346,7 @@
     "relations": {
       "file": "records/relations.jsonl",
       "rows": 1378,
-      "sha256": "b07d99101fb84f7ee28d1111835f2036c2fbd5cfb3c66725a9a29d13e9760b91"
+      "sha256": "b10a866e3a486c5e2c19f20d989a469d12952047c5da0909817eebed28dd4a4f"
     },
     "review_escalations": {
       "file": "records/review_escalations.jsonl",
@@ -386,7 +396,7 @@
     "ticket_workflows": {
       "file": "records/ticket_workflows.jsonl",
       "rows": 8,
-      "sha256": "afa7eeda2087ddfee07f25dcdca4eb9137ffc6396ee483090028ca3c6f831e97"
+      "sha256": "ed8a6a15e55f9a448ebd8ef23b3e5ebdbc5fa957ce9c25f4c3e6455e61d81b79"
     },
     "tickets": {
       "file": "records/tickets.jsonl",
@@ -396,12 +406,12 @@
     "types": {
       "file": "records/types.jsonl",
       "rows": 310,
-      "sha256": "b112d5b10f0188768f3a20e25c9a5d1466001ca2c51faa091bcb392dd65fd90e"
+      "sha256": "663faee8cfef7bab816d741c2c45cc5485bb8e0133672913c92598286fd95610"
     },
     "workspace": {
       "file": "records/workspace.jsonl",
       "rows": 1,
-      "sha256": "a9c92080910b842b43fc7ee42117d34a92252770f78427b05f6636100b82a4b7"
+      "sha256": "5592dfc855ca9b1cef7139ec85f3936eb973957abda4e79d0bd6b40b4efd74e8"
     },
     "workspace_packages": {
       "file": "records/workspace_packages.jsonl",
@@ -1072,7 +1082,7 @@
     },
     {
       "path": "records/beam_asset_bindings.jsonl",
-      "sha256": "c26496e67c3826772b594175faf7bbc7ed9710d4b142da6048d215c509b08e07",
+      "sha256": "fbe05262f84cf17cbbb84024862122b49504df81cb4092d6572f6d1e98ea669c",
       "size": 23863
     },
     {
@@ -1082,7 +1092,7 @@
     },
     {
       "path": "records/beam_model_values.jsonl",
-      "sha256": "a5ff5682c4beecd600127b9124788cef5ef07c4c4fac3d8c3787ae9cd3feed67",
+      "sha256": "5e1c22950de23295d635b06ce56843472b9c6c6dcbb288fa9d2d42ce3b98a834",
       "size": 25026
     },
     {
@@ -1102,7 +1112,7 @@
     },
     {
       "path": "records/document_relations.jsonl",
-      "sha256": "f7dfeabcb5ec55c62b0698da496402d2f30423420cb88c12bafe9924e752683e",
+      "sha256": "ebb75980f54c020a158b8e30c151a6263f1c0cc2953620220f3b30b6c2099b88",
       "size": 28651
     },
     {
@@ -1122,7 +1132,7 @@
     },
     {
       "path": "records/documents.jsonl",
-      "sha256": "cc9294aa2a62d991fe3c9f0d01d63fd06abbf25978c35b7bcd7016e5e8ef3f71",
+      "sha256": "c240b212e84d035adb1f2c54f9d05c39f7b73368bf1cd8a3227436ebb3f3324a",
       "size": 13685
     },
     {
@@ -1137,7 +1147,7 @@
     },
     {
       "path": "records/floor_plans.jsonl",
-      "sha256": "516d491c3e0c34923643dfd40813d7fdafe59b6cf9ec3d51d329c84efee12325",
+      "sha256": "f13aa3806e8e8a363ef0739f57e38000b3815cdc82e908a9c292616654b7371f",
       "size": 4644
     },
     {
@@ -1174,6 +1184,11 @@
       "path": "records/indoor_placements.jsonl",
       "sha256": "a2dc913dd8d8295568463772404b08f50e239b84aae725d96ae790058585ca58",
       "size": 140797
+    },
+    {
+      "path": "records/indoor_ways.jsonl",
+      "sha256": "fa5fe9d678b9bdc30c2533b7146e6fee19b0908b41764d9c0d2446f7a8d1f032",
+      "size": 14163
     },
     {
       "path": "records/llm_configs.jsonl",
@@ -1217,7 +1232,7 @@
     },
     {
       "path": "records/relations.jsonl",
-      "sha256": "b07d99101fb84f7ee28d1111835f2036c2fbd5cfb3c66725a9a29d13e9760b91",
+      "sha256": "b10a866e3a486c5e2c19f20d989a469d12952047c5da0909817eebed28dd4a4f",
       "size": 332556
     },
     {
@@ -1267,7 +1282,7 @@
     },
     {
       "path": "records/ticket_workflows.jsonl",
-      "sha256": "afa7eeda2087ddfee07f25dcdca4eb9137ffc6396ee483090028ca3c6f831e97",
+      "sha256": "ed8a6a15e55f9a448ebd8ef23b3e5ebdbc5fa957ce9c25f4c3e6455e61d81b79",
       "size": 9899
     },
     {
@@ -1277,12 +1292,12 @@
     },
     {
       "path": "records/types.jsonl",
-      "sha256": "b112d5b10f0188768f3a20e25c9a5d1466001ca2c51faa091bcb392dd65fd90e",
+      "sha256": "663faee8cfef7bab816d741c2c45cc5485bb8e0133672913c92598286fd95610",
       "size": 392358
     },
     {
       "path": "records/workspace.jsonl",
-      "sha256": "a9c92080910b842b43fc7ee42117d34a92252770f78427b05f6636100b82a4b7",
+      "sha256": "5592dfc855ca9b1cef7139ec85f3936eb973957abda4e79d0bd6b40b4efd74e8",
       "size": 730
     },
     {
@@ -1369,8 +1384,8 @@
   ],
   "source": {
     "argus_version": "dev",
-    "instance": "1acd1e55-e211-4c7f-b1cd-c69f1a0ffa07",
-    "schema_revision": "a1c4e7b9d250"
+    "instance": "8b4747ab-73b7-4a05-a0c0-8e5dd026d522",
+    "schema_revision": "b7d2f0a4c613"
   },
   "workspace": {
     "id": "valmora-linac-demo",

@@ -2751,6 +2751,38 @@ export const toursApi = {
   remove: (uid: string) => request<void>(`/v1/tours/${uid}`, { method: "DELETE" }),
 };
 
+export type WayNodeKind = "junction" | "door" | "stairs" | "lift" | "ramp" | "exit" | "assembly" | "access";
+/** A point of the ways to walk, in the plan's pixels. `to`: the same stairway, lift or entrance on another plan. */
+export interface WayNode { id: string; kind: WayNodeKind; x: number; y: number; name?: string | null; asset_uid?: string | null;
+  to?: { plan_uid: string; node: string } | null; closed?: boolean; closed_until?: string | null;
+  record?: { uid: string; key: string | null; name: string } | null }
+/** `step_free` left out: nobody has said. `one_way`: only from a to b. */
+export interface WayEdge { a: string; b: string; kind?: "stairs" | "ramp" | null; step_free?: boolean | null; one_way?: boolean;
+  width_m?: number | null; closed?: boolean; closed_until?: string | null; note?: string | null }
+export interface PlanWays { plan_uid: string; version: number; nodes: WayNode[]; edges: WayEdge[]; metres_per_px: number | null;
+  confirmed_by: string | null; confirmed_at: string | null; may_edit: boolean; can_propose: boolean }
+type RouteEnd = { uid: string; key: string | null; name: string };
+export interface RouteLeg { plan: { uid: string; name: string; level: string | null; floor_m: number }; m: number;
+  /** Metres in the plan's frame: x across, z down the drawing. */
+  points: [number, number][];
+  by: { kind: WayNodeKind; name: string | null; key: string | null; at: [number, number] }[];
+  then?: { kind: WayNodeKind; to_plan: string; m: number | null; rise_m: number | null } }
+export interface FoundRoute { from: RouteEnd | null; to: RouteEnd; found: true; m: number; minutes: number; step_free: boolean; legs: RouteLeg[];
+  restricted: { uid: string | null; key: string | null; name: string; plan: string; why: string | null; level: number }[]; unsure: string[] }
+export type RouteAnswer = FoundRoute | { from: RouteEnd | null; to: RouteEnd; found: false; reason: string };
+/** Where a route starts: a record, or a point of a plan in metres. */
+export type RouteStart = { from: string } | { plan: string; x: number; z: number };
+
+export const waysApi = {
+  get: (plan: string) => request<PlanWays>(`/v1/plans/${plan}/ways`),
+  /** Read from the drawing's walls and doors; nothing is kept. */
+  proposal: (plan: string) => request<Pick<PlanWays, "nodes" | "edges"> & { schematic: boolean }>(`/v1/plans/${plan}/ways/proposal`),
+  save: (plan: string, w: Pick<PlanWays, "version" | "nodes" | "edges">) =>
+    request<PlanWays>(`/v1/plans/${plan}/ways`, { method: "PUT", body: json({ ...w, nodes: w.nodes.map(({ record: _, ...n }) => n) }) }),
+  route: (start: RouteStart, to: string, stepFree: boolean) =>
+    request<RouteAnswer>(`/v1/routes?${new URLSearchParams({ ...Object.fromEntries(Object.entries(start).map(([k, v]) => [k, String(v)])), to, step_free: String(stepFree) })}`),
+};
+
 export const placesApi = {
   location: (uid: string) => request<AssetLocationView>(`/v1/assets/${uid}/location`),
   setLocation: (uid: string, input: { latitude: number; longitude: number; accuracy_m?: number; note?: string }) =>

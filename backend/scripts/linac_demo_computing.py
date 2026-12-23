@@ -1,5 +1,5 @@
 """Adds to the Valmora linac demo its GPU cluster and storage, what cools and powers them, its control room, the fire and emergency
-equipment, and the 3D tour (docs/3d-architecture.md §16).
+equipment, the 3D tour (docs/3d-architecture.md §16) and the ways to walk (§6).
 
 Run inside the API container. The bundle that is distributed, on an EMPTY database (it is migrated here):
 
@@ -10,7 +10,7 @@ or a workspace the demo was already imported into with its own identifiers:
     PYTHONPATH=/app python scripts/linac_demo_computing.py --into <workspace id>
 
 Run again it changes nothing. The new racks' units are in scripts/demo_rack_layouts/medium-linac.json; the tour is in
-scripts/demo_tours/medium-linac.json. Everything is synthetic.
+scripts/demo_tours/medium-linac.json, the ways in scripts/demo_ways/medium-linac.json. Everything is synthetic.
 """
 import json
 import shutil
@@ -39,6 +39,7 @@ from app.models.document import Document, DocumentRelation, DocumentRevision  # 
 from app.models.indoor import FloorPlan  # noqa: E402
 from app.models.schema import Schema  # noqa: E402
 from app.models.tour import FacilityTour  # noqa: E402
+from app.models.ways import IndoorWays  # noqa: E402
 from app.models.workspace import Workspace  # noqa: E402
 from app.services import indoor, plan_layers, rack_layout  # noqa: E402
 
@@ -287,6 +288,12 @@ tour_file = HERE / "demo_tours" / "medium-linac.json"
 tour = json.loads(tour_file.read_text()) if tour_file.exists() else None
 if tour and db.get(FacilityTour, tour["uid"]) is None:
     db.add(FacilityTour(workspace_id=WS, published=True, created_by=ACTOR, updated_by=ACTOR, **tour))
+
+# ---- the ways to walk on its four plans, where nobody has drawn any
+ways_file = HERE / "demo_ways" / "medium-linac.json"
+for plan_uid, drawn in (json.loads(ways_file.read_text()) if ways_file.exists() else {}).items():
+    if db.scalar(select(IndoorWays.uid).where(IndoorWays.plan_uid == plan_uid).limit(1)) is None and db.get(FloorPlan, plan_uid) is not None:
+        db.add(IndoorWays(uid=f"vl-ways-{plan_uid[:8]}", workspace_id=WS, plan_uid=plan_uid, version=1, confirmed_by=ACTOR, **drawn))
 db.commit()
 
 # ---- the drawings' room names clear of the new points
@@ -310,10 +317,19 @@ if not INTO:
     new = [{"link": f"/plans/{ACC}/3d?tour={tour['uid']}&stop=1", "title": "Walk through it in 3D",
             "text": "The machine as a tour in 3D: from the gun to the dump, to the klystrons and to the server room. At any "
                     "stop, walk on by yourself."}] if tour else []
+    new += [{"link": f"/plans/{ACC}/3d?from=vl-ws-op1&to=vl-rk-s04", "title": "Find the way",
+             "text": "On foot from the control room to the GPU racks in the next building: how far it is, by which doors, and "
+                     "what restricted areas it goes through. Click anything and ask How do I get there?"}]
     new += [{"link": "/racks/vl-rk-s04", "title": "The GPU cluster",
              "text": "Eight servers with two GPUs each, their switches and storage in three racks: what powers each unit, "
                      "from two feeds, and what cools the room."}]
-    demo["steps"][3:3] = [s for s in new if s["link"] not in links]
+    at = 3
+    for s in new:
+        if s["link"] in links:
+            at = next(k for k, x in enumerate(demo["steps"]) if x["link"] == s["link"]) + 1
+        else:
+            demo["steps"].insert(at, s)
+            at += 1
     if OUT.exists():
         shutil.rmtree(OUT)
     core.export(db, WS, OUT, actor=ACTOR, demo=demo)

@@ -1730,6 +1730,8 @@ export interface GuideView {
   camera: { t: [number, number, number]; target: [number, number, number] };
   overlay: "tickets" | "restricted" | "relations" | null;
 }
+/** The way Ask ARGUS asks the 3D view to draw (scene_route): the page asks for it itself, as its address says it. */
+export interface GuideRoute { plan_uid: string; route: { to: string; from?: string; at?: string; steps?: "no" } }
 /** Where the person is in 3D, sent with a question asked from there. */
 export interface SceneNow {
   plan_uid: string; camera?: GuideView["camera"] | null; mode: GuideView["mode"]; record_uid?: string | null;
@@ -1744,7 +1746,7 @@ export type ChatEvent =
   | { type: "step_start"; index: number; tool: string; arguments: Record<string, unknown> }
   | ({ type: "step"; index: number; summary: string } & AskStep)
   | { type: "proposal"; action: AskAction }
-  | { type: "view"; view: GuideView }
+  | { type: "view"; view: GuideView | GuideRoute }
   | { type: "done"; answer: string; steps: AskStep[]; stopped: string; error: string | null; seconds: number | null };
 
 export interface KnowledgeStatus {

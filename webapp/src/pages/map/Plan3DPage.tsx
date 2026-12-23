@@ -3,15 +3,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { geometryApi, indoorApi, toursApi, type Tour, type TourMode, type TourStop } from "../../api/client";
+import { geometryApi, indoorApi, toursApi, waysApi, type Tour, type TourMode, type TourStop } from "../../api/client";
 import { GuidePanel } from "../../components/GuidePanel";
+import { RoutePanel, useRoute } from "../../components/RoutePanel";
 import { TourList, TourPlayer } from "../../components/TourPanel";
-import type { GuideView } from "../../api/types";
+import type { GuideRoute, GuideView } from "../../api/types";
 import { buildScene, relationsOf, type Picked } from "../../scene/renderers/three/adapter";
 import { PROXY } from "../../scene/renderers/three/batches";
 import { drawRelations } from "../../scene/renderers/three/relations";
 import { badgesOf, type Badges } from "../../scene/renderers/three/badges";
 import { walkerOf, EYE_M, type Walker } from "../../scene/renderers/three/walk";
+import { along, drawRoute, tourWay } from "../../scene/renderers/three/route";
 import { marksOf, type Marks } from "../../scene/renderers/three/marks";
 import { arSupported } from "../../scene/ar/session";
 import { findIn, levelsOf, recordsOf, statesOf, ticketsOf, unsureOf } from "../../scene/find";
@@ -120,6 +122,8 @@ export default function Plan3DPage() {
   const [editing, setEditing] = useState(false);
   const tourUid = params.get("tour"), touring = !!tourUid || editing;
   const [shown, setShown] = useState<GuideView | null>(null);   // where Ask ARGUS asked to look, until something else is
+  const route = useRoute();
+  const walking = useRef<{ points: [number, number][]; m: number; y: number; speed: number; then?: () => void } | null>(null);   // along a way, by itself
   const [detailed, setDetailed] = useState(true);   // things as they are built, or as plain blocks
   // Moving the record selected: where it would go (a point of the plan) and the way it would face, shown at once,
   // saved as its new placement.
@@ -321,7 +325,7 @@ export default function Plan3DPage() {
       return hits.find((x) => x.object.userData.badge) ?? hits.find((x) => !x.object.userData.area) ?? hits[0];
     };
     let down: [number, number] | null = null;
-    const onDown = (e: PointerEvent) => { down = [e.clientX, e.clientY]; };
+    const onDown = (e: PointerEvent) => { walking.current = null; down = [e.clientX, e.clientY]; };
     const onUp = (e: PointerEvent) => {
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
       const m = movingRef.current;
@@ -386,9 +390,18 @@ export default function Plan3DPage() {
         walker.current?.look(controls.target);
         if (k === 1) glide = null;
       }
+      const go = walking.current;
+      if (go && walker.current && !glide) {
+        go.m += seconds * go.speed;
+        const now_ = along(go.points, go.m), next_ = along(go.points, go.m + 2.5);
+        camera.position.set(now_.at[0], go.y + EYE_M, now_.at[1]);
+        const turn = new THREE.Vector3(next_.at[0], go.y + EYE_M - 0.25, next_.at[1]);
+        if (!next_.done) walker.current.look(walker.current.ahead().setY(turn.y).lerp(turn, Math.min(1, seconds * 3)));
+        if (now_.done) { walking.current = null; go.then?.(); }
+      }
       if (glow.visible) (glow.material as THREE.MeshBasicMaterial).opacity = 0.14 + 0.1 * Math.sin(performance.now() / 260);
       if (mark.visible) mark.children.forEach((c, k) => { c.position.y = (k ? 0.62 : 0.28) + 0.12 * Math.sin(performance.now() / 300); });
-      else walker.current?.step(seconds);
+      walker.current?.step(seconds);
       if (!walker.current) controls.update();
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
@@ -464,13 +477,39 @@ export default function Plan3DPage() {
     if (s) navigate(`/plans/${s.plan_uid}/3d?tour=${t.uid}&stop=${k + 1}`, { replace: !!tourUid });
   };
   const ready = !!model && !q.isFetching;
+  const before = useRef<string | null>(null);   // the stop one was at
   useEffect(() => {
-    if (here && ready && here.plan_uid === uid && !shown) show(here);
+    if (!here || !ready || here.plan_uid !== uid || shown) return;
+    const from = tour.data?.stops[at - 1], w = world.current;
+    const next_ = !!from && before.current === from.id;
+    before.current = here.id;
+    // On to the next stop, one walks there where the way is drawn; else, or without motion, one is there at once.
+    if (!w || !next_ || !from.record_uid || !here.record_uid || from.plan_uid !== uid || mode !== "walk" || here.mode !== "walk"
+        || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { show(here); return; }
+    let gone = false;
+    const [a, b] = [from.record_uid, here.record_uid];
+    void queryClient.fetchQuery({ queryKey: ["route", { from: a }, b, false], queryFn: () => waysApi.route({ from: a }, b, false), staleTime: 300_000, retry: false })
+      .catch(() => null).then((r) => {
+        if (gone) return;
+        const leg = r?.found && r.legs.length === 1 && r.legs[0].plan.uid === uid ? r.legs[0] : null;
+        if (!leg) { show(here); return; }
+        const points = tourWay([w.camera.position.x, w.camera.position.z], leg.points, [here.camera.t[0], here.camera.t[2]]);
+        const long = points.slice(1).reduce((m, p, k) => m + Math.hypot(p[0] - points[k][0], p[1] - points[k][1]), 0);
+        setPicked(null);
+        walking.current = { points, m: 0, y: leg.plan.floor_m, speed: Math.max(2.2, long / 6), then: () => show(here) };
+      });
+    return () => { gone = true; walking.current = null; };
   }, [here?.id, tourUid, uid, ready, image.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // What the guide shows: on this plan at once, on another one when its scene is there. The tour and its stop stay in
   // the address, to return to.
-  const guided = (v: GuideView) => {
+  const guided = (v: GuideView | GuideRoute) => {
+    if ("route" in v) {
+      const asked = { from: null, at: null, steps: null, ...v.route };
+      if (v.plan_uid === uid) route.set(asked);
+      else navigate(`/plans/${v.plan_uid}/3d?${new URLSearchParams({ ...(tourUid ? { tour: tourUid, stop: String(at + 1) } : {}), ...v.route })}`);
+      return;
+    }
     setShown(v);
     if (v.plan_uid !== uid) navigate(`/plans/${v.plan_uid}/3d${tourUid ? `?tour=${tourUid}&stop=${at + 1}` : ""}`);
   };
@@ -482,6 +521,33 @@ export default function Plan3DPage() {
     if (shown.overlay === "relations") { setOnlySelected(true); setRelationsOn(true); }
   }, [shown, uid, ready, image.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const lit = shown ? shown.also : here?.also ?? [];
+
+  // The way there, on this plan's floor.
+  const legs = route.answer.data?.found ? route.answer.data.legs.filter((l) => l.plan.uid === uid) : [];
+  const drawnWay = JSON.stringify(legs.map((l) => [l.points, l.plan.floor_m]));
+  useEffect(() => {
+    const w = world.current;
+    if (!w || !legs.length) return;
+    const groups = legs.map((l) => drawRoute(l.points, l.plan.floor_m));
+    groups.forEach((g) => w.scene.add(g));
+    return () => {
+      walking.current = null;
+      groups.forEach((g) => { w.scene.remove(g); g.traverse((o) => (o as THREE.Mesh).geometry?.dispose?.()); });
+    };
+  }, [drawnWay, ready, image.data, detailed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const walkIt = () => {
+    const l = legs[0], w = world.current;
+    if (!l || !w) return;
+    setMode("walk");
+    const [x, z] = l.points[0], ahead = along(l.points, 2.5).at, y = l.plan.floor_m;
+    w.view(new THREE.Vector3(x, y + EYE_M, z), new THREE.Vector3(ahead[0], y + EYE_M - 0.25, ahead[1]));
+    walking.current = { points: l.points, m: 0, y, speed: 2.2 };
+  };
+  // On foot, where one stands; from above, what is looked at.
+  const standing = () => {
+    const c = viewNow()?.camera, p = c && (mode === "orbit" ? c.target : c.t);
+    return p ? `${uid},${p[0].toFixed(2)},${p[2].toFixed(2)}` : null;
+  };
 
   const viewNow = () => {
     const w = world.current;
@@ -742,6 +808,7 @@ export default function Plan3DPage() {
               {found.length > LISTED && <p className="mt-1 text-slate-500">and {found.length - LISTED} more, outlined on the plan.</p>}
             </section>
           )}
+          <RoutePanel route={route} planUid={uid} view="/3d" here={standing} onWalk={walkIt} />
           {!tourUid && <TourList planUid={uid} mayEdit={rights.can_modify} onPlay={(t) => goStop(t, 0)} onShow={show} onEditing={setEditing}
             viewNow={viewNow} />}
           {!editing && <GuidePanel touring={!!tourUid} mayEdit={rights.can_modify} onView={guided}
@@ -761,6 +828,7 @@ export default function Plan3DPage() {
                   ))}
                 </ul>
               )}
+              <button type="button" onClick={() => route.set({ to: picked.uid, from: null, at: null })} className="mt-2 block text-xs text-indigo-700 underline">How do I get there?</button>
               {picked.rack && <button type="button" onClick={() => navigate(`/racks/${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">Open the rack</button>}
               {picked.inRack && <button type="button" onClick={() => navigate(`/racks/${picked.inRack}?unit=${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">Open it in its rack</button>}
               {(() => {

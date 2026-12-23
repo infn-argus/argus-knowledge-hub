@@ -327,6 +327,12 @@ def _shut(fabric: dict) -> list[list[float]]:
         a, b = sorted((d["hinge"][k], d["shut"][k]))
         lo, hi = d["across"]
         out.append([a - 0.03, lo, b + 0.03, hi] if k == 0 else [lo, a - 0.03, hi, b + 0.03])
+    return [*out, *_gaps(walls)]
+
+
+def _gaps(walls: list[list[float]]) -> list[list[float]]:
+    """Openings no wider than a door between two walls in line."""
+    out = []
     for k in (0, 1):
         j = 1 - k
         line = sorted((w for w in walls if w[k + 2] - w[k] >= 0.6 and w[k + 2] - w[k] > w[j + 2] - w[j]), key=lambda w: w[k])
@@ -552,3 +558,36 @@ def of_plan(plan, metres_per_px: float) -> Optional[dict]:
     except OSError:
         pass
     return fabric
+
+
+def of_drawn(plan, metres_per_px: float) -> Optional[dict]:
+    """The same of a plan drawn in ARGUS from its rooms (services/plan_drawing.py): their walls, and the door each is
+    drawn with. That drawing is a schematic: it puts a door on the side that faces the middle of the building."""
+    from app.services import indoor
+    model = indoor._drawing(plan)
+    if not model or not model.get("rooms"):
+        return None
+    m, half = metres_per_px, 0.05
+    walls, doors = [], []
+    bx, by, bw, bh = (v * m for v in model["building"])
+
+    def wall(x0, z0, x1, z1):
+        if x1 - x0 > 0.01 or z1 - z0 > 0.01:
+            walls.append([x0 - half, z0 - half, x1 + half, z1 + half])
+    for r in [(bx, by, bx + bw, by), (bx, by + bh, bx + bw, by + bh), (bx, by, bx, by + bh), (bx + bw, by, bx + bw, by + bh)]:
+        wall(*r)
+    for r in model["rooms"]:
+        x, y, w, h = r["box"]
+        upper = y + h / 2 < model["building"][1] + model["building"][3] / 2
+        x0, z0, x1, z1 = x * m, y * m, (x + w) * m, (y + h) * m
+        wall(x0, z0, x0, z1)
+        wall(x1, z0, x1, z1)
+        wall(x0, z0 if upper else z1, x1, z0 if upper else z1)
+        z = z1 if upper else z0                       # as plan_drawing.draw puts it
+        if w < 30 or h < 24:
+            wall(x0, z, x1, z)
+            continue
+        a, d = (x + 6) * m, min(10.0, w / 5) * m
+        walls += [[x0 - half, z - half, a, z + half], [a + d, z - half, x1 + half, z + half]]
+        doors.append({"hinge": (a, z), "shut": (a + d, z), "open": (a, z - d if upper else z + d), "axis": "x", "across": (z - half, z + half)})
+    return {"walls": walls, "windows": [], "doors": doors, "schematic": True}
