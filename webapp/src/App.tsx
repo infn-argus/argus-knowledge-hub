@@ -49,6 +49,7 @@ import { TunnelPage } from "./pages/beam/TunnelPage";
 import { PlanLayersPage } from "./pages/map/PlanLayersPage";
 // The 3D view carries three.js: loaded only when it is opened.
 const Plan3DPage = lazy(() => import("./pages/map/Plan3DPage"));
+const PlanARPage = lazy(() => import("./pages/map/PlanARPage"));
 import { GlobalValueList } from "./pages/globalvalues/List";
 import { ImportList } from "./pages/imports/List";
 import { MarkdownImport } from "./pages/imports/Markdown";
@@ -164,6 +165,7 @@ export function App() {
           <Route path="/racks/:uid" element={<RackEditor />} />
           <Route path="/plans/:uid" element={<PlanLayersPage />} />
           <Route path="/plans/:uid/3d" element={<Suspense fallback={<p className="p-6 text-sm text-slate-500">Loading the 3D view…</p>}><Plan3DPage /></Suspense>} />
+          <Route path="/plans/:uid/ar" element={<Suspense fallback={<p className="p-6 text-sm text-slate-500">Loading the AR trial…</p>}><PlanARPage /></Suspense>} />
           <Route path="/tunnel" element={<TunnelPage />} />
           <Route path="/tunnel/:pathUid" element={<TunnelPage />} />
           <Route path="/assets/new" element={<AssetForm />} />

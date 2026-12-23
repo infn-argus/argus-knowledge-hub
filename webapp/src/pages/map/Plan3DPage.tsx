@@ -7,6 +7,7 @@ import { indoorApi } from "../../api/client";
 import { buildScene, relationsOf, type Picked } from "../../scene/renderers/three/adapter";
 import { PROXY } from "../../scene/renderers/three/batches";
 import { marksOf, type Marks } from "../../scene/renderers/three/marks";
+import { arSupported } from "../../scene/ar/session";
 import { findIn, recordsOf, unsureOf } from "../../scene/find";
 import type { SceneDocument, SceneStyle } from "../../scene/types";
 import { usePlanImage } from "../../components/PlanView";
@@ -98,6 +99,8 @@ export default function Plan3DPage() {
   const movingRef = useRef(moving);
   movingRef.current = moving;
   const embedded = isEmbedded();   // inside ARGUS Field
+  const [ar, setAr] = useState(false);   // a phone whose browser can lay the plan over the camera
+  useEffect(() => { if (!embedded) void arSupported().then(setAr); }, [embedded]);
   const queryClient = useQueryClient();
   const host = useRef<HTMLDivElement>(null);
   const world = useRef<{ groups: Record<string, THREE.Group>; relations: THREE.Group; select: THREE.BoxHelper;
@@ -506,6 +509,7 @@ export default function Plan3DPage() {
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") next(); }}
                  placeholder="Find on this plan" aria-label="Find on this plan"
                  className="w-44 rounded border border-slate-300 px-2 py-1 text-xs" />
+          {ar && <Link to={`/plans/${model.uid}/ar`} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Try in AR</Link>}
           <button type="button" onClick={() => world.current?.reset()} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Reset view</button>
         </div>
       </div>

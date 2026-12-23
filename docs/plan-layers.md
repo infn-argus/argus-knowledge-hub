@@ -86,6 +86,9 @@ off. **Approximate positions** is there when some records are not known to stand
 are drawn: it thins them, and the panel says how far off the selected one may be. The colours are the scene's
 (`styles`; docs/3d-architecture.md §7.2).
 
+On a phone whose browser can, **Try in AR** opens `/plans/{uid}/ar`: the same scene over the camera, for trying how
+well a plan matches its room (docs/3d-architecture.md §8).
+
 ARGUS Field shows the same view in a web view: `/embed/plans/{uid}/3d` (webapp `main.tsx` → `Plan3DEmbed`) waits for
 the app to call `window.argusEmbed({baseUrl, token, workspaceId})` once the page says `{ready: true}` on the
 `ArgusApp` channel — the session lives in memory only (`setEmbeddedSession`), never in storage or the address; the
