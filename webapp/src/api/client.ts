@@ -2687,6 +2687,21 @@ export const indoorApi = {
   searchRecords: (q: string) => request<Asset[]>(`/v1/assets?q=${encodeURIComponent(q)}&sort=key&limit=20&places=true`),
 };
 
+/** The real size a record is drawn with in 3D, in metres; `bottom`: its underside above the floor. */
+export interface GeometrySize { w: number | null; h: number | null; d: number | null; bottom: number | null;
+  colour: string | null; source: string | null; version: number; by: string | null; at: string | null }
+export interface SizeLevel { uid: string; key: string | null; name: string; size: GeometrySize | null; may_edit: boolean }
+/** `asset` is null on a product model's own page: what is given there is its units'. */
+export interface GeometrySizes { sizable: boolean; placed: boolean; asset: SizeLevel | null; product_model: SizeLevel | null }
+
+export const geometryApi = {
+  size: (uid: string) => request<GeometrySizes>(`/v1/assets/${uid}/geometry/size`),
+  setSize: (uid: string, input: { scope: "asset" | "product_model" } & Partial<Pick<GeometrySize, "w" | "h" | "d" | "bottom" | "colour" | "source">>) =>
+    request<GeometrySizes>(`/v1/assets/${uid}/geometry/size`, { method: "PUT", body: json(input) }),
+  removeSize: (uid: string, scope: "asset" | "product_model") =>
+    request<GeometrySizes>(`/v1/assets/${uid}/geometry/size?scope=${scope}`, { method: "DELETE" }),
+};
+
 export const placesApi = {
   location: (uid: string) => request<AssetLocationView>(`/v1/assets/${uid}/location`),
   setLocation: (uid: string, input: { latitude: number; longitude: number; accuracy_m?: number; note?: string }) =>

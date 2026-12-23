@@ -1,0 +1,44 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({ size: vi.fn(), setSize: vi.fn(), removeSize: vi.fn() }));
+vi.mock("../api/client", async (original) => ({ ...(await original<typeof import("../api/client")>()), geometryApi: api }));
+import { SizeCard } from "../components/SizeCard";
+
+const none = { uid: "a", key: "A", name: "Pump 1", size: null, may_edit: true };
+const sizes = { sizable: true, placed: true, asset: none, product_model: { ...none, uid: "m", name: "Pump X" } };
+const open = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SizeCard uid="a" /></QueryClientProvider>);
+
+beforeEach(() => { Object.values(api).forEach((f) => f.mockReset()); });
+afterEach(cleanup);
+
+describe("the size card", () => {
+  it("takes centimetres, a decimal comma too, and gives them to every unit of the model in metres", async () => {
+    api.size.mockResolvedValue(sizes);
+    const after = { ...sizes, product_model: { ...sizes.product_model, size: { w: 0.605, h: 1.2, d: null, bottom: 0, colour: null, source: null, version: 1, by: null, at: null } } };
+    api.setSize.mockImplementation(async () => { api.size.mockResolvedValue(after); return after; });
+    open();
+    fireEvent.click((await screen.findAllByRole("button", { name: "Give its size" }))[1]);
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Width (cm)"), { target: { value: "wide" } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Width (cm)"), { target: { value: "60,5" } });
+    fireEvent.change(screen.getByLabelText("Height (cm)"), { target: { value: "120" } });
+    fireEvent.change(screen.getByLabelText("Underside above the floor (cm)"), { target: { value: "0" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(api.setSize).toHaveBeenCalledWith("a", { scope: "product_model", w: 0.605, h: 1.2, d: null, bottom: 0, colour: null, source: null }));
+    expect(await screen.findByText(/60.5 × 120 × \? cm/)).toBeTruthy();
+  });
+
+  it("is not there for what no plan shows, nor for a rack", async () => {
+    api.size.mockResolvedValue({ ...sizes, placed: false });
+    const { container } = open();
+    await waitFor(() => expect(api.size).toHaveBeenCalled());
+    expect(container.textContent).toBe("");
+    cleanup();
+    api.size.mockResolvedValue({ ...sizes, sizable: false });
+    expect(open().container.textContent).toBe("");
+  });
+});

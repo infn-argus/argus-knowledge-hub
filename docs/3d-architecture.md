@@ -630,7 +630,11 @@ conditions and their live source; iOS distribution.
 - Storage and API: `backend/app/models/geometry.py` with migration `6c9f2a4b8d13`; `backend/app/routers/scene3d.py`.
 - Tests: `test_scene_compiler.py` (schema, golden, parity to 1 mm, transforms, the site frame, templates, refused
   expressions, resolution order, permissions, ETag/304).
-- Not yet built: definitions are only read, with no API or UI to write them (P5). Revision counters and patches come
+- Real sizes (first part of P5): `GET/PUT/DELETE /v1/assets/{uid}/geometry/size` and **Size in 3D** on a record's page
+  (`SizeCard.tsx`), for the record or for every unit of its product model. A size is a confirmed definition with `dims`
+  (metres; `bottom` is its underside above the floor) and a colour, and `fit.py` stretches the template to it. A new
+  one supersedes the last. Racks, units in them and desks keep the size that follows from what they hold.
+- Not yet built: uploaded models, points and proposals (the rest of P5). Revision counters and patches come
   in P4; navigation, AR and variants later.
 
 **P2 is done.** The web's three.js adapter draws `scene3d`: `webapp/src/scene/types.ts` (the contract's

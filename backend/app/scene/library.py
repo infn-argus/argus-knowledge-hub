@@ -15,7 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
-from app.scene import expr, templates
+from app.scene import expr, fit, templates
+from app.scene.bounds import bounds
 
 
 # The built-in template of a type (and of the types below it), with the attributes it reads from the record.
@@ -42,12 +43,28 @@ class Resolved:
     materials: Optional[dict] = None
 
     def compiled_parts(self) -> list[dict]:
-        return list(self.parts) if self.parts is not None else templates.parts(self.template, self.params)
+        if self.parts is not None:
+            return list(self.parts)
+        parts = templates.parts(self.template, self.params)
+        if self._sized():
+            box = bounds(parts)
+            if box:
+                parts = fit.fitted(parts, self.dims, box, self.template["id"] in fit.CENTRED)
+        body = (self.materials or {}).get("default") or {}
+        if body.get("colour") and parts:
+            big = max((p for p in parts if "size" in p), key=lambda p: p["size"][0] * p["size"][1] * p["size"][2], default=None)
+            if big is not None:                       # its body: the largest of its parts
+                parts = [{**p, "colour": body["colour"]} if p is big else p for p in parts]
+        return parts
+
+    def _sized(self) -> bool:
+        return bool(self.dims) and self.template is not None and self.template["id"] not in fit.OWN_MEASURE
 
     def compiled_dims(self) -> Optional[dict]:
-        if self.dims:
-            return {k: float(self.dims[k]) for k in ("w", "h", "d") if k in self.dims}
-        return templates.dims(self.template, self.params) if self.template else None
+        own = templates.dims(self.template, self.params) if self.template else None
+        if self.dims and (self.template is None or self._sized()):
+            return {**(own or {}), **{k: float(self.dims[k]) for k in ("w", "h", "d") if self.dims.get(k)}}
+        return own
 
     def ref(self) -> str:
         return templates.ref(self.template) if self.template else f"definition:{self.definition['uid']}"

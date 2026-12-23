@@ -35,6 +35,7 @@ import { LocationCard } from "../../components/LocationCard";
 import { useRights } from "../../lib/permissions";
 import { AssetSharing } from "../../components/AssetSharing";
 import { IndoorCard } from "../../components/IndoorCard";
+import { SizeCard } from "../../components/SizeCard";
 import { RackCard } from "../../components/RackCard";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { openInWorkspace } from "../../api/session";
@@ -638,6 +639,7 @@ export function AssetDetail() {
 
         <LocationCard uid={a.uid} editable={a.workspace_id === currentWorkspaceForLocation} />
         <IndoorCard uid={a.uid} editable={a.workspace_id === currentWorkspaceForLocation} />
+        <SizeCard uid={a.uid} />
         <RackCard uid={a.uid} type={a.type} />
         <AssetSharing uid={a.uid} canModify={canShare} />
 

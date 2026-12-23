@@ -453,3 +453,70 @@ def test_the_scene_says_open_tickets_why_an_area_is_restricted_and_which_positio
     assert t["entity"] == t["at"] == f"asset:{full}" and t["title"] == "Coil runs hot"
     assert "incidents" not in scene(tickets=False)["overlays"]
     db.close()
+
+
+@pytest.mark.parametrize("tid,params", [("generic", {"layer": "fixed"}), ("air_conditioner", {"unit_kind": "outdoor"}),
+                                        ("boiler", {}), ("radiator", {"n_sections": 8}), ("beam_element", {"kind": "quadrupole"})])
+def test_a_size_given_is_the_size_drawn_whatever_the_template(tid, params):
+    from app.scene import fit
+    from app.scene.bounds import bounds
+    parts = templates.parts(templates.get(tid), params)
+    was = bounds(parts)
+    got = bounds(fit.fitted(parts, {"w": 1.5, "h": 0.7, "d": 0.4}, was, tid in fit.CENTRED))
+    assert [got["max"][k] - got["min"][k] for k in range(3)] == pytest.approx([1.5, 0.7, 0.4], rel=0.02)
+    for k in (0, 2):                                       # on the same spot
+        assert got["min"][k] + got["max"][k] == pytest.approx(was["min"][k] + was["max"][k], abs=0.02)
+    if tid in fit.CENTRED:                                 # still on the beam
+        assert got["min"][1] + got["max"][1] == pytest.approx(was["min"][1] + was["max"][1], abs=0.02)
+    else:
+        assert got["min"][1] == pytest.approx(was["min"][1], abs=0.01)
+    assert bounds(fit.fitted(parts, {"bottom": 2.0}, was))["min"][1] == pytest.approx(2.0)
+
+
+def test_a_size_is_given_to_one_record_or_to_every_unit_of_its_model(world):
+    from app.db import SessionLocal
+    from app.models.asset import Relation
+    from app.models.geometry import GeometryDefinition
+    w, h = world, world["headers"]
+    model = _unit(w, "Model Z", "Product Model")
+    a, b, rack = _unit(w, "Unit Z1", "Sensor"), _unit(w, "Unit Z2", "Sensor"), _unit(w, "Rack Z", "Rack")
+    db = SessionLocal()
+    for u in (a, b):
+        db.add(Relation(workspace_id=w["ws"], from_asset_uid=u, to_asset_uid=model, relation_type="instance of"))
+    db.commit()
+
+    def size(uid):
+        g = client.get(f"/v1/assets/{uid}/geometry", headers=h).json()
+        lo, hi = g["bounds"]["min"], g["bounds"]["max"]
+        return g["resolved_from"], [round(hi[k] - lo[k], 4) for k in range(3)], round(lo[1], 4)
+
+    def put(uid, **body):
+        return client.put(f"/v1/assets/{uid}/geometry/size", headers=h, json=body)
+    r = put(a, scope="product_model", w=0.6, h=1.2, d=0.5, bottom=0.1, source=" Datasheet p. 3 ")
+    assert r.status_code == 200, r.text
+    assert r.json()["product_model"]["size"]["source"] == "Datasheet p. 3" and r.json()["asset"]["size"] is None
+    assert size(a) == size(b) == ("product_model", [0.6, 1.2, 0.5], 0.1)
+    assert put(b, w=0.8, colour="#112233").status_code == 200
+    assert size(b)[0] == "asset" and size(b)[1][0] == 0.8 and size(a)[0] == "product_model"
+    assert put(b, w=0.9).json()["asset"]["size"]["version"] == 2
+    assert size(b)[1][0] == 0.9
+    got = client.delete(f"/v1/assets/{b}/geometry/size", headers=h).json()
+    assert got["asset"]["size"] is None and size(b)[0] == "product_model"
+    states = [d.state for d in db.query(GeometryDefinition).filter_by(target=b)]
+    db.close()
+    assert states == ["superseded", "superseded"]                       # what it was is kept
+    # On the model's own page it is the units' size that is given.
+    own = client.get(f"/v1/assets/{model}/geometry/size", headers=h).json()
+    assert own["asset"] is None and own["product_model"]["size"]["w"] == 0.6
+    assert put(rack, w=1).status_code == 422 and put(a, source="x").status_code == 422
+    assert put(a, w=-1).status_code == 422 and put(a, w=1, colour="red").status_code == 422
+    assert put(rack, scope="product_model", w=1).status_code == 422     # an instance of no model
+
+
+def test_a_shared_models_size_is_changed_only_where_it_may_be(world, monkeypatch):
+    from app.routers import scene3d
+    a = _unit(world, "Unit Q1", "Sensor")
+    monkeypatch.setattr(scene3d, "_may_modify", lambda db, identity, ws: False)
+    r = client.put(f"/v1/assets/{a}/geometry/size", headers=world["headers"], json={"w": 1})
+    assert r.status_code == 403
+    assert client.get(f"/v1/assets/{a}/geometry/size", headers=world["headers"]).json()["asset"]["may_edit"] is False
