@@ -1,0 +1,27 @@
+{
+ "id": "room_floor",
+ "version": 1,
+ "representation": "schematic",
+ "description": "A room as its floor (x, z in metres in the plan's frame), where the walls around it are the drawing's own; or, when the drawing does not say where it ends, a mark at its point.",
+ "params": {
+  "points": {
+   "type": "list",
+   "default": []
+  },
+  "mark": {
+   "type": "boolean",
+   "default": false
+  }
+ },
+ "parts": [
+  {
+   "part": "floor",
+   "prim": "extrusion",
+   "points": "=points",
+   "base": 0.02,
+   "height": 0.02,
+   "colour": "#0f766e",
+   "opacity": "0.45 if mark else 0.14"
+  }
+ ]
+}

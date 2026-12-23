@@ -81,3 +81,34 @@ def floor_slabs(items: list[tuple[tuple[float, float], float]], rooms_at: list[f
     return [{"floor": floor, "x0": min(p[0] for p in pts) - margin, "x1": max(p[0] for p in pts) + margin,
              "z0": min(p[1] for p in pts) - margin, "z1": max(p[1] for p in pts) + margin}
             for floor, pts in by.items()]
+
+
+WALL_REACH_M = 1.0      # a symbol drawn farther than this from any wall is not against one
+
+
+def against_wall(x: float, z: float, depth: float, walls: list[list[float]],
+                 yaw: Optional[float] = None) -> Optional[tuple[float, float, float]]:
+    """Where what hangs on a wall is drawn, from its point on the plan (metres): against the nearest face of the walls
+    [x0, z0, x1, z1], its front (+z) to the room. With a `yaw` that was said, only a wall behind it counts, and the yaw
+    stays. None when there is none."""
+    best = None
+    for x0, z0, x1, z1 in walls:
+        faces = []
+        if x0 - 0.1 <= x <= x1 + 0.1:
+            faces += [(z0, 0.0, -1.0), (z1, 0.0, 1.0)]
+        if z0 - 0.1 <= z <= z1 + 0.1:
+            faces += [(x0, -1.0, 0.0), (x1, 1.0, 0.0)]
+        for at, nx, nz in faces:
+            away = (x - at) * nx if nx else (z - at) * nz
+            if away < -0.35 or away > WALL_REACH_M:
+                continue
+            # The end of a wall is not a place to hang something.
+            if (x1 - x0 if nz else z1 - z0) < 0.3:
+                continue
+            if yaw is not None and math.sin(yaw) * nx + math.cos(yaw) * nz < 0.94:
+                continue
+            if best is None or abs(away) < best[0] - 1e-6:
+                off = depth / 2 + 0.01
+                best = (abs(away), at + nx * off if nx else x, z if nx else at + nz * off,
+                        yaw if yaw is not None else math.atan2(nx, nz))
+    return best[1:] if best else None

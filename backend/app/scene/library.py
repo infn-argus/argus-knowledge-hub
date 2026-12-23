@@ -128,7 +128,10 @@ class Library:
             if name in TYPE_TEMPLATES:
                 tid, keys = TYPE_TEMPLATES[name]
                 values = (a.attributes or {}) if a is not None else {}
-                return tid, {k: values[k] for k in keys if values.get(k) is not None}
+                own = {k: values[k] for k in keys if values.get(k) is not None}
+                if isinstance(own.get("unit_kind"), str):       # "Outdoor unit" on a record, `outdoor` in the template
+                    own["unit_kind"] = own["unit_kind"].strip().lower().split(" ")[0]
+                return tid, own
         return None
 
     def _definition(self, uid: str, representation: str):

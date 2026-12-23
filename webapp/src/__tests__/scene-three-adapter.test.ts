@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { PROXY } from "../scene/renderers/three/batches";
 import { engineOf } from "../pages/map/Plan3DPage";
 import { buildScene, relationsOf, type BuiltScene } from "../scene/renderers/three/adapter";
-import type { SceneDocument } from "../scene/types";
+import type { SceneDocument, Vec3 } from "../scene/types";
 
 const DIR = join(__dirname, "../../../docs/scene/fixtures");
 const LAYERS = ["places", "racks", "beamline", "fixed", "devices", "zones", "paths"];
@@ -281,5 +281,25 @@ describe("which drawing the page uses", () => {
     expect(engineOf("scene3d")).toBe("scene3d");
     localStorage.clear();
     expect(engineOf("legacy")).toBe("legacy");
+  });
+});
+
+describe("a building's walls", () => {
+  it("are drawn as one mesh per colour, and cannot be picked", () => {
+    const box = (k: number) => ({ prim: "box", part: "wall", size: [1, 3, 0.3] as Vec3, at: [k, 1.5, 0] as Vec3, yaw: 0,
+                                  colour: k % 2 ? "#cbd5e1" : "#94a3b8" });
+    const doc = {
+      contract: "argus.scene/1.0", entities: [{ id: "wall:p", kind: "wall", parent: "plan:p", record: null, layer: "walls",
+        pose: { t: [0, 4, 0], yaw: 0, provenance: { source: "drawing" }, uncertainty: { h_m: 0, v_m: 0, yaw_rad: 0 } },
+        geometry: { schematic: "g" }, flags: { selectable: false } }],
+      geometries: { g: { representation: "schematic", parts: Array.from({ length: 20 }, (_, k) => box(k)) } },
+      overlays: {}, layers: [], actions: {}, styles: {}, views: {},
+    } as unknown as SceneDocument;
+    const built = buildScene(doc, new THREE.Scene(), ["devices", "walls"]);
+    const g = built.groups.walls.children[0];
+    expect(g.children).toHaveLength(2);
+    expect(built.pickable).toHaveLength(0);
+    const at = new THREE.Box3().setFromObject(g);
+    expect([at.min.y, at.max.y, at.max.x]).toEqual([4, 7, 19.5]);
   });
 });

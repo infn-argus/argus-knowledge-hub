@@ -311,6 +311,7 @@ def test_building_plant_is_drawn_by_its_type_with_its_own_values():
     indoor, outdoor = drawn("Air Conditioner"), drawn("Air Conditioner", unit_kind="outdoor")
     assert indoor.resolved_from == "parametric" and [p["part"] for p in indoor.compiled_parts()] == ["body", "outlet"]
     assert "fan" in [p["part"] for p in outdoor.compiled_parts()]
+    assert drawn("Air Conditioner", unit_kind="Outdoor unit").compiled_parts() == outdoor.compiled_parts()   # as recorded
     assert len(drawn("Radiator", n_sections=6).compiled_parts()) == 7
     assert len(drawn("Radiator", n_sections=-3).compiled_parts()) == 11              # a value that makes no sense
     assert drawn("Wall radiator", above=("Radiator",)).template["id"] == "radiator"    # a workspace's own subtype

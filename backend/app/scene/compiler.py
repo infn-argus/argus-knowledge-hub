@@ -12,13 +12,15 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from functools import lru_cache
 from typing import Any, Callable, Optional
 
-from app.scene import frames, placement, templates
+from app.scene import fabric as building, frames, placement, templates
 from app.scene.expr import FUNCTIONS
 from app.scene.library import Library, Resolved
 
 CONTRACT = "argus.scene/1.0"
+MARK_M = 0.5                     # half the side of a room's mark
 # As the web colours relation types (scene3d.ts relationColour).
 RELATION_PALETTE = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#ca8a04", "#db2777",
                     "#4f46e5", "#0f766e"]
@@ -107,17 +109,19 @@ def _uncertainty(view: dict, t: list[float], turned: Optional[bool], snapped: bo
 
 
 def compile_view(view: dict, library: Optional[Library] = None, *, placements: Optional[dict] = None,
-                 can_move: Optional[Callable[[dict], bool]] = None) -> dict:
+                 can_move: Optional[Callable[[dict], bool]] = None, fabric: Optional[dict] = None,
+                 room_shapes: Optional[dict[str, list]] = None) -> dict:
     """The scene document of a plan's scene view (the output of plan_layers.scene). `placements`: each item's
     confirmed placement ({uid, place_uid, level_uid, rotation, x, y}) by record uid, for provenance and the move
-    action; `can_move(item)`: whether the viewer may move it."""
+    action; `can_move(item)`: whether the viewer may move it. `fabric`: the walls, doors and windows its drawing
+    shows, with the `floor_m` they stand on. `room_shapes`: the floor of rooms known by a point, by uid (metres)."""
     lib = library or Library()
     placements = placements or {}
     mpp = float(view["metres_per_px"])
     plan_id = f"plan:{view['uid']}"
     items, units = view.get("items", []), view.get("units", [])
     shapes = [*view.get("outlines", []), *(view.get("drawn_rooms") or [])]
-    lib.prefetch([i["uid"] for i in items] + [u["uid"] for u in units] + [s["uid"] for s in shapes if s.get("uid")] +
+    lib.prefetch([i["uid"] for i in items] + [u["uid"] for u in units] + [s["uid"] for s in [*shapes, *(view.get("room_points") or [])] if s.get("uid")] +
                  [r["uid"] for r in view.get("routes", []) if r.get("uid")])
     geometries: dict[str, dict] = {}
     entities: list[dict] = []
@@ -168,6 +172,15 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
                                                                 else "plan_point"},
                flags={"selectable": bool(s.get("uid")), "area": True},
                actions=["open"] if s.get("uid") else [])
+    # Rooms known by a point only: the floor their walls close, else a mark where they are.
+    for i in view.get("room_points") or []:
+        x, z = metres(i["x"], i["y"])
+        shape = (room_shapes or {}).get(i["uid"])
+        points = shape or [[x + a * MARK_M, z + b * MARK_M] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        res = lib.resolve(i["uid"], "room_floor", {"points": points, "mark": not shape})
+        entity(f"asset:{i['uid']}", "room", plan_id, res, [0.0, float(i.get("floor_m") or 0), 0.0], 0.0, record=rec(i),
+               layer="places", provenance={"source": "drawing" if shape else "plan_point"},
+               flags={"selectable": True, "area": True}, actions=["open"])
     for r in view.get("routes", []):
         res = lib.resolve(r.get("uid"), "route", {"points": [metres(x, y) for x, y in r["points"]]})
         entity(f"asset:{r['uid']}", "route", plan_id, res, [0.0, 0.0, 0.0], 0.0, record=rec(r), layer=r.get("layer"),
@@ -180,6 +193,7 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
     axis = placement.beam_axis(items, mpp)
     beam_tpl = templates.get("beam_element")
     pipe_points = []
+    faces = building.faces(fabric) if fabric else []
     for i in items:
         x, y, rotation, snapped = placement.on_beam(i, axis, mpp)
         floor = i.get("floor_m") or 0
@@ -195,6 +209,13 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
         else:
             kind = {"fixed": "fixed", "devices": "equipment"}.get(i.get("layer"), "generic")
             res = lib.resolve(i["uid"], "generic", {"layer": i.get("layer")})
+        hung = None
+        if faces and res.template and res.template["id"] in building.HUNG and res.params.get("unit_kind") != "ducted" \
+                and abs(floor - fabric["floor_m"]) < 0.01:
+            hung = placement.against_wall(t[0], t[2], (res.compiled_dims() or {}).get("d", 0.2), faces,
+                                          yaw if i.get("turned") else None)
+            if hung:
+                t, yaw = [hung[0], t[1], hung[1]], hung[2]
         pl = placements.get(i["uid"])
         movable = bool(can_move and can_move(i)) and not i.get("on_plan")
         extra: dict[str, Any] = {}
@@ -204,7 +225,8 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
             extra["placement"] = {k: pl.get(k) for k in ("uid", "place_uid", "level_uid", "rotation", "x", "y")}
         e = entity(f"asset:{i['uid']}", kind, plan_id, res, t, yaw, record=rec(i), layer=i.get("layer"),
                    provenance={"source": "plan_point", "record": f"indoor_placement:{pl['uid']}" if pl else None,
-                               **({"snapped_to_beam": True} if snapped else {})},
+                               **({"snapped_to_beam": True} if snapped else {}),
+                               **({"against_wall": True} if hung else {})},
                    uncertainty=_uncertainty(view, t, i.get("turned"), snapped), role="equipment",
                    flags={"selectable": True, "movable": movable, "turnable": movable},
                    state={"tickets": i.get("tickets", 0), "activities": i.get("activities", 0)},
@@ -238,6 +260,13 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
                lib.resolve(None, "beam_pipe", {"to": [b[k] - a[k] for k in range(3)]}), list(a), 0.0, layer="beamline",
                provenance={"source": "beam_model"}, flags={"selectable": False}, actions=[])
 
+    # The building around them, as its drawing shows it.
+    for kind, found in (building.boxes(fabric) if fabric else {}).items():
+        if found:
+            entity(f"{kind}:{view['uid']}", kind, plan_id, lib.resolve(None, "plan_walls", {"boxes": found}),
+                   [0.0, float(fabric["floor_m"]), 0.0], 0.0, layer="walls", provenance={"source": "drawing"},
+                   flags={"selectable": False}, actions=[])
+
     fw, fd = view["width_px"] * mpp, view["height_px"] * mpp
     # Records that are parts of another entity's geometry (a monitor on a desk), named for the renderer to show
     # what was picked: only those the view gave (the viewer may see them).
@@ -260,7 +289,8 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
                   "to_site": frames.plan_to_site(view.get("transform"), mpp, view.get("residual_m"))},
         "representations": ["schematic"],
         "layers": [{"id": la["id"], "label": la.get("label", la["id"]), "on": bool(la.get("on", True))}
-                   for la in view.get("layers", [])],
+                   for la in view.get("layers", [])] +
+                  ([{"id": "walls", "label": "Walls and doors", "on": True}] if fabric else []),
         "materials": {},
         "geometries": geometries,
         "entities": entities,
@@ -351,5 +381,38 @@ def compile_plan(db, plan, may: Callable, *, may_read_tickets: Callable[[str], b
     if uids:
         from app.models.asset import Asset
         workspace_of = dict(db.execute(select(Asset.uid, Asset.workspace_id).where(Asset.uid.in_(uids))).all())
-    return compile_view(view, Library(db, may), placements=placements,
+    fabric = _fabric(db, plan, view)
+    return compile_view(view, Library(db, may), placements=placements, fabric=fabric,
+                        room_shapes=_room_shapes(fabric, view),
                         can_move=lambda i: bool(workspace_of.get(i["uid"])) and may_modify(workspace_of[i["uid"]]))
+
+
+def _fabric(db, plan, view: dict) -> Optional[dict]:
+    """The walls, doors and windows of the plan's drawing, on its floor; none while its scale is a guess."""
+    from app.models.indoor import PlaceLevel
+    from app.services import plan_layers, plan_walls
+
+    if not view.get("scale_known"):
+        return None
+    read = plan_walls.of_plan(plan, float(view["metres_per_px"]))
+    if not read:
+        return None
+    level = db.get(PlaceLevel, plan.level_uid) if plan.level_uid else None
+    return {**read, "height": (level.height_m if level else None) or read.get("height"),
+            "floor_m": plan_layers.floor_height(db, plan.level_uid)}
+
+
+def _room_shapes(fabric: Optional[dict], view: dict) -> dict[str, list]:
+    if not fabric:
+        return {}
+    mpp = float(view["metres_per_px"])
+    # Only the rooms of the floor the walls stand on: another floor's would end at walls that are not theirs.
+    points = {i["uid"]: [i["x"] * mpp, i["y"] * mpp] for i in view["room_points"]
+              if abs((i.get("floor_m") or 0) - fabric["floor_m"]) < 0.01}
+    return _closed(json.dumps(fabric, sort_keys=True), json.dumps(points, sort_keys=True))
+
+
+@lru_cache(maxsize=32)
+def _closed(fabric: str, points: str) -> dict[str, list]:
+    from app.services import plan_walls
+    return plan_walls.rooms(json.loads(fabric), json.loads(points))

@@ -402,7 +402,9 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
                             "name": r.get("name") or (rec.name if rec else ""), "type": rec.type if rec else "Room",
                             "layer": "places", "points": [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]})
     as_walls = {d["uid"] for d in drawn_rooms if d["uid"]}
-    # A room is its walls, not a block in the middle of it: a room known only by its point has no body in 3D.
+    # A room is its walls, not a block in the middle of it: one known only by its point is its floor, as far as the
+    # drawing's walls close it (scene/compiler.py).
+    room_points = [i for i in view["items"] if i["type"] in ROOM_TYPES and i["uid"] not in as_walls | walled]
     view["items"] = [i for i in view["items"] if i["uid"] not in as_walls and i["type"] not in ROOM_TYPES]
     units = []
     for unit_uid, rack_uid in view["held"].items():
@@ -427,7 +429,7 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
             i["shape"] = "desk"
             i["peripherals"] = _peripherals(db, a, may)
     return {**view, "units": units, "relations": edges,
-            "drawn_rooms": drawn_rooms}
+            "drawn_rooms": drawn_rooms, "room_points": room_points}
 
 
 # --------------------------------------------------------------------------- shapes

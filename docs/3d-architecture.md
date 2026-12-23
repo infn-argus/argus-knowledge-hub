@@ -103,7 +103,7 @@ The compiler resolves chains and sends each entity's pose **relative to its pare
 ### 2.4 Provenance
 
 Every pose and dimension carries `{"source", "record", "by", "at"}`; `source` is one of `survey`, `beam_model`,
-`map_fit`, `plan_point`, `field`, `rack_mounting`, `catalogue`, `product_model`, `asset_type`, `parametric`,
+`map_fit`, `plan_point`, `drawing`, `field`, `rack_mounting`, `catalogue`, `product_model`, `asset_type`, `parametric`,
 `assumed`; `record` names the authoritative record (e.g. `indoor_placement:<uid>`).
 
 ### 2.5 Uncertainty
@@ -196,7 +196,8 @@ Built-in templates live in `backend/app/scene/templates/`; later, packages and d
 - **Versioned**: a template's `id@version` is part of every compiled geometry's identity; a change is a new version.
 
 The current client rules are the first templates: `generic`, `rack`, `rack_unit`, `desk`, `beam_element` (all
-kinds), `room`, `route`, `slab`, `beam_pipe`. Building plant has its own: `air_conditioner` (by its kind of unit),
+kinds), `room`, `route`, `slab`, `beam_pipe`, `room_floor`, and `plan_walls` (walls, doors and windows read from the plan's PDF,
+`docs/plan-drawing.md`). Building plant has its own: `air_conditioner` (by its kind of unit),
 `radiator`, `boiler`, `fan_coil`, `distribution_panel`, `emergency_light`, chosen by the record's type or the nearest
 type above it (`library.TYPE_TEMPLATES`).
 

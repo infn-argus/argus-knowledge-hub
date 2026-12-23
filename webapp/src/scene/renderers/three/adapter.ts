@@ -10,6 +10,7 @@
  * Picking data sits on each mesh's `userData` (a `Picked`), and the record each entity stands for is in `byUid`.
  */
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { batchParts, type Batch } from "./batches";
 import { uidOf, type SceneDocument, type SceneEntity, type ScenePart, type Vec3 } from "../../types";
 
@@ -158,6 +159,21 @@ export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: r
     return p;
   };
 
+  /** Many boxes nobody picks (a building's walls), as one mesh per colour. */
+  const merged = (parts: ScenePart[]): THREE.Object3D[] => {
+    const by = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    for (const p of parts) {
+      const s = p.size ?? [0, 0, 0], at = p.at ?? [0, 0, 0], m = material(p);
+      const geo = new THREE.BoxGeometry(s[0], s[1], s[2]).rotateY(p.yaw ?? 0).translate(at[0], at[1], at[2]);
+      by.set(m, [...(by.get(m) ?? []), geo]);
+    }
+    return [...by].map(([m, list]) => {
+      const mesh = new THREE.Mesh(mergeGeometries(list), m);
+      list.forEach((g) => g.dispose());
+      return mesh;
+    });
+  };
+
   const layerOf = (e: SceneEntity) => (e.layer && groups[e.layer] ? e.layer : fallback);
   const build = (e: SceneEntity): THREE.Group => {
     const known = objects.get(e.id);
@@ -176,7 +192,15 @@ export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: r
     }
     const geometry = doc.geometries[e.geometry[representation] ?? Object.values(e.geometry)[0]];
     let unknown = false;
-    for (const p of geometry?.parts ?? []) {
+    let parts = geometry?.parts ?? [];
+    if (!own && parts.length > 8 && parts.every((p) => p.prim === "box" && !p.record && !p.edges)) {
+      for (const o of merged(parts)) {
+        o.userData = { owner: null, part: e.kind };
+        g.add(o);
+      }
+      parts = [];
+    }
+    for (const p of parts) {
       const made = partObjects(p);
       if (!made.length && !["box", "cylinder", "plane", "extrusion", "tube", "polyline"].includes(p.prim)) unknown = true;
       // A part that is a record of its own (a monitor on a desk) selects that record; the rest select their entity.

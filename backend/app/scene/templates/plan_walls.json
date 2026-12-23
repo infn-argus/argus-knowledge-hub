@@ -1,0 +1,39 @@
+{
+ "id": "plan_walls",
+ "version": 1,
+ "representation": "schematic",
+ "description": "The walls, doors and windows read from a plan's drawing (services/plan_walls.py), as boxes the compiler worked out.",
+ "params": {
+  "boxes": {
+   "type": "list",
+   "default": []
+  }
+ },
+ "parts": [
+  {
+   "repeat": {
+    "over": "boxes",
+    "as": "b"
+   },
+   "parts": [
+    {
+     "part": "=b[0]",
+     "prim": "box",
+     "size": [
+      "b[1]",
+      "b[2]",
+      "b[3]"
+     ],
+     "at": [
+      "b[4]",
+      "b[5]",
+      "b[6]"
+     ],
+     "yaw": "b[7]",
+     "colour": "=b[8]",
+     "opacity": "b[9]"
+    }
+   ]
+  }
+ ]
+}
