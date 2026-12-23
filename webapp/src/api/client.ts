@@ -2678,8 +2678,6 @@ export const indoorApi = {
    *  and which way each is from the first. */
   /** What the plan shows over its drawing, layer by layer (docs/plan-layers.md). */
   layers: (uid: string) => request<PlanLayersView>(`/v1/plans/${uid}/layers`),
-  /** The same, for the 3D view: the scale, the units in the racks at their units, the relations between them. */
-  scene: (uid: string) => request<PlanSceneView>(`/v1/plans/${uid}/scene`),
   /** The plan as a renderer-independent scene (argus.scene/1.0, docs/3d-architecture.md §5). */
   scene3d: (uid: string) => request<SceneDocument>(`/v1/plans/${uid}/scene3d`),
   show: (records: string[]) => request<FloorPlanShow>(`/v1/floor-plan/show?records=${encodeURIComponent(records.join(","))}`),
@@ -3819,21 +3817,6 @@ export interface TunnelView {
   rooms: (TunnelRef & { from_s: number; to_s: number })[];
   /** Every element has its s: drawn to scale. */
   with_s: boolean;
-}
-
-export interface PlanSceneUnit {
-  uid: string; key: string | null; name: string; type: string; rack_uid: string;
-  start_u: number | null; height_u: number | null; face: "front" | "rear" | "both" | null; kind: string | null;
-}
-
-export interface PlanSceneView extends PlanLayersView {
-  metres_per_px: number;
-  /** False: the plan is not placed on the map; `scale_from` says what its scale is taken from. */
-  scale_known: boolean;
-  units: PlanSceneUnit[];
-  relations: { from: string; to: string; type: string }[];
-  /** On a plan ARGUS drew, its rooms, as walls; `uid` is the room record a room stands for, if any. */
-  drawn_rooms?: (Omit<PlanShape, "uid"> & { uid: string | null })[];
 }
 
 /** A change an assistant proposed through MCP, waiting for a person (docs/mcp-proposals.md). */

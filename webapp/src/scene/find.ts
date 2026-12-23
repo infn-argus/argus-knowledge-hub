@@ -1,0 +1,38 @@
+/** Finding records in a scene, and what it knows of how sure their places are. No three.js here. */
+import { uidOf, type SceneDocument, type SceneRecord } from "./types";
+
+const squash = (s: string) => s.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+
+/** The records that can be selected, each once, a desk's monitors too. */
+export function recordsOf(doc: SceneDocument): SceneRecord[] {
+  const out = new Map<string, SceneRecord>();
+  for (const e of doc.entities) if (e.record && e.flags?.selectable !== false) out.set(e.record.uid, e.record);
+  for (const r of Object.values(doc.records ?? {})) if (!out.has(r.uid)) out.set(r.uid, r);
+  return [...out.values()];
+}
+
+/** The records whose key, name or type hold every word typed, whatever their separators and accents ("ac 43" finds
+ *  LNF-AC-0043). Fewer than two letters or digits find nothing. Those whose key or name holds it come first. */
+export function findIn(records: SceneRecord[], text: string): SceneRecord[] {
+  const words = text.split(/\s+/).map(squash).filter(Boolean);
+  if (words.join("").length < 2) return [];
+  const all = (s: string) => words.every((w) => s.includes(w));
+  const rank = (r: SceneRecord) => {
+    const named = [r.key ?? "", r.name ?? ""].map(squash);
+    return named.some(all) ? 0 : all([...named, squash(r.type ?? "")].join(" ")) ? 1 : 2;
+  };
+  return records.map((r) => ({ r, k: rank(r) })).filter((x) => x.k < 2)
+    .sort((a, b) => a.k - b.k || (a.r.key ?? a.r.name ?? "").localeCompare(b.r.key ?? b.r.name ?? "", undefined, { numeric: true }))
+    .map((x) => x.r);
+}
+
+/** How far off the records standing on the plan may be, in metres, for those not known to half a metre (§2.5). */
+export function unsureOf(doc: SceneDocument): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const e of doc.entities) {
+    const h = Math.round(e.pose.uncertainty.h_m * 10) / 10;   // half a pixel over half a metre is not worth saying
+    const uid = uidOf(e.id);
+    if (uid && e.role === "equipment" && e.parent === doc.scene.id && h > 0.5) out.set(uid, h);
+  }
+  return out;
+}

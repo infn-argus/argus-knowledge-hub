@@ -3,17 +3,15 @@
  *
  * For each fixture, the server's compiled scene (docs/scene/fixtures/*.scene.json) is built by the adapter into a
  * three.js scene. What three.js then holds is read back in world space: each mesh's centre, size, turn, colour and
- * opacity, the room extrusions, the routes and the beam pipe. It must equal what the page drew from the same records
- * (*.legacy.json, written by scene-legacy-parity.test.ts from the page's own code) to a millimetre. The backend's
- * test_scene_compiler.py holds the compiler to the same files, so the server, the adapter and the old drawing
- * cannot drift apart.
+ * opacity, the room extrusions, the routes and the beam pipe. It must equal what the page drew by itself from the same
+ * records before the server compiled scenes (*.legacy.json: kept as it was written then) to a millimetre. The backend's
+ * test_scene_compiler.py holds the compiler to the same files, so the server and the adapter cannot drift apart.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { PROXY } from "../scene/renderers/three/batches";
-import { engineOf } from "../pages/map/Plan3DPage";
 import { buildScene, relationsOf, type BuiltScene } from "../scene/renderers/three/adapter";
 import type { SceneDocument, Vec3 } from "../scene/types";
 
@@ -269,18 +267,6 @@ describe("repeated parts are drawn in one call", () => {
     const gid = doc.entities[0].geometry.schematic, g = doc.geometries[gid];
     const glass = { ...doc, geometries: { ...doc.geometries, [gid]: { ...g, parts: g.parts.map((p) => ({ ...p, opacity: 0.5 })) } } };
     expect(buildScene(glass, new THREE.Group(), LAYERS).batches.length).toBe(0);
-  });
-});
-
-describe("which drawing the page uses", () => {
-  it("the server's scene, unless the previous one was asked for", () => {
-    localStorage.clear();
-    expect(engineOf(null)).toBe("scene3d");
-    localStorage.setItem("argus.plan3d.previous", "1");
-    expect(engineOf(null)).toBe("legacy");
-    expect(engineOf("scene3d")).toBe("scene3d");
-    localStorage.clear();
-    expect(engineOf("legacy")).toBe("legacy");
   });
 });
 

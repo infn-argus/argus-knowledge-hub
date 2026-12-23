@@ -1,6 +1,6 @@
 # One 3D for the web, ARGUS Field and AR
 
-Status: **revision 3, final for implementation** (2026-12-20). P0 and P1 are being implemented (§16); the rest is
+Status: **revision 3, final for implementation** (2026-12-20). P0, P1 and P2 are implemented (§16); the rest is
 the agreed direction. Each phase ships on its own; the current 3D (web page and the app's embedded view) stays
 until its replacement passes the compatibility and parity tests of §13.
 
@@ -111,8 +111,9 @@ Every pose and dimension carries `{"source", "record", "by", "at"}`; `source` is
 `{"h_m", "v_m", "yaw_rad"}` (1σ). Per source: `survey` from the survey; `map_fit` from `residual_m`; `plan_point`
 from the scale source (`map`: residual; `beamline`: spread of the beam scale; `assumed`: 25 % of the distance from
 the plan origin) plus half a pixel; `rack_mounting` ½ U vertically; `field` as reported. Independent σ add in
-quadrature along a chain; a parent's yaw σ adds `distance × σ_yaw` to its children's horizontal σ. Clients draw σ >
-0.5 m or `assumed` as translucent with a badge; AR refuses to anchor a root whose scale is `assumed`.
+quadrature along a chain; a parent's yaw σ adds `distance × σ_yaw` to its children's horizontal σ. Clients say σ >
+0.5 m or `assumed` of the record selected, and draw such records translucent on request (on a plan whose scale is
+assumed that is all of them); AR refuses to anchor a root whose scale is `assumed`.
 
 ---
 
@@ -564,7 +565,7 @@ patches; immutable blobs; chunk-local coordinates; compressed textures.
 | Level | What |
 |---|---|
 | Contract | every fixture and every live `scene3d` response validates against `argus.scene-1.schema.json`; templates against `argus.geometry-template-1.schema.json` |
-| **Parity** (P1–P2) | the same input scenes (`docs/scene/fixtures/*.view.json`) → today's TypeScript (`scene3d.ts`, `beamSymbols.ts`, the page's composition) produces `*.legacy.json` (world-space bodies, outlines, anchors); the compiler's output, composed to world space, must match it to 1 mm and 1 mrad. Both sides test against the same committed file |
+| **Parity** (P1–P2) | the same input scenes (`docs/scene/fixtures/*.view.json`) → the web's own drawing before P2 produced `*.legacy.json` (world-space bodies, outlines, anchors); the compiler's output, composed to world space, must match it to 1 mm and 1 mrad. Both sides test against the same committed file |
 | Golden | the compiler's output for each fixture is committed (`*.scene.json`) and compared |
 | **Transforms** | known chains (plan → rack → slot → unit), yaw convention (`rotation_deg` 0 faces -Z, 90 faces +X: clockwise seen from above), floor heights, plan ↔ ENU ↔ WGS 84 round trips against the plan's fit, shear and scale-error detection, uncertainty propagation |
 | Templates | expression language (allowed and refused constructs), repeat/when/variants, parameter defaults and types, version identity |
@@ -578,8 +579,8 @@ patches; immutable blobs; chunk-local coordinates; compressed textures.
 
 ## 14. Compatibility
 
-- `/v1/plans/{uid}/scene`, the 3D page and the app's embedded 3D are untouched until P2/P4 pass parity; then they are
-  switched, and `scene3d.ts`'s geometry is removed (its non-geometry helpers stay).
+- The web's 3D page, and so the app's embedded 3D, draws `scene3d` only since P2; `/v1/plans/{uid}/scene` stays for the
+  app's 2D plan. `scene3d.ts` keeps its helpers and the beam model's shapes.
 - The 2D plan's beam symbols (`beamSymbols.ts`) stay in the web until the 2D plan reads resolved poses from the
   compiler; the compiler's port of `beamAxis`/`onBeam` is parity-tested against it meanwhile.
 - New tables are additive; nothing existing is migrated.
@@ -599,7 +600,7 @@ conditions and their live source; iOS distribution.
 |---|---|---|
 | **P0 Contract** | this document; `argus.scene-1.schema.json`; `argus.geometry-template-1.schema.json`; fixtures (`*.view.json` inputs built from synthetic data covering desks, racks with every kind of unit, rooms/zones/routes, upper floors, beamlines with snapping and gaps); `*.legacy.json` produced by today's TypeScript | schema validates the fixtures; the TypeScript reproduces the legacy files in CI |
 | **P1 Library core + compiler** | template engine and built-in templates; `geometry_definitions` table; resolver; frames, composition, provenance, uncertainty; compiler on top of `plan_layers.scene`; `GET /v1/plans/{uid}/scene3d`, `GET /v1/assets/{uid}/geometry`; golden and parity tests | parity to 1 mm on every fixture; schema-valid live responses; permission tests; `/scene` unchanged |
-| P2 Web adapter | three.js adapter (instancing, styles, typed actions); `Plan3DPage` on `scene3d` behind a switch until screenshot parity | screenshots and interaction conformance pass; switch removed |
+| **P2 Web adapter** | three.js adapter (instancing, styles, typed actions); `Plan3DPage` on `scene3d` behind a switch until screenshot parity | screenshots and interaction conformance pass; switch removed |
 | P3 Flutter benchmark | prototypes, `argus_ar` minimal, Flutter ≥ 3.47.6, app version header | report; backend chosen |
 | P4 Flutter renderer, revisions, offline | native renderer; WebView 3D removed after parity; revision counter, complete patches, scope fingerprints, caching and revocation | parity with the web on fixtures; offline from cache; revocation test |
 | P5 Geometry management | 3D tab; secure import pipeline; blobs; points; proposals | GLB on a product model shown on web and app; units mount by points; cables on ports |
@@ -607,13 +608,12 @@ conditions and their live source; iOS distribution.
 | P7 AR alignment + validation | references, label capture, solver, quality, validation mode, metrics, replay | §10 acceptance at ANNEX and AB1 before release |
 | P8 AR use and more variants | AR view with actions and navigation; beam fiducials; building scenes; historical/planned/configuration variants; physics/functional representations from the beam model | LINAC aligned on fiducials; variants schema-valid and parity-tested |
 
-**Status (2026-12-20).** P0 and P1 are implemented; nothing renders from `scene3d` yet, and the web's `Plan3DPage`
-and the app are unchanged.
+**Status (2026-12-23).** P0, P1 and P2 are implemented. The app shows the web's view.
 
 - Contract: `docs/scene/argus.scene-1.schema.json`, `docs/scene/argus.geometry-template-1.schema.json`.
 - Fixtures: `docs/scene/fixtures/{annex-desks,rack-room,beamline,floors}.{view,legacy,scene}.json`. The `legacy`
-  files are written by `webapp/src/__tests__/scene-legacy-parity.test.ts` (`SCENE_FIXTURES_WRITE=1`), the `scene` files by
-  `backend/tests/test_scene_compiler.py` (same variable).
+  files were written by the web's own drawing, now gone; the `scene` files are by
+  `backend/tests/test_scene_compiler.py` (`SCENE_FIXTURES_WRITE=1`).
 - Library and compiler: `backend/app/scene/` (`expr.py` the expression language, `templates.py` and `templates/*.json`,
   `library.py` the resolver, `frames.py`, `placement.py` the beam snapping, pipe and floor slabs ported from
   `scene3d.ts`, `compiler.py`).
@@ -623,12 +623,11 @@ and the app are unchanged.
 - Not yet built: definitions are only read, with no API or UI to write them (P5). Revision counters and patches come
   in P4; navigation, AR and variants later.
 
-**P2 (in progress).** The web's three.js adapter draws `scene3d`: `webapp/src/scene/types.ts` (the contract's
+**P2 is done.** The web's three.js adapter draws `scene3d`: `webapp/src/scene/types.ts` (the contract's
 types), `webapp/src/scene/renderers/three/adapter.ts` (`buildScene`: one group per entity at its pose, units inside
 their rack's group, a mesh per part, buffers and materials shared between identical parts, picking data per mesh,
 unknown primitives drawn as their bounds; `relationsOf`). `Plan3DPage` draws through the
-adapter; the drawing before it stays for one release behind the "Previous drawing" switch, remembered per browser, or
-`?engine=legacy`. The page also takes from the scene what it shows beside it (names, relations and their anchors, the scale
+adapter, and only so: the drawing before it is gone. The page also takes from the scene what it shows beside it (names, relations and their anchors, the scale
 note) and whether a record may be moved (its `move` action); the move request uses the entity's `placement`. The
 document gained `records` (records that are parts of another entity's geometry, such as a monitor on a desk, so a
 pick can name them). Parity: `webapp/src/__tests__/scene-three-adapter.test.ts` builds each fixture with the adapter
@@ -637,7 +636,14 @@ the pipe, relation anchors), and must equal `*.legacy.json` to 1 mm. Repeated op
 one call each (`batches.ts`: an `InstancedMesh` draws them, the meshes stay for picking, moving and measuring);
 the largest live plan goes from 257 draw calls to about 19. The selection's look comes from the scene's `selected`
 style (`colour`, `emissive`, `outline`, `pin`, `pin_colour`). Compared on live plans on 2026-12-22 (AB1, ANNEX, the
-ELI-NP areas, the demo's accelerator building): no difference seen. Still to do: the other styles (§7.2: hovered,
-related, search hits, uncertainty) are in the scene and not drawn; then the previous drawing and
-`scene-legacy-parity.test.ts` go.
+ELI-NP areas, the demo's accelerator building): no difference seen.
+
+What stands out (§7.2) is drawn by `marks.ts` from the scene's styles: what is pointed at, what is related to the
+selection, what was searched for (**Find on this plan**: key, name and type, `webapp/src/scene/find.ts`), and on
+request what is not known to stand within half a metre (**Approximate positions**). A part under two marks shows the
+stronger: selected, hovered, related, found. The outlines of a style are one draw call. `has_open_ticket`,
+`restricted_area` and `position_empty` are drawn when the scene carries what they are about (P4 and later).
+
+The `*.legacy.json` files are what the page drew by itself, as last written by its own code; the compiler and the
+adapter are both held to them. After an intended change of how something looks they are corrected by hand.
 

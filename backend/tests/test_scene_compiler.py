@@ -3,8 +3,8 @@
 * Contract: every fixture's compiled scene, and a live `scene3d` answer, validate against
   docs/scene/argus.scene-1.schema.json; the built-in templates against argus.geometry-template-1.schema.json.
 * Golden: the compiler's output for each fixture equals the committed docs/scene/fixtures/*.scene.json.
-* Parity: composed to world space, it matches what the web draws today (*.legacy.json, produced by the web's own
-  TypeScript in webapp/src/__tests__/scene-legacy-parity.test.ts) to a millimetre.
+* Parity: composed to world space, it matches what the web drew by itself before it (*.legacy.json, kept as they were
+  written then; after an intended change of how something looks, correct them by hand) to a millimetre.
 * Transforms, templates, the expression language, the library's resolution order, permissions and the endpoints.
 
 Regenerate the golden files after an intended change with SCENE_FIXTURES_WRITE=1.
@@ -119,7 +119,7 @@ def _key(b):
 
 
 @pytest.mark.parametrize("fixture", FIXTURES, ids=lambda p: p.name)
-def test_the_compiled_scene_matches_what_the_web_draws_today(fixture):
+def test_the_compiled_scene_matches_what_the_web_drew_by_itself(fixture):
     legacy = json.loads(fixture.with_name(fixture.name.replace(".view.json", ".legacy.json")).read_text())
     got = _world(compiler.compile_view(json.loads(fixture.read_text())))
     want_bodies, got_bodies = sorted(legacy["bodies"], key=_key), sorted(got["bodies"], key=_key)
@@ -144,6 +144,40 @@ def test_the_compiled_scene_matches_what_the_web_draws_today(fixture):
     assert set(got["anchors"]) == set(legacy["anchors"])
     for k, w in legacy["anchors"].items():
         assert _close(got["anchors"][k], w), k
+
+
+# --------------------------------------------------------------------------- racks of any capacity
+
+U_M, RACK_BASE = 0.04445, 0.1
+
+
+def _pdu_and_unit(units):
+    rack = templates.get("rack")
+    def at(**mounted):
+        t, _, child = templates.slot(rack, {"units": units}, "unit", {"start_u": None, "height_u": None, "face": None,
+                                                                      "kind": None, "type": "", **mounted})
+        return t, child["height"]
+    return at(height_u=0, face="rear", kind="zero_u"), at(start_u=12, height_u=1, face="front", kind="device")
+
+
+@pytest.mark.parametrize("units", [12, 24, 42, 48])
+def test_a_cabinet_is_as_tall_as_its_units(units):
+    d = templates.dims(templates.get("rack"), {"units": units})
+    assert d["h"] == pytest.approx(units * U_M + 0.1) and d["w"] == 0.6
+
+
+@pytest.mark.parametrize("units", [None, 0, -1, 101, 12.5, math.nan, math.inf, "12"])
+def test_a_cabinet_is_two_metres_when_its_units_are_not_known(units):
+    assert templates.dims(templates.get("rack"), {"units": units})["h"] == 2.0
+
+
+def test_what_has_no_unit_stays_inside_a_short_cabinet_and_u12_is_as_high_in_any():
+    (pdu, tall), u12 = _pdu_and_unit(12)
+    h = templates.dims(templates.get("rack"), {"units": 12})["h"]
+    assert RACK_BASE - 1e-9 <= pdu[1] - tall / 2 and pdu[1] + tall / 2 <= RACK_BASE + h + 1e-9
+    assert pdu[2] > 0 > u12[0][2]                                 # on the rear, and on the front
+    assert u12[0][1] == pytest.approx(RACK_BASE + 11.5 * U_M)
+    assert _pdu_and_unit(42)[1] == u12
 
 
 # --------------------------------------------------------------------------- transforms

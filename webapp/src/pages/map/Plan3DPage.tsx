@@ -3,14 +3,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { indoorApi, type PlanLayerId, type PlanSceneView } from "../../api/client";
+import { indoorApi } from "../../api/client";
 import { buildScene, relationsOf, type Picked } from "../../scene/renderers/three/adapter";
 import { PROXY } from "../../scene/renderers/three/batches";
+import { marksOf, type Marks } from "../../scene/renderers/three/marks";
+import { findIn, recordsOf, unsureOf } from "../../scene/find";
 import type { SceneDocument, SceneStyle } from "../../scene/types";
 import { usePlanImage } from "../../components/PlanView";
-import { BEAM_Y, RACK, anchors, arc, bodyOf, deskParts, drawnRelations, elementParts, floorOf, floorSlabs, pipeSegments, planPointOf, relationColour, turnOf, turned, unitBox, type Part } from "../../lib/scene3d";
-import { beamAxis, onBeam } from "../../lib/beamSymbols";
-import { LAYER_COLOUR } from "./PlanLayersPage";
+import { arc, drawnRelations, planPointOf, turnOf, turned } from "../../lib/scene3d";
 import { useRights } from "../../lib/permissions";
 import { isEmbedded } from "../../api/session";
 
@@ -22,29 +22,14 @@ const SHOWN: { id: Shown; label: string }[] = [
 ];
 /** Walls cut low, to see into the rooms from the side. */
 const LOW_WALLS = 0.35;
-const UNIT_COLOURS = ["#334155", "#1d4ed8", "#047857", "#7c3aed", "#b45309", "#be123c", "#0e7490"];
-const colourOfType = (t: string) => {
-  let h = 0;
-  for (const c of t) h = (h * 17 + c.charCodeAt(0)) >>> 0;
-  return UNIT_COLOURS[h % UNIT_COLOURS.length];
-};
+/** How many of the records found are listed. */
+const LISTED = 8;
 
-/** Which drawing the page uses (docs/3d-architecture.md roadmap P2): `scene3d` draws the server's compiled scene
- *  (`/scene3d`) through the three.js adapter; `legacy`, the drawing before it, builds the geometry here from `/scene`
- *  and is kept for one release as a way back. `?engine=` picks one for a visit; the page's switch is remembered in
- *  this browser. */
-type Engine = "legacy" | "scene3d";
-const PREVIOUS_KEY = "argus.plan3d.previous";
-export function engineOf(param: string | null): Engine {
-  if (param === "legacy" || param === "scene3d") return param;
-  try { return localStorage.getItem(PREVIOUS_KEY) ? "legacy" : "scene3d"; } catch { return "scene3d"; }
-}
-
-/** How what is selected stands out when the scene does not say (the previous drawing). */
+/** How what is selected stands out when the scene does not say. */
 const SELECTED: SceneStyle = { colour: "#f59e0b", emissive: 0.55, outline: true, pin: true, pin_colour: "#ea580c" };
 
 type P3v = [number, number, number];
-/** What the page needs besides the drawing, from either source. */
+/** What the page needs of the scene besides its drawing. */
 interface Model {
   uid: string; name: string;
   /** Where the scale comes from when the plan is not placed on the map; null when it is. */
@@ -54,25 +39,9 @@ interface Model {
   anchors: Map<string, P3v>;
   names: Map<string, string>;
   /** A record standing on this plan: where it is (plan px), the way it faces, the plan it is placed on instead (if
-   *  any), whether this viewer may move it, and its room and floor when the source says them. */
+   *  any), whether this viewer may move it, and its room and floor when its placement says them. */
   placeOf: (uid: string) => { x: number; y: number; rotation: number; onPlan: string | null; may: boolean;
                               place?: { place_uid: string | null; level_uid: string | null } } | null;
-}
-
-function modelOfView(v: PlanSceneView, canModify: boolean): Model {
-  const items = new Map(v.items.map((i) => [i.uid, i]));
-  return {
-    uid: v.uid, name: v.name, scaleFrom: v.scale_known ? null : v.scale_from ?? "assumed",
-    mpp: v.metres_per_px, widthPx: v.width_px, heightPx: v.height_px,
-    relations: v.relations.map((r) => ({ ...r, colour: relationColour(r.type) })),
-    anchors: anchors(v),
-    names: new Map<string, string>([...v.items, ...v.units, ...v.outlines, ...v.routes, ...(v.drawn_rooms ?? [])]
-      .flatMap((x) => (x.uid ? [[x.uid, x.key || x.name] as [string, string]] : []))),
-    placeOf: (uid) => {
-      const i = items.get(uid);
-      return i ? { x: i.x, y: i.y, rotation: i.rotation ?? 0, onPlan: i.on_plan ?? null, may: canModify } : null;
-    },
-  };
 }
 
 function modelOfScene(doc: SceneDocument): Model {
@@ -112,10 +81,7 @@ export default function Plan3DPage() {
   const [params] = useSearchParams();
   const rights = useRights();
   const focus = params.get("focus"), focusIn = params.get("in");
-  const [engine, setEngine] = useState<Engine>(() => engineOf(params.get("engine")));
-  const legacyQ = useQuery({ queryKey: ["plan-scene", uid], queryFn: () => indoorApi.scene(uid), enabled: !!uid && engine === "legacy" });
-  const sceneQ = useQuery({ queryKey: ["plan-scene3d", uid], queryFn: () => indoorApi.scene3d(uid), enabled: !!uid && engine === "scene3d" });
-  const q = engine === "scene3d" ? sceneQ : legacyQ;
+  const q = useQuery({ queryKey: ["plan-scene3d", uid], queryFn: () => indoorApi.scene3d(uid), enabled: !!uid });
   const image = usePlanImage(uid);
   const [on, setOn] = useState<Set<Shown>>(new Set(["places", "racks", "beamline", "fixed", "devices", "walls"]));
   const [lowWalls, setLowWalls] = useState(false);
@@ -123,7 +89,9 @@ export default function Plan3DPage() {
   const [types, setTypes] = useState<Set<string> | null>(null);
   const [onlySelected, setOnlySelected] = useState(true);
   const [picked, setPicked] = useState<Picked | null>(null);
-  const [hover, setHover] = useState<{ text: string; x: number; y: number } | null>(null);
+  const [hover, setHover] = useState<{ uid: string; text: string; x: number; y: number } | null>(null);
+  const [text, setText] = useState("");
+  const [unsureOn, setUnsureOn] = useState(false);
   // Moving the record selected: where it would go (a point of the plan) and the way it would face, shown at once,
   // saved as its new placement.
   const [moving, setMoving] = useState<{ uid: string; x: number; y: number; rotation: number } | null>(null);
@@ -135,15 +103,16 @@ export default function Plan3DPage() {
   const world = useRef<{ groups: Record<string, THREE.Group>; relations: THREE.Group; select: THREE.BoxHelper;
                          scene: THREE.Scene; byUid: Map<string, THREE.Object3D>; reset: () => void;
                          groupOf: Map<string, THREE.Group>; fly: (o: THREE.Object3D) => void;
-                         mark: THREE.Group; glow: THREE.Mesh; tinted: Map<THREE.Mesh, THREE.Material>;
+                         mark: THREE.Group; glow: THREE.Mesh; marks: Marks;
                          rest: Map<string, { at: THREE.Vector3; yaw: number }>; sync: () => void } | null>(null);
   // Where the view was when the scene is built again (fetched anew, its drawing loaded): it stays there.
   const seen = useRef<{ uid: string; target: THREE.Vector3; position: THREE.Vector3 } | null>(null);
 
-  const v = engine === "legacy" ? legacyQ.data : undefined;
-  const doc = engine === "scene3d" ? sceneQ.data : undefined;
-  const model = useMemo(() => (doc ? modelOfScene(doc) : v ? modelOfView(v, rights.can_modify) : null),
-                        [doc, v, rights.can_modify]);
+  const doc = q.data;
+  const model = useMemo(() => (doc ? modelOfScene(doc) : null), [doc]);
+  const records = useMemo(() => (doc ? recordsOf(doc) : []), [doc]);
+  const found = useMemo(() => findIn(records, text), [records, text]);
+  const unsure = useMemo(() => (doc ? unsureOf(doc) : new Map<string, number>()), [doc]);
   const selected = doc?.styles?.selected ?? SELECTED;
   // Where records were saved since the scene was fetched: what is fetched later says it itself.
   const placed = useRef(new Map<string, { x: number; y: number; rotation: number; at: number }>());
@@ -162,7 +131,7 @@ export default function Plan3DPage() {
   // The scene: built once per plan.
   useEffect(() => {
     const el = host.current;
-    if (!el || !model) return;
+    if (!el || !model || !doc) return;
     const W = el.clientWidth, H = el.clientHeight;
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -181,7 +150,7 @@ export default function Plan3DPage() {
     scene.add(sun);
 
     // The drawing lies on the floor its walls stand on (an upper one: just above its slab).
-    const base = doc?.entities.find((e) => e.kind === "wall")?.pose.t[1] ?? 0;
+    const base = doc.entities.find((e) => e.kind === "wall")?.pose.t[1] ?? 0;
     const floorY = base ? base + 0.01 : 0;
     const fw = model.widthPx * model.mpp, fd = model.heightPx * model.mpp;
     // The whole floor in view, from the south and above, whatever the shape of the window: the distance at which
@@ -218,28 +187,9 @@ export default function Plan3DPage() {
       });
     }
 
-    let groups: Record<string, THREE.Group> = {};
-    let byUid = new Map<string, THREE.Object3D>();
-    let groupOf = new Map<string, THREE.Group>();   // what stands on this plan itself: what can be moved here
-    // What the pointer can pick: every tagged mesh, a desk's parts too (the desk is selected as a whole).
-    let pickable: THREE.Object3D[] = [];
-    let sync = () => {};
-    if (doc) {
-      // The server's scene, drawn by the adapter: every size, colour and position as the scene says.
-      ({ groups, byUid, movable: groupOf, pickable, sync } = buildScene(doc, scene, SHOWN.map((x) => x.id)));
-    } else if (v) {
-      for (const s of SHOWN) {
-        groups[s.id] = new THREE.Group();
-        scene.add(groups[s.id]);
-      }
-      const tag = (o: THREE.Object3D, p: Picked, selectAs?: THREE.Object3D) => {
-        o.userData = p;
-        pickable.push(o);
-        if (selectAs) { if (!byUid.has(p.uid)) { byUid.set(p.uid, selectAs); selectAs.userData = p; } }
-        else byUid.set(p.uid, o);
-      };
-      drawLegacy(v, groups, tag, groupOf);
-    }
+    // The server's scene, drawn by the adapter: every size, colour and position as the scene says. `groupOf` is what
+    // stands on this plan itself: what can be moved here.
+    const { groups, byUid, movable: groupOf, pickable, sync } = buildScene(doc, scene, SHOWN.map((x) => x.id));
     // Where each record that can be moved stands, to put it back when a move is dropped.
     const rest = new Map([...groupOf].map(([id, g]) => [id, { at: g.position.clone(), yaw: g.rotation.y }]));
     for (const id of placed.current.keys()) {
@@ -272,6 +222,7 @@ export default function Plan3DPage() {
     mark.add(cone, head);
     mark.visible = false;
     scene.add(mark);
+    const marks = marksOf(scene, byUid, doc.styles, sync);
     // Going to something: it becomes the centre the view turns around, seen from the same side, close enough to
     // fill the view.
     let glide: { t0: number; from: [THREE.Vector3, THREE.Vector3]; to: [THREE.Vector3, THREE.Vector3] } | null = null;
@@ -286,7 +237,7 @@ export default function Plan3DPage() {
       glide = { t0: performance.now(), from: [controls.target.clone(), camera.position.clone()],
                 to: [centre, centre.clone().add(away)] };
     };
-    world.current = { groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, tinted: new Map(), rest, sync };
+    world.current = { groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, marks, rest, sync };
     const focused = focus ? byUid.get(focus) ?? (focusIn ? byUid.get(focusIn) : undefined) : undefined;
     if (focused && !kept) {
       setPicked(focused.userData as Picked);
@@ -324,12 +275,14 @@ export default function Plan3DPage() {
       setPicked(h ? (h.object.userData as Picked) : null);
     };
     let frame = 0;
+    const onLeave = () => { cancelAnimationFrame(frame); setHover(null); };
     const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch" || e.buttons) return onLeave();   // a finger, or the view being turned: nothing is pointed at
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const h = hit(e);
         const r = el.getBoundingClientRect();
-        setHover(h ? { text: `${h.object.userData.key || h.object.userData.name} · ${h.object.userData.type}`,
+        setHover(h ? { uid: h.object.userData.uid, text: `${h.object.userData.key || h.object.userData.name} · ${h.object.userData.type}`,
                        x: e.clientX - r.left, y: e.clientY - r.top } : null);
       });
     };
@@ -343,6 +296,7 @@ export default function Plan3DPage() {
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
     renderer.domElement.addEventListener("pointermove", onMove);
+    renderer.domElement.addEventListener("pointerleave", onLeave);
     const ro = new ResizeObserver(() => {
       const w = el.clientWidth, h = el.clientHeight;
       renderer.setSize(w, h);
@@ -370,8 +324,9 @@ export default function Plan3DPage() {
       alive = false;
       seen.current = { uid: model.uid, target: (glide?.to[0] ?? controls.target).clone(), position: (glide?.to[1] ?? camera.position).clone() };
       ro.disconnect();
-      cancelAnimationFrame(frame);
+      onLeave();
       controls.dispose();
+      marks.dispose();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose?.();
@@ -403,40 +358,9 @@ export default function Plan3DPage() {
     w.scene.updateMatrixWorld(true); // the selection is measured where things stand, also before the first frame
     w.select.visible = !!o && selected.outline !== false;
     if (o) w.select.setFromObject(o);
-    // Its own colours back on what was selected before; this one tinted.
-    for (const [mesh, mat] of w.tinted) {
-      (mesh.material as THREE.Material).dispose();
-      mesh.material = mat;
-    }
-    w.tinted.clear();
     w.glow.visible = w.mark.visible = false;
     if (o) {
       const area = !!picked?.area;
-      if (!area) {
-        o.traverse((x) => {
-          const mesh = x as THREE.Mesh;
-          if (!mesh.isMesh || !(mesh.material instanceof THREE.MeshLambertMaterial)) return;
-          const lit = mesh.material.clone();
-          lit.emissive = new THREE.Color(selected.colour);
-          lit.emissiveIntensity = selected.emissive ?? 0.55;
-          w.tinted.set(mesh, mesh.material);
-          mesh.material = lit;
-        });
-      }
-      if (area) {
-        // A room or a zone: its floor (or glass) in the selection's colour, what stands in it still seen.
-        o.traverse((x) => {
-          const mesh = x as THREE.Mesh;
-          if (!mesh.isMesh || !(mesh.material instanceof THREE.MeshLambertMaterial)) return;
-          const lit = mesh.material.clone();
-          lit.color = new THREE.Color(selected.colour);
-          lit.emissive = new THREE.Color(selected.colour);
-          lit.emissiveIntensity = selected.emissive ?? 0.55;
-          lit.opacity = mesh.userData.part === "floor" ? 0.6 : 0.25;
-          w.tinted.set(mesh, mesh.material);
-          mesh.material = lit;
-        });
-      }
       const box = new THREE.Box3().setFromObject(o);
       const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
       if (!area) {
@@ -449,7 +373,6 @@ export default function Plan3DPage() {
       w.mark.position.set(centre.x, (area ? box.min.y + 3 : box.max.y) + 0.35 * big, centre.z);
       w.mark.visible = selected.pin !== false;
     }
-    w.sync();
     for (const o of w.relations.children as THREE.Mesh[]) {
       o.geometry.dispose();
       (o.material as THREE.Material).dispose();
@@ -465,6 +388,23 @@ export default function Plan3DPage() {
         new THREE.MeshBasicMaterial({ color: r.colour })));
     }
   }, [picked, relationsOn, chosen, onlySelected, model, image.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // What stands out: the selection, what is related to it, what is pointed at, what was searched for, and on request
+  // what is not known to stand exactly there. A room pointed at is only named: the pointer is always over one.
+  const pointed = hover && !world.current?.byUid.get(hover.uid)?.userData.area && !moving ? hover.uid : null;
+  useEffect(() => {
+    const w = world.current;
+    if (!w || !model) return;
+    const related = new Set<string>();
+    if (picked) {
+      for (const r of model.relations) {
+        if (r.from === picked.uid) related.add(r.to);
+        else if (r.to === picked.uid) related.add(r.from);
+      }
+    }
+    w.marks.set({ selected: picked ? [picked.uid] : [], related, hovered: pointed ? [pointed] : [],
+                  search_hit: found.map((r) => r.uid), uncertain: unsureOn ? unsure.keys() : [] });
+  }, [picked, pointed, found, unsureOn, unsure, on, model, image.data]);
 
   // Moving: the record where it would go, facing the way it would, the selection following it; the others where
   // they stand.
@@ -492,6 +432,7 @@ export default function Plan3DPage() {
       w.glow.position.copy(centre);
       w.mark.position.set(centre.x, w.mark.position.y, centre.z);
     }
+    w.marks.follow();
   }, [moving, model, picked]);
 
   // Another record chosen: the move of the one before is dropped.
@@ -523,19 +464,26 @@ export default function Plan3DPage() {
   });
 
   if (q.isLoading) return <p className="p-6 text-sm text-slate-500">Loading the plan…</p>;
-  const chooseEngine = (e: Engine) => {
-    try {
-      if (e === "legacy") localStorage.setItem(PREVIOUS_KEY, "1"); else localStorage.removeItem(PREVIOUS_KEY);
-    } catch { /* private mode: for this visit only */ }
-    setMoving(null);
-    setEngine(e);
-  };
-  if ((q.isError || !model) && engine === "scene3d") return (
+  if (q.isError || !model) return (
     <p className="p-6 text-sm text-red-600">The plan could not be loaded.{" "}
-      <button type="button" onClick={() => setEngine("legacy")} className="underline">Try the previous drawing</button></p>
+      <button type="button" onClick={() => q.refetch()} className="underline">Try again</button></p>
   );
-  if (q.isError || !model) return <p className="p-6 text-sm text-red-600">The plan could not be loaded.</p>;
 
+  // Going to a record found: selected, its layer shown.
+  const goTo = (id: string) => {
+    const w = world.current, o = w?.byUid.get(id);
+    if (!w || !o) return;
+    for (let g: THREE.Object3D | null = o; g; g = g.parent) {
+      const layer = SHOWN.find((s) => w.groups[s.id] === g);
+      if (layer && !on.has(layer.id)) setOn(new Set([...on, layer.id]));
+    }
+    setPicked(o.userData as Picked);
+    w.fly(o);
+  };
+  // Enter goes to the first, and again to the next.
+  const next = () => {
+    if (found.length) goTo(found[(found.findIndex((r) => r.uid === picked?.uid) + 1) % found.length].uid);
+  };
   const names = model.names;
   const mine = picked ? model.relations.filter((r) => r.from === picked.uid || r.to === picked.uid) : [];
   const chip = (active: boolean) => `rounded-full border px-2.5 py-1 text-xs ${active ? "border-slate-400 bg-white text-slate-900" : "border-slate-200 bg-slate-50 text-slate-500"}`;
@@ -555,10 +503,9 @@ export default function Plan3DPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1 text-xs text-slate-600" title="The 3D view as it was drawn before, kept for a while in case something is wrong with the new one.">
-            <input type="checkbox" checked={engine === "legacy"} onChange={(e) => chooseEngine(e.target.checked ? "legacy" : "scene3d")} />
-            Previous drawing
-          </label>
+          <input type="search" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") next(); }}
+                 placeholder="Find on this plan" aria-label="Find on this plan"
+                 className="w-44 rounded border border-slate-300 px-2 py-1 text-xs" />
           <button type="button" onClick={() => world.current?.reset()} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Reset view</button>
         </div>
       </div>
@@ -568,6 +515,10 @@ export default function Plan3DPage() {
         ))}
         {hasWalls && on.has("walls") && (
           <button type="button" aria-pressed={lowWalls} onClick={() => setLowWalls(!lowWalls)} className={chip(lowWalls)}>Low walls</button>
+        )}
+        {unsure.size > 0 && (
+          <button type="button" aria-pressed={unsureOn} onClick={() => setUnsureOn(!unsureOn)} className={chip(unsureOn)}
+                  title="Thins what is not known to stand within half a metre of where it is drawn.">Approximate positions {unsure.size}</button>
         )}
         <button type="button" aria-pressed={relationsOn} onClick={() => setRelationsOn(!relationsOn)}
                 className={`${chip(relationsOn)} font-medium`}>Relations {model.relations.length}</button>
@@ -580,7 +531,7 @@ export default function Plan3DPage() {
           </label>
           {allTypes.map((t) => (
             <button key={t} type="button" aria-pressed={chosen.has(t)} onClick={() => setTypes(toggle(chosen, t))} className={chip(chosen.has(t))}>
-              <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: model.relations.find((r) => r.type === t)?.colour ?? relationColour(t) }} />{t}
+              <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: model.relations.find((r) => r.type === t)?.colour  }} />{t}
             </button>
           ))}
           {allTypes.length === 0 && <span className="text-xs text-slate-500">No relations between what this plan shows.</span>}
@@ -595,10 +546,26 @@ export default function Plan3DPage() {
           )}
         </div>
         <aside className="space-y-2 text-sm">
+          {text.trim().length > 1 && (
+            <section aria-label="Found" className="rounded border border-slate-200 bg-white p-3 text-xs">
+              <p className="text-slate-600" role="status">{found.length ? `${found.length} found on this plan` : "Nothing on this plan matches."}</p>
+              <ul className="mt-1 space-y-0.5">
+                {found.slice(0, LISTED).map((r) => (
+                  <li key={r.uid}>
+                    <button type="button" onClick={() => goTo(r.uid)} aria-current={picked?.uid === r.uid || undefined}
+                            className={`text-left text-indigo-700 hover:underline ${picked?.uid === r.uid ? "font-semibold" : ""}`}>{r.key || r.name}</button>
+                    <span className="text-slate-500">{r.key && r.name && r.name !== r.key ? ` ${r.name}` : ""} · {r.type}</span>
+                  </li>
+                ))}
+              </ul>
+              {found.length > LISTED && <p className="mt-1 text-slate-500">and {found.length - LISTED} more, outlined on the plan.</p>}
+            </section>
+          )}
           {!picked ? <p className="text-slate-500">Click a rack, a unit, a room or a device to see what it is and how it is related.</p> : (
             <section aria-label="Selected" className="rounded border border-slate-200 bg-white p-3">
               <Link to={`/assets/${picked.uid}`} className="font-medium text-indigo-700 hover:underline">{picked.key || picked.name}</Link>
               <div className="text-xs text-slate-500">{picked.name !== picked.key && picked.key ? `${picked.name} · ` : ""}{picked.type}</div>
+              {unsure.has(picked.uid) && <p className="mt-1 text-xs text-amber-700">Its place on the plan is known to about {unsure.get(picked.uid)} m.</p>}
               {picked.rack && <button type="button" onClick={() => navigate(`/racks/${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">Open the rack</button>}
               {picked.inRack && <button type="button" onClick={() => navigate(`/racks/${picked.inRack}?unit=${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">Open it in its rack</button>}
               {(() => {
@@ -651,158 +618,4 @@ export default function Plan3DPage() {
       </div>
     </div>
   );
-}
-
-/** The page's own drawing from `/scene` (before the server compiled scenes), kept behind the engine switch until
- *  the adapter's drawing has replaced it (docs/3d-architecture.md roadmap P2). */
-function drawLegacy(v: PlanSceneView, groups: Record<string, THREE.Group>,
-                    tag: (o: THREE.Object3D, p: Picked, selectAs?: THREE.Object3D) => void,
-                    groupOf: Map<string, THREE.Group>) {
-  // Rooms as glass walls (from the map, or from the drawing ARGUS made), zones as tinted floor, routes as lines
-  // just above it.
-  for (const s of [...v.outlines, ...(v.drawn_rooms ?? [])]) {
-    const shape = new THREE.Shape(s.points.map(([x, y]) => {
-      const [wx, wz] = floorOf(v, x, y);
-      return new THREE.Vector2(wx, -wz);
-    }));
-    const room = s.layer === "places";
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: room ? 2.8 : 0.03, bevelEnabled: false });
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
-      color: room ? LAYER_COLOUR.places : LAYER_COLOUR.zones, transparent: true, opacity: room ? 0.06 : 0.22,
-      depthWrite: false, side: THREE.DoubleSide }));
-    mesh.rotation.x = -Math.PI / 2;
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30),
-      new THREE.LineBasicMaterial({ color: room ? "#0f766e" : "#a16207", transparent: true, opacity: 0.6 }));
-    edges.rotation.x = -Math.PI / 2;
-    const g = new THREE.Group();
-    g.add(mesh, edges);
-    // A room of an upper floor stands on its floor: its walls that high, and the floor itself under what is in it.
-    const floorY = s.floor_m ?? 0;
-    if (floorY > 0) {
-      const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: false }),
-        new THREE.MeshLambertMaterial({ color: "#cbd5e1", transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-      slab.rotation.x = -Math.PI / 2;
-      slab.position.y = -0.2;
-      const rim = new THREE.LineSegments(new THREE.EdgesGeometry(slab.geometry, 30), new THREE.LineBasicMaterial({ color: "#475569" }));
-      rim.rotation.x = -Math.PI / 2;
-      rim.position.y = -0.2;
-      g.add(slab, rim);
-      g.position.y = floorY;
-    }
-    if (s.uid) tag(mesh, { uid: s.uid, name: s.name, key: s.key, type: s.type, area: true });
-    groups[room ? "places" : "zones"].add(g);
-  }
-  for (const r of v.routes) {
-    const pts = r.points.map(([x, y]) => {
-      const [wx, wz] = floorOf(v, x, y);
-      return new THREE.Vector3(wx, 0.08, wz);
-    });
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: LAYER_COLOUR.paths }));
-    tag(line, { uid: r.uid, name: r.name, key: r.key, type: r.type });
-    groups.paths.add(line);
-  }
-
-  // Records standing on the plan; racks as cabinets with their units inside.
-  const unitsOf = new Map<string, PlanSceneView["units"]>();
-  for (const u of v.units) unitsOf.set(u.rack_uid, [...(unitsOf.get(u.rack_uid) ?? []), u]);
-  // A part of a composed body: a box, or a cylinder along the beam.
-  const meshOf = (pt: Part) => {
-    const geo = pt.round ? new THREE.CylinderGeometry(pt.w / 2, pt.w / 2, pt.d, 24) : new THREE.BoxGeometry(pt.w, pt.h, pt.d);
-    if (pt.round) geo.rotateX(Math.PI / 2);                 // the cylinder's axis along z, the beam
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: pt.colour,
-      transparent: pt.opacity != null, opacity: pt.opacity ?? 1 }));
-    m.position.set(pt.x, pt.y, pt.z);
-    return m;
-  };
-  // Beam elements whose facing was not said stand along the beam (a layout drawing: only their points are known).
-  const axis = beamAxis(v.items, v.metres_per_px);
-  const pipePoints: { s: number; at: [number, number, number] }[] = [];
-  for (const i of v.items) {
-    const stands = onBeam(i, axis, v.metres_per_px);
-    const [x, z] = floorOf(v, stands.x, stands.y);
-    const g = new THREE.Group();
-    // Its point on the plan, on its floor (the first floor's racks above the ground floor's), turned the way its
-    // placement says it faces.
-    g.position.set(x, i.floor_m ?? 0, z);
-    g.rotation.y = turnOf(stands.rotation);
-    if (!i.on_plan) groupOf.set(i.uid, g);
-    if (i.shape === "desk") {
-      // A workstation: the desk it is used at, its screens on it. Its own parts select the workstation; a screen
-      // that is a record of its own (a monitor attached to it) selects that monitor.
-      const own: Picked = { uid: i.uid, name: i.name, key: i.key, type: i.type };
-      for (const pt of deskParts(i)) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(pt.w, pt.h, pt.d), new THREE.MeshLambertMaterial({ color: pt.colour }));
-        m.position.set(pt.x, pt.y, pt.z);
-        if (pt.part === "screen") {
-          const face = new THREE.Mesh(new THREE.PlaneGeometry(pt.w - 0.03, pt.h - 0.03),
-            new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.55 }));
-          face.position.set(pt.x, pt.y, pt.z + pt.d / 2 + 0.002);
-          g.add(face);
-        }
-        if (pt.uid && pt.uid !== i.uid) tag(m, { uid: pt.uid, name: pt.name ?? "", key: pt.key ?? null, type: pt.type ?? "" });
-        else tag(m, own, g);
-        g.add(m);
-      }
-      groups.devices.add(g);
-      continue;
-    }
-    if (i.element) {
-      // A beam element, as the beamline draws it: its kind's shape, its length along the beam, the way it faces.
-      const own: Picked = { uid: i.uid, name: i.name, key: i.key, type: i.type };
-      for (const pt of elementParts(i.element.kind, i.element.length)) {
-        const m = meshOf(pt);
-        tag(m, own, g);
-        g.add(m);
-      }
-      if (i.element.s != null) pipePoints.push({ s: i.element.s, at: [x, BEAM_Y + (i.floor_m ?? 0), z] });
-      groups.beamline.add(g);
-      continue;
-    }
-    const b = bodyOf(i);
-    const rack = i.layer === "racks";
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshLambertMaterial({
-      color: rack ? "#1e293b" : LAYER_COLOUR[i.layer as PlanLayerId], transparent: rack, opacity: rack ? 0.25 : 1,
-      depthWrite: !rack }));
-    mesh.position.set(0, rack ? RACK.base + b.h / 2 : b.y, 0);
-    tag(mesh, { uid: i.uid, name: i.name, key: i.key, type: i.type, rack });
-    g.add(mesh);
-    if (rack) {
-      const frame3 = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: "#0f172a" }));
-      frame3.position.copy(mesh.position);
-      g.add(frame3);
-      for (const u of unitsOf.get(i.uid) ?? []) {
-        const ub = unitBox(u, b.h);
-        const zero = u.kind === "zero_u" || u.start_u == null;
-        const box = new THREE.Mesh(new THREE.BoxGeometry(zero ? 0.05 : RACK.w - 0.08, ub.h - 0.004, zero ? 0.05 : 0.3),
-          new THREE.MeshLambertMaterial({ color: colourOfType(u.type) }));
-        box.position.set(zero ? RACK.w / 2 - 0.06 : 0, ub.y, ub.dz);
-        tag(box, { uid: u.uid, name: u.name, key: u.key, type: u.type, inRack: i.uid });
-        g.add(box);
-      }
-    }
-    groups[i.layer === "racks" ? "racks" : i.layer in groups ? i.layer : "devices"].add(g);
-  }
-
-  // An upper floor with things on it and no room drawn there: the slab they stand on.
-  const slabs = floorSlabs(v.items.map((i) => ({ at: floorOf(v, i.x, i.y) as [number, number], floor: i.floor_m ?? 0 })),
-    [...v.outlines, ...(v.drawn_rooms ?? [])].map((o) => o.floor_m ?? 0));
-  for (const sl of slabs) {
-    const w = sl.x1 - sl.x0, d = sl.z1 - sl.z0;
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, d),
-      new THREE.MeshLambertMaterial({ color: "#cbd5e1", transparent: true, opacity: 0.55 }));
-    slab.position.set(sl.x0 + w / 2, sl.floor - 0.1, sl.z0 + d / 2);
-    const rim = new THREE.LineSegments(new THREE.EdgesGeometry(slab.geometry), new THREE.LineBasicMaterial({ color: "#475569" }));
-    rim.position.copy(slab.position);
-    groups.places.add(slab, rim);
-  }
-  // The beam pipe between the elements, in the order of s.
-  for (const [a, b] of pipeSegments(pipePoints)) {
-    const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b);
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, from.distanceTo(to), 10),
-      new THREE.MeshLambertMaterial({ color: "#94a3b8" }));
-    pipe.position.copy(from).add(to).multiplyScalar(0.5);
-    pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
-    groups.beamline.add(pipe);
-  }
 }
