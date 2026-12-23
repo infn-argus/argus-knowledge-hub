@@ -1,0 +1,76 @@
+{
+ "id": "waveguide_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A length of rectangular waveguide on hangers, where what it joins is not on the plan.",
+ "params": {},
+ "dims": {
+  "w": 0.14,
+  "h": 0.35,
+  "d": 1.6
+ },
+ "parts": [
+  {
+   "part": "guide",
+   "prim": "box",
+   "size": [
+    0.09,
+    0.05,
+    1.6
+   ],
+   "at": [
+    0,
+    2.45,
+    0
+   ],
+   "colour": "#a8763e"
+  },
+  {
+   "repeat": {
+    "over": "[-0.8, -0.27, 0.27, 0.8]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "flange",
+     "prim": "box",
+     "size": [
+      0.14,
+      0.1,
+      0.02
+     ],
+     "at": [
+      0,
+      2.45,
+      "q"
+     ],
+     "colour": "#cbd5e1"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[-0.5, 0.5]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "hanger",
+     "prim": "tube",
+     "from": [
+      0,
+      2.48,
+      "q"
+     ],
+     "to": [
+      0,
+      2.8,
+      "q"
+     ],
+     "radius": 0.008,
+     "colour": "#64748b"
+    }
+   ]
+  }
+ ]
+}

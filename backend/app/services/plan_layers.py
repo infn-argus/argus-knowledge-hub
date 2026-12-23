@@ -431,7 +431,7 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
     for s in view["outlines"] + drawn_rooms + room_points + [i for i in view["items"] if i["type"] in RESTRICTED_TYPES]:
         a = db.get(Asset, s["uid"]) if s.get("uid") else None
         if a is not None and (why := entry_restriction(a)):
-            s["restricted"] = why
+            s["restricted"], s["restricted_level"] = why, restriction_level(a)
     for i in view["items"]:
         if position_empty(db, i["uid"], i["type"]):
             i["empty"] = True
@@ -444,6 +444,10 @@ RESTRICTED_TYPES = {"Radiation Area": "Radiation area", "Laser Controlled Area":
 CLASSIFIED = {"supervised": "Supervised radiation area", "controlled": "Controlled radiation area",
               "prohibited": "Prohibited radiation area"}
 ENTRY = {"interlocked": "Entry is interlocked", "radiation_controlled": "Entry is radiation-controlled"}
+# How strict each is, 1 to 4: where areas overlap (a bunker in a site's access zone), the strictest is what is shown.
+LEVELS = {"Access zone": 1, "Supervised radiation area": 2, "Laser controlled area": 3, "Radiation area": 3,
+          "Controlled radiation area": 3, "Prohibited radiation area": 4,
+          "Entry is interlocked": 3, "Entry is radiation-controlled": 3}
 
 
 def entry_restriction(asset: Asset) -> Optional[str]:
@@ -453,6 +457,11 @@ def entry_restriction(asset: Asset) -> Optional[str]:
         return str((asset.attributes or {}).get(key) or "").strip().lower().replace("-", "_").replace(" ", "_")
     kind = CLASSIFIED.get(said("radiation_classification")) or RESTRICTED_TYPES.get(asset.type or "")
     return ". ".join(x for x in (kind, ENTRY.get(said("access_rule"))) if x) or None
+
+
+def restriction_level(asset: Asset) -> int:
+    """How strict it is (`LEVELS`), 0 when it is entered freely: that of the strictest thing said of it."""
+    return max((LEVELS[x] for x in (entry_restriction(asset) or "").split(". ") if x), default=0)
 
 
 def position_empty(db: Session, uid: str, type_name: Optional[str]) -> bool:
@@ -529,9 +538,29 @@ def _beam_element(db: Session, asset: Asset) -> Optional[dict]:
     a BPM, a screen…), its length along the beam and its position `s` (its record's *Magnetic/effective length*
     and *s position*), for the pipe to join the elements in their order."""
     lineage = _lineage(db, asset)
+    values: dict = {}
     if BEAM_ROOT not in lineage:
-        return None
+        # The unit that stands at a position of the beamline is drawn as what the position is.
+        position = db.scalar(select(Asset).join(Relation, Relation.from_asset_uid == Asset.uid).where(
+            Relation.to_asset_uid == asset.uid, Relation.relation_type == "realized by",
+            Asset.workspace_id == asset.workspace_id, Asset.deleted_at.is_(None)).order_by(Asset.uid).limit(1))
+        lineage = _lineage(db, position) if position is not None else []
+        if BEAM_ROOT not in lineage:
+            return None
+        values, asset = _beam_values(db, position.uid), position
     kind = next((ELEMENT_KINDS[n] for n in lineage if n in ELEMENT_KINDS), "element")
     attrs = asset.attributes or {}
-    length = _number(attrs.get("length"))
-    return {"kind": kind, "length": length if length and length > 0 else None, "s": _number(attrs.get("s_position"))}
+    length, s = _number(attrs.get("length")), _number(attrs.get("s_position"))
+    if length is None or s is None:
+        values = values or _beam_values(db, asset.uid)
+    length, s = length if length is not None else values.get("length"), s if s is not None else values.get("s")
+    return {"kind": kind, "length": length if length and length > 0 else None, "s": s,
+            **({"path": values["path"]} if values.get("path") and s is not None else {})}
+
+
+def _beam_values(db: Session, uid: str) -> dict:
+    """The length and position of an element in the beam model, where its record does not say them, and the path the
+    position is counted on."""
+    from app.models.beam_model import BeamModelValue as V
+    v = db.scalar(select(V).where(V.subject_uid == uid, V.s.isnot(None)).order_by(V.id.desc()).limit(1))
+    return {"length": _number((v.physics or {}).get("length")), "s": _number(v.s), "path": v.path_uid} if v is not None else {}

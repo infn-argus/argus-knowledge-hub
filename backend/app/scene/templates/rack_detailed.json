@@ -1,0 +1,141 @@
+{
+ "id": "rack_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A rack cabinet with its frame, side panels and feet, open at the front and at the back so that what it holds is seen (its actual make is not recorded).",
+ "params": {
+  "units": {
+   "type": "number",
+   "default": null
+  }
+ },
+ "let": {
+  "u": "0.04445",
+  "base": "0.1",
+  "w": "0.6",
+  "d": "1.0",
+  "h": "units * u + 0.1 if is_int(units) and 1 <= units <= 100 else 2.0"
+ },
+ "dims": {
+  "w": "w",
+  "h": "h",
+  "d": "d"
+ },
+ "parts": [
+  {
+   "repeat": {
+    "over": "[-1, 1]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "over": "[-1, 1]",
+      "as": "r"
+     },
+     "parts": [
+      {
+       "part": "post",
+       "prim": "box",
+       "size": [
+        0.035,
+        "h",
+        0.035
+       ],
+       "at": [
+        "q * 0.2825",
+        "base + h / 2",
+        "r * 0.4825"
+       ],
+       "colour": "#0f172a"
+      },
+      {
+       "part": "foot",
+       "prim": "tube",
+       "from": [
+        "q * 0.26",
+        0,
+        "r * 0.44"
+       ],
+       "to": [
+        "q * 0.26",
+        0.05,
+        "r * 0.44"
+       ],
+       "radius": 0.025,
+       "colour": "#64748b"
+      }
+     ]
+    },
+    {
+     "part": "side",
+     "prim": "box",
+     "size": [
+      0.012,
+      "h - 0.04",
+      0.93
+     ],
+     "at": [
+      "q * 0.294",
+      "base + h / 2",
+      0
+     ],
+     "colour": "#334155"
+    }
+   ]
+  },
+  {
+   "part": "plinth",
+   "prim": "box",
+   "size": [
+    0.6,
+    0.05,
+    1.0
+   ],
+   "at": [
+    0,
+    "base - 0.025",
+    0
+   ],
+   "colour": "#0f172a"
+  },
+  {
+   "part": "roof",
+   "prim": "box",
+   "size": [
+    0.6,
+    0.03,
+    1.0
+   ],
+   "at": [
+    0,
+    "base + h + 0.015",
+    0
+   ],
+   "colour": "#0f172a"
+  },
+  {
+   "repeat": {
+    "over": "[-0.12, 0.12]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "cable_entry",
+     "prim": "cylinder",
+     "size": [
+      0.09,
+      0.09,
+      0.01
+     ],
+     "at": [
+      "q",
+      "base + h + 0.032",
+      0.3
+     ],
+     "colour": "#475569"
+    }
+   ]
+  }
+ ]
+}

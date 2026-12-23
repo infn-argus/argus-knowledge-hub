@@ -1,0 +1,495 @@
+{
+ "id": "desk_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "An operator's console: its table, chair, computer and keyboard, and its screens facing the person: a single one is wide and curved, more stand side by side, two rows from five on. The person sits on +z and looks towards -z.",
+ "params": {
+  "own": {
+   "type": "object",
+   "default": {}
+  },
+  "peripherals": {
+   "type": "list",
+   "default": []
+  }
+ },
+ "let": {
+  "top": "0.74",
+  "dd": "0.85",
+  "monitors": "pick(peripherals, 'kind', 'monitor')",
+  "others": "omit(peripherals, 'kind', 'monitor')",
+  "screens": "monitors if len(monitors) else [own]",
+  "n": "len(screens)",
+  "cols": "n if n <= 4 else ceil(n / 2)",
+  "dw": "max(1.8, cols * 0.62 + 0.1)"
+ },
+ "dims": {
+  "w": "dw",
+  "h": "top + 0.56",
+  "d": "dd"
+ },
+ "parts": [
+  {
+   "part": "top",
+   "prim": "box",
+   "size": [
+    "dw",
+    0.035,
+    "dd"
+   ],
+   "at": [
+    0,
+    "top - 0.018",
+    0
+   ],
+   "colour": "#e2e8f0"
+  },
+  {
+   "part": "edge",
+   "prim": "box",
+   "size": [
+    "dw",
+    0.04,
+    0.012
+   ],
+   "at": [
+    0,
+    "top - 0.02",
+    "dd / 2"
+   ],
+   "colour": "#475569"
+  },
+  {
+   "repeat": {
+    "over": "[-1, 1]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.05,
+      "top - 0.04",
+      "dd - 0.1"
+     ],
+     "at": [
+      "q * (dw / 2 - 0.06)",
+      "(top - 0.04) / 2",
+      0
+     ],
+     "colour": "#475569"
+    },
+    {
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.03,
+      "dd"
+     ],
+     "at": [
+      "q * (dw / 2 - 0.06)",
+      0.015,
+      0
+     ],
+     "colour": "#64748b"
+    }
+   ]
+  },
+  {
+   "part": "panel",
+   "prim": "box",
+   "size": [
+    "dw - 0.16",
+    0.42,
+    0.015
+   ],
+   "at": [
+    0,
+    "top - 0.27",
+    "-dd / 2 + 0.08"
+   ],
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "computer",
+   "prim": "box",
+   "size": [
+    0.19,
+    0.44,
+    0.44
+   ],
+   "at": [
+    "dw / 2 - 0.22",
+    0.24,
+    -0.05
+   ],
+   "colour": "#1e293b",
+   "record": "=own.uid"
+  },
+  {
+   "part": "power_lamp",
+   "prim": "cylinder",
+   "size": [
+    0.02,
+    0.02,
+    0.005
+   ],
+   "at": [
+    "dw / 2 - 0.22",
+    0.4,
+    0.172
+   ],
+   "colour": "#22c55e",
+   "record": "=own.uid"
+  },
+  {
+   "part": "keyboard",
+   "prim": "box",
+   "size": [
+    0.44,
+    0.018,
+    0.14
+   ],
+   "at": [
+    -0.05,
+    "top + 0.01",
+    "dd / 2 - 0.2"
+   ],
+   "colour": "#334155",
+   "record": "=own.uid"
+  },
+  {
+   "part": "mouse",
+   "prim": "box",
+   "size": [
+    0.06,
+    0.025,
+    0.1
+   ],
+   "at": [
+    0.29,
+    "top + 0.013",
+    "dd / 2 - 0.2"
+   ],
+   "colour": "#1e293b",
+   "record": "=own.uid"
+  },
+  {
+   "repeat": {
+    "over": "screens if n == 1 else []",
+    "as": "s"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "over": "[-1, 0, 1]",
+      "as": "q"
+     },
+     "parts": [
+      {
+       "part": "screen",
+       "prim": "box",
+       "size": [
+        0.42,
+        0.38,
+        0.03
+       ],
+       "at": [
+        "q * 0.405",
+        "top + 0.37",
+        "-dd / 2 + 0.17 + (0.055 if q else 0)"
+       ],
+       "colour": "#0f172a",
+       "record": "=s.uid",
+       "yaw": "-q * 0.27"
+      },
+      {
+       "part": "screen_face",
+       "prim": "box",
+       "size": [
+        0.4,
+        0.35,
+        0.004
+       ],
+       "at": [
+        "q * 0.4",
+        "top + 0.37",
+        "-dd / 2 + 0.188 + (0.055 if q else 0)"
+       ],
+       "colour": "#0c4a6e",
+       "record": "=s.uid",
+       "yaw": "-q * 0.27"
+      }
+     ]
+    },
+    {
+     "repeat": {
+      "count": 5,
+      "index": "i"
+     },
+     "parts": [
+      {
+       "part": "trace",
+       "prim": "box",
+       "size": [
+        0.05,
+        "0.05 + (i * 7 % 5) * 0.035",
+        0.003
+       ],
+       "at": [
+        "-0.13 + i * 0.065",
+        "top + 0.24 + (i * 7 % 5) * 0.0175",
+        "-dd / 2 + 0.192"
+       ],
+       "colour": "='#22d3ee' if i % 2 else '#4ade80'",
+       "record": "=s.uid"
+      }
+     ]
+    },
+    {
+     "part": "heading",
+     "prim": "box",
+     "size": [
+      0.34,
+      0.03,
+      0.003
+     ],
+     "at": [
+      0,
+      "top + 0.52",
+      "-dd / 2 + 0.192"
+     ],
+     "colour": "#f8fafc",
+     "record": "=s.uid"
+    },
+    {
+     "part": "arm",
+     "prim": "box",
+     "size": [
+      0.06,
+      0.22,
+      0.05
+     ],
+     "at": [
+      0,
+      "top + 0.11",
+      "-dd / 2 + 0.13"
+     ],
+     "colour": "#475569"
+    },
+    {
+     "part": "stand",
+     "prim": "box",
+     "size": [
+      0.4,
+      0.015,
+      0.2
+     ],
+     "at": [
+      0,
+      "top + 0.008",
+      "-dd / 2 + 0.17"
+     ],
+     "colour": "#475569"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "screens if n > 1 else []",
+    "as": "s",
+    "index": "i"
+   },
+   "let": {
+    "across": "(i % cols - (cols - 1) / 2) * 0.62",
+    "sy": "top + 0.32 + floor(i / cols) * 0.38",
+    "sz": "-dd / 2 + 0.16"
+   },
+   "parts": [
+    {
+     "part": "screen",
+     "prim": "box",
+     "size": [
+      0.6,
+      0.36,
+      0.03
+     ],
+     "at": [
+      "across",
+      "sy",
+      "sz"
+     ],
+     "colour": "#0f172a",
+     "record": "=s.uid"
+    },
+    {
+     "part": "screen_face",
+     "prim": "box",
+     "size": [
+      0.57,
+      0.33,
+      0.004
+     ],
+     "at": [
+      "across",
+      "sy",
+      "sz + 0.018"
+     ],
+     "colour": "#0c4a6e",
+     "record": "=s.uid"
+    },
+    {
+     "repeat": {
+      "count": 6,
+      "index": "j"
+     },
+     "parts": [
+      {
+       "part": "trace",
+       "prim": "box",
+       "size": [
+        0.05,
+        "0.04 + (j * 7 % 5) * 0.035",
+        0.003
+       ],
+       "at": [
+        "across - 0.2 + j * 0.08",
+        "sy - 0.12 + (j * 7 % 5) * 0.0175",
+        "sz + 0.022"
+       ],
+       "colour": "='#22d3ee' if j % 2 else '#4ade80'",
+       "record": "=s.uid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "others",
+    "as": "p",
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "=p.kind",
+     "prim": "box",
+     "size": [
+      0.3,
+      0.14,
+      0.25
+     ],
+     "at": [
+      "-dw / 2 + 0.25",
+      "top + 0.07",
+      "-0.05 + i * 0.05"
+     ],
+     "colour": "#cbd5e1",
+     "record": "=p.uid"
+    }
+   ]
+  },
+  {
+   "part": "chair_base",
+   "prim": "tube",
+   "from": [
+    0,
+    0.05,
+    "dd / 2 + 0.38"
+   ],
+   "to": [
+    0,
+    0.08,
+    "dd / 2 + 0.38"
+   ],
+   "radius": 0.27,
+   "colour": "#1e293b"
+  },
+  {
+   "part": "chair_post",
+   "prim": "tube",
+   "from": [
+    0,
+    0.08,
+    "dd / 2 + 0.38"
+   ],
+   "to": [
+    0,
+    0.44,
+    "dd / 2 + 0.38"
+   ],
+   "radius": 0.03,
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "chair_seat",
+   "prim": "box",
+   "size": [
+    0.5,
+    0.08,
+    0.48
+   ],
+   "at": [
+    0,
+    0.48,
+    "dd / 2 + 0.38"
+   ],
+   "colour": "#1e3a8a"
+  },
+  {
+   "part": "chair_back",
+   "prim": "box",
+   "size": [
+    0.46,
+    0.6,
+    0.07
+   ],
+   "at": [
+    0,
+    0.88,
+    "dd / 2 + 0.62"
+   ],
+   "colour": "#1e3a8a"
+  },
+  {
+   "repeat": {
+    "over": "[-1, 1]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "chair_arm",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.3
+     ],
+     "at": [
+      "q * 0.28",
+      0.68,
+      "dd / 2 + 0.4"
+     ],
+     "colour": "#1e293b"
+    },
+    {
+     "part": "chair_arm_post",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.04
+     ],
+     "at": [
+      "q * 0.28",
+      0.58,
+      "dd / 2 + 0.42"
+     ],
+     "colour": "#1e293b"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,175 @@
+{
+ "id": "distribution_panel_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "An electrical board on the wall: its breakers behind a glazed door, and the conduits above.",
+ "params": {},
+ "dims": {
+  "w": 0.6,
+  "h": 0.9,
+  "d": 0.22
+ },
+ "parts": [
+  {
+   "part": "body",
+   "prim": "box",
+   "size": [
+    0.6,
+    0.9,
+    0.18
+   ],
+   "at": [
+    0,
+    1.4,
+    -0.01
+   ],
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "door",
+   "prim": "box",
+   "size": [
+    0.54,
+    0.84,
+    0.015
+   ],
+   "at": [
+    0,
+    1.4,
+    0.088
+   ],
+   "colour": "#e2e8f0"
+  },
+  {
+   "part": "window",
+   "prim": "box",
+   "size": [
+    0.44,
+    0.5,
+    0.006
+   ],
+   "at": [
+    0,
+    1.45,
+    0.099
+   ],
+   "colour": "#334155"
+  },
+  {
+   "repeat": {
+    "count": 3,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "rail",
+     "prim": "box",
+     "size": [
+      0.4,
+      0.012,
+      0.006
+     ],
+     "at": [
+      0,
+      "1.27 + i * 0.17",
+      0.103
+     ],
+     "colour": "#94a3b8"
+    },
+    {
+     "repeat": {
+      "count": 10,
+      "index": "j"
+     },
+     "parts": [
+      {
+       "part": "breaker",
+       "prim": "box",
+       "size": [
+        0.03,
+        0.085,
+        0.008
+       ],
+       "at": [
+        "-0.18 + j * 0.04",
+        "1.29 + i * 0.17",
+        0.106
+       ],
+       "colour": "#f1f5f9"
+      },
+      {
+       "part": "lever",
+       "prim": "box",
+       "size": [
+        0.012,
+        0.025,
+        0.008
+       ],
+       "at": [
+        "-0.18 + j * 0.04",
+        "1.3 + i * 0.17",
+        0.114
+       ],
+       "colour": "='#1d4ed8' if j % 4 else '#dc2626'"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "part": "sign",
+   "prim": "box",
+   "size": [
+    0.1,
+    0.1,
+    0.004
+   ],
+   "at": [
+    -0.18,
+    1.1,
+    0.098
+   ],
+   "colour": "#eab308"
+  },
+  {
+   "part": "handle",
+   "prim": "tube",
+   "from": [
+    0.24,
+    1.05,
+    0.105
+   ],
+   "to": [
+    0.24,
+    1.17,
+    0.105
+   ],
+   "radius": 0.01,
+   "colour": "#1e293b"
+  },
+  {
+   "repeat": {
+    "count": 4,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "conduit",
+     "prim": "tube",
+     "from": [
+      "-0.2 + i * 0.13",
+      1.85,
+      -0.03
+     ],
+     "to": [
+      "-0.2 + i * 0.13",
+      2.7,
+      -0.03
+     ],
+     "radius": 0.016,
+     "colour": "#94a3b8"
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-11-16T18:41:25.429675+00:00",
+  "created_at": "2026-12-23T21:28:37.696826+00:00",
   "created_by": "ARGUS demo authors",
   "demo": {
     "description": "A medium-sized electron linac (fictional Valmora): buildings, floor plans and racks, the beam model from MAD-X with design and test beam optics, RF, vacuum, magnets and their supplies, magnet cooling water, electrical distribution, civil HVAC and offices with phones and network outlets, controls on EPIK8s with backups to an external data centre, radiation protection, purchasing with inventory numbers, tickets, runbooks and contracts.",
@@ -20,6 +20,16 @@
         "link": "/assets/vl-room-bunker",
         "text": "The controlled area with the beamline: each physical unit is placed on the plan at its beam position.",
         "title": "Inside the bunker"
+      },
+      {
+        "link": "/plans/9725cd2b-a190-4a3c-a088-14c6482c1642/3d?tour=dc8d61a5-a17e-4cc3-b820-aee7d232a719&stop=1",
+        "text": "The machine as a tour in 3D: from the gun to the dump, to the klystrons and to the server room. At any stop, walk on by yourself.",
+        "title": "Walk through it in 3D"
+      },
+      {
+        "link": "/racks/vl-rk-s04",
+        "text": "Eight servers with two GPUs each, their switches and storage in three racks: what powers each unit, from two feeds, and what cools the room.",
+        "title": "The GPU cluster"
       },
       {
         "link": "/beam-model",
@@ -155,8 +165,8 @@
     },
     "asset_history": {
       "file": "records/asset_history.jsonl",
-      "rows": 694,
-      "sha256": "7d79222dd5c57798806c1973682d7506251a545e7eac53874c178700987f0a00"
+      "rows": 774,
+      "sha256": "f9bf508b49bfc3385344d291b6c308b384a3fc4b04933b46610d99dd76e579eb"
     },
     "asset_labels": {
       "file": "records/asset_labels.jsonl",
@@ -170,18 +180,18 @@
     },
     "assets": {
       "file": "records/assets.jsonl",
-      "rows": 413,
-      "sha256": "6c1d3fbbb118b6d2b4261c6094fc769a402a774347a9937a347456cf18e1b8fb"
+      "rows": 499,
+      "sha256": "ae3afca271c2f4d3c6e66d145c945a52730c5f433d76e152cb035765ff6070d4"
     },
     "attachments": {
       "file": "records/attachments.jsonl",
       "rows": 2,
-      "sha256": "3ac296d43fc9973abc8585473ba8cc4bad2eba6ae782baea3a50379e67c36130"
+      "sha256": "f74f60b93da85154e29729eab90a89fdb3999870bed32b28cf2e381dfa15ebd1"
     },
     "beam_asset_bindings": {
       "file": "records/beam_asset_bindings.jsonl",
       "rows": 31,
-      "sha256": "5bfed94e64204f39032399b9e042bb898702c8d6acce22624623e3616b4886fa"
+      "sha256": "c26496e67c3826772b594175faf7bbc7ed9710d4b142da6048d215c509b08e07"
     },
     "beam_model_documents": {
       "file": "records/beam_model_documents.jsonl",
@@ -191,7 +201,7 @@
     "beam_model_values": {
       "file": "records/beam_model_values.jsonl",
       "rows": 60,
-      "sha256": "4a9971f7ee950c2dd3632b61082fe247e2243a0818f98a43dbe3af86d6f0f262"
+      "sha256": "a5ff5682c4beecd600127b9124788cef5ef07c4c4fac3d8c3787ae9cd3feed67"
     },
     "document_folders": {
       "file": "records/document_folders.jsonl",
@@ -210,13 +220,13 @@
     },
     "document_relations": {
       "file": "records/document_relations.jsonl",
-      "rows": 127,
-      "sha256": "739344f4cc9a058b96fefcc2860f95f59b6effc5caecdad84fe11819f15b05f0"
+      "rows": 134,
+      "sha256": "f7dfeabcb5ec55c62b0698da496402d2f30423420cb88c12bafe9924e752683e"
     },
     "document_revisions": {
       "file": "records/document_revisions.jsonl",
-      "rows": 22,
-      "sha256": "438806c980ab2a9f876ca2c01f5e8a302e641ce3d8c735912f63eb4c2a942563"
+      "rows": 23,
+      "sha256": "242af240bdc7aa38b09c3e704de77a7a84ec8bdf89db01662f92635294c83d3f"
     },
     "document_template_versions": {
       "file": "records/document_template_versions.jsonl",
@@ -230,18 +240,28 @@
     },
     "documents": {
       "file": "records/documents.jsonl",
-      "rows": 22,
-      "sha256": "1e45248433c1fd8db8944c630749eb5f6c1a7632138ceaa34b6d2d2cb666ca59"
+      "rows": 23,
+      "sha256": "cc9294aa2a62d991fe3c9f0d01d63fd06abbf25978c35b7bcd7016e5e8ef3f71"
     },
     "equipment_class_requests": {
       "file": "records/equipment_class_requests.jsonl",
       "rows": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
+    "facility_tours": {
+      "file": "records/facility_tours.jsonl",
+      "rows": 1,
+      "sha256": "57565efdcdcb91ddf240333a1a0b946937f2f8105c82b683d077325e3f54a234"
+    },
     "floor_plans": {
       "file": "records/floor_plans.jsonl",
       "rows": 4,
-      "sha256": "4bb47b389aa42acd5654e887af516b4fb292f9ed6930197187f8995ab2de67f8"
+      "sha256": "516d491c3e0c34923643dfd40813d7fdafe59b6cf9ec3d51d329c84efee12325"
+    },
+    "geometry_definitions": {
+      "file": "records/geometry_definitions.jsonl",
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "global_values": {
       "file": "records/global_values.jsonl",
@@ -270,8 +290,8 @@
     },
     "indoor_placements": {
       "file": "records/indoor_placements.jsonl",
-      "rows": 230,
-      "sha256": "0175a6d97ffefe53b04909714649edeca68c8b00c89c731c757fc4d3468b0013"
+      "rows": 270,
+      "sha256": "a2dc913dd8d8295568463772404b08f50e239b84aae725d96ae790058585ca58"
     },
     "llm_configs": {
       "file": "records/llm_configs.jsonl",
@@ -305,8 +325,8 @@
     },
     "rack_mountings": {
       "file": "records/rack_mountings.jsonl",
-      "rows": 41,
-      "sha256": "1aa34c3e0ca9f69a7f776950f2c7bd2577acd66177254725b00b57a9b78fa0f9"
+      "rows": 63,
+      "sha256": "107f36a8b1c75b46b0689818402d2cadab77a2d94eee43dbb236fb136df750f5"
     },
     "record_watchers": {
       "file": "records/record_watchers.jsonl",
@@ -315,8 +335,8 @@
     },
     "relations": {
       "file": "records/relations.jsonl",
-      "rows": 1145,
-      "sha256": "69df6abc751a7747da7f2e102618e8adf59082618658046b25e6392612f14f13"
+      "rows": 1378,
+      "sha256": "b07d99101fb84f7ee28d1111835f2036c2fbd5cfb3c66725a9a29d13e9760b91"
     },
     "review_escalations": {
       "file": "records/review_escalations.jsonl",
@@ -335,13 +355,13 @@
     },
     "spatial_features": {
       "file": "records/spatial_features.jsonl",
-      "rows": 237,
-      "sha256": "5948c022ffff6af5a60b8f1ec0f251e08d25ddca94862ae0e0ab6abec6cd7c2b"
+      "rows": 277,
+      "sha256": "19383ff54dd1fe1d018a61556466055a23af32d009a90df79456b19bbc8e2223"
     },
     "ticket_comments": {
       "file": "records/ticket_comments.jsonl",
       "rows": 11,
-      "sha256": "ab4ad05234e71b7146afef5c9d13d2a39deebe539ecbfa898d9fb6f7f21cf44d"
+      "sha256": "6c980039e7204a9f6bc5d4a2ed16d15381688e23aaaa07cd9045edaa5b61cda8"
     },
     "ticket_escalations": {
       "file": "records/ticket_escalations.jsonl",
@@ -366,22 +386,22 @@
     "ticket_workflows": {
       "file": "records/ticket_workflows.jsonl",
       "rows": 8,
-      "sha256": "1c9e86dc9ce88c4c4e0fdf8f2628ff81d24c4942af2732edd4dcb9de8ab98756"
+      "sha256": "afa7eeda2087ddfee07f25dcdca4eb9137ffc6396ee483090028ca3c6f831e97"
     },
     "tickets": {
       "file": "records/tickets.jsonl",
       "rows": 26,
-      "sha256": "3d0747f025afac57b2430fe42708511baeb843e5fafd2f9aecce47f23a408d03"
+      "sha256": "e257de1683322d298a6af716d361c62ede9f3e4c881cddea1e0ce853c7361445"
     },
     "types": {
       "file": "records/types.jsonl",
-      "rows": 309,
-      "sha256": "4d7b89ef5a4bf0cf781fb001d99b01da7cf79a4b01d8adc4de3464438c99abd4"
+      "rows": 310,
+      "sha256": "b112d5b10f0188768f3a20e25c9a5d1466001ca2c51faa091bcb392dd65fd90e"
     },
     "workspace": {
       "file": "records/workspace.jsonl",
       "rows": 1,
-      "sha256": "95e3bf11cda0a30c4c6dc8a790aaee6c3c12e77a6990325206fab7b828d10fd2"
+      "sha256": "a9c92080910b842b43fc7ee42117d34a92252770f78427b05f6636100b82a4b7"
     },
     "workspace_packages": {
       "file": "records/workspace_packages.jsonl",
@@ -461,11 +481,6 @@
       "size": 586
     },
     {
-      "path": "files/1c/1cd7d8f5389167d69d90018de6cec3739fd41cc0b03e0fd0785c18fa77ea2bb1",
-      "sha256": "1cd7d8f5389167d69d90018de6cec3739fd41cc0b03e0fd0785c18fa77ea2bb1",
-      "size": 16722
-    },
-    {
       "path": "files/1f/1f7ac05376f788c16ac9d2569e232e8bebc2603a5d53a90f0d411cdaf9a166bc",
       "sha256": "1f7ac05376f788c16ac9d2569e232e8bebc2603a5d53a90f0d411cdaf9a166bc",
       "size": 426
@@ -536,11 +551,6 @@
       "size": 484
     },
     {
-      "path": "files/36/36659684b9bbd0107f00d0a7bdb45de89af3e76addd0c3e8764971e60e310114",
-      "sha256": "36659684b9bbd0107f00d0a7bdb45de89af3e76addd0c3e8764971e60e310114",
-      "size": 7997
-    },
-    {
       "path": "files/37/37a907803ec36ca8e085352d12aa1155686a2fb51388bb57062417affd6844ee",
       "sha256": "37a907803ec36ca8e085352d12aa1155686a2fb51388bb57062417affd6844ee",
       "size": 506
@@ -569,6 +579,11 @@
       "path": "files/47/474c95a16e5ccaffa820030f8d6362b51fbfbe542c57dd409eb153da5b0e53bf",
       "sha256": "474c95a16e5ccaffa820030f8d6362b51fbfbe542c57dd409eb153da5b0e53bf",
       "size": 511
+    },
+    {
+      "path": "files/47/47d59176ff1f347afb1c9b67527db4c8edb8c92e55e8c6a70a7f0fee71a73786",
+      "sha256": "47d59176ff1f347afb1c9b67527db4c8edb8c92e55e8c6a70a7f0fee71a73786",
+      "size": 16735
     },
     {
       "path": "files/4c/4c87684f3af8824efa448c9268ab6b338fbeccdf11225828c40e66f6f4c09cb9",
@@ -789,6 +804,11 @@
       "path": "files/a5/a58942c2cc7e7edc32f60d23303417be26e2cb5bd74a2c4296ba58efe614670d",
       "sha256": "a58942c2cc7e7edc32f60d23303417be26e2cb5bd74a2c4296ba58efe614670d",
       "size": 507
+    },
+    {
+      "path": "files/a6/a65ba8685cd2619495851e98644164d26c56f8620cd01a53b0cbe6a03fc70635",
+      "sha256": "a65ba8685cd2619495851e98644164d26c56f8620cd01a53b0cbe6a03fc70635",
+      "size": 8008
     },
     {
       "path": "files/a6/a6a9b259fdc7a1bc5a8a06507e1c5246035774a0dfca929e3838c5fa6f9711b0",
@@ -1027,8 +1047,8 @@
     },
     {
       "path": "records/asset_history.jsonl",
-      "sha256": "7d79222dd5c57798806c1973682d7506251a545e7eac53874c178700987f0a00",
-      "size": 177528
+      "sha256": "f9bf508b49bfc3385344d291b6c308b384a3fc4b04933b46610d99dd76e579eb",
+      "size": 200449
     },
     {
       "path": "records/asset_labels.jsonl",
@@ -1042,17 +1062,17 @@
     },
     {
       "path": "records/assets.jsonl",
-      "sha256": "6c1d3fbbb118b6d2b4261c6094fc769a402a774347a9937a347456cf18e1b8fb",
-      "size": 327304
+      "sha256": "ae3afca271c2f4d3c6e66d145c945a52730c5f433d76e152cb035765ff6070d4",
+      "size": 392022
     },
     {
       "path": "records/attachments.jsonl",
-      "sha256": "3ac296d43fc9973abc8585473ba8cc4bad2eba6ae782baea3a50379e67c36130",
-      "size": 1326
+      "sha256": "f74f60b93da85154e29729eab90a89fdb3999870bed32b28cf2e381dfa15ebd1",
+      "size": 1374
     },
     {
       "path": "records/beam_asset_bindings.jsonl",
-      "sha256": "5bfed94e64204f39032399b9e042bb898702c8d6acce22624623e3616b4886fa",
+      "sha256": "c26496e67c3826772b594175faf7bbc7ed9710d4b142da6048d215c509b08e07",
       "size": 23863
     },
     {
@@ -1062,7 +1082,7 @@
     },
     {
       "path": "records/beam_model_values.jsonl",
-      "sha256": "4a9971f7ee950c2dd3632b61082fe247e2243a0818f98a43dbe3af86d6f0f262",
+      "sha256": "a5ff5682c4beecd600127b9124788cef5ef07c4c4fac3d8c3787ae9cd3feed67",
       "size": 25026
     },
     {
@@ -1082,13 +1102,13 @@
     },
     {
       "path": "records/document_relations.jsonl",
-      "sha256": "739344f4cc9a058b96fefcc2860f95f59b6effc5caecdad84fe11819f15b05f0",
-      "size": 27180
+      "sha256": "f7dfeabcb5ec55c62b0698da496402d2f30423420cb88c12bafe9924e752683e",
+      "size": 28651
     },
     {
       "path": "records/document_revisions.jsonl",
-      "sha256": "438806c980ab2a9f876ca2c01f5e8a302e641ce3d8c735912f63eb4c2a942563",
-      "size": 34808
+      "sha256": "242af240bdc7aa38b09c3e704de77a7a84ec8bdf89db01662f92635294c83d3f",
+      "size": 36351
     },
     {
       "path": "records/document_template_versions.jsonl",
@@ -1102,8 +1122,8 @@
     },
     {
       "path": "records/documents.jsonl",
-      "sha256": "1e45248433c1fd8db8944c630749eb5f6c1a7632138ceaa34b6d2d2cb666ca59",
-      "size": 13075
+      "sha256": "cc9294aa2a62d991fe3c9f0d01d63fd06abbf25978c35b7bcd7016e5e8ef3f71",
+      "size": 13685
     },
     {
       "path": "records/equipment_class_requests.jsonl",
@@ -1111,9 +1131,19 @@
       "size": 0
     },
     {
+      "path": "records/facility_tours.jsonl",
+      "sha256": "57565efdcdcb91ddf240333a1a0b946937f2f8105c82b683d077325e3f54a234",
+      "size": 6734
+    },
+    {
       "path": "records/floor_plans.jsonl",
-      "sha256": "4bb47b389aa42acd5654e887af516b4fb292f9ed6930197187f8995ab2de67f8",
+      "sha256": "516d491c3e0c34923643dfd40813d7fdafe59b6cf9ec3d51d329c84efee12325",
       "size": 4644
+    },
+    {
+      "path": "records/geometry_definitions.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
     },
     {
       "path": "records/global_values.jsonl",
@@ -1142,8 +1172,8 @@
     },
     {
       "path": "records/indoor_placements.jsonl",
-      "sha256": "0175a6d97ffefe53b04909714649edeca68c8b00c89c731c757fc4d3468b0013",
-      "size": 114289
+      "sha256": "a2dc913dd8d8295568463772404b08f50e239b84aae725d96ae790058585ca58",
+      "size": 140797
     },
     {
       "path": "records/llm_configs.jsonl",
@@ -1177,8 +1207,8 @@
     },
     {
       "path": "records/rack_mountings.jsonl",
-      "sha256": "1aa34c3e0ca9f69a7f776950f2c7bd2577acd66177254725b00b57a9b78fa0f9",
-      "size": 19667
+      "sha256": "107f36a8b1c75b46b0689818402d2cadab77a2d94eee43dbb236fb136df750f5",
+      "size": 30277
     },
     {
       "path": "records/record_watchers.jsonl",
@@ -1187,8 +1217,8 @@
     },
     {
       "path": "records/relations.jsonl",
-      "sha256": "69df6abc751a7747da7f2e102618e8adf59082618658046b25e6392612f14f13",
-      "size": 278147
+      "sha256": "b07d99101fb84f7ee28d1111835f2036c2fbd5cfb3c66725a9a29d13e9760b91",
+      "size": 332556
     },
     {
       "path": "records/review_escalations.jsonl",
@@ -1207,13 +1237,13 @@
     },
     {
       "path": "records/spatial_features.jsonl",
-      "sha256": "5948c022ffff6af5a60b8f1ec0f251e08d25ddca94862ae0e0ab6abec6cd7c2b",
-      "size": 194260
+      "sha256": "19383ff54dd1fe1d018a61556466055a23af32d009a90df79456b19bbc8e2223",
+      "size": 227406
     },
     {
       "path": "records/ticket_comments.jsonl",
-      "sha256": "ab4ad05234e71b7146afef5c9d13d2a39deebe539ecbfa898d9fb6f7f21cf44d",
-      "size": 2847
+      "sha256": "6c980039e7204a9f6bc5d4a2ed16d15381688e23aaaa07cd9045edaa5b61cda8",
+      "size": 3111
     },
     {
       "path": "records/ticket_escalations.jsonl",
@@ -1237,22 +1267,22 @@
     },
     {
       "path": "records/ticket_workflows.jsonl",
-      "sha256": "1c9e86dc9ce88c4c4e0fdf8f2628ff81d24c4942af2732edd4dcb9de8ab98756",
+      "sha256": "afa7eeda2087ddfee07f25dcdca4eb9137ffc6396ee483090028ca3c6f831e97",
       "size": 9899
     },
     {
       "path": "records/tickets.jsonl",
-      "sha256": "3d0747f025afac57b2430fe42708511baeb843e5fafd2f9aecce47f23a408d03",
-      "size": 18752
+      "sha256": "e257de1683322d298a6af716d361c62ede9f3e4c881cddea1e0ce853c7361445",
+      "size": 20026
     },
     {
       "path": "records/types.jsonl",
-      "sha256": "4d7b89ef5a4bf0cf781fb001d99b01da7cf79a4b01d8adc4de3464438c99abd4",
-      "size": 391133
+      "sha256": "b112d5b10f0188768f3a20e25c9a5d1466001ca2c51faa091bcb392dd65fd90e",
+      "size": 392358
     },
     {
       "path": "records/workspace.jsonl",
-      "sha256": "95e3bf11cda0a30c4c6dc8a790aaee6c3c12e77a6990325206fab7b828d10fd2",
+      "sha256": "a9c92080910b842b43fc7ee42117d34a92252770f78427b05f6636100b82a4b7",
       "size": 730
     },
     {
@@ -1339,8 +1369,8 @@
   ],
   "source": {
     "argus_version": "dev",
-    "instance": "2720bbb2-81dd-4660-aa1c-2c72e86569d2",
-    "schema_revision": "e4f6a8b0c2d5"
+    "instance": "1acd1e55-e211-4c7f-b1cd-c69f1a0ffa07",
+    "schema_revision": "a1c4e7b9d250"
   },
   "workspace": {
     "id": "valmora-linac-demo",

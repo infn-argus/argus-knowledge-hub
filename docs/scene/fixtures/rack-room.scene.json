@@ -229,6 +229,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:8eb9641652d32301",
     "schematic": "g:629e0026863a3d92"
    },
    "id": "asset:ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c",
@@ -259,6 +260,7 @@
     "uid": "ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -283,6 +285,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:cec7b25a15582034",
     "schematic": "g:adf8ec2a29e4b84c"
    },
    "id": "asset:a8bb3b88-65ca-59b9-8311-efb31d03b89a",
@@ -319,6 +322,7 @@
     "uid": "a8bb3b88-65ca-59b9-8311-efb31d03b89a"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment"
@@ -339,6 +343,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:fa1d5278c0a7b305",
     "schematic": "g:7d80d548d3924318"
    },
    "id": "asset:f93a5419-8ede-57f2-b16d-becf0c63b6a3",
@@ -375,6 +380,7 @@
     "uid": "f93a5419-8ede-57f2-b16d-becf0c63b6a3"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment"
@@ -395,6 +401,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:ef6726579ebff5f4",
     "schematic": "g:2da2f10279f5e493"
    },
    "id": "asset:a136aba3-8ada-5d02-80ae-69e171940d53",
@@ -431,6 +438,7 @@
     "uid": "a136aba3-8ada-5d02-80ae-69e171940d53"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment"
@@ -451,6 +459,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:3756353d7c185699",
     "schematic": "g:4bc38f708ab860ff"
    },
    "id": "asset:e85cd454-19ea-55a4-a7cf-7465196ab558",
@@ -487,6 +496,7 @@
     "uid": "e85cd454-19ea-55a4-a7cf-7465196ab558"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment"
@@ -507,6 +517,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:8781fbecfefcf750",
     "schematic": "g:c2cc2b4ec62f1543"
    },
    "id": "asset:b4f8ce11-d8a8-5226-933b-71e27cdf447c",
@@ -543,6 +554,7 @@
     "uid": "b4f8ce11-d8a8-5226-933b-71e27cdf447c"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment"
@@ -563,6 +575,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:6d2f2f8af477aece",
     "schematic": "g:5813dd7de8beb209"
    },
    "id": "asset:3f207c44-155d-58a4-92d5-8ed0a872fcaf",
@@ -593,6 +606,7 @@
     "uid": "3f207c44-155d-58a4-92d5-8ed0a872fcaf"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -617,6 +631,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:9c9ac54fb99c16dc",
     "schematic": "g:f9c58c3fcb5680f4"
    },
    "id": "asset:19e2a647-597f-5b19-b4b2-be06fff4512d",
@@ -653,6 +668,7 @@
     "uid": "19e2a647-597f-5b19-b4b2-be06fff4512d"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment"
@@ -673,6 +689,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:131756e882f76a84",
     "schematic": "g:249d57dab2e569ed"
    },
    "id": "asset:b965391c-4f11-5e3c-8209-3146ac9a721e",
@@ -703,6 +720,7 @@
     "uid": "b965391c-4f11-5e3c-8209-3146ac9a721e"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -727,6 +745,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:63eb385a13f86771",
     "schematic": "g:cd0246b9b022bd84"
    },
    "id": "asset:ab76aa68-ecb3-59eb-8618-90d0df14d6f7",
@@ -757,6 +776,7 @@
     "uid": "ab76aa68-ecb3-59eb-8618-90d0df14d6f7"
    },
    "resolved_from": {
+    "detailed": "generic",
     "schematic": "generic"
    },
    "role": "equipment",
@@ -890,6 +910,238 @@
   "units": "m"
  },
  "geometries": {
+  "g:131756e882f76a84": {
+   "bounds": {
+    "max": [
+     0.3,
+     0.8104,
+     0.5
+    ],
+    "min": [
+     -0.3,
+     0.0,
+     -0.5
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      -0.2825,
+      0.4167,
+      -0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      0.6334,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      -0.26,
+      0.0,
+      -0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      -0.26,
+      0.05,
+      -0.44
+     ]
+    },
+    {
+     "at": [
+      -0.2825,
+      0.4167,
+      0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      0.6334,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      -0.26,
+      0.0,
+      0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      -0.26,
+      0.05,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      -0.294,
+      0.4167,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "side",
+     "prim": "box",
+     "size": [
+      0.012,
+      0.5934,
+      0.93
+     ]
+    },
+    {
+     "at": [
+      0.2825,
+      0.4167,
+      -0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      0.6334,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      0.26,
+      0.0,
+      -0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      0.26,
+      0.05,
+      -0.44
+     ]
+    },
+    {
+     "at": [
+      0.2825,
+      0.4167,
+      0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      0.6334,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      0.26,
+      0.0,
+      0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      0.26,
+      0.05,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      0.294,
+      0.4167,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "side",
+     "prim": "box",
+     "size": [
+      0.012,
+      0.5934,
+      0.93
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.075,
+      0.0
+     ],
+     "colour": "#0f172a",
+     "part": "plinth",
+     "prim": "box",
+     "size": [
+      0.6,
+      0.05,
+      1.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.7484,
+      0.0
+     ],
+     "colour": "#0f172a",
+     "part": "roof",
+     "prim": "box",
+     "size": [
+      0.6,
+      0.03,
+      1.0
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      0.7654,
+      0.3
+     ],
+     "colour": "#475569",
+     "part": "cable_entry",
+     "prim": "cylinder",
+     "size": [
+      0.09,
+      0.09,
+      0.01
+     ]
+    },
+    {
+     "at": [
+      0.12,
+      0.7654,
+      0.3
+     ],
+     "colour": "#475569",
+     "part": "cable_entry",
+     "prim": "cylinder",
+     "size": [
+      0.09,
+      0.09,
+      0.01
+     ]
+    }
+   ],
+   "ref": "rack_detailed@1",
+   "representation": "detailed"
+  },
   "g:249d57dab2e569ed": {
    "bounds": {
     "max": [
@@ -957,6 +1209,294 @@
    ],
    "ref": "rack_unit@1",
    "representation": "schematic"
+  },
+  "g:3756353d7c185699": {
+   "bounds": {
+    "max": [
+     0.025,
+     0.76,
+     0.031
+    ],
+    "min": [
+     -0.025,
+     -0.75,
+     -0.025
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "colour": "#1e293b",
+     "part": "pdu",
+     "prim": "box",
+     "size": [
+      0.05,
+      1.5,
+      0.05
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.66,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.572,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.484,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.396,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.308,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.22,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.132,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.044,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.044,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.132,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.22,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.308,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.396,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.484,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.572,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.66,
+      0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.735,
+      0.027
+     ],
+     "colour": "#b91c1c",
+     "part": "breaker",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.05,
+      0.008
+     ]
+    }
+   ],
+   "ref": "rack_unit_detailed@1",
+   "representation": "detailed"
   },
   "g:4bc38f708ab860ff": {
    "bounds": {
@@ -1101,6 +1641,392 @@
    "ref": "rack@1",
    "representation": "schematic"
   },
+  "g:63eb385a13f86771": {
+   "bounds": {
+    "max": [
+     0.11,
+     1.15,
+     0.11
+    ],
+    "min": [
+     -0.11,
+     0.0,
+     -0.11
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.465,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.93,
+      0.045
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.22,
+      0.02,
+      0.22
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.04,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "body",
+     "prim": "box",
+     "size": [
+      0.2,
+      0.22,
+      0.14
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.05,
+      -0.073
+     ],
+     "colour": "#e2e8f0",
+     "part": "face",
+     "prim": "box",
+     "size": [
+      0.17,
+      0.17,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.09,
+      -0.079
+     ],
+     "colour": "#0f172a",
+     "part": "display",
+     "prim": "box",
+     "size": [
+      0.1,
+      0.05,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      -0.05,
+      1.02,
+      -0.079
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.014,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.02,
+      -0.079
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.014,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.05,
+      1.02,
+      -0.079
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.014,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.0,
+      0.93,
+      0.05
+     ],
+     "part": "cable",
+     "prim": "tube",
+     "radius": 0.006,
+     "to": [
+      0.03,
+      0.02,
+      0.09
+     ]
+    }
+   ],
+   "ref": "instrument_detailed@1",
+   "representation": "detailed"
+  },
+  "g:6d2f2f8af477aece": {
+   "bounds": {
+    "max": [
+     0.3,
+     2.177,
+     0.5
+    ],
+    "min": [
+     -0.3,
+     0.0,
+     -0.5
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      -0.2825,
+      1.1,
+      -0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      2.0,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      -0.26,
+      0.0,
+      -0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      -0.26,
+      0.05,
+      -0.44
+     ]
+    },
+    {
+     "at": [
+      -0.2825,
+      1.1,
+      0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      2.0,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      -0.26,
+      0.0,
+      0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      -0.26,
+      0.05,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      -0.294,
+      1.1,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "side",
+     "prim": "box",
+     "size": [
+      0.012,
+      1.96,
+      0.93
+     ]
+    },
+    {
+     "at": [
+      0.2825,
+      1.1,
+      -0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      2.0,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      0.26,
+      0.0,
+      -0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      0.26,
+      0.05,
+      -0.44
+     ]
+    },
+    {
+     "at": [
+      0.2825,
+      1.1,
+      0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      2.0,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      0.26,
+      0.0,
+      0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      0.26,
+      0.05,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      0.294,
+      1.1,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "side",
+     "prim": "box",
+     "size": [
+      0.012,
+      1.96,
+      0.93
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.075,
+      0.0
+     ],
+     "colour": "#0f172a",
+     "part": "plinth",
+     "prim": "box",
+     "size": [
+      0.6,
+      0.05,
+      1.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      2.115,
+      0.0
+     ],
+     "colour": "#0f172a",
+     "part": "roof",
+     "prim": "box",
+     "size": [
+      0.6,
+      0.03,
+      1.0
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      2.132,
+      0.3
+     ],
+     "colour": "#475569",
+     "part": "cable_entry",
+     "prim": "cylinder",
+     "size": [
+      0.09,
+      0.09,
+      0.01
+     ]
+    },
+    {
+     "at": [
+      0.12,
+      2.132,
+      0.3
+     ],
+     "colour": "#475569",
+     "part": "cable_entry",
+     "prim": "cylinder",
+     "size": [
+      0.09,
+      0.09,
+      0.01
+     ]
+    }
+   ],
+   "ref": "rack_detailed@1",
+   "representation": "detailed"
+  },
   "g:705045ad27590d9a": {
    "bounds": {
     "max": [
@@ -1166,6 +2092,786 @@
    ],
    "ref": "rack_unit@1",
    "representation": "schematic"
+  },
+  "g:8781fbecfefcf750": {
+   "bounds": {
+    "max": [
+     0.025,
+     0.76,
+     0.025
+    ],
+    "min": [
+     -0.025,
+     -0.75,
+     -0.031
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "colour": "#1e293b",
+     "part": "pdu",
+     "prim": "box",
+     "size": [
+      0.05,
+      1.5,
+      0.05
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.66,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.572,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.484,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.396,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.308,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.22,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.132,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.044,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.044,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.132,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.22,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.308,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.396,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.484,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.572,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.66,
+      -0.027
+     ],
+     "colour": "#e2e8f0",
+     "part": "outlet",
+     "prim": "box",
+     "size": [
+      0.032,
+      0.045,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.735,
+      -0.027
+     ],
+     "colour": "#b91c1c",
+     "part": "breaker",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.05,
+      0.008
+     ]
+    }
+   ],
+   "ref": "rack_unit_detailed@1",
+   "representation": "detailed"
+  },
+  "g:8eb9641652d32301": {
+   "bounds": {
+    "max": [
+     0.3,
+     2.1439,
+     0.5
+    ],
+    "min": [
+     -0.3,
+     0.0,
+     -0.5
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      -0.2825,
+      1.08345,
+      -0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      1.9669,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      -0.26,
+      0.0,
+      -0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      -0.26,
+      0.05,
+      -0.44
+     ]
+    },
+    {
+     "at": [
+      -0.2825,
+      1.08345,
+      0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      1.9669,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      -0.26,
+      0.0,
+      0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      -0.26,
+      0.05,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      -0.294,
+      1.08345,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "side",
+     "prim": "box",
+     "size": [
+      0.012,
+      1.9269,
+      0.93
+     ]
+    },
+    {
+     "at": [
+      0.2825,
+      1.08345,
+      -0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      1.9669,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      0.26,
+      0.0,
+      -0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      0.26,
+      0.05,
+      -0.44
+     ]
+    },
+    {
+     "at": [
+      0.2825,
+      1.08345,
+      0.4825
+     ],
+     "colour": "#0f172a",
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.035,
+      1.9669,
+      0.035
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      0.26,
+      0.0,
+      0.44
+     ],
+     "part": "foot",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      0.26,
+      0.05,
+      0.44
+     ]
+    },
+    {
+     "at": [
+      0.294,
+      1.08345,
+      0.0
+     ],
+     "colour": "#334155",
+     "part": "side",
+     "prim": "box",
+     "size": [
+      0.012,
+      1.9269,
+      0.93
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.075,
+      0.0
+     ],
+     "colour": "#0f172a",
+     "part": "plinth",
+     "prim": "box",
+     "size": [
+      0.6,
+      0.05,
+      1.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      2.0819,
+      0.0
+     ],
+     "colour": "#0f172a",
+     "part": "roof",
+     "prim": "box",
+     "size": [
+      0.6,
+      0.03,
+      1.0
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      2.0989,
+      0.3
+     ],
+     "colour": "#475569",
+     "part": "cable_entry",
+     "prim": "cylinder",
+     "size": [
+      0.09,
+      0.09,
+      0.01
+     ]
+    },
+    {
+     "at": [
+      0.12,
+      2.0989,
+      0.3
+     ],
+     "colour": "#475569",
+     "part": "cable_entry",
+     "prim": "cylinder",
+     "size": [
+      0.09,
+      0.09,
+      0.01
+     ]
+    }
+   ],
+   "ref": "rack_detailed@1",
+   "representation": "detailed"
+  },
+  "g:9c9ac54fb99c16dc": {
+   "bounds": {
+    "max": [
+     0.25,
+     0.13135,
+     0.03
+    ],
+    "min": [
+     -0.25,
+     -0.13135,
+     -0.35
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.145
+     ],
+     "colour": "#475569",
+     "part": "body",
+     "prim": "box",
+     "size": [
+      0.44,
+      0.2627,
+      0.35
+     ]
+    },
+    {
+     "at": [
+      -0.235,
+      0.0,
+      -0.32
+     ],
+     "colour": "#cbd5e1",
+     "part": "ear",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2627,
+      0.008
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.235,
+      -0.07881,
+      -0.35
+     ],
+     "part": "handle",
+     "prim": "tube",
+     "radius": 0.005,
+     "to": [
+      -0.235,
+      0.07881,
+      -0.35
+     ]
+    },
+    {
+     "at": [
+      0.235,
+      0.0,
+      -0.32
+     ],
+     "colour": "#cbd5e1",
+     "part": "ear",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2627,
+      0.008
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.235,
+      -0.07881,
+      -0.35
+     ],
+     "part": "handle",
+     "prim": "tube",
+     "radius": 0.005,
+     "to": [
+      0.235,
+      0.07881,
+      -0.35
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.324
+     ],
+     "colour": "#cbd5e1",
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      0.43,
+      0.2567,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      0.021016,
+      -0.327
+     ],
+     "colour": "#052e16",
+     "part": "display",
+     "prim": "box",
+     "size": [
+      0.11,
+      0.118215,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      0.021016,
+      -0.33
+     ],
+     "colour": "#4ade80",
+     "part": "digits",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.036778,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.013135,
+      -0.334
+     ],
+     "colour": "#1e293b",
+     "part": "knob",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.04,
+      0.013135,
+      -0.334
+     ],
+     "colour": "#1e293b",
+     "part": "knob",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.085,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.144485,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.103,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.144485,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.121,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.144485,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.139,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.144485,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.157,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.144485,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.175,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.144485,
+      0.004
+     ]
+    }
+   ],
+   "ref": "rack_unit_detailed@1",
+   "representation": "detailed"
   },
   "g:9ef174367f36b0e9": {
    "bounds": {
@@ -1397,6 +3103,614 @@
    "ref": "generic@1",
    "representation": "schematic"
   },
+  "g:cec7b25a15582034": {
+   "bounds": {
+    "max": [
+     0.25,
+     0.04245,
+     0.38
+    ],
+    "min": [
+     -0.25,
+     -0.04245,
+     -0.35
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.03
+     ],
+     "colour": "#334155",
+     "part": "body",
+     "prim": "box",
+     "size": [
+      0.44,
+      0.0849,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      -0.235,
+      0.0,
+      -0.32
+     ],
+     "colour": "#cbd5e1",
+     "part": "ear",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.0849,
+      0.008
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.235,
+      -0.02547,
+      -0.35
+     ],
+     "part": "handle",
+     "prim": "tube",
+     "radius": 0.005,
+     "to": [
+      -0.235,
+      0.02547,
+      -0.35
+     ]
+    },
+    {
+     "at": [
+      0.235,
+      0.0,
+      -0.32
+     ],
+     "colour": "#cbd5e1",
+     "part": "ear",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.0849,
+      0.008
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.235,
+      -0.02547,
+      -0.35
+     ],
+     "part": "handle",
+     "prim": "tube",
+     "radius": 0.005,
+     "to": [
+      0.235,
+      0.02547,
+      -0.35
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.324
+     ],
+     "colour": "#111827",
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      0.43,
+      0.0789,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      -0.185,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.038,
+      0.061128,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      -0.185,
+      0.022923,
+      -0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.142,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.038,
+      0.061128,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      -0.142,
+      0.022923,
+      -0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.099,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.038,
+      0.061128,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      -0.099,
+      0.022923,
+      -0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.056,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.038,
+      0.061128,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      -0.056,
+      0.022923,
+      -0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.013,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.038,
+      0.061128,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      -0.013,
+      0.022923,
+      -0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.03,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.038,
+      0.061128,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      0.03,
+      0.022923,
+      -0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.073,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.038,
+      0.061128,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      0.073,
+      0.022923,
+      -0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.116,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.038,
+      0.061128,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      0.116,
+      0.022923,
+      -0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.185,
+      -0.00849,
+      -0.328
+     ],
+     "colour": "#1d4ed8",
+     "part": "badge",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.029715,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      0.185,
+      0.022923,
+      -0.328
+     ],
+     "colour": "#38bdf8",
+     "part": "button",
+     "prim": "box",
+     "size": [
+      0.01,
+      0.01,
+      0.004
+     ]
+    }
+   ],
+   "ref": "rack_unit_detailed@1",
+   "representation": "detailed"
+  },
+  "g:ef6726579ebff5f4": {
+   "bounds": {
+    "max": [
+     0.25,
+     0.020225,
+     0.03
+    ],
+    "min": [
+     -0.25,
+     -0.020225,
+     -0.343
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.145
+     ],
+     "colour": "#475569",
+     "part": "body",
+     "prim": "box",
+     "size": [
+      0.44,
+      0.04045,
+      0.35
+     ]
+    },
+    {
+     "at": [
+      -0.235,
+      0.0,
+      -0.32
+     ],
+     "colour": "#cbd5e1",
+     "part": "ear",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.04045,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      0.235,
+      0.0,
+      -0.32
+     ],
+     "colour": "#cbd5e1",
+     "part": "ear",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.04045,
+      0.008
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.324
+     ],
+     "colour": "#cbd5e1",
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      0.43,
+      0.03445,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      0.003236,
+      -0.327
+     ],
+     "colour": "#052e16",
+     "part": "display",
+     "prim": "box",
+     "size": [
+      0.11,
+      0.018202,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      -0.12,
+      0.003236,
+      -0.33
+     ],
+     "colour": "#4ade80",
+     "part": "digits",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.005663,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.002022,
+      -0.334
+     ],
+     "colour": "#1e293b",
+     "part": "knob",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.04,
+      0.002022,
+      -0.334
+     ],
+     "colour": "#1e293b",
+     "part": "knob",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.085,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.022248,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.103,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.022248,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.121,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.022248,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.139,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.022248,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.157,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.022248,
+      0.004
+     ]
+    },
+    {
+     "at": [
+      0.175,
+      0.0,
+      -0.327
+     ],
+     "colour": "#475569",
+     "part": "vent",
+     "prim": "box",
+     "size": [
+      0.008,
+      0.022248,
+      0.004
+     ]
+    }
+   ],
+   "ref": "rack_unit_detailed@1",
+   "representation": "detailed"
+  },
   "g:f9c58c3fcb5680f4": {
    "bounds": {
     "max": [
@@ -1429,6 +3743,671 @@
    ],
    "ref": "rack_unit@1",
    "representation": "schematic"
+  },
+  "g:fa1d5278c0a7b305": {
+   "bounds": {
+    "max": [
+     0.25,
+     0.0869,
+     0.35
+    ],
+    "min": [
+     -0.25,
+     -0.0869,
+     -0.38
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      -0.03
+     ],
+     "colour": "#334155",
+     "part": "body",
+     "prim": "box",
+     "size": [
+      0.44,
+      0.1738,
+      0.7
+     ]
+    },
+    {
+     "at": [
+      -0.235,
+      0.0,
+      0.32
+     ],
+     "colour": "#cbd5e1",
+     "part": "ear",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.1738,
+      0.008
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.235,
+      -0.05214,
+      0.35
+     ],
+     "part": "handle",
+     "prim": "tube",
+     "radius": 0.005,
+     "to": [
+      -0.235,
+      0.05214,
+      0.35
+     ]
+    },
+    {
+     "at": [
+      0.235,
+      0.0,
+      0.32
+     ],
+     "colour": "#cbd5e1",
+     "part": "ear",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.1738,
+      0.008
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.235,
+      -0.05214,
+      0.35
+     ],
+     "part": "handle",
+     "prim": "tube",
+     "radius": 0.005,
+     "to": [
+      0.235,
+      0.05214,
+      0.35
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.324
+     ],
+     "colour": "#0b1220",
+     "part": "panel",
+     "prim": "box",
+     "size": [
+      0.43,
+      0.1658,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      -0.166,
+      -0.034786,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      -0.166,
+      -0.034786,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      -0.083,
+      -0.034786,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      -0.083,
+      -0.034786,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.034786,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      -0.034786,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      0.083,
+      -0.034786,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.083,
+      -0.034786,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      0.166,
+      -0.034786,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.166,
+      -0.034786,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      -0.166,
+      0.037214,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      -0.166,
+      0.037214,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      -0.083,
+      0.037214,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      -0.083,
+      0.037214,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.037214,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.037214,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      0.083,
+      0.037214,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.083,
+      0.037214,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      0.166,
+      0.037214,
+      0.328
+     ],
+     "colour": "#334155",
+     "part": "fan",
+     "prim": "cylinder",
+     "size": [
+      0.068,
+      0.068,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.166,
+      0.037214,
+      0.33
+     ],
+     "colour": "#94a3b8",
+     "part": "hub",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.016
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.0769,
+      0.328
+     ],
+     "colour": "#76b900",
+     "part": "light",
+     "prim": "box",
+     "size": [
+      0.42,
+      0.005,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      -0.175,
+      -0.0739,
+      0.328
+     ],
+     "colour": "#64748b",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      -0.158,
+      -0.0739,
+      0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.125,
+      -0.0739,
+      0.328
+     ],
+     "colour": "#64748b",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      -0.108,
+      -0.0739,
+      0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.075,
+      -0.0739,
+      0.328
+     ],
+     "colour": "#64748b",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      -0.058,
+      -0.0739,
+      0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      -0.025,
+      -0.0739,
+      0.328
+     ],
+     "colour": "#64748b",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      -0.008,
+      -0.0739,
+      0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.025,
+      -0.0739,
+      0.328
+     ],
+     "colour": "#64748b",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.042,
+      -0.0739,
+      0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.075,
+      -0.0739,
+      0.328
+     ],
+     "colour": "#64748b",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.092,
+      -0.0739,
+      0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.125,
+      -0.0739,
+      0.328
+     ],
+     "colour": "#64748b",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.142,
+      -0.0739,
+      0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    },
+    {
+     "at": [
+      0.175,
+      -0.0739,
+      0.328
+     ],
+     "colour": "#64748b",
+     "part": "drive",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.014,
+      0.006
+     ]
+    },
+    {
+     "at": [
+      0.192,
+      -0.0739,
+      0.332
+     ],
+     "colour": "#22c55e",
+     "part": "led",
+     "prim": "box",
+     "size": [
+      0.005,
+      0.005,
+      0.003
+     ]
+    }
+   ],
+   "ref": "rack_unit_detailed@1",
+   "representation": "detailed"
   }
  },
  "layers": [
@@ -1578,11 +4557,12 @@
  },
  "records": {},
  "representations": [
-  "schematic"
+  "schematic",
+  "detailed"
  ],
  "revision": {
   "counter": null,
-  "etag": "0b978b2ec91a21353b397c1afca688a3"
+  "etag": "038c339a996e7adbcef4c386ffd01aa9"
  },
  "scene": {
   "as_of": null,

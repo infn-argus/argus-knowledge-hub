@@ -19,9 +19,11 @@ export function findIn(records: SceneRecord[], text: string): SceneRecord[] {
   const all = (s: string) => words.every((w) => s.includes(w));
   const rank = (r: SceneRecord) => {
     const named = [r.key ?? "", r.name ?? ""].map(squash);
-    return named.some(all) ? 0 : all([...named, squash(r.type ?? "")].join(" ")) ? 1 : 2;
+    // What only mentions it in brackets ("valve TCV-2 (structure AS-2)") comes after what is called so.
+    const called = [r.key ?? "", (r.name ?? "").replace(/\([^)]*\)/g, "")].map(squash);
+    return called.some(all) ? 0 : named.some(all) ? 1 : all([...named, squash(r.type ?? "")].join(" ")) ? 2 : 3;
   };
-  return records.map((r) => ({ r, k: rank(r) })).filter((x) => x.k < 2)
+  return records.map((r) => ({ r, k: rank(r) })).filter((x) => x.k < 3)
     .sort((a, b) => a.k - b.k || (a.r.key ?? a.r.name ?? "").localeCompare(b.r.key ?? b.r.name ?? "", undefined, { numeric: true }))
     .map((x) => x.r);
 }
@@ -42,6 +44,16 @@ export function ticketsOf(doc: SceneDocument): Map<string, SceneTicket[]> {
   const out = new Map<string, SceneTicket[]>();
   for (const t of doc.overlays.incidents?.items ?? []) {
     for (const uid of new Set([uidOf(t.entity), uidOf(t.at)])) if (uid) out.set(uid, [...(out.get(uid) ?? []), t]);
+  }
+  return out;
+}
+
+/** How strictly each restricted room or zone is (1 to 4), by uid. */
+export function levelsOf(doc: SceneDocument): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const e of doc.entities) {
+    const uid = uidOf(e.id);
+    if (uid && e.state?.restricted) out.set(uid, e.state.restricted_level ?? 1);
   }
   return out;
 }

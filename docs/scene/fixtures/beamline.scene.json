@@ -101,6 +101,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:3942521d62acd7ba",
     "schematic": "g:ba81b55f63334b28"
    },
    "id": "asset:f0e0d548-7b33-5a3b-8785-01a5cccc045c",
@@ -131,6 +132,7 @@
     "uid": "f0e0d548-7b33-5a3b-8785-01a5cccc045c"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -149,6 +151,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:bc59a8fe3d2144a4",
     "schematic": "g:192830ea19b56b11"
    },
    "id": "asset:9dada936-bbad-5ad9-88b4-28c1b36efeaa",
@@ -180,6 +183,7 @@
     "uid": "9dada936-bbad-5ad9-88b4-28c1b36efeaa"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -198,6 +202,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:c15befd6f4a9c291",
     "schematic": "g:4e34e284ace87db7"
    },
    "id": "asset:be50fab3-6917-5435-aabc-c66406ac4127",
@@ -229,6 +234,7 @@
     "uid": "be50fab3-6917-5435-aabc-c66406ac4127"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -247,6 +253,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:67f48b0612ff344d",
     "schematic": "g:d1c185bf3f1266e7"
    },
    "id": "asset:64bd64d3-c376-5b94-8ee5-6b589f461663",
@@ -278,6 +285,7 @@
     "uid": "64bd64d3-c376-5b94-8ee5-6b589f461663"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -296,6 +304,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:b9fb006ab41adb64",
     "schematic": "g:03be8390deec29cc"
    },
    "id": "asset:b985d780-f217-55ed-ac07-9241851ec1ed",
@@ -327,6 +336,7 @@
     "uid": "b985d780-f217-55ed-ac07-9241851ec1ed"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -345,6 +355,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:d965169d1c19dacc",
     "schematic": "g:a76fb5e4e0e98717"
    },
    "id": "asset:eda2b5e7-0e14-5948-8b33-8feacf5f8794",
@@ -375,6 +386,7 @@
     "uid": "eda2b5e7-0e14-5948-8b33-8feacf5f8794"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -393,6 +405,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:4487c8ad96e9dd48",
     "schematic": "g:f1749a7a6c15a4f6"
    },
    "id": "asset:c08acb06-fa64-5764-ab61-22891de7fa79",
@@ -424,6 +437,7 @@
     "uid": "c08acb06-fa64-5764-ab61-22891de7fa79"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -442,6 +456,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:90b8560a2c37d567",
     "schematic": "g:371821946a72352d"
    },
    "id": "asset:0c9cbfbb-ab2e-573d-9950-1c7ab6995125",
@@ -473,6 +488,7 @@
     "uid": "0c9cbfbb-ab2e-573d-9950-1c7ab6995125"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -491,6 +507,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:04289e0f72aaef9e",
     "schematic": "g:f3c3f9f66c55009f"
    },
    "id": "asset:e26d1250-cc4b-5385-8d3e-10fa8a6a7968",
@@ -522,6 +539,7 @@
     "uid": "e26d1250-cc4b-5385-8d3e-10fa8a6a7968"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -540,6 +558,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:af891fa4ef77f79a",
     "schematic": "g:2778ea24b4982faf"
    },
    "id": "asset:a270349f-4afe-59e1-bcc2-5085a627ed8c",
@@ -570,6 +589,7 @@
     "uid": "a270349f-4afe-59e1-bcc2-5085a627ed8c"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -588,6 +608,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:d66c3af21c648fa1",
     "schematic": "g:0836a3d63f57a362"
    },
    "id": "asset:b533ae08-3d5c-5332-9622-e2073f006ebf",
@@ -619,6 +640,7 @@
     "uid": "b533ae08-3d5c-5332-9622-e2073f006ebf"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -637,6 +659,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:c87ef367fb7507a2",
     "schematic": "g:e2652a767dc5c6be"
    },
    "id": "asset:e67ac039-dc3a-52bd-b992-57fb727f4663",
@@ -668,6 +691,7 @@
     "uid": "e67ac039-dc3a-52bd-b992-57fb727f4663"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -686,6 +710,7 @@
     "turnable": false
    },
    "geometry": {
+    "detailed": "g:a0a0d1eb587fe9de",
     "schematic": "g:db600e52eaea533f"
    },
    "id": "asset:c14e752a-37d9-59aa-a913-b9b1fa385137",
@@ -716,6 +741,7 @@
     "uid": "c14e752a-37d9-59aa-a913-b9b1fa385137"
    },
    "resolved_from": {
+    "detailed": "parametric",
     "schematic": "parametric"
    },
    "role": "equipment",
@@ -1104,6 +1130,300 @@
    "ref": "beam_element@1",
    "representation": "schematic"
   },
+  "g:04289e0f72aaef9e": {
+   "bounds": {
+    "max": [
+     0.27,
+     1.48,
+     0.28
+    ],
+    "min": [
+     -0.36,
+     0.0,
+     -0.28
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.035,
+      0.0
+     ],
+     "colour": "#0f766e",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.5,
+      0.13,
+      0.4
+     ]
+    },
+    {
+     "at": [
+      0.08,
+      1.134,
+      0.0
+     ],
+     "colour": "#115e59",
+     "part": "pole",
+     "prim": "box",
+     "size": [
+      0.2,
+      0.07,
+      0.37
+     ]
+    },
+    {
+     "at": [
+      0.08,
+      1.132,
+      0.0
+     ],
+     "colour": "#b87333",
+     "part": "coil",
+     "prim": "box",
+     "size": [
+      0.34,
+      0.05,
+      0.52
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.365,
+      0.0
+     ],
+     "colour": "#0f766e",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.5,
+      0.13,
+      0.4
+     ]
+    },
+    {
+     "at": [
+      0.08,
+      1.266,
+      0.0
+     ],
+     "colour": "#115e59",
+     "part": "pole",
+     "prim": "box",
+     "size": [
+      0.2,
+      0.07,
+      0.37
+     ]
+    },
+    {
+     "at": [
+      0.08,
+      1.268,
+      0.0
+     ],
+     "colour": "#b87333",
+     "part": "coil",
+     "prim": "box",
+     "size": [
+      0.34,
+      0.05,
+      0.52
+     ]
+    },
+    {
+     "at": [
+      -0.185,
+      1.2,
+      0.0
+     ],
+     "colour": "#0f766e",
+     "part": "yoke_back",
+     "prim": "box",
+     "size": [
+      0.13,
+      0.2,
+      0.4
+     ]
+    },
+    {
+     "at": [
+      0.06,
+      1.2,
+      0.0
+     ],
+     "colour": "#cbd5e1",
+     "part": "chamber",
+     "prim": "box",
+     "size": [
+      0.16,
+      0.035,
+      0.56
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.15,
+      1.43,
+      0.0
+     ],
+     "part": "lifting_eye",
+     "prim": "tube",
+     "radius": 0.018,
+     "to": [
+      -0.15,
+      1.48,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.15,
+      1.43,
+      0.0
+     ],
+     "part": "lifting_eye",
+     "prim": "tube",
+     "radius": 0.018,
+     "to": [
+      0.15,
+      1.48,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      -0.29,
+      1.25,
+      0.0
+     ],
+     "colour": "#f1f5f9",
+     "part": "terminals",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.16,
+      0.12
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      -0.31,
+      1.2,
+      0.0
+     ],
+     "part": "cable",
+     "prim": "tube",
+     "radius": 0.016,
+     "to": [
+      -0.36,
+      0.05,
+      0.0
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      -0.31,
+      1.28,
+      0.0
+     ],
+     "part": "cable",
+     "prim": "tube",
+     "radius": 0.016,
+     "to": [
+      -0.36,
+      0.05,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.54,
+      0.02,
+      0.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.46,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.4,
+      0.88,
+      0.3
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.17,
+      0.89,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.17,
+      0.96,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.17,
+      0.89,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.17,
+      0.96,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.93,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.46,
+      0.015,
+      0.34
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
   "g:0836a3d63f57a362": {
    "bounds": {
     "max": [
@@ -1354,6 +1674,330 @@
    "ref": "beam_pipe@1",
    "representation": "schematic"
   },
+  "g:3942521d62acd7ba": {
+   "bounds": {
+    "max": [
+     0.2,
+     1.621,
+     0.53
+    ],
+    "min": [
+     -0.2,
+     0.0,
+     -0.285
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.17
+     ],
+     "colour": "#cbd5e1",
+     "part": "cathode_flange",
+     "prim": "cylinder",
+     "size": [
+      0.24,
+      0.24,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.096
+     ],
+     "colour": "#b87333",
+     "part": "half_cell",
+     "prim": "cylinder",
+     "size": [
+      0.24,
+      0.24,
+      0.09
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.042
+     ],
+     "colour": "#8a5a2b",
+     "part": "iris",
+     "prim": "cylinder",
+     "size": [
+      0.17,
+      0.17,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.033
+     ],
+     "colour": "#b87333",
+     "part": "full_cell",
+     "prim": "cylinder",
+     "size": [
+      0.24,
+      0.24,
+      0.132
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.1245
+     ],
+     "colour": "#cbd5e1",
+     "part": "exit",
+     "prim": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.051
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.096
+     ],
+     "colour": "#0284c7",
+     "part": "cooling_ring",
+     "prim": "cylinder",
+     "size": [
+      0.265,
+      0.265,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.006
+     ],
+     "colour": "#0284c7",
+     "part": "cooling_ring",
+     "prim": "cylinder",
+     "size": [
+      0.265,
+      0.265,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.06
+     ],
+     "colour": "#0284c7",
+     "part": "cooling_ring",
+     "prim": "cylinder",
+     "size": [
+      0.265,
+      0.265,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.46,
+      -0.033
+     ],
+     "colour": "#a8763e",
+     "part": "waveguide",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.3,
+      0.05
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.61,
+      -0.033
+     ],
+     "colour": "#cbd5e1",
+     "part": "waveguide_flange",
+     "prim": "box",
+     "size": [
+      0.14,
+      0.022,
+      0.1
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.1,
+      1.2,
+      -0.033
+     ],
+     "part": "tuner",
+     "prim": "tube",
+     "radius": 0.016,
+     "to": [
+      0.2,
+      1.2,
+      -0.033
+     ]
+    },
+    {
+     "colour": "#eab308",
+     "from": [
+      -0.1,
+      1.2,
+      -0.033
+     ],
+     "part": "pickup",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.19,
+      1.2,
+      -0.033
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.05,
+      1.2,
+      -0.126
+     ],
+     "part": "laser_port",
+     "prim": "tube",
+     "radius": 0.014,
+     "to": [
+      0.16,
+      1.23,
+      -0.285
+     ]
+    },
+    {
+     "colour": "#94a3b8",
+     "from": [
+      0.0,
+      1.2,
+      0.18
+     ],
+     "part": "cathode_puller",
+     "prim": "tube",
+     "radius": 0.025,
+     "to": [
+      0.0,
+      1.2,
+      0.45
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.48
+     ],
+     "colour": "#1e293b",
+     "part": "cathode_drive",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.09,
+      0.1
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.4,
+      0.02,
+      0.4
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.51,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.26,
+      0.98,
+      0.3
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.1,
+      0.99,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.1,
+      1.06,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.1,
+      0.99,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.1,
+      1.06,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.03,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.32,
+      0.015,
+      0.34
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
   "g:406819ea1f85e69d": {
    "bounds": {
     "max": [
@@ -1388,6 +2032,207 @@
    "ref": "beam_pipe@1",
    "representation": "schematic"
   },
+  "g:4487c8ad96e9dd48": {
+   "bounds": {
+    "max": [
+     0.2,
+     1.375,
+     0.1
+    ],
+    "min": [
+     -0.135,
+     0.0,
+     -0.1
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "colour": "#7e22ce",
+     "part": "toroid",
+     "prim": "cylinder",
+     "size": [
+      0.24,
+      0.24,
+      0.08
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.046
+     ],
+     "colour": "#94a3b8",
+     "part": "shield",
+     "prim": "cylinder",
+     "size": [
+      0.27,
+      0.27,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.07
+     ],
+     "colour": "#f1f5f9",
+     "part": "ceramic",
+     "prim": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.046
+     ],
+     "colour": "#94a3b8",
+     "part": "shield",
+     "prim": "cylinder",
+     "size": [
+      0.27,
+      0.27,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.07
+     ],
+     "colour": "#f1f5f9",
+     "part": "ceramic",
+     "prim": "cylinder",
+     "size": [
+      0.06,
+      0.06,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.35,
+      0.0
+     ],
+     "colour": "#eab308",
+     "part": "connector",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.0,
+      1.37,
+      0.0
+     ],
+     "part": "coax",
+     "prim": "tube",
+     "radius": 0.005,
+     "to": [
+      0.2,
+      0.9,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.26,
+      0.02,
+      0.2
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.51,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.12,
+      0.98,
+      0.1
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.03,
+      0.99,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.03,
+      1.06,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.03,
+      0.99,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.03,
+      1.06,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.03,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.18,
+      0.015,
+      0.14
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
   "g:4e34e284ace87db7": {
    "bounds": {
     "max": [
@@ -1420,6 +2265,349 @@
    ],
    "ref": "beam_element@1",
    "representation": "schematic"
+  },
+  "g:67f48b0612ff344d": {
+   "bounds": {
+    "max": [
+     0.13,
+     1.255,
+     0.1
+    ],
+    "min": [
+     -0.12,
+     0.0,
+     -0.1
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "colour": "#cbd5e1",
+     "part": "body",
+     "prim": "cylinder",
+     "size": [
+      0.075,
+      0.075,
+      0.06
+     ]
+    },
+    {
+     "colour": "#eab308",
+     "from": [
+      0.022,
+      1.222,
+      0.0
+     ],
+     "part": "feedthrough",
+     "prim": "tube",
+     "radius": 0.008,
+     "to": [
+      0.055,
+      1.255,
+      0.0
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.055,
+      1.255,
+      0.0
+     ],
+     "part": "coax",
+     "prim": "tube",
+     "radius": 0.004,
+     "to": [
+      0.13,
+      0.91,
+      0.0
+     ]
+    },
+    {
+     "colour": "#eab308",
+     "from": [
+      0.022,
+      1.178,
+      0.0
+     ],
+     "part": "feedthrough",
+     "prim": "tube",
+     "radius": 0.008,
+     "to": [
+      0.055,
+      1.145,
+      0.0
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.055,
+      1.145,
+      0.0
+     ],
+     "part": "coax",
+     "prim": "tube",
+     "radius": 0.004,
+     "to": [
+      0.13,
+      0.89,
+      0.0
+     ]
+    },
+    {
+     "colour": "#eab308",
+     "from": [
+      -0.022,
+      1.222,
+      0.0
+     ],
+     "part": "feedthrough",
+     "prim": "tube",
+     "radius": 0.008,
+     "to": [
+      -0.055,
+      1.255,
+      0.0
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      -0.055,
+      1.255,
+      0.0
+     ],
+     "part": "coax",
+     "prim": "tube",
+     "radius": 0.004,
+     "to": [
+      0.11,
+      0.91,
+      0.0
+     ]
+    },
+    {
+     "colour": "#eab308",
+     "from": [
+      -0.022,
+      1.178,
+      0.0
+     ],
+     "part": "feedthrough",
+     "prim": "tube",
+     "radius": 0.008,
+     "to": [
+      -0.055,
+      1.145,
+      0.0
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      -0.055,
+      1.145,
+      0.0
+     ],
+     "part": "coax",
+     "prim": "tube",
+     "radius": 0.004,
+     "to": [
+      0.11,
+      0.89,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.075
+     ],
+     "colour": "#94a3b8",
+     "part": "bellows",
+     "prim": "cylinder",
+     "size": [
+      0.07,
+      0.07,
+      0.05
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.057
+     ],
+     "colour": "#cbd5e1",
+     "part": "fold",
+     "prim": "cylinder",
+     "size": [
+      0.082,
+      0.082,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.069
+     ],
+     "colour": "#cbd5e1",
+     "part": "fold",
+     "prim": "cylinder",
+     "size": [
+      0.082,
+      0.082,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.081
+     ],
+     "colour": "#cbd5e1",
+     "part": "fold",
+     "prim": "cylinder",
+     "size": [
+      0.082,
+      0.082,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.093
+     ],
+     "colour": "#cbd5e1",
+     "part": "fold",
+     "prim": "cylinder",
+     "size": [
+      0.082,
+      0.082,
+      0.005
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.042
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.09,
+      0.09,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.042
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.09,
+      0.09,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.24,
+      0.02,
+      0.2
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.55,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.1,
+      1.06,
+      0.1
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.02,
+      1.07,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.02,
+      1.14,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.02,
+      1.07,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.02,
+      1.14,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.11,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.16,
+      0.015,
+      0.14
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
   },
   "g:6a96130960226737": {
    "bounds": {
@@ -1489,6 +2677,427 @@
    "ref": "beam_pipe@1",
    "representation": "schematic"
   },
+  "g:90b8560a2c37d567": {
+   "bounds": {
+    "max": [
+     0.33,
+     1.81,
+     0.12
+    ],
+    "min": [
+     -0.14,
+     0.0,
+     -0.12
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "colour": "#cbd5e1",
+     "part": "chamber",
+     "prim": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.14
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.0,
+      1.08,
+      0.0
+     ],
+     "part": "cross",
+     "prim": "tube",
+     "radius": 0.05,
+     "to": [
+      0.0,
+      1.34,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "part": "window",
+     "prim": "tube",
+     "radius": 0.04,
+     "to": [
+      0.13,
+      1.2,
+      0.0
+     ]
+    },
+    {
+     "colour": "#94a3b8",
+     "from": [
+      0.0,
+      1.34,
+      0.0
+     ],
+     "part": "flange_top",
+     "prim": "tube",
+     "radius": 0.07,
+     "to": [
+      0.0,
+      1.36,
+      0.0
+     ]
+    },
+    {
+     "colour": "#64748b",
+     "from": [
+      0.0,
+      1.36,
+      0.0
+     ],
+     "part": "bellows",
+     "prim": "tube",
+     "radius": 0.032,
+     "to": [
+      0.0,
+      1.5,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.58,
+      0.055
+     ],
+     "colour": "#1e293b",
+     "part": "slide",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.42,
+      0.025
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.0,
+      1.5,
+      0.0
+     ],
+     "part": "rod",
+     "prim": "tube",
+     "radius": 0.01,
+     "to": [
+      0.0,
+      1.7,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.76,
+      0.02
+     ],
+     "colour": "#4d7c0f",
+     "part": "motor",
+     "prim": "box",
+     "size": [
+      0.07,
+      0.1,
+      0.07
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.14,
+      1.2,
+      0.0
+     ],
+     "part": "lens",
+     "prim": "tube",
+     "radius": 0.028,
+     "to": [
+      0.24,
+      1.2,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.285,
+      1.2,
+      0.0
+     ],
+     "colour": "#65a30d",
+     "part": "camera",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.06,
+      0.06
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.08
+     ],
+     "colour": "#94a3b8",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.15,
+      0.15,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.08
+     ],
+     "colour": "#94a3b8",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.15,
+      0.15,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.28,
+      0.02,
+      0.24
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.515,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.14,
+      0.99,
+      0.14
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.04,
+      1.0,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.04,
+      1.07,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.04,
+      1.0,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.04,
+      1.07,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.04,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.2,
+      0.015,
+      0.18
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
+  "g:a0a0d1eb587fe9de": {
+   "bounds": {
+    "max": [
+     0.13,
+     1.275,
+     0.271
+    ],
+    "min": [
+     -0.13,
+     0.0,
+     -0.271
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "body",
+     "prim": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.5
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.262
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.15,
+      0.15,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.262
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.15,
+      0.15,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.26,
+      0.02,
+      0.22
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.54,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.12,
+      1.04,
+      0.12
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.03,
+      1.05,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.03,
+      1.12,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.03,
+      1.05,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.03,
+      1.12,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.09,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.18,
+      0.015,
+      0.16
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
   "g:a0fe7aa042a0fae0": {
    "bounds": {
     "max": [
@@ -1556,6 +3165,512 @@
    "ref": "beam_element@1",
    "representation": "schematic"
   },
+  "g:af891fa4ef77f79a": {
+   "bounds": {
+    "max": [
+     0.62,
+     1.8,
+     0.52
+    ],
+    "min": [
+     -0.62,
+     0.0,
+     -0.65
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.02
+     ],
+     "colour": "#64748b",
+     "part": "core",
+     "prim": "cylinder",
+     "size": [
+      0.24,
+      0.24,
+      0.8
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.5,
+      -0.1
+     ],
+     "colour": "#a8a29e",
+     "part": "shielding_below",
+     "prim": "box",
+     "size": [
+      1.1,
+      1.0,
+      1.1
+     ]
+    },
+    {
+     "at": [
+      -0.32,
+      1.25,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "lead",
+     "prim": "box",
+     "size": [
+      0.35,
+      0.5,
+      0.8
+     ]
+    },
+    {
+     "at": [
+      -0.56,
+      0.9,
+      -0.1
+     ],
+     "colour": "#d6d3d1",
+     "part": "concrete",
+     "prim": "box",
+     "size": [
+      0.12,
+      1.8,
+      1.1
+     ]
+    },
+    {
+     "at": [
+      0.32,
+      1.25,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "lead",
+     "prim": "box",
+     "size": [
+      0.35,
+      0.5,
+      0.8
+     ]
+    },
+    {
+     "at": [
+      0.56,
+      0.9,
+      -0.1
+     ],
+     "colour": "#d6d3d1",
+     "part": "concrete",
+     "prim": "box",
+     "size": [
+      0.12,
+      1.8,
+      1.1
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.65,
+      0.0
+     ],
+     "colour": "#a8a29e",
+     "part": "cap",
+     "prim": "box",
+     "size": [
+      1.0,
+      0.3,
+      0.8
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.3,
+      -0.52
+     ],
+     "colour": "#475569",
+     "part": "back",
+     "prim": "box",
+     "size": [
+      1.0,
+      0.7,
+      0.2
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.44
+     ],
+     "colour": "#cbd5e1",
+     "part": "entrance",
+     "prim": "cylinder",
+     "size": [
+      0.16,
+      0.16,
+      0.08
+     ]
+    },
+    {
+     "at": [
+      -0.36,
+      1.75,
+      0.406
+     ],
+     "colour": "#eab308",
+     "part": "warning",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.05,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      -0.18,
+      1.75,
+      0.406
+     ],
+     "colour": "#eab308",
+     "part": "warning",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.05,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.75,
+      0.406
+     ],
+     "colour": "#eab308",
+     "part": "warning",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.05,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.18,
+      1.75,
+      0.406
+     ],
+     "colour": "#eab308",
+     "part": "warning",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.05,
+      0.012
+     ]
+    },
+    {
+     "at": [
+      0.36,
+      1.75,
+      0.406
+     ],
+     "colour": "#eab308",
+     "part": "warning",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.05,
+      0.012
+     ]
+    },
+    {
+     "colour": "#1d4ed8",
+     "from": [
+      -0.05,
+      1.3,
+      0.4
+     ],
+     "part": "water",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.05,
+      1.3,
+      0.52
+     ]
+    },
+    {
+     "colour": "#1d4ed8",
+     "from": [
+      0.05,
+      1.3,
+      0.4
+     ],
+     "part": "water",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.05,
+      1.3,
+      0.52
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
+  "g:b9fb006ab41adb64": {
+   "bounds": {
+    "max": [
+     0.22,
+     1.33,
+     0.11
+    ],
+    "min": [
+     -0.13,
+     0.0,
+     -0.11
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.085,
+      0.0
+     ],
+     "colour": "#1d4ed8",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.26,
+      0.03,
+      0.08
+     ]
+    },
+    {
+     "at": [
+      -0.115,
+      1.2,
+      0.0
+     ],
+     "colour": "#1d4ed8",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.08
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.115,
+      0.0
+     ],
+     "colour": "#b87333",
+     "part": "coil",
+     "prim": "box",
+     "size": [
+      0.13,
+      0.045,
+      0.105
+     ]
+    },
+    {
+     "at": [
+      -0.085,
+      1.2,
+      0.0
+     ],
+     "colour": "#b87333",
+     "part": "coil",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.13,
+      0.105
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.315,
+      0.0
+     ],
+     "colour": "#1d4ed8",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.26,
+      0.03,
+      0.08
+     ]
+    },
+    {
+     "at": [
+      0.115,
+      1.2,
+      0.0
+     ],
+     "colour": "#1d4ed8",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.03,
+      0.2,
+      0.08
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.285,
+      0.0
+     ],
+     "colour": "#b87333",
+     "part": "coil",
+     "prim": "box",
+     "size": [
+      0.13,
+      0.045,
+      0.105
+     ]
+    },
+    {
+     "at": [
+      0.085,
+      1.2,
+      0.0
+     ],
+     "colour": "#b87333",
+     "part": "coil",
+     "prim": "box",
+     "size": [
+      0.045,
+      0.13,
+      0.105
+     ]
+    },
+    {
+     "at": [
+      0.155,
+      1.26,
+      0.0
+     ],
+     "colour": "#f1f5f9",
+     "part": "terminals",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.06,
+      0.04
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.18,
+      1.26,
+      0.0
+     ],
+     "part": "cable",
+     "prim": "tube",
+     "radius": 0.008,
+     "to": [
+      0.22,
+      0.05,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.26,
+      0.02,
+      0.22
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.515,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.12,
+      0.99,
+      0.12
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.03,
+      1.0,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.03,
+      1.07,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.03,
+      1.0,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.03,
+      1.07,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.04,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.18,
+      0.015,
+      0.16
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
   "g:ba81b55f63334b28": {
    "bounds": {
     "max": [
@@ -1588,6 +3703,1589 @@
    ],
    "ref": "beam_element@1",
    "representation": "schematic"
+  },
+  "g:bc59a8fe3d2144a4": {
+   "bounds": {
+    "max": [
+     0.24,
+     1.44,
+     0.15
+    ],
+    "min": [
+     -0.24,
+     0.0,
+     -0.15
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.075
+     ],
+     "colour": "#b87333",
+     "part": "pancake",
+     "prim": "cylinder",
+     "size": [
+      0.4,
+      0.4,
+      0.04
+     ]
+    },
+    {
+     "at": [
+      0.215,
+      1.26,
+      -0.075
+     ],
+     "colour": "#eab308",
+     "part": "terminal",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.025
+     ],
+     "colour": "#b87333",
+     "part": "pancake",
+     "prim": "cylinder",
+     "size": [
+      0.4,
+      0.4,
+      0.04
+     ]
+    },
+    {
+     "at": [
+      0.215,
+      1.26,
+      -0.025
+     ],
+     "colour": "#eab308",
+     "part": "terminal",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.025
+     ],
+     "colour": "#b87333",
+     "part": "pancake",
+     "prim": "cylinder",
+     "size": [
+      0.4,
+      0.4,
+      0.04
+     ]
+    },
+    {
+     "at": [
+      0.215,
+      1.26,
+      0.025
+     ],
+     "colour": "#eab308",
+     "part": "terminal",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.075
+     ],
+     "colour": "#b87333",
+     "part": "pancake",
+     "prim": "cylinder",
+     "size": [
+      0.4,
+      0.4,
+      0.04
+     ]
+    },
+    {
+     "at": [
+      0.215,
+      1.26,
+      0.075
+     ],
+     "colour": "#eab308",
+     "part": "terminal",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.1125
+     ],
+     "colour": "#334155",
+     "part": "end_plate",
+     "prim": "cylinder",
+     "size": [
+      0.48,
+      0.48,
+      0.025
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.96,
+      -0.1125
+     ],
+     "colour": "#334155",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.34,
+      0.05,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.1125
+     ],
+     "colour": "#334155",
+     "part": "end_plate",
+     "prim": "cylinder",
+     "size": [
+      0.48,
+      0.48,
+      0.025
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.96,
+      0.1125
+     ],
+     "colour": "#334155",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.34,
+      0.05,
+      0.03
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.204,
+      1.3615,
+      -0.13
+     ],
+     "part": "tie_rod",
+     "prim": "tube",
+     "radius": 0.01,
+     "to": [
+      0.204,
+      1.3615,
+      0.13
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.204,
+      1.3615,
+      -0.13
+     ],
+     "part": "tie_rod",
+     "prim": "tube",
+     "radius": 0.01,
+     "to": [
+      -0.204,
+      1.3615,
+      0.13
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.204,
+      1.0385,
+      -0.13
+     ],
+     "part": "tie_rod",
+     "prim": "tube",
+     "radius": 0.01,
+     "to": [
+      0.204,
+      1.0385,
+      0.13
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.204,
+      1.0385,
+      -0.13
+     ],
+     "part": "tie_rod",
+     "prim": "tube",
+     "radius": 0.01,
+     "to": [
+      -0.204,
+      1.0385,
+      0.13
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.44,
+      0.02,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.45,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.3,
+      0.86,
+      0.2
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.12,
+      0.87,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.12,
+      0.94,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.12,
+      0.87,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.12,
+      0.94,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.91,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.36,
+      0.015,
+      0.24
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
+  "g:c15befd6f4a9c291": {
+   "bounds": {
+    "max": [
+     0.17,
+     1.611,
+     1.006
+    ],
+    "min": [
+     -0.17,
+     0.0,
+     -1.006
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "colour": "#b87333",
+     "part": "body",
+     "prim": "cylinder",
+     "size": [
+      0.1,
+      0.1,
+      1.92
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.92
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.877209
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.834419
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.791628
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.748837
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.706047
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.663256
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.620465
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.577674
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.534884
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.492093
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.449302
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.406512
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.363721
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.32093
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.27814
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.235349
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.192558
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.149767
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.106977
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.064186
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.021395
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.021395
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.064186
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.106977
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.149767
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.192558
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.235349
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.27814
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.32093
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.363721
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.406512
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.449302
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.492093
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.534884
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.577674
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.620465
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.663256
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.706047
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.748837
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.791628
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.834419
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.877209
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.92
+     ],
+     "colour": "#c98a4b",
+     "part": "cell",
+     "prim": "cylinder",
+     "size": [
+      0.13,
+      0.13,
+      0.014
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.95
+     ],
+     "colour": "#d4a373",
+     "part": "coupler",
+     "prim": "box",
+     "size": [
+      0.17,
+      0.15,
+      0.07
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.435,
+      -0.95
+     ],
+     "colour": "#a8763e",
+     "part": "waveguide",
+     "prim": "box",
+     "size": [
+      0.075,
+      0.32,
+      0.036
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.6,
+      -0.95
+     ],
+     "colour": "#cbd5e1",
+     "part": "waveguide_flange",
+     "prim": "box",
+     "size": [
+      0.125,
+      0.022,
+      0.085
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.996
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.115,
+      0.115,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.11,
+      1.2,
+      -0.95
+     ],
+     "colour": "#64748b",
+     "part": "rf_load",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.95
+     ],
+     "colour": "#d4a373",
+     "part": "coupler",
+     "prim": "box",
+     "size": [
+      0.17,
+      0.15,
+      0.07
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.435,
+      0.95
+     ],
+     "colour": "#a8763e",
+     "part": "waveguide",
+     "prim": "box",
+     "size": [
+      0.075,
+      0.32,
+      0.036
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.6,
+      0.95
+     ],
+     "colour": "#cbd5e1",
+     "part": "waveguide_flange",
+     "prim": "box",
+     "size": [
+      0.125,
+      0.022,
+      0.085
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.996
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.115,
+      0.115,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.11,
+      1.2,
+      0.95
+     ],
+     "colour": "#64748b",
+     "part": "rf_load",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ]
+    },
+    {
+     "colour": "#0284c7",
+     "from": [
+      0.082,
+      1.25,
+      -0.88
+     ],
+     "part": "cooling",
+     "prim": "tube",
+     "radius": 0.009,
+     "to": [
+      0.082,
+      1.25,
+      0.88
+     ]
+    },
+    {
+     "colour": "#0284c7",
+     "from": [
+      -0.082,
+      1.25,
+      -0.88
+     ],
+     "part": "cooling",
+     "prim": "tube",
+     "radius": 0.009,
+     "to": [
+      -0.082,
+      1.25,
+      0.88
+     ]
+    },
+    {
+     "colour": "#0284c7",
+     "from": [
+      0.082,
+      1.15,
+      -0.88
+     ],
+     "part": "cooling",
+     "prim": "tube",
+     "radius": 0.009,
+     "to": [
+      0.082,
+      1.15,
+      0.88
+     ]
+    },
+    {
+     "colour": "#0284c7",
+     "from": [
+      -0.082,
+      1.15,
+      -0.88
+     ],
+     "part": "cooling",
+     "prim": "tube",
+     "radius": 0.009,
+     "to": [
+      -0.082,
+      1.15,
+      0.88
+     ]
+    },
+    {
+     "colour": "#dc2626",
+     "from": [
+      -0.082,
+      1.25,
+      0.88
+     ],
+     "part": "water",
+     "prim": "tube",
+     "radius": 0.011,
+     "to": [
+      -0.082,
+      0.72,
+      0.88
+     ]
+    },
+    {
+     "colour": "#dc2626",
+     "from": [
+      0.082,
+      1.25,
+      -0.88
+     ],
+     "part": "water",
+     "prim": "tube",
+     "radius": 0.011,
+     "to": [
+      0.082,
+      0.72,
+      -0.88
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.87,
+      0.0
+     ],
+     "colour": "#eab308",
+     "part": "strongback",
+     "prim": "box",
+     "size": [
+      0.16,
+      0.14,
+      1.95
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.035,
+      -0.85
+     ],
+     "colour": "#94a3b8",
+     "part": "cradle",
+     "prim": "box",
+     "size": [
+      0.15,
+      0.2,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.035,
+      -0.283333
+     ],
+     "colour": "#94a3b8",
+     "part": "cradle",
+     "prim": "box",
+     "size": [
+      0.15,
+      0.2,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.035,
+      0.283333
+     ],
+     "colour": "#94a3b8",
+     "part": "cradle",
+     "prim": "box",
+     "size": [
+      0.15,
+      0.2,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.035,
+      0.85
+     ],
+     "colour": "#94a3b8",
+     "part": "cradle",
+     "prim": "box",
+     "size": [
+      0.15,
+      0.2,
+      0.03
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.41,
+      -0.72
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.14,
+      0.78,
+      0.14
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      -0.72
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.34,
+      0.02,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.41,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.14,
+      0.78,
+      0.14
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.34,
+      0.02,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.41,
+      0.72
+     ],
+     "colour": "#475569",
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.14,
+      0.78,
+      0.14
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.72
+     ],
+     "colour": "#64748b",
+     "part": "foot",
+     "prim": "box",
+     "size": [
+      0.34,
+      0.02,
+      0.3
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
+  "g:c87ef367fb7507a2": {
+   "bounds": {
+    "max": [
+     0.13,
+     1.275,
+     0.121
+    ],
+    "min": [
+     -0.13,
+     0.0,
+     -0.121
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "body",
+     "prim": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.2
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.112
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.15,
+      0.15,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.112
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.15,
+      0.15,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.26,
+      0.02,
+      0.22
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.54,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.12,
+      1.04,
+      0.12
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.03,
+      1.05,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.03,
+      1.12,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.03,
+      1.05,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.03,
+      1.12,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.09,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.18,
+      0.015,
+      0.16
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
   },
   "g:c8bc6af0a28cfae8": {
    "bounds": {
@@ -1655,6 +5353,679 @@
    ],
    "ref": "beam_element@1",
    "representation": "schematic"
+  },
+  "g:d66c3af21c648fa1": {
+   "bounds": {
+    "max": [
+     0.2,
+     1.66,
+     0.12
+    ],
+    "min": [
+     -0.14,
+     0.0,
+     -0.12
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "colour": "#cbd5e1",
+     "part": "chamber",
+     "prim": "cylinder",
+     "size": [
+      0.12,
+      0.12,
+      0.14
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.0,
+      1.08,
+      0.0
+     ],
+     "part": "cross",
+     "prim": "tube",
+     "radius": 0.05,
+     "to": [
+      0.0,
+      1.34,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.0,
+      1.2,
+      0.0
+     ],
+     "part": "window",
+     "prim": "tube",
+     "radius": 0.04,
+     "to": [
+      0.13,
+      1.2,
+      0.0
+     ]
+    },
+    {
+     "colour": "#94a3b8",
+     "from": [
+      0.0,
+      1.34,
+      0.0
+     ],
+     "part": "flange_top",
+     "prim": "tube",
+     "radius": 0.07,
+     "to": [
+      0.0,
+      1.36,
+      0.0
+     ]
+    },
+    {
+     "colour": "#a3e635",
+     "from": [
+      0.0,
+      1.36,
+      0.0
+     ],
+     "part": "cylinder",
+     "prim": "tube",
+     "radius": 0.035,
+     "to": [
+      0.0,
+      1.62,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.64,
+      0.0
+     ],
+     "colour": "#1e293b",
+     "part": "valve_block",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.04,
+      0.09
+     ]
+    },
+    {
+     "colour": "#1d4ed8",
+     "from": [
+      0.04,
+      1.6,
+      0.0
+     ],
+     "part": "air",
+     "prim": "tube",
+     "radius": 0.005,
+     "to": [
+      0.2,
+      1.3,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.08
+     ],
+     "colour": "#94a3b8",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.15,
+      0.15,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.08
+     ],
+     "colour": "#94a3b8",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.15,
+      0.15,
+      0.02
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.28,
+      0.02,
+      0.24
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.515,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.14,
+      0.99,
+      0.14
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.04,
+      1.0,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.04,
+      1.07,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.04,
+      1.0,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.04,
+      1.07,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.04,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.2,
+      0.015,
+      0.18
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
+  },
+  "g:d965169d1c19dacc": {
+   "bounds": {
+    "max": [
+     0.33,
+     1.45,
+     0.125
+    ],
+    "min": [
+     -0.26,
+     0.0,
+     -0.125
+    ]
+   },
+   "parts": [
+    {
+     "at": [
+      0.0,
+      1.02,
+      0.0
+     ],
+     "colour": "#b91c1c",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.42,
+      0.06,
+      0.15
+     ]
+    },
+    {
+     "at": [
+      -0.18,
+      1.2,
+      0.0
+     ],
+     "colour": "#b91c1c",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.06,
+      0.3,
+      0.15
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.38,
+      0.0
+     ],
+     "colour": "#b91c1c",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.42,
+      0.06,
+      0.15
+     ]
+    },
+    {
+     "at": [
+      0.18,
+      1.2,
+      0.0
+     ],
+     "colour": "#b91c1c",
+     "part": "yoke",
+     "prim": "box",
+     "size": [
+      0.06,
+      0.3,
+      0.15
+     ]
+    },
+    {
+     "colour": "#7f1d1d",
+     "from": [
+      0.024748,
+      1.224749,
+      0.0
+     ],
+     "part": "pole",
+     "prim": "tube",
+     "radius": 0.026,
+     "to": [
+      0.14142,
+      1.34142,
+      0.0
+     ]
+    },
+    {
+     "colour": "#b87333",
+     "from": [
+      0.049497,
+      1.249497,
+      0.0
+     ],
+     "part": "coil",
+     "prim": "tube",
+     "radius": 0.0455,
+     "to": [
+      0.120207,
+      1.320207,
+      0.0
+     ]
+    },
+    {
+     "colour": "#7f1d1d",
+     "from": [
+      0.024748,
+      1.175251,
+      0.0
+     ],
+     "part": "pole",
+     "prim": "tube",
+     "radius": 0.026,
+     "to": [
+      0.14142,
+      1.05858,
+      0.0
+     ]
+    },
+    {
+     "colour": "#b87333",
+     "from": [
+      0.049497,
+      1.150503,
+      0.0
+     ],
+     "part": "coil",
+     "prim": "tube",
+     "radius": 0.0455,
+     "to": [
+      0.120207,
+      1.079793,
+      0.0
+     ]
+    },
+    {
+     "colour": "#7f1d1d",
+     "from": [
+      -0.024748,
+      1.224749,
+      0.0
+     ],
+     "part": "pole",
+     "prim": "tube",
+     "radius": 0.026,
+     "to": [
+      -0.14142,
+      1.34142,
+      0.0
+     ]
+    },
+    {
+     "colour": "#b87333",
+     "from": [
+      -0.049497,
+      1.249497,
+      0.0
+     ],
+     "part": "coil",
+     "prim": "tube",
+     "radius": 0.0455,
+     "to": [
+      -0.120207,
+      1.320207,
+      0.0
+     ]
+    },
+    {
+     "colour": "#7f1d1d",
+     "from": [
+      -0.024748,
+      1.175251,
+      0.0
+     ],
+     "part": "pole",
+     "prim": "tube",
+     "radius": 0.026,
+     "to": [
+      -0.14142,
+      1.05858,
+      0.0
+     ]
+    },
+    {
+     "colour": "#b87333",
+     "from": [
+      -0.049497,
+      1.150503,
+      0.0
+     ],
+     "part": "coil",
+     "prim": "tube",
+     "radius": 0.0455,
+     "to": [
+      -0.120207,
+      1.079793,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.12,
+      1.41,
+      0.0
+     ],
+     "part": "lifting_eye",
+     "prim": "tube",
+     "radius": 0.014,
+     "to": [
+      -0.12,
+      1.45,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      -0.185,
+      1.385,
+      0.0
+     ],
+     "colour": "#7f1d1d",
+     "part": "shim",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.16
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.12,
+      1.41,
+      0.0
+     ],
+     "part": "lifting_eye",
+     "prim": "tube",
+     "radius": 0.014,
+     "to": [
+      0.12,
+      1.45,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.185,
+      1.385,
+      0.0
+     ],
+     "colour": "#7f1d1d",
+     "part": "shim",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.16
+     ]
+    },
+    {
+     "at": [
+      0.26,
+      1.25,
+      0.0
+     ],
+     "colour": "#f1f5f9",
+     "part": "terminals",
+     "prim": "box",
+     "size": [
+      0.09,
+      0.13,
+      0.12
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.28,
+      1.22,
+      0.0
+     ],
+     "part": "cable",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.33,
+      0.05,
+      0.0
+     ]
+    },
+    {
+     "colour": "#1e293b",
+     "from": [
+      0.28,
+      1.28,
+      0.0
+     ],
+     "part": "cable",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.33,
+      0.05,
+      0.0
+     ]
+    },
+    {
+     "colour": "#0284c7",
+     "from": [
+      -0.215,
+      1.15,
+      0.0
+     ],
+     "part": "water",
+     "prim": "tube",
+     "radius": 0.01,
+     "to": [
+      -0.26,
+      0.05,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -0.087
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.08,
+      0.08,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      0.087
+     ],
+     "colour": "#cbd5e1",
+     "part": "flange",
+     "prim": "cylinder",
+     "size": [
+      0.08,
+      0.08,
+      0.018
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.01,
+      0.0
+     ],
+     "colour": "#64748b",
+     "part": "base",
+     "prim": "box",
+     "size": [
+      0.4,
+      0.02,
+      0.25
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.475,
+      0.0
+     ],
+     "colour": "#475569",
+     "part": "pedestal",
+     "prim": "box",
+     "size": [
+      0.26,
+      0.91,
+      0.15
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      -0.1,
+      0.92,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      -0.1,
+      0.99,
+      0.0
+     ]
+    },
+    {
+     "colour": "#cbd5e1",
+     "from": [
+      0.1,
+      0.92,
+      0.0
+     ],
+     "part": "adjuster",
+     "prim": "tube",
+     "radius": 0.012,
+     "to": [
+      0.1,
+      0.99,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      0.0,
+      0.96,
+      0.0
+     ],
+     "colour": "#94a3b8",
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.32,
+      0.015,
+      0.19
+     ]
+    }
+   ],
+   "ref": "beam_element_detailed@1",
+   "representation": "detailed"
   },
   "g:db600e52eaea533f": {
    "bounds": {
@@ -1923,11 +6294,12 @@
  },
  "records": {},
  "representations": [
-  "schematic"
+  "schematic",
+  "detailed"
  ],
  "revision": {
   "counter": null,
-  "etag": "85c428984e04957a8323f63ef0196764"
+  "etag": "fa7f9b8804f89eb0ec33fc758019588e"
  },
  "scene": {
   "as_of": null,

@@ -117,6 +117,10 @@ describe("finding on a plan", () => {
     expect(uids("air cond")).toEqual(["2", "1"]);
     expect(uids("server")).toEqual(["3", "4"]);
   });
+  it("puts what is called so before what only mentions it in brackets", () => {
+    const two = [r("v", "A-1", "Valve (structure AS-2)", "Valve"), r("s", "B-1", "Structure AS-2", "Beamline Component")];
+    expect(findIn(two, "structure as-2").map((x) => x.uid)).toEqual(["s", "v"]);
+  });
   it("wants two letters or digits", () => {
     expect(uids("a")).toEqual([]);
     expect(uids(" - ")).toEqual([]);

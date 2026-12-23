@@ -448,7 +448,7 @@ def test_the_scene_says_open_tickets_why_an_area_is_restricted_and_which_positio
     state = {e["id"][6:]: e.get("state") or {} for e in doc["entities"] if e["id"].startswith("asset:")}
     assert [bool(state[u].get("empty")) for u in (full, left, never)] == [False, True, False]
     assert state[lab]["restricted"] == "Entry is interlocked" and "restricted" not in state[office]
-    assert state[zone]["restricted"] == "Controlled radiation area"
+    assert state[zone]["restricted"] == "Controlled radiation area" and state[zone]["restricted_level"] == 3
     [t] = doc["overlays"]["incidents"]["items"]
     assert t["entity"] == t["at"] == f"asset:{full}" and t["title"] == "Coil runs hot"
     assert "incidents" not in scene(tickets=False)["overlays"]
@@ -520,3 +520,154 @@ def test_a_shared_models_size_is_changed_only_where_it_may_be(world, monkeypatch
     r = client.put(f"/v1/assets/{a}/geometry/size", headers=world["headers"], json={"w": 1})
     assert r.status_code == 403
     assert client.get(f"/v1/assets/{a}/geometry/size", headers=world["headers"]).json()["asset"]["may_edit"] is False
+
+
+def test_an_uploaded_model_draws_its_units_at_its_size(world, monkeypatch, tmp_path):
+    from app.db import SessionLocal
+    from app.models.asset import Relation
+    from app.routers import attachments
+    from tests.test_scene_glb import BIN, DOC, make
+    monkeypatch.setattr(attachments, "ATTACHMENTS_DIR", str(tmp_path))
+    w, h, glb_file = world, world["headers"], make(DOC, BIN)       # 1 × 2 × 3 of its units
+    model = _unit(w, "Model G", "Product Model")
+    a, b, rack = _unit(w, "Unit G1", "Sensor"), _unit(w, "Unit G2", "Sensor"), _unit(w, "Rack G", "Rack")
+    db = SessionLocal()
+    for u in (a, b):
+        db.add(Relation(workspace_id=w["ws"], from_asset_uid=u, to_asset_uid=model, relation_type="instance of"))
+    db.commit()
+    db.close()
+
+    def send(uid, content=glb_file, check=False, **data):
+        call = client.post if check else client.put
+        return call(f"/v1/assets/{uid}/geometry/model{'/check' if check else ''}", headers=h, data=data,
+                    files={"file": ("C:\\cad\\pump.glb", content, "application/octet-stream")})
+
+    def drawn(uid):
+        g = client.get(f"/v1/assets/{uid}/geometry", headers=h).json()
+        [p] = g["parts"]
+        return p, g
+    said = send(a, check=True).json()
+    assert said["size"] == [1, 2, 3] and said["unit"] == "m" and drawn(a)[0]["prim"] == "box"
+    r = send(a, scope="product_model", unit="cm", turn=1)
+    assert r.status_code == 200, r.text
+    assert r.json()["product_model"]["model"]["name"] == "pump.glb" and r.json()["product_model"]["size"] is None
+    p, g = drawn(b)
+    assert p["prim"] == "gltf" and p["size"] == [0.03, 0.02, 0.01] and p["at"][1] == 0.01 and g["resolved_from"] == "product_model"
+    assert g["dims"] == {"w": 0.03, "h": 0.02, "d": 0.01} and g["bounds"]["min"][1] == 0
+    blob = client.get(f"/v1/geometry/blobs/{p['asset'][7:]}", headers=h)
+    assert blob.status_code == 200 and blob.content[:4] == b"glTF" and blob.headers["x-content-type-options"] == "nosniff"
+    assert client.get(f"/v1/geometry/blobs/{p['asset'][7:]}", headers={**h, "If-None-Match": blob.headers["etag"]}).status_code == 304
+    # A size given stretches it, and going back to the usual one keeps the model.
+    client.put(f"/v1/assets/{a}/geometry/size", headers=h, json={"scope": "product_model", "w": 0.5, "bottom": 1})
+    assert drawn(a)[0]["size"] == [0.5, 0.02, 0.01] and drawn(a)[1]["bounds"]["min"][1] == 1
+    client.delete(f"/v1/assets/{a}/geometry/size?scope=product_model", headers=h)
+    assert drawn(a)[0]["size"] == [0.03, 0.02, 0.01]
+    # Its file deleted, or the model taken away: drawn as before.
+    [file] = [x for x in client.get(f"/v1/attachments?asset_uid={model}", headers=h).json()]
+    assert client.delete(f"/v1/attachments/{file['uid']}", headers=h).status_code == 204
+    assert drawn(a)[0]["prim"] == "box" and client.get(f"/v1/geometry/blobs/{p['asset'][7:]}", headers=h).status_code == 404
+    assert send(a).status_code == 200 and drawn(a)[1]["resolved_from"] == "asset" and drawn(b)[0]["prim"] == "box"
+    assert client.delete(f"/v1/assets/{a}/geometry/model", headers=h).json()["asset"]["model"] is None and drawn(a)[0]["prim"] == "box"
+    assert client.get("/v1/geometry/blobs/" + "0" * 64, headers=h).status_code == 404
+    assert "GLB" in send(a, content=b"solid stl").json()["detail"] and send(rack).status_code == 422
+    assert send(a, unit="mm", turn=4).status_code == 422
+
+
+def test_a_model_is_served_and_set_only_where_the_record_may_be_seen_and_changed(world, monkeypatch, tmp_path):
+    from app.routers import attachments, scene3d
+    from tests.test_scene_glb import BIN, DOC, make
+    monkeypatch.setattr(attachments, "ATTACHMENTS_DIR", str(tmp_path))
+    a, file = _unit(world, "Unit H1", "Sensor"), {"file": ("a.glb", make(DOC, BIN), "model/gltf-binary")}
+    r = client.put(f"/v1/assets/{a}/geometry/model", headers=world["headers"], files=file)
+    assert r.status_code == 200
+    sha = client.get(f"/v1/assets/{a}/geometry", headers=world["headers"]).json()["parts"][0]["asset"][7:]
+    monkeypatch.setattr(scene3d, "_viewer", lambda *_: lambda asset: False)
+    assert client.get(f"/v1/geometry/blobs/{sha}", headers=world["headers"]).status_code == 404
+    monkeypatch.undo()
+    monkeypatch.setattr(scene3d, "_may_modify", lambda db, identity, ws: False)
+    assert client.put(f"/v1/assets/{a}/geometry/model", headers=world["headers"], files=file).status_code == 403
+
+
+def test_a_model_stands_where_the_usual_drawing_does():
+    from app.scene import models
+    m = {"sha256": "0" * 64, "bounds": {"min": [0, 0, 0], "max": [600, 90, 700]}, "unit": 0.001, "turn": 0}
+    box = {"min": [-0.24, -0.02, 0.0], "max": [0.24, 0.02, 0.8]}
+    unit = models.part(m, "rack_unit", box, {"w": 3})                       # its place in the rack, not its own size
+    assert unit["size"] == pytest.approx([0.48, 0.04, 0.8]) and unit["at"] == pytest.approx([0, 0, 0.4])
+    hung = models.part(m, "radiator", {"min": [-0.5, 0.1, -0.1], "max": [0.5, 0.7, 0.1]}, None)
+    assert hung["at"][1] == pytest.approx(0.145) and hung["size"] == pytest.approx([0.6, 0.09, 0.7])
+    beam = models.part(m, "beam_element", {"min": [-0.2, 1.0, -0.2], "max": [0.2, 1.4, 0.2]}, None)
+    assert beam["at"][1] == pytest.approx(1.2)
+    assert models.likely_unit(m["bounds"]) == "mm" and models.likely_unit({"min": [0] * 3, "max": [2, 1, 1]}) == "m"
+
+
+def test_a_file_that_exhausts_the_reader_is_refused(monkeypatch):
+    from app.scene import glb, models
+    from tests.test_scene_glb import BIN, DOC, make
+    assert models.checked(make(DOC, BIN))[1]["triangles"] == 4
+    monkeypatch.setattr(models, "MEMORY", 1)
+    with pytest.raises(glb.ModelError, match="simplify"):
+        models.checked(make(DOC, BIN))
+
+
+def test_the_strictest_thing_said_of_an_area_is_its_level():
+    from types import SimpleNamespace as A
+    from app.services.plan_layers import restriction_level as level
+    assert level(A(type="Access Zone", attributes={})) == 1 and level(A(type="Room", attributes=None)) == 0
+    assert level(A(type="Access Zone", attributes={"access_rule": "interlocked"})) == 3
+    assert level(A(type="Radiation Area", attributes={"radiation_classification": "Prohibited"})) == 4
+
+
+def test_the_elements_of_a_path_follow_s_and_a_branch_leaves_from_the_bend_before_it():
+    e = {"q": ("quadrupole", 1, "main"), "b": ("dipole", 2, "main"), "d": ("dump", 9, "main"), "s": ("screen", 3, "spec")}
+    items = [{"id": k, "element": {"kind": kind, "s": s, "path": p}} for k, (kind, s, p) in reversed(e.items())]
+    got = {tuple(i["id"] for i in line) for line in placement.by_path(items, lambda i: i["element"])}
+    assert got == {("q", "b", "d"), ("b", "s")}
+
+
+def test_a_waveguide_runs_from_the_klystron_that_feeds_the_structure_it_joins():
+    from app.scene.waveguides import runs
+
+    def entity(uid, type_, x, z, kind="device"):
+        return {"id": f"asset:{uid}", "kind": kind, "record": {"uid": uid, "type": type_}, "geometry": {"detailed": "g"},
+                "pose": {"t": [x, 0.0, z], "yaw": 0.0}}
+    things = [entity("k", "Klystron", 0, 0), entity("w", "Waveguide Section", 2, 3), entity("a", "Beamline Component", 5, 6, "beam_element")]
+    cavity = {"asset:a": {"kind": "cavity", "length": 3.0}}
+    joined = [{"from": "k", "to": "a", "type": "feeds"}, {"from": "w", "to": "a", "type": "connects to"}]
+    [parts] = runs(things, joined, cavity).values()
+    ends = [p["at"] for p in parts if p["part"] == "flange"]
+    assert min(math.dist(q, [-2, 1.62, -3.45]) for q in ends) < 0.1          # the klystron's flange, seen from the waveguide
+    assert min(math.dist(q, [3, 1.61, 4.45]) for q in ends) < 0.1            # and the structure's
+    assert runs(things, joined[:1], cavity) == {}                            # nothing said to join it: not drawn
+
+
+def test_a_small_device_stands_on_a_post_only_where_that_does_not_misrepresent_it():
+    from app.scene.library import Resolved
+    lib = Library()
+    lib._lineage = {"v": [("ws", "Hydraulic Valve")], "d": [("ws", "Door")], "c": [("ws", "Overhead Crane")], "u": [("ws", "UPS")]}
+    plain = Resolved(templates.get("generic"), {"layer": "devices"}, "template", "schematic")
+    said = {uid: lib.detail(uid, plain) for uid in "vdcu"}
+    assert said["v"].template["id"] == "instrument_detailed" and said["u"].template["id"] == "cabinet_detailed"
+    assert said["d"].template["id"] == "door_detailed" and said["c"] is None and lib.detail(None, plain) is None
+
+
+@pytest.mark.parametrize("path", sorted(p.stem for p in Path(templates.__file__).with_name("templates").glob("*_detailed.json")))
+def test_every_detailed_template_draws_something_with_its_defaults(path):
+    t = templates.get(path)
+    assert templates.parts(t, {}) and all(v > 0 for v in (templates.dims(t, {}) or {}).values())
+
+
+def test_a_video_wall_and_the_consoles_screens_are_drawn_as_such():
+    from types import SimpleNamespace
+    from app.scene.library import Resolved
+    lib = Library()
+    lib._lineage = {"w": [("ws", "IT Peripheral")], "p": [("ws", "IT Peripheral")]}
+    lib._assets = {"w": SimpleNamespace(attributes={"peripheral_kind": "display wall"}), "p": SimpleNamespace(attributes={"peripheral_kind": "printer"})}
+    plain = Resolved(templates.get("generic"), {"layer": "devices"}, "template", "schematic")
+    assert lib.detail("w", plain).template["id"] == "video_wall_detailed"
+    assert lib.detail("p", plain).template["id"] == "instrument_detailed"
+    desk = templates.get("desk_detailed")
+    for n in (0, 1, 2, 4, 6):
+        screens = [{"uid": f"s{i}", "kind": "monitor"} for i in range(n)]
+        parts = templates.parts(desk, {"own": {"uid": "ws1"}, "peripherals": screens})
+        assert {p["record"] for p in parts if p["part"] == "screen"} == ({s["uid"] for s in screens} or {"ws1"})

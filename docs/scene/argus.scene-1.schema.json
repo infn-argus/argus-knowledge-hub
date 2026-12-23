@@ -850,7 +850,13 @@
     },
     "asset": {
      "type": "string",
-     "pattern": "^sha256:[0-9a-f]{64}$"
+     "pattern": "^sha256:[0-9a-f]{64}$",
+     "description": "gltf: the model, from GET /v1/geometry/blobs/{sha256}; turned by `yaw` about its middle, then stretched from its `bounds` to `size` (w, h, d as it stands, after turning) about `at`. A client that cannot draw it draws a box of that size"
+    },
+    "bounds": {
+     "type": "object",
+     "required": ["min", "max"],
+     "description": "gltf: the box of the model as its file has it, in its own units"
     }
    }
   },

@@ -13,14 +13,14 @@ const ORDER = ["restricted_area", "position_empty", "search_hit", "related", "ho
 export type Mark = (typeof ORDER)[number] | "uncertain";
 export type Marked = Partial<Record<Mark, Iterable<string>>>;
 
-interface Look { mark?: (typeof ORDER)[number]; area?: boolean; thin?: boolean }
+interface Look { mark?: (typeof ORDER)[number]; area?: boolean; thin?: boolean; level?: number }
 
 /** The twelve edges of a box, as pairs of its corners (bit 0: x, bit 1: y, bit 2: z). */
 const EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
 
 export interface Marks {
   /** Marks these records, and takes the marks off all others. */
-  set: (marked: Marked) => void;
+  set: (marked: Marked, levels?: ReadonlyMap<string, number>) => void;
   /** Puts the outlines where things stand now, after one was moved. */
   follow: () => void;
   dispose: () => void;
@@ -36,7 +36,7 @@ export function marksOf(scene: THREE.Object3D, byUid: Map<string, THREE.Object3D
 
   const dressed = (mesh: THREE.Mesh, base: THREE.MeshLambertMaterial, look: Look): THREE.Material => {
     const floor = mesh.userData.part === "floor";
-    const key = [base.uuid, look.mark, look.area && (floor ? "floor" : "glass"), look.thin].join("|");
+    const key = [base.uuid, look.mark, look.area && (floor ? "floor" : "glass"), look.thin, look.level].join("|");
     let m = looks.get(key) as THREE.MeshLambertMaterial | undefined;
     if (m) return m;
     m = base.clone();
@@ -49,6 +49,15 @@ export function marksOf(scene: THREE.Object3D, byUid: Map<string, THREE.Object3D
         const strong = look.mark === "selected";
         m.color = new THREE.Color(style.colour);
         m.opacity = floor ? (strong ? 0.6 : 0.4) : strong ? 0.25 : 0.12;
+        if (look.level) {
+          // Where areas lie over one another only the strictest is tinted: it is drawn first and marks its pixels,
+          // and the weaker ones, fainter too, leave those alone. The renderer needs a stencil for it.
+          m.opacity *= [0.35, 0.6, 1, 1.4][Math.min(4, look.level) - 1];
+          m.stencilWrite = true;
+          m.stencilRef = look.level;
+          m.stencilFunc = THREE.GreaterEqualStencilFunc;
+          m.stencilZPass = THREE.ReplaceStencilOp;
+        }
       }
       if (look.mark === "position_empty") {
         m.color = new THREE.Color(style.colour);
@@ -79,26 +88,35 @@ export function marksOf(scene: THREE.Object3D, byUid: Map<string, THREE.Object3D
     if (entry.lines.material instanceof THREE.LineDashedMaterial) entry.lines.computeLineDistances();
   };
 
-  const set = (marked: Marked) => {
+  const undress = () => {
+    for (const [mesh, mat] of own) {
+      mesh.material = mat;
+      mesh.renderOrder = 0;
+    }
+  };
+
+  const set = (marked: Marked, levels?: ReadonlyMap<string, number>) => {
     scene.updateMatrixWorld(true);
-    for (const [mesh, mat] of own) mesh.material = mat;
+    undress();
     own.clear();
     const next = new Map<THREE.Mesh, Look>();
-    const on = (uids: Iterable<string> | undefined, look: (o: THREE.Object3D) => Look) => {
+    const on = (uids: Iterable<string> | undefined, look: (o: THREE.Object3D, uid: string) => Look) => {
       for (const uid of uids ?? []) {
         const o = byUid.get(uid);
         o?.traverse((x) => {
           const mesh = x as THREE.Mesh;
-          if (mesh.isMesh && mesh.material instanceof THREE.MeshLambertMaterial) next.set(mesh, { ...next.get(mesh), ...look(o) });
+          if (mesh.isMesh && mesh.material instanceof THREE.MeshLambertMaterial) next.set(mesh, { ...next.get(mesh), ...look(o, uid) });
         });
       }
     };
     on(marked.uncertain, () => ({ thin: true }));
-    for (const mark of ORDER) on(marked[mark], (o) => ({ mark, area: !!o.userData.area }));
+    for (const mark of ORDER) on(marked[mark], (o, uid) => ({
+      mark, area: !!o.userData.area, level: mark === "restricted_area" && o.userData.area ? levels?.get(uid) : undefined }));
     for (const [mesh, look] of next) {
       const base = mesh.material as THREE.MeshLambertMaterial;
       own.set(mesh, base);
       mesh.material = dressed(mesh, base, look);
+      if (look.level) mesh.renderOrder = -look.level;
     }
     const taken = new Set(marked.selected ?? []);            // each outlined once, by its strongest mark
     for (const mark of [...ORDER].reverse()) {
@@ -132,7 +150,7 @@ export function marksOf(scene: THREE.Object3D, byUid: Map<string, THREE.Object3D
     set,
     follow: () => { scene.updateMatrixWorld(true); outlines.forEach(outline); },
     dispose: () => {
-      for (const [mesh, mat] of own) mesh.material = mat;
+      undress();
       own.clear();
       looks.forEach((m) => m.dispose());
       for (const { lines } of outlines.values()) {

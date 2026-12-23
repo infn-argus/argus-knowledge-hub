@@ -1,0 +1,61 @@
+{
+ "id": "shielding_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A stack of shielding blocks.",
+ "params": {},
+ "dims": {
+  "w": 2.14,
+  "h": 1.92,
+  "d": 0.6
+ },
+ "parts": [
+  {
+   "repeat": {
+    "count": "4",
+    "index": "i"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "count": "3",
+      "index": "j"
+     },
+     "parts": [
+      {
+       "part": "block",
+       "prim": "box",
+       "size": [
+        0.62,
+        0.46,
+        0.6
+       ],
+       "at": [
+        "(j - 1) * 0.64 + (0.12 if i % 2 else -0.12)",
+        "0.24 + i * 0.48",
+        0
+       ],
+       "colour": "#bdb8b0"
+      },
+      {
+       "part": "lift",
+       "prim": "tube",
+       "from": [
+        "(j - 1) * 0.64 + (0.12 if i % 2 else -0.12)",
+        "0.47 + i * 0.48",
+        0
+       ],
+       "to": [
+        "(j - 1) * 0.64 + (0.12 if i % 2 else -0.12)",
+        "0.49 + i * 0.48",
+        0
+       ],
+       "radius": 0.03,
+       "colour": "#64748b"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

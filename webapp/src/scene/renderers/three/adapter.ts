@@ -12,6 +12,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { batchParts, type Batch } from "./batches";
+import type { FetchModel, ModelMesh } from "./models";
 import { uidOf, type SceneDocument, type SceneEntity, type ScenePart, type Vec3 } from "../../types";
 
 /** What a pick reports: the record, and how the page should treat it. */
@@ -42,11 +43,16 @@ export interface BuiltScene {
   batches: Batch[];
   /** To call after moving an object or changing a mesh's material. */
   sync: () => void;
+  /** To call when the scene is taken down: models still on their way are dropped. */
+  drop: () => void;
 }
 
 /** Draws the scene into `target`, with a group per layer id in `layers` (anything else goes to `fallback`). */
 export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: readonly string[],
-                           fallback = "devices", representation = "schematic"): BuiltScene {
+                           fallback = "devices", representation = "schematic",
+                           /** With it uploaded models are drawn, once they are here (`arrived`); until then, and
+                            *  without it, a box of their size. */
+                           models?: { fetch: FetchModel; arrived: () => void }): BuiltScene {
   const groups: Record<string, THREE.Group> = {};
   for (const id of layers) {
     groups[id] = new THREE.Group();
@@ -135,7 +141,7 @@ export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: r
         const len = from.distanceTo(to);
         if (len === 0) return [];
         const r = p.radius ?? 0.025;
-        const mesh = new THREE.Mesh(shared(geos, `tube|${r}|${len}`, () => new THREE.CylinderGeometry(r, r, len, 10)), material(p));
+        const mesh = new THREE.Mesh(shared(geos, `tube|${r}|${len}`, () => new THREE.CylinderGeometry(r, r, len, r < 0.02 ? 8 : r < 0.06 ? 14 : 28)), material(p));
         mesh.position.copy(from).add(to).multiplyScalar(0.5);
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
         return [mesh];
@@ -144,6 +150,12 @@ export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: r
         const pts = (p.points ?? []).map((q) => new THREE.Vector3(q[0], q[1] ?? 0, q[2] ?? 0));
         return [new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
           shared(mats, `polyline|${p.colour}`, () => new THREE.LineBasicMaterial({ color: p.colour ?? "#0891b2" })))];
+      }
+      case "gltf": {
+        const box = place(new THREE.Mesh(shared(geos, `box|${s.join(",")}`, () => new THREE.BoxGeometry(s[0], s[1], s[2])),
+          material({ ...p, colour: p.colour ?? "#94a3b8", opacity: models ? 0.35 : 1 })));
+        box.rotation.y = 0;              // its size is as it stands, already turned
+        return [box];
       }
       default:
         return [];   // a primitive this client does not know: drawn as the geometry's bounds (below)
@@ -174,6 +186,7 @@ export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: r
     });
   };
 
+  const awaited: { part: ScenePart; box: THREE.Object3D; group: THREE.Group }[] = [];
   const layerOf = (e: SceneEntity) => (e.layer && groups[e.layer] ? e.layer : fallback);
   const build = (e: SceneEntity): THREE.Group => {
     const known = objects.get(e.id);
@@ -202,7 +215,7 @@ export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: r
     }
     for (const p of parts) {
       const made = partObjects(p);
-      if (!made.length && !["box", "cylinder", "plane", "extrusion", "tube", "polyline"].includes(p.prim)) unknown = true;
+      if (!made.length && !["box", "cylinder", "plane", "extrusion", "tube", "polyline", "gltf"].includes(p.prim)) unknown = true;
       // A part that is a record of its own (a monitor on a desk) selects that record; the rest select their entity.
       const rec = p.record && p.record !== e.record?.uid ? doc.records?.[p.record] : undefined;
       const picked: Picked | null = rec ? { uid: rec.uid, name: rec.name ?? "", key: rec.key, type: rec.type ?? "" } : own;
@@ -214,6 +227,7 @@ export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: r
           if (rec && !byUid.has(rec.uid)) byUid.set(rec.uid, o);
         }
         g.add(o);
+        if (p.prim === "gltf" && p.asset && p.bounds) awaited.push({ part: p, box: o, group: g });
       }
     }
     if (unknown && geometry?.bounds) {
@@ -234,7 +248,32 @@ export function buildScene(doc: SceneDocument, target: THREE.Object3D, layers: r
     return g;
   };
   for (const e of doc.entities) build(e);
-  return { groups, objects, byUid, movable, pickable, entityOf, ...batchParts(Object.values(groups)) };
+
+  // Each file is fetched and read once; what cannot be stays a box of its size.
+  let dropped = false;
+  if (models && awaited.length) {
+    const files = new Map<string, typeof awaited>();
+    for (const a of awaited) files.set(a.part.asset!, [...(files.get(a.part.asset!) ?? []), a]);
+    for (const [asset, uses] of files) {
+      void Promise.all([import("./models"), models.fetch(asset)]).then(async ([m, data]) => {
+        const read: ModelMesh[] = await m.readModel(data);
+        if (dropped) {
+          read.forEach((x) => { x.geometry.dispose(); x.material.dispose(); });
+          return;
+        }
+        for (const { part, box, group } of uses) {
+          const { root, meshes } = m.placed(read, part);
+          for (const mesh of meshes) mesh.userData = { ...box.userData };
+          pickable.splice(pickable.indexOf(box), pickable.includes(box) ? 1 : 0, ...(box.userData.uid ? meshes : []));
+          group.remove(box);
+          group.add(root);
+        }
+        models.arrived();
+      }).catch(() => undefined);
+    }
+  }
+  return { groups, objects, byUid, movable, pickable, entityOf, ...batchParts(Object.values(groups)),
+           drop: () => { dropped = true; } };
 }
 
 /** The relations overlay as the page draws it: record uids, colour, and the point each ends on. */

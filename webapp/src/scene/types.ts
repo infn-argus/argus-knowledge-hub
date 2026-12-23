@@ -25,6 +25,9 @@ export interface ScenePart {
   colour?: string;
   opacity?: number;
   edges?: boolean;
+  /** gltf: the model's file (`sha256:…`) and the box it has there; `size` is as it stands, once turned by `yaw`. */
+  asset?: string;
+  bounds?: { min: Vec3; max: Vec3 };
   /** A part that is a record of its own (a monitor on a desk): picking it selects that record. */
   record?: string;
 }
@@ -55,8 +58,9 @@ export interface SceneEntity {
   dims?: { w: number; h: number; d: number; from: string };
   role?: string;
   flags?: { selectable?: boolean; movable?: boolean; turnable?: boolean; area?: boolean };
-  /** `restricted`: why a room or a zone is not entered freely; `empty`: a position whose unit was taken away. */
-  state?: { tickets?: number; activities?: number; restricted?: string; empty?: boolean };
+  /** `restricted`: why a room or a zone is not entered freely, and how strictly (1 to 4); `empty`: a position whose
+   *  unit was taken away. */
+  state?: { tickets?: number; activities?: number; restricted?: string; restricted_level?: number; empty?: boolean };
   /** Placed on another plan: moved there, not here. */
   on_plan?: string;
   placement?: { uid: string; place_uid: string | null; level_uid: string | null; rotation: number | null;

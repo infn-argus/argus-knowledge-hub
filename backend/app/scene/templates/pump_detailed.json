@@ -1,0 +1,220 @@
+{
+ "id": "pump_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A water pump: its motor, casing and flanged pipes on a plinth.",
+ "params": {},
+ "dims": {
+  "w": 0.45,
+  "h": 1.9,
+  "d": 1.05
+ },
+ "parts": [
+  {
+   "part": "plinth",
+   "prim": "box",
+   "size": [
+    0.45,
+    0.18,
+    1.05
+   ],
+   "at": [
+    0,
+    0.09,
+    0
+   ],
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "base",
+   "prim": "box",
+   "size": [
+    0.36,
+    0.05,
+    0.95
+   ],
+   "at": [
+    0,
+    0.205,
+    0
+   ],
+   "colour": "#334155"
+  },
+  {
+   "part": "motor",
+   "prim": "cylinder",
+   "size": [
+    0.3,
+    0.3,
+    0.46
+   ],
+   "at": [
+    0,
+    0.43,
+    0.2
+   ],
+   "colour": "#1d4ed8"
+  },
+  {
+   "repeat": {
+    "count": 8,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "rib",
+     "prim": "cylinder",
+     "size": [
+      0.33,
+      0.33,
+      0.012
+     ],
+     "at": [
+      0,
+      0.43,
+      "0.02 + i * 0.05"
+     ],
+     "colour": "#1e40af"
+    }
+   ]
+  },
+  {
+   "part": "fan_cover",
+   "prim": "cylinder",
+   "size": [
+    0.27,
+    0.27,
+    0.06
+   ],
+   "at": [
+    0,
+    0.43,
+    0.46
+   ],
+   "colour": "#1e293b"
+  },
+  {
+   "part": "coupling",
+   "prim": "cylinder",
+   "size": [
+    0.09,
+    0.09,
+    0.16
+   ],
+   "at": [
+    0,
+    0.43,
+    -0.1
+   ],
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "casing",
+   "prim": "cylinder",
+   "size": [
+    0.4,
+    0.4,
+    0.16
+   ],
+   "at": [
+    0,
+    0.43,
+    -0.25
+   ],
+   "colour": "#1d4ed8"
+  },
+  {
+   "part": "suction",
+   "prim": "cylinder",
+   "size": [
+    0.13,
+    0.13,
+    0.18
+   ],
+   "at": [
+    0,
+    0.43,
+    -0.42
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "part": "flange",
+   "prim": "cylinder",
+   "size": [
+    0.22,
+    0.22,
+    0.025
+   ],
+   "at": [
+    0,
+    0.43,
+    -0.5
+   ],
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "outlet",
+   "prim": "tube",
+   "from": [
+    0,
+    0.6,
+    -0.25
+   ],
+   "to": [
+    0,
+    1.9,
+    -0.25
+   ],
+   "radius": 0.05,
+   "colour": "#0284c7"
+  },
+  {
+   "part": "flange",
+   "prim": "tube",
+   "from": [
+    0,
+    0.72,
+    -0.25
+   ],
+   "to": [
+    0,
+    0.75,
+    -0.25
+   ],
+   "radius": 0.1,
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "gauge",
+   "prim": "tube",
+   "from": [
+    0.08,
+    1.1,
+    -0.25
+   ],
+   "to": [
+    0.11,
+    1.1,
+    -0.25
+   ],
+   "radius": 0.045,
+   "colour": "#f1f5f9"
+  },
+  {
+   "part": "terminals",
+   "prim": "box",
+   "size": [
+    0.12,
+    0.1,
+    0.14
+   ],
+   "at": [
+    0,
+    0.62,
+    0.2
+   ],
+   "colour": "#64748b"
+  }
+ ]
+}

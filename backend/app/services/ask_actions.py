@@ -33,7 +33,9 @@ PERMISSION = {"create": "create", "update": "modify", "relate": "create", "unrel
               # A site's help centre: checked as its administration is (services/service_portal.manager_of).
               "help_centre_service": "manage",
               # The review queue: a fact as the page decides it (modify); an installation needs approve, as there.
-              "review_fact": "modify", "review_installation": "approve"}
+              "review_fact": "modify", "review_installation": "approve",
+              # A 3D tour, kept as a draft (services/scene_guide.py).
+              "tour": "modify"}
 RESOURCE = {"ticket": "tickets", "document": "documents"}
 SKIPPED_ATTRIBUTES = ("argus_source", "argus_facility")
 
@@ -213,7 +215,7 @@ def _pull_request_specs() -> list[dict]:
 
 
 TOOL_NAMES = {"propose_create_record", "propose_update_record", "propose_relation", "propose_ioc_pull_request",
-              "propose_ticket", "propose_document", "propose_help_centre_service", "propose_review_decision"}
+              "propose_ticket", "propose_document", "propose_help_centre_service", "propose_review_decision", "propose_tour"}
 
 
 class Refused(ValueError):
@@ -318,7 +320,8 @@ def _shown(db: Session, value) -> str:
 class Proposer:
     """The write tools of one chat turn: each call checks and keeps one proposal."""
 
-    def __init__(self, db: Session, workspace_id: str, conversation_id: str, turn_seq: int):
+    def __init__(self, db: Session, workspace_id: str, conversation_id: str, turn_seq: int, guide=None):
+        self.guide = guide                  # the 3D scenes as this person sees them (services/scene_guide.py)
         self.db, self.workspace_id = db, workspace_id
         self.conversation_id, self.turn_seq = conversation_id, turn_seq
 
@@ -366,7 +369,7 @@ class Proposer:
                    "propose_relation": self._relation, "propose_ioc_pull_request": self._pull_request,
                    "propose_ticket": self._ticket, "propose_document": self._document,
                    "propose_help_centre_service": self._help_centre_service,
-                   "propose_review_decision": self._review}[name]
+                   "propose_review_decision": self._review, "propose_tour": self._tour}[name]
         kind, payload, summary = handler(arguments or {})
         number = (self.db.scalar(select(AskAction.number).where(AskAction.conversation_id == self.conversation_id)
                                  .order_by(AskAction.number.desc()).limit(1)) or 0) + 1
@@ -382,7 +385,18 @@ class Proposer:
                "status": "waiting for the person to confirm: nothing has been changed yet"}
         if kind == "create":
             out["ref"] = f"new:{number}"
+        if kind == "tour":
+            out["between_stops"] = self.guide.legs(payload["stops"])
         return {**out, "_action": view(action)}
+
+    def _tour(self, a: dict) -> tuple[str, dict, str]:
+        from app.services.scene_guide import Unknown
+        if self.guide is None:
+            raise Refused("tours are not available here")
+        try:
+            return self.guide.tour(a)
+        except Unknown as e:
+            raise Refused(str(e)) from None
 
     def _review(self, a: dict) -> tuple[str, dict, str]:
         """An item of the review queue, decided as the page decides it — kept until the person applies it."""
@@ -781,6 +795,16 @@ def _execute(db: Session, identity, workspace_id: str, action: AskAction) -> dic
         else:
             ledger.reject_installation(p["uid"], identity=identity, workspace_id=workspace_id, db=db)
         return {"installation_uid": p["uid"], "decision": p["decision"]}      # no record page: the queue's
+    if action.kind == "tour":
+        from app.auth import grants_of
+        from app.routers import tours
+        body = tours.TourIn(name=p["name"], description=p.get("description"), stops=p["stops"], published=False,
+                            version=p.get("version"))
+        grants = grants_of(db, identity, workspace_id)
+        t = (tours.change_tour(p["uid"], body, workspace_id=workspace_id, grants=grants, identity=identity, db=db) if p.get("uid")
+             else tours.create_tour(body, workspace_id=workspace_id, grants=grants, identity=identity, db=db))
+        return {"uid": t["uid"], "name": t["name"], "kind": "tour",
+                "path": f"/plans/{t['stops'][0]['plan_uid']}/3d?tour={t['uid']}&stop=1" if t["stops"] else None}
     if action.kind == "ticket":
         from datetime import datetime as _dt
         from app.routers import issues

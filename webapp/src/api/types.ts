@@ -1713,7 +1713,7 @@ export interface AskAction {
   turn_seq: number;
   /** pull_request: files ARGUS opens a (draft) pull request with once confirmed; reviewers merge it, never ARGUS. */
   kind: "create" | "update" | "relate" | "unrelate" | "pull_request" | "ticket" | "document" | "help_centre_service"
-    | "review_fact" | "review_installation";
+    | "review_fact" | "review_installation" | "tour";
   summary: string;
   status: "proposed" | "applied" | "failed" | "discarded";
   result: {
@@ -1724,6 +1724,18 @@ export interface AskAction {
   reason: string | null;
 }
 
+/** Where Ask ARGUS asks the 3D view to look (show_in_3d): found by the server from the plan's scene. */
+export interface GuideView {
+  plan_uid: string; record_uid: string; also: string[]; mode: "orbit" | "walk" | "fly";
+  camera: { t: [number, number, number]; target: [number, number, number] };
+  overlay: "tickets" | "restricted" | "relations" | null;
+}
+/** Where the person is in 3D, sent with a question asked from there. */
+export interface SceneNow {
+  plan_uid: string; camera?: GuideView["camera"] | null; mode: GuideView["mode"]; record_uid?: string | null;
+  tour_uid?: string | null; stop?: number | null;
+}
+
 export type ChatEvent =
   | { type: "conversation"; id: string; title: string }
   | { type: "thinking"; text: string }
@@ -1732,6 +1744,7 @@ export type ChatEvent =
   | { type: "step_start"; index: number; tool: string; arguments: Record<string, unknown> }
   | ({ type: "step"; index: number; summary: string } & AskStep)
   | { type: "proposal"; action: AskAction }
+  | { type: "view"; view: GuideView }
   | { type: "done"; answer: string; steps: AskStep[]; stopped: string; error: string | null; seconds: number | null };
 
 export interface KnowledgeStatus {

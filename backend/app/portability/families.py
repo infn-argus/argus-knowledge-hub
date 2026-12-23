@@ -67,6 +67,7 @@ from app.models.spatial import SpatialFeature
 from app.models.package import WorkspacePackage
 from app.models.rack import RackMounting
 from app.models.geometry import GeometryDefinition
+from app.models.tour import FacilityTour
 from app.models.user import User
 from app.models.workflow import RecordWatcher, TicketEscalation, TicketWatcher, Workflow
 from app.models.workspace import Workspace, SiteAdministrator
@@ -469,6 +470,8 @@ FAMILIES: list[Family] = [
     # not a subject: a definition goes with its workspace, and only reaches a scene where its record is seen.
     Family("geometry_definitions", "records", GeometryDefinition, ("uid",),
            _ws(GeometryDefinition, (GeometryDefinition.uid,))),
+    # Tours through the plans' 3D: a stop on a plan or about a record that did not come along is left out when read.
+    Family("facility_tours", "records", FacilityTour, ("uid",), _ws(FacilityTour, (FacilityTour.uid,))),
     # The phone reading a feature was accepted from is that installation's own (location_observations).
     Family("spatial_features", "records", SpatialFeature, ("uid",), _ws(SpatialFeature, (SpatialFeature.uid,)),
            exclude=("observation_id",), subjects=("subject_uid",)),

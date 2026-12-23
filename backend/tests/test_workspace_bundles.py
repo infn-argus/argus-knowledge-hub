@@ -564,6 +564,31 @@ def test_document_links_and_the_tour_follow_renamed_records(tmp_path):
         _drop(a, b)
 
 
+def test_the_linac_demos_3d_tour_follows_its_plans_and_records_when_they_are_renamed(tmp_path):
+    from app.models.app_setting import AppSetting
+    from app.models.asset import Asset
+    from app.models.indoor import FloorPlan
+    from app.models.tour import FacilityTour
+    t = secrets.token_hex(3)
+    first, second = f"tour1-{t}", f"tour2-{t}"
+    try:
+        assert _apply(DEMOS / "medium-linac", first, tmp_path)["ok"]
+        assert _apply(DEMOS / "medium-linac", second, tmp_path)["ok"]
+        with SessionLocal() as db:
+            tours = {ws: db.scalar(select(FacilityTour).where(FacilityTour.workspace_id == ws)) for ws in (first, second)}
+            assert tours[first].uid != tours[second].uid and tours[second].published
+            assert [s["title"] for s in tours[first].stops] == [s["title"] for s in tours[second].stops]
+            for ws, tour in tours.items():
+                for stop in tour.stops:
+                    assert db.get(FloorPlan, stop["plan_uid"]).workspace_id == ws, stop["title"]
+                    if stop.get("record_uid"):
+                        assert db.get(Asset, stop["record_uid"]).workspace_id == ws, stop["title"]
+            link = next(s["link"] for s in db.get(AppSetting, f"demo.tour.{second}").value["steps"] if "/3d?tour=" in s["link"])
+            assert tours[second].uid in link and tours[second].stops[0]["plan_uid"] in link
+    finally:
+        _drop(first, second)
+
+
 def test_in_the_it_demo_a_failed_host_stops_the_services_on_it_and_only_degrades_a_redundant_one(tmp_path):
     from app.services.root_cause import impact_of
     ws = f"it-impact-{secrets.token_hex(3)}"

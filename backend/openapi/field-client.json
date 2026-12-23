@@ -1946,6 +1946,16 @@
             "title": "Question",
             "type": "string"
           },
+          "scene": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SceneView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "voice": {
             "default": false,
             "title": "Voice",
@@ -4660,6 +4670,121 @@
           "reason"
         ],
         "title": "RevokeIn",
+        "type": "object"
+      },
+      "SceneCamera": {
+        "description": "Metres, in the plan's frame.",
+        "properties": {
+          "t": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "T",
+            "type": "array"
+          },
+          "target": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Target",
+            "type": "array"
+          }
+        },
+        "required": [
+          "t",
+          "target"
+        ],
+        "title": "SceneCamera",
+        "type": "object"
+      },
+      "SceneView": {
+        "properties": {
+          "camera": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SceneCamera"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "enum": [
+              "orbit",
+              "walk",
+              "fly"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "plan_uid": {
+            "maxLength": 200,
+            "title": "Plan Uid",
+            "type": "string"
+          },
+          "record_uid": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Uid"
+          },
+          "stop": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop"
+          },
+          "tour_uid": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Uid"
+          }
+        },
+        "required": [
+          "plan_uid"
+        ],
+        "title": "SceneView",
         "type": "object"
       },
       "SchemaOut": {

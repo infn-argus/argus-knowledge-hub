@@ -15,7 +15,7 @@ import math
 from functools import lru_cache
 from typing import Any, Callable, Optional
 
-from app.scene import fabric as building, frames, placement, templates
+from app.scene import fabric as building, frames, placement, templates, waveguides
 from app.scene.bounds import bounds as _bounds
 from app.scene.expr import FUNCTIONS
 from app.scene.library import Library, Resolved
@@ -71,7 +71,8 @@ def _r(v: Any) -> Any:
 
 def _restricted(shape: dict) -> dict:
     """The state of a room or a zone that is not entered freely: why."""
-    return {"state": {"restricted": shape["restricted"]}} if shape.get("restricted") else {}
+    return {"state": {"restricted": shape["restricted"], "restricted_level": shape.get("restricted_level") or 1}} \
+        if shape.get("restricted") else {}
 
 
 def _incidents(view: dict, shown: set[str]) -> dict:
@@ -135,6 +136,9 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
              "pose": {"t": t, "yaw": yaw, "provenance": provenance or {"source": "parametric"},
                       "uncertainty": uncertainty or {"h_m": 0.0, "v_m": 0.0, "yaw_rad": 0.0}},
              "geometry": {res.representation: geometry(res)}, "resolved_from": {res.representation: res.resolved_from}}
+        if fine := lib.detail((record or {}).get("uid"), res):
+            e["geometry"]["detailed"] = geometry(fine)
+            e["resolved_from"]["detailed"] = fine.resolved_from
         d = res.compiled_dims()
         if d:
             e["dims"] = {**d, "from": res.resolved_from}
@@ -220,7 +224,7 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
                           **({"empty": True} if i.get("empty") else {}), **_restricted(i).get("state", {})},
                    actions=["open", *(["move", "turn"] if movable else [])], **extra)
         if kind == "beam_element" and i["element"].get("s") is not None:
-            pipe_points.append((i["element"]["s"], [t[0], templates.value(beam_tpl, {}, "beam_y") + floor, t[2]]))
+            pipe_points.append((i["element"], [t[0], templates.value(beam_tpl, {}, "beam_y") + floor, t[2]]))
         if kind == "rack":
             rack_tpl = res.template if res.template and "unit" in (res.template.get("slots") or {}) else templates.get("rack")
             rack_params = res.params if rack_tpl is res.template else {"units": (i.get("rack") or {}).get("units")}
@@ -243,10 +247,21 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
         entity(f"slab:{view['uid']}/{s['floor']:g}", "slab", plan_id, lib.resolve(None, "slab", {"w": w, "d": d}),
                [s["x0"] + w / 2, float(s["floor"]), s["z0"] + d / 2], 0.0, layer="places",
                flags={"selectable": False}, actions=[])
-    for n, (a, b) in enumerate(placement.pipe_segments(pipe_points)):
+    pipes = [seg for on in placement.by_path(pipe_points, lambda p: p[0])
+             for seg in placement.pipe_segments([(el["s"], at) for el, at in on],
+                                                placement.DRIFT_M if on[-1][0].get("path") else placement.REACH_M)]
+    for n, (a, b) in enumerate(pipes):
         entity(f"pipe:{view['uid']}/{n}", "beam_pipe", plan_id,
                lib.resolve(None, "beam_pipe", {"to": [b[k] - a[k] for k in range(3)]}), list(a), 0.0, layer="beamline",
                provenance={"source": "beam_model"}, flags={"selectable": False}, actions=[])
+
+    # Waveguides run from the klystron that feeds what they connect to, to it.
+    for eid, parts in waveguides.runs(entities, view.get("relations", []),
+                                       {f"asset:{i['uid']}": i["element"] for i in items if i.get("element")}).items():
+        e = next(x for x in entities if x["id"] == eid)
+        gid = "g:" + hashlib.sha256(json.dumps([eid, _r(parts)]).encode()).hexdigest()[:16]
+        geometries[gid] = {"ref": "waveguide_run@1", "representation": "detailed", "parts": _r(parts), "bounds": _r(_bounds(parts))}
+        e["geometry"]["detailed"], e["resolved_from"]["detailed"] = gid, "parametric"
 
     # The building around them, as its drawing shows it.
     for kind, found in (building.boxes(fabric) if fabric else {}).items():
@@ -275,7 +290,7 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
                             ("map" if view.get("scale_known") else "assumed")},
                   "extent": {"w": fw, "d": fd},
                   "to_site": frames.plan_to_site(view.get("transform"), mpp, view.get("residual_m"))},
-        "representations": ["schematic"],
+        "representations": ["schematic", *(["detailed"] if any("detailed" in e["geometry"] for e in entities) else [])],
         "layers": [{"id": la["id"], "label": la.get("label", la["id"]), "on": bool(la.get("on", True))}
                    for la in view.get("layers", [])] +
                   ([{"id": "walls", "label": "Walls and doors", "on": True}] if fabric else []),

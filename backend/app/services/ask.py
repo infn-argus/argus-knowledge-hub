@@ -267,14 +267,15 @@ VOICE = (
 
 def ask_events(db: Session, workspace_id: str, endpoint: Endpoint, question: str,
                history: Optional[list] = None, stream: bool = True, proposer=None,
-               context: Optional[str] = None, voice: bool = False):
+               context: Optional[str] = None, voice: bool = False, guide=None):
     """The answer to a question, as it is worked out: what the model is doing, each lookup as it starts
     and what it found, the answer as it is written, and last the whole of it ("done").
 
     Events: {"type": "thinking", "text"}, {"type": "text", "text"}, {"type": "text_reset"} (what was
     written turned out to precede lookups, not to be the answer), {"type": "step_start", "index", "tool",
     "arguments"}, {"type": "step", "index", "tool", "arguments", "result", "error", "seconds",
-    "summary"}, {"type": "proposal", "action"}, {"type": "done", "answer", "steps", "stopped", "seconds", "error"}.
+    "summary"}, {"type": "proposal", "action"}, {"type": "view", "view"} (where the 3D page should look:
+    {"plan_uid", "record_uid", "also", "mode", "camera", "overlay"}), {"type": "done", "answer", "steps", "stopped", "seconds", "error"}.
 
     `voice`: the answer is spoken (the app's hands-free mode): the essential first, briefly; one clarifying
     question when the question is ambiguous.
@@ -282,12 +283,12 @@ def ask_events(db: Session, workspace_id: str, endpoint: Endpoint, question: str
     With a `proposer` (services/ask_actions.py) the model may also propose changes, which it keeps for the
     person to apply; `context` says what became of the ones proposed earlier in the conversation.
     """
-    from app.services import ask_actions
+    from app.services import ask_actions, scene_guide
     from app.models.workspace import Workspace
     workspace = db.get(Workspace, workspace_id) if db is not None else None
     workspace_name = workspace.name if workspace else workspace_id
     requested_scope = explicit_scope(question, workspace_id, workspace_name)
-    system = SYSTEM + (ask_actions.SYSTEM if proposer else "") + (VOICE if voice else "") + _today()
+    system = SYSTEM + (ask_actions.SYSTEM if proposer else "") + (VOICE if voice else "") + (scene_guide.SYSTEM if guide else "") + _today()
     system += ("\n\nActive workspace (identity data): "
                + json.dumps({"id": workspace_id, "name": workspace_name}, ensure_ascii=False)
                + ". Interpret a request for this project or facility as ownership, not mere visibility. "
@@ -303,9 +304,13 @@ def ask_events(db: Session, workspace_id: str, endpoint: Endpoint, question: str
     # message anywhere else, so what became of earlier proposals travels in it rather than after the history.
     if context:
         system += "\n\n" + context
+    if guide is not None and (where := guide.context()):
+        system += "\n\n" + where
     messages: list[dict[str, Any]] = [{"role": "system", "content": system}, *_history(history),
                                       {"role": "user", "content": question}]
     tools = _tool_specs() + (ask_actions.tool_specs() if proposer else [])
+    if guide is not None:
+        tools += scene_guide.specs() + ([scene_guide.proposal_spec()] if proposer else [])
     steps: list[dict] = []
     started = time.monotonic()
 
@@ -367,8 +372,15 @@ def ask_events(db: Session, workspace_id: str, endpoint: Endpoint, question: str
             index = len(steps)
             yield {"type": "step_start", "index": index, "tool": name, "arguments": arguments}
             at = time.monotonic()
-            proposal = None
-            if proposer is not None and name in ask_actions.TOOL_NAMES:
+            proposal = view = None
+            if guide is not None and name in scene_guide.NAMES:
+                try:
+                    out = guide(name, arguments)
+                    view = out.pop("_view", None)
+                    text, error = json.dumps(out, ensure_ascii=False, default=str)[:MAX_TOOL_CHARS], None
+                except (scene_guide.Unknown, TypeError, ValueError) as e:
+                    text = error = str(e)
+            elif proposer is not None and name in ask_actions.TOOL_NAMES:
                 try:
                     out = proposer(name, arguments)
                     proposal = out.pop("_action")
@@ -384,6 +396,8 @@ def ask_events(db: Session, workspace_id: str, endpoint: Endpoint, question: str
                    "summary": f"proposed A{proposal['number']}" if proposal else _summary(name, text, error)}
             if proposal:
                 yield {"type": "proposal", "action": proposal}
+            if view:
+                yield {"type": "view", "view": view}
             messages.append({
                 "role": "tool",
                 "tool_call_id": call.get("id") or name,

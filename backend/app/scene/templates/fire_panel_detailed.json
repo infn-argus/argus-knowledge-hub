@@ -1,0 +1,173 @@
+{
+ "id": "fire_panel_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A fire alarm panel on the wall: its display, zone lamps and sounder.",
+ "params": {},
+ "dims": {
+  "w": 0.5,
+  "h": 0.55,
+  "d": 0.22
+ },
+ "parts": [
+  {
+   "part": "body",
+   "prim": "box",
+   "size": [
+    0.5,
+    0.55,
+    0.13
+   ],
+   "at": [
+    0,
+    1.5,
+    -0.02
+   ],
+   "colour": "#dc2626"
+  },
+  {
+   "part": "face",
+   "prim": "box",
+   "size": [
+    0.44,
+    0.49,
+    0.01
+   ],
+   "at": [
+    0,
+    1.5,
+    0.05
+   ],
+   "colour": "#f1f5f9"
+  },
+  {
+   "part": "display",
+   "prim": "box",
+   "size": [
+    0.22,
+    0.11,
+    0.006
+   ],
+   "at": [
+    -0.07,
+    1.63,
+    0.057
+   ],
+   "colour": "#0f172a"
+  },
+  {
+   "part": "reading",
+   "prim": "box",
+   "size": [
+    0.17,
+    0.03,
+    0.003
+   ],
+   "at": [
+    -0.07,
+    1.645,
+    0.0615
+   ],
+   "colour": "#22c55e"
+  },
+  {
+   "repeat": {
+    "count": 6,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "lamp",
+     "prim": "cylinder",
+     "size": [
+      0.022,
+      0.022,
+      0.008
+     ],
+     "at": [
+      "-0.17 + i * 0.045",
+      1.52,
+      0.058
+     ],
+     "colour": "='#22c55e' if i else '#f59e0b'"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "count": 3,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "count": 4,
+      "index": "j"
+     },
+     "parts": [
+      {
+       "part": "key",
+       "prim": "box",
+       "size": [
+        0.032,
+        0.026,
+        0.008
+       ],
+       "at": [
+        "-0.16 + j * 0.045",
+        "1.33 + i * 0.045",
+        0.058
+       ],
+       "colour": "#64748b"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "part": "key_switch",
+   "prim": "cylinder",
+   "size": [
+    0.035,
+    0.035,
+    0.02
+   ],
+   "at": [
+    0.14,
+    1.4,
+    0.062
+   ],
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "sounder",
+   "prim": "box",
+   "size": [
+    0.16,
+    0.16,
+    0.09
+   ],
+   "at": [
+    0,
+    2.15,
+    -0.04
+   ],
+   "colour": "#dc2626"
+  },
+  {
+   "part": "beacon",
+   "prim": "cylinder",
+   "size": [
+    0.09,
+    0.09,
+    0.06
+   ],
+   "at": [
+    0,
+    2.15,
+    0.03
+   ],
+   "colour": "#fca5a5"
+  }
+ ]
+}

@@ -14,24 +14,44 @@ import math
 from typing import Optional
 
 REACH_M = 4.0           # consecutive elements farther apart are not one line
+DRIFT_M = 20.0          # unless the beam model says they follow one another on its path
 SNAP_M = 0.6            # an element drawn this close to the beam is put on it
 
 
 def beam_axis(items: list[dict], mpp: float) -> list[list[tuple[float, float]]]:
     """The beam's lines through the elements that say their `s` (correctors left out: drawings put them beside the
     beam), in the order of `s`, broken where two are too far apart or on different floors."""
-    on = sorted((i for i in items if (i.get("element") or {}).get("s") is not None
-                 and i["element"]["kind"] != "corrector"), key=lambda i: i["element"]["s"])
+    known = [i for i in items if (i.get("element") or {}).get("s") is not None and i["element"]["kind"] != "corrector"]
     lines: list[list[tuple[float, float]]] = []
+    for on in by_path(known, lambda i: i["element"]):
+        _lines(on, mpp, lines)
+    return [line for line in lines if len(line) > 1]
+
+
+def by_path(items: list, element) -> list[list]:
+    """The elements of each path of the beam in the order of `s`; a path that leaves another one (a spectrometer's)
+    starts from the bend before it."""
+    paths: dict[Optional[str], list] = {}
+    for i in items:
+        paths.setdefault(element(i).get("path"), []).append(i)
+    out = []
+    for path, on in paths.items():
+        on.sort(key=lambda i: element(i)["s"])
+        first = element(on[0])["s"]
+        bends = [i for i in items if element(i).get("path") != path and element(i)["kind"] == "dipole" and element(i)["s"] < first]
+        out.append([*([max(bends, key=lambda i: element(i)["s"])] if path and bends else []), *on])
+    return out
+
+
+def _lines(on: list[dict], mpp: float, lines: list) -> None:
     before: Optional[dict] = None
     for i in on:
         far = (before is None or (before.get("floor_m") or 0) != (i.get("floor_m") or 0)
-               or math.hypot(i["x"] - before["x"], i["y"] - before["y"]) * mpp > REACH_M)
+               or math.hypot(i["x"] - before["x"], i["y"] - before["y"]) * mpp > (DRIFT_M if i["element"].get("path") else REACH_M))
         if far:
             lines.append([])
         lines[-1].append((i["x"], i["y"]))
         before = i
-    return [line for line in lines if len(line) > 1]
 
 
 def on_beam(i: dict, axis: list[list[tuple[float, float]]], mpp: float) -> tuple[float, float, float, bool]:

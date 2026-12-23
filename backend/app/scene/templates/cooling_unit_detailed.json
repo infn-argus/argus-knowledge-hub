@@ -1,0 +1,121 @@
+{
+ "id": "cooling_unit_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A floor-standing cooling unit: its grilles, display and pipes.",
+ "params": {},
+ "dims": {
+  "w": 0.6,
+  "h": 1.98,
+  "d": 0.9
+ },
+ "parts": [
+  {
+   "part": "cabinet",
+   "prim": "box",
+   "size": [
+    0.6,
+    1.95,
+    0.9
+   ],
+   "at": [
+    0,
+    1.0,
+    0
+   ],
+   "colour": "#e2e8f0"
+  },
+  {
+   "part": "plinth",
+   "prim": "box",
+   "size": [
+    0.62,
+    0.05,
+    0.92
+   ],
+   "at": [
+    0,
+    0.025,
+    0
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "repeat": {
+    "count": 14,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "grille",
+     "prim": "box",
+     "size": [
+      0.5,
+      0.05,
+      0.012
+     ],
+     "at": [
+      0,
+      "0.3 + i * 0.1",
+      -0.456
+     ],
+     "colour": "#475569"
+    }
+   ]
+  },
+  {
+   "part": "display",
+   "prim": "box",
+   "size": [
+    0.14,
+    0.09,
+    0.012
+   ],
+   "at": [
+    0.15,
+    1.8,
+    -0.456
+   ],
+   "colour": "#0f172a"
+  },
+  {
+   "part": "reading",
+   "prim": "box",
+   "size": [
+    0.09,
+    0.03,
+    0.004
+   ],
+   "at": [
+    0.15,
+    1.8,
+    -0.464
+   ],
+   "colour": "#38bdf8"
+  },
+  {
+   "repeat": {
+    "over": "[[-0.15, 1], [0.15, 0]]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "pipe",
+     "prim": "tube",
+     "from": [
+      "q[0]",
+      1.97,
+      0.25
+     ],
+     "to": [
+      "q[0]",
+      2.5,
+      0.25
+     ],
+     "radius": 0.025,
+     "colour": "='#1d4ed8' if q[1] else '#dc2626'"
+    }
+   ]
+  }
+ ]
+}

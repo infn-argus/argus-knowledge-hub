@@ -1,0 +1,287 @@
+{
+ "id": "video_wall_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A video wall: large screens joined edge to edge on a frame, with the machine's overview, trends and tables on them. It looks to +z.",
+ "params": {
+  "cols": {
+   "type": "integer",
+   "default": 4
+  },
+  "rows": {
+   "type": "integer",
+   "default": 2
+  }
+ },
+ "let": {
+  "pw": "2.0",
+  "ph": "1.125"
+ },
+ "dims": {
+  "w": "cols * pw + 0.12",
+  "h": "0.75 + rows * ph + 0.06",
+  "d": 0.2
+ },
+ "parts": [
+  {
+   "part": "frame",
+   "prim": "box",
+   "size": [
+    "cols * pw + 0.12",
+    "rows * ph + 0.12",
+    0.12
+   ],
+   "at": [
+    0,
+    "0.75 + rows * ph / 2",
+    -0.05
+   ],
+   "colour": "#1e293b"
+  },
+  {
+   "repeat": {
+    "count": "cols + 1",
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "post",
+     "prim": "box",
+     "size": [
+      0.08,
+      0.75,
+      0.12
+     ],
+     "at": [
+      "(i - cols / 2) * pw * 0.98",
+      0.375,
+      -0.05
+     ],
+     "colour": "#334155"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "count": "cols",
+    "index": "i"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "count": "rows",
+      "index": "j"
+     },
+     "parts": [
+      {
+       "part": "screen",
+       "prim": "box",
+       "size": [
+        "pw - 0.012",
+        "ph - 0.012",
+        0.03
+       ],
+       "at": [
+        "(i - (cols - 1) / 2) * pw",
+        "0.75 + (j + 0.5) * ph",
+        0.02
+       ],
+       "colour": "#0b2540"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "part": "title",
+   "prim": "box",
+   "size": [
+    "cols * pw * 0.3",
+    0.09,
+    0.004
+   ],
+   "at": [
+    "-cols * pw * 0.33",
+    "0.75 + rows * ph - 0.16",
+    0.038
+   ],
+   "colour": "#f8fafc"
+  },
+  {
+   "part": "beam",
+   "prim": "box",
+   "size": [
+    "cols * pw * 0.92",
+    0.025,
+    0.004
+   ],
+   "at": [
+    0,
+    "0.75 + rows * ph * 0.76",
+    0.038
+   ],
+   "colour": "#f87171"
+  },
+  {
+   "repeat": {
+    "count": 16,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "element",
+     "prim": "box",
+     "size": [
+      0.2,
+      "0.34 if i % 4 == 1 else 0.2",
+      0.006
+     ],
+     "at": [
+      "(i - 7.5) * cols * pw * 0.056",
+      "0.75 + rows * ph * 0.76",
+      0.04
+     ],
+     "colour": "='#b87333' if i % 4 == 1 else ('#3b82f6' if i % 2 else '#22c55e')"
+    },
+    {
+     "part": "value",
+     "prim": "box",
+     "size": [
+      0.16,
+      0.045,
+      0.004
+     ],
+     "at": [
+      "(i - 7.5) * cols * pw * 0.056",
+      "0.75 + rows * ph * 0.76 - 0.28",
+      0.038
+     ],
+     "colour": "='#fbbf24' if i == 11 else '#a7f3d0'"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "count": 26,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "trend",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.004
+     ],
+     "at": [
+      "-cols * pw / 2 + 0.2 + i * 0.062",
+      "0.75 + ph * 0.45 + 0.22 * sin(i * 0.5)",
+      0.038
+     ],
+     "colour": "#22d3ee"
+    },
+    {
+     "part": "trend",
+     "prim": "box",
+     "size": [
+      0.05,
+      0.03,
+      0.004
+     ],
+     "at": [
+      "-cols * pw / 2 + 0.2 + i * 0.062",
+      "0.75 + ph * 0.45 + 0.13 * sin(i * 0.8 + 1)",
+      0.038
+     ],
+     "colour": "#fbbf24"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "count": 18,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "bar",
+     "prim": "box",
+     "size": [
+      0.06,
+      "0.12 + (i * 7 % 11) * 0.055",
+      0.004
+     ],
+     "at": [
+      "-cols * pw / 4 + 0.22 + i * 0.1",
+      "0.75 + 0.14 + (0.12 + (i * 7 % 11) * 0.055) / 2",
+      0.038
+     ],
+     "colour": "='#f87171' if i == 9 else '#4ade80'"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "count": 7,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "count": 4,
+      "index": "j"
+     },
+     "parts": [
+      {
+       "part": "cell",
+       "prim": "box",
+       "size": [
+        "0.5 if j == 0 else 0.28",
+        0.05,
+        0.004
+       ],
+       "at": [
+        "0.35 + j * 0.42",
+        "0.75 + 0.15 + i * 0.125",
+        0.038
+       ],
+       "colour": "='#94a3b8' if j == 0 else '#e2e8f0'"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "count": 5,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "repeat": {
+      "count": 5,
+      "index": "j"
+     },
+     "parts": [
+      {
+       "part": "image",
+       "prim": "box",
+       "size": [
+        "(pw - 0.3) / 5 - 0.01",
+        "(ph - 0.25) / 5 - 0.01",
+        0.004
+       ],
+       "at": [
+        "cols * pw / 2 - pw + 0.15 + (i + 0.5) * (pw - 0.3) / 5",
+        "0.75 + 0.12 + (j + 0.5) * (ph - 0.25) / 5",
+        0.038
+       ],
+       "colour": "='#fef08a' if abs(i - 2) + abs(j - 2) == 0 else ('#fb923c' if abs(i - 2) + abs(j - 2) == 1 else ('#be123c' if abs(i - 2) + abs(j - 2) == 2 else '#312e81'))"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "id": "camera_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A camera on its post, looking the way it faces.",
+ "params": {},
+ "dims": {
+  "w": 0.18,
+  "h": 1.22,
+  "d": 0.26
+ },
+ "parts": [
+  {
+   "part": "post",
+   "prim": "box",
+   "size": [
+    0.04,
+    1.12,
+    0.04
+   ],
+   "at": [
+    0,
+    0.56,
+    0
+   ],
+   "colour": "#475569"
+  },
+  {
+   "part": "base",
+   "prim": "box",
+   "size": [
+    0.18,
+    0.02,
+    0.18
+   ],
+   "at": [
+    0,
+    0.01,
+    0
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "part": "body",
+   "prim": "box",
+   "size": [
+    0.07,
+    0.07,
+    0.12
+   ],
+   "at": [
+    0,
+    1.18,
+    0
+   ],
+   "colour": "#0f172a"
+  },
+  {
+   "part": "lens",
+   "prim": "cylinder",
+   "size": [
+    0.045,
+    0.045,
+    0.08
+   ],
+   "at": [
+    0,
+    1.18,
+    -0.1
+   ],
+   "colour": "#1e293b"
+  },
+  {
+   "part": "glass",
+   "prim": "cylinder",
+   "size": [
+    0.036,
+    0.036,
+    0.004
+   ],
+   "at": [
+    0,
+    1.18,
+    -0.142
+   ],
+   "colour": "#38bdf8"
+  },
+  {
+   "part": "cable",
+   "prim": "tube",
+   "from": [
+    0,
+    1.18,
+    0.06
+   ],
+   "to": [
+    0.05,
+    0.03,
+    0.12
+   ],
+   "radius": 0.006,
+   "colour": "#1d4ed8"
+  }
+ ]
+}

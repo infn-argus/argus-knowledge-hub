@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ModelSettingIn(BaseModel):
@@ -267,6 +267,28 @@ class ChatAttachmentOut(BaseModel):
     chars: int = 0
 
 
+class SceneCamera(BaseModel):
+    """Metres, in the plan's frame."""
+    t: tuple[float, float, float]
+    target: tuple[float, float, float]
+
+    @field_validator("t", "target")
+    @classmethod
+    def _finite(cls, v):
+        if not all(abs(x) <= 100_000 for x in v):
+            raise ValueError("not a point of a plan")
+        return v
+
+
+class SceneView(BaseModel):
+    plan_uid: str = Field(max_length=200)
+    camera: Optional[SceneCamera] = None
+    mode: Literal["orbit", "walk", "fly"] = "orbit"
+    record_uid: Optional[str] = Field(default=None, max_length=300)
+    tour_uid: Optional[str] = Field(default=None, max_length=200)
+    stop: Optional[int] = Field(default=None, ge=1, le=1000)
+
+
 class ChatIn(BaseModel):
     question: str
     attachments: list[ChatAttachment] = Field(default_factory=list, max_length=3)
@@ -274,6 +296,8 @@ class ChatIn(BaseModel):
     conversation_id: Optional[str] = None
     # Spoken (the app's hands-free mode): a short answer first, one clarifying question when ambiguous.
     voice: bool = False
+    # Where the person is in the 3D view of a plan, when they ask from there.
+    scene: Optional[SceneView] = None
 
 
 class AskMessageOut(BaseModel):

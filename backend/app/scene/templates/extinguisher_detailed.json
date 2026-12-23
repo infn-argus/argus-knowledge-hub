@@ -1,0 +1,152 @@
+{
+ "id": "extinguisher_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A fire extinguisher on its bracket, under its sign.",
+ "params": {},
+ "dims": {
+  "w": 0.2,
+  "h": 1.9,
+  "d": 0.25
+ },
+ "parts": [
+  {
+   "part": "body",
+   "prim": "tube",
+   "from": [
+    0,
+    0.55,
+    0
+   ],
+   "to": [
+    0,
+    1.0,
+    0
+   ],
+   "radius": 0.075,
+   "colour": "#dc2626"
+  },
+  {
+   "part": "neck",
+   "prim": "tube",
+   "from": [
+    0,
+    1.0,
+    0
+   ],
+   "to": [
+    0,
+    1.08,
+    0
+   ],
+   "radius": 0.03,
+   "colour": "#1e293b"
+  },
+  {
+   "part": "handle",
+   "prim": "box",
+   "size": [
+    0.03,
+    0.02,
+    0.14
+   ],
+   "at": [
+    0,
+    1.1,
+    0.02
+   ],
+   "colour": "#1e293b"
+  },
+  {
+   "part": "hose",
+   "prim": "tube",
+   "from": [
+    0.03,
+    1.06,
+    0
+   ],
+   "to": [
+    0.1,
+    0.7,
+    0
+   ],
+   "radius": 0.012,
+   "colour": "#1e293b"
+  },
+  {
+   "part": "label",
+   "prim": "box",
+   "size": [
+    0.09,
+    0.16,
+    0.004
+   ],
+   "at": [
+    0,
+    0.8,
+    -0.076
+   ],
+   "colour": "#f1f5f9"
+  },
+  {
+   "part": "post",
+   "prim": "box",
+   "size": [
+    0.04,
+    1.9,
+    0.03
+   ],
+   "at": [
+    0,
+    0.95,
+    0.1
+   ],
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "base",
+   "prim": "box",
+   "size": [
+    0.2,
+    0.02,
+    0.2
+   ],
+   "at": [
+    0,
+    0.01,
+    0.05
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "part": "sign",
+   "prim": "box",
+   "size": [
+    0.2,
+    0.2,
+    0.008
+   ],
+   "at": [
+    0,
+    1.8,
+    0.08
+   ],
+   "colour": "#dc2626"
+  },
+  {
+   "part": "symbol",
+   "prim": "box",
+   "size": [
+    0.05,
+    0.11,
+    0.004
+   ],
+   "at": [
+    0,
+    1.79,
+    0.074
+   ],
+   "colour": "#f1f5f9"
+  }
+ ]
+}

@@ -78,10 +78,12 @@ Both demo bundles (`backend/demo_workspaces/it-services`, `medium-linac`) come w
   a spares rack with a shelf — each unit at its units; rear-door coolers as 0U; space reserved for the fifth
   hypervisor host a ticket asks for. Every rack of the data hall, the network room and the backup room has a PDU A
   and a PDU B (0U, rear) fed by UPS-01 and UPS-02 and feeding each unit.
-- **Medium linac:** eight racks — magnet supplies (3U each) and the Moxa in A12-1/A12-2, vacuum controllers and
+- **Medium linac:** eleven racks — magnet supplies (3U each) and the Moxa in A12-1/A12-2, vacuum controllers and
   PLC in A12-3, controls in CTRL, Kubernetes nodes, storage, core network and the IOC host in the server room, the
   backup rack in the external data centre — with PDUs fed by the server-room and controls UPS. The Kubernetes
-  cluster is its nodes (`part of`), not a box in a rack.
+  cluster is its nodes (`part of`), not a box in a rack. Facing them in the server room, S04 and S05 hold eight GPU
+  servers (two cards each, records of their own) with their switches, and S06 the cluster's storage; each has a PDU A
+  behind the UPS and a PDU B from the building's board.
 
 Their floor plans' drawings show the building only (rooms, room numbers, beam axis, north, title): the records
 are drawn over them by layer (docs/plan-layers.md). A unit in a rack is not a point of its own: its rack is.
@@ -98,6 +100,9 @@ They are made by `backend/scripts/rack_demos.py` from the previous bundle and a 
 (`backend/scripts/demo_rack_layouts/<demo>.json`), through the application, in an empty database:
 
     PYTHONPATH=/app python scripts/rack_demos.py <bundle dir> scripts/demo_rack_layouts/<demo>.json <output dir>
+
+`backend/scripts/linac_demo_computing.py` then adds the linac demo's GPU cluster and storage, their power and cooling,
+the control room (a video wall and fifteen consoles), the fire and emergency equipment and the 3D tour (`<bundle dir> <output dir>`, or `--into <workspace id>`).
 
 Identifiers, relations, tickets, documents and attachments of the previous bundle are all kept; the script adds the
 PDUs, their relations, the mountings, and the tour's steps for the plan by layer, a rack and the tunnel, and redraws

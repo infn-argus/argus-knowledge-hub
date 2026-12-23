@@ -1,0 +1,146 @@
+{
+ "id": "ion_pump_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "An ion pump: its body between two magnets, on a stand, with its neck and high-voltage lead.",
+ "params": {},
+ "dims": {
+  "w": 0.34,
+  "h": 1.02,
+  "d": 0.28
+ },
+ "parts": [
+  {
+   "part": "body",
+   "prim": "box",
+   "size": [
+    0.26,
+    0.24,
+    0.2
+   ],
+   "at": [
+    0,
+    0.72,
+    0
+   ],
+   "colour": "#cbd5e1"
+  },
+  {
+   "repeat": {
+    "over": "[-1, 1]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "magnet",
+     "prim": "box",
+     "size": [
+      0.24,
+      0.2,
+      0.05
+     ],
+     "at": [
+      0,
+      0.72,
+      "q * 0.125"
+     ],
+     "colour": "#7f1d1d"
+    },
+    {
+     "part": "leg",
+     "prim": "box",
+     "size": [
+      0.04,
+      0.58,
+      0.16
+     ],
+     "at": [
+      "q * 0.11",
+      0.31,
+      0
+     ],
+     "colour": "#475569"
+    }
+   ]
+  },
+  {
+   "part": "neck",
+   "prim": "tube",
+   "from": [
+    0,
+    0.84,
+    0
+   ],
+   "to": [
+    0,
+    1.0,
+    0
+   ],
+   "radius": 0.05,
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "flange",
+   "prim": "tube",
+   "from": [
+    0,
+    1.0,
+    0
+   ],
+   "to": [
+    0,
+    1.02,
+    0
+   ],
+   "radius": 0.076,
+   "colour": "#94a3b8"
+  },
+  {
+   "part": "base",
+   "prim": "box",
+   "size": [
+    0.34,
+    0.02,
+    0.28
+   ],
+   "at": [
+    0,
+    0.01,
+    0
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "part": "high_voltage",
+   "prim": "tube",
+   "from": [
+    0.13,
+    0.74,
+    0
+   ],
+   "to": [
+    0.2,
+    0.74,
+    0
+   ],
+   "radius": 0.02,
+   "colour": "#b91c1c"
+  },
+  {
+   "part": "cable",
+   "prim": "tube",
+   "from": [
+    0.2,
+    0.74,
+    0
+   ],
+   "to": [
+    0.26,
+    0.03,
+    0
+   ],
+   "radius": 0.008,
+   "colour": "#1e293b"
+  }
+ ]
+}

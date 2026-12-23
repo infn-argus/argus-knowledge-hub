@@ -3,13 +3,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { indoorApi } from "../../api/client";
+import { geometryApi, indoorApi, toursApi, type Tour, type TourMode, type TourStop } from "../../api/client";
+import { GuidePanel } from "../../components/GuidePanel";
+import { TourList, TourPlayer } from "../../components/TourPanel";
+import type { GuideView } from "../../api/types";
 import { buildScene, relationsOf, type Picked } from "../../scene/renderers/three/adapter";
 import { PROXY } from "../../scene/renderers/three/batches";
+import { drawRelations } from "../../scene/renderers/three/relations";
 import { badgesOf, type Badges } from "../../scene/renderers/three/badges";
+import { walkerOf, EYE_M, type Walker } from "../../scene/renderers/three/walk";
 import { marksOf, type Marks } from "../../scene/renderers/three/marks";
 import { arSupported } from "../../scene/ar/session";
-import { findIn, recordsOf, statesOf, ticketsOf, unsureOf } from "../../scene/find";
+import { findIn, levelsOf, recordsOf, statesOf, ticketsOf, unsureOf } from "../../scene/find";
 import { uidOf, type SceneDocument, type SceneStyle, type SceneTicket } from "../../scene/types";
 import { usePlanImage } from "../../components/PlanView";
 import { arc, drawnRelations, planPointOf, turnOf, turned } from "../../lib/scene3d";
@@ -24,6 +29,18 @@ const SHOWN: { id: Shown; label: string }[] = [
 ];
 /** Walls cut low, to see into the rooms from the side. */
 const LOW_WALLS = 0.35;
+/** The plan's drawing as a texture; one made of lines is drawn as finely as the screen card takes, not at its own size. */
+async function drawingOf(url: string, most: number): Promise<THREE.Texture> {
+  const img = await new THREE.ImageLoader().loadAsync(url);
+  const svg = await fetch(url).then((r) => r.blob()).then((b) => b.type.includes("svg"), () => false);
+  const k = Math.min(4096, most) / Math.max(img.width, img.height, 1);
+  if (!svg || k <= 1) return Object.assign(new THREE.Texture(img), { needsUpdate: true });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * k);
+  canvas.height = Math.round(img.height * k);
+  canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new THREE.CanvasTexture(canvas);
+}
 /** How many of the records found are listed. */
 const LISTED = 8;
 
@@ -96,6 +113,14 @@ export default function Plan3DPage() {
   const [unsureOn, setUnsureOn] = useState(false);
   const [ticketsOn, setTicketsOn] = useState(true);
   const [restrictedOn, setRestrictedOn] = useState(false);
+  const [mode, setMode] = useState<TourMode>("orbit");
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const walker = useRef<Walker | null>(null);
+  const [editing, setEditing] = useState(false);
+  const tourUid = params.get("tour"), touring = !!tourUid || editing;
+  const [shown, setShown] = useState<GuideView | null>(null);   // where Ask ARGUS asked to look, until something else is
+  const [detailed, setDetailed] = useState(true);   // things as they are built, or as plain blocks
   // Moving the record selected: where it would go (a point of the plan) and the way it would face, shown at once,
   // saved as its new placement.
   const [moving, setMoving] = useState<{ uid: string; x: number; y: number; rotation: number } | null>(null);
@@ -110,7 +135,9 @@ export default function Plan3DPage() {
                          scene: THREE.Scene; byUid: Map<string, THREE.Object3D>; reset: () => void;
                          groupOf: Map<string, THREE.Group>; fly: (o: THREE.Object3D) => void;
                          mark: THREE.Group; glow: THREE.Mesh; marks: Marks; badges: Badges;
-                         rest: Map<string, { at: THREE.Vector3; yaw: number }>; sync: () => void } | null>(null);
+                         rest: Map<string, { at: THREE.Vector3; yaw: number }>; sync: () => void;
+                         camera: THREE.PerspectiveCamera; controls: OrbitControls; canvas: HTMLElement; floorY: number;
+                         view: (t: THREE.Vector3, target: THREE.Vector3) => void } | null>(null);
   // Where the view was when the scene is built again (fetched anew, its drawing loaded): it stays there.
   const seen = useRef<{ uid: string; target: THREE.Vector3; position: THREE.Vector3 } | null>(null);
 
@@ -121,6 +148,9 @@ export default function Plan3DPage() {
   const unsure = useMemo(() => (doc ? unsureOf(doc) : new Map<string, number>()), [doc]);
   const tickets = useMemo(() => (doc ? ticketsOf(doc) : new Map<string, SceneTicket[]>()), [doc]);
   const states = useMemo(() => (doc ? statesOf(doc) : { restricted: new Map<string, string>(), empty: new Set<string>() }), [doc]);
+  const levels = useMemo(() => (doc ? levelsOf(doc) : new Map<string, number>()), [doc]);
+  // Counts the uploaded models that have arrived since the scene was built: what is selected or marked is drawn anew.
+  const [arrived, setArrived] = useState(0);
   const openTickets = doc?.overlays.incidents?.items.length ?? 0;
   const selected = doc?.styles?.selected ?? SELECTED;
   // Where records were saved since the scene was fetched: what is fetched later says it itself.
@@ -142,7 +172,8 @@ export default function Plan3DPage() {
     const el = host.current;
     if (!el || !model || !doc) return;
     const W = el.clientWidth, H = el.clientHeight;
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let alive = true;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(W, H);
     el.appendChild(renderer.domElement);
@@ -165,6 +196,7 @@ export default function Plan3DPage() {
     // The whole floor in view, from the south and above, whatever the shape of the window: the distance at which
     // its width fits the horizontal field and its depth the vertical one, with a margin.
     const reset = () => {
+      setMode("orbit");
       const half = THREE.MathUtils.degToRad(camera.fov / 2);
       const across = (fw / 2) / (Math.tan(half) * camera.aspect);
       const deep = (fd / 2) / Math.tan(half);
@@ -173,22 +205,22 @@ export default function Plan3DPage() {
       camera.position.set(fw / 2, floorY + dist * 0.82, fd / 2 + dist * 0.57);   // about 55° above the floor
       controls.update();
     };
-    reset();
     const kept = seen.current?.uid === model.uid ? seen.current : null;
     if (kept) {
       controls.target.copy(kept.target);
       camera.position.copy(kept.position);
       controls.update();
-    }
+    } else reset();
 
-    // The drawing on the floor.
-    const floorMat = new THREE.MeshBasicMaterial({ color: "#ffffff", side: THREE.DoubleSide });
+    // The drawing on the floor, just behind whatever else lies on it.
+    const floorMat = new THREE.MeshBasicMaterial({ color: "#ffffff", side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 8 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(fw / 2, floorY, fd / 2);
     scene.add(floor);
     if (image.data) {
-      new THREE.TextureLoader().load(image.data, (tex) => {
+      void drawingOf(image.data, renderer.capabilities.maxTextureSize).then((tex) => {
+        if (!alive) return tex.dispose();
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
         floorMat.map = tex;
@@ -198,7 +230,8 @@ export default function Plan3DPage() {
 
     // The server's scene, drawn by the adapter: every size, colour and position as the scene says. `groupOf` is what
     // stands on this plan itself: what can be moved here.
-    const { groups, byUid, movable: groupOf, pickable, sync } = buildScene(doc, scene, SHOWN.map((x) => x.id));
+    const { groups, byUid, movable: groupOf, pickable, sync, drop } = buildScene(doc, scene, SHOWN.map((x) => x.id), undefined, detailed ? "detailed" : "schematic",
+      { fetch: geometryApi.blob, arrived: () => setArrived((n) => n + 1) });
     // Where each record that can be moved stands, to put it back when a move is dropped.
     const rest = new Map([...groupOf].map(([id, g]) => [id, { at: g.position.clone(), yaw: g.rotation.y }]));
     for (const id of placed.current.keys()) {
@@ -242,18 +275,32 @@ export default function Plan3DPage() {
     // Going to something: it becomes the centre the view turns around, seen from the same side, close enough to
     // fill the view.
     let glide: { t0: number; from: [THREE.Vector3, THREE.Vector3]; to: [THREE.Vector3, THREE.Vector3] } | null = null;
+    const view = (position: THREE.Vector3, target: THREE.Vector3) => {
+      glide = { t0: performance.now(), from: [walker.current?.ahead() ?? controls.target.clone(), camera.position.clone()], to: [target, position] };
+    };
     const fly = (o: THREE.Object3D) => {
       // Where things are, before the first frame has worked it out: a rack is a part of its group, whose
       // position is not in the part's own matrix until the scene's are brought up to date.
       scene.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(o);
       const centre = box.getCenter(new THREE.Vector3());
+      if (modeRef.current === "walk") {
+        // On foot: gone up to, from the side it is seen from.
+        const side = camera.position.clone().sub(centre).setY(0);
+        if (side.lengthSq() < 0.01) side.set(0, 0, 1);
+        const size = box.getSize(new THREE.Vector3());
+        // As far as it takes to see all of it, top and foot, from the height of the eyes.
+        const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.9;
+        const tall = Math.max(box.max.y - centre.y, centre.y - box.min.y) / half;
+        const wide = Math.hypot(size.x, size.z) / 2 / (half * camera.aspect);
+        view(centre.clone().add(side.normalize().multiplyScalar(Math.max(1.6, tall, wide) + Math.max(size.x, size.z) / 2)).setY(floorY + EYE_M), centre);
+        return;
+      }
       const away = camera.position.clone().sub(controls.target).normalize()
         .multiplyScalar(Math.max(8, box.getSize(new THREE.Vector3()).length() * 2.2));
-      glide = { t0: performance.now(), from: [controls.target.clone(), camera.position.clone()],
-                to: [centre, centre.clone().add(away)] };
+      view(centre.clone().add(away), centre);
     };
-    world.current = { groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, marks, badges, rest, sync };
+    world.current = { camera, controls, canvas: renderer.domElement, floorY, view, groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, marks, badges, rest, sync };
     const focused = focus ? byUid.get(focus) ?? (focusIn ? byUid.get(focusIn) : undefined) : undefined;
     if (focused && !kept) {
       setPicked(focused.userData as Picked);
@@ -299,6 +346,12 @@ export default function Plan3DPage() {
       frame = requestAnimationFrame(() => {
         const h = hit(e);
         const r = el.getBoundingClientRect();
+        // A relation in front of what is pointed at says what it joins; its label is seen through things, and read so.
+        const lines = ray.intersectObjects(relations.children, false);
+        const line = lines.find((x) => x.object instanceof THREE.Sprite) ?? lines[0];
+        if (line && (line.object instanceof THREE.Sprite || !h || h.object.userData.area || line.distance < h.distance)) {
+          return setHover({ uid: "", text: line.object.userData.says, x: e.clientX - r.left, y: e.clientY - r.top });
+        }
         setHover(h ? { uid: h.object.userData.uid, text: `${h.object.userData.key || h.object.userData.name} · ${h.object.userData.type}`,
                        x: e.clientX - r.left, y: e.clientY - r.top } : null);
       });
@@ -321,24 +374,29 @@ export default function Plan3DPage() {
       camera.updateProjectionMatrix();
     });
     ro.observe(el);
-    let alive = true;
+    let last = performance.now();
     const loop = () => {
       if (!alive) return;
+      const now = performance.now(), seconds = (now - last) / 1000;
+      last = now;
       if (glide) {
         const k = Math.min(1, (performance.now() - glide.t0) / 700), eased = k * k * (3 - 2 * k);
         controls.target.lerpVectors(glide.from[0], glide.to[0], eased);
         camera.position.lerpVectors(glide.from[1], glide.to[1], eased);
+        walker.current?.look(controls.target);
         if (k === 1) glide = null;
       }
       if (glow.visible) (glow.material as THREE.MeshBasicMaterial).opacity = 0.14 + 0.1 * Math.sin(performance.now() / 260);
       if (mark.visible) mark.children.forEach((c, k) => { c.position.y = (k ? 0.62 : 0.28) + 0.12 * Math.sin(performance.now() / 300); });
-      controls.update();
+      else walker.current?.step(seconds);
+      if (!walker.current) controls.update();
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
     };
     loop();
     return () => {
       alive = false;
+      drop();
       seen.current = { uid: model.uid, target: (glide?.to[0] ?? controls.target).clone(), position: (glide?.to[1] ?? camera.position).clone() };
       ro.disconnect();
       onLeave();
@@ -357,7 +415,81 @@ export default function Plan3DPage() {
       el.removeChild(renderer.domElement);
       world.current = null;
     };
-  }, [model, image.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [model, image.data, detailed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // On foot or in flight the same camera is moved another way; back to orbiting, about what was looked at.
+  useEffect(() => {
+    const w = world.current;
+    if (!w || mode === "orbit") return;
+    w.controls.enabled = false;
+    const own = walkerOf(w.camera, w.canvas, w.floorY, mode);
+    walker.current = own;
+    return () => {
+      w.controls.target.copy(own.ahead());
+      w.controls.enabled = true;
+      own.dispose();
+      walker.current = null;
+    };
+  }, [mode, model, image.data, detailed]);
+
+  // Coming down from the view above, one stands in front of what was being looked at, not under where the view was.
+  const enter = (m: TourMode) => {
+    const w = world.current;
+    if (w && m === "walk" && mode === "orbit") {
+      const at = w.controls.target.clone().setY(w.floorY + 1.2);
+      const back = w.camera.position.clone().sub(w.controls.target);
+      const far = Math.min(5, back.length());
+      back.y = 0;
+      if (back.lengthSq() < 0.01) back.set(0, 0, 1);
+      w.view(at.clone().add(back.normalize().multiplyScalar(far)).setY(w.floorY + EYE_M), at);
+    }
+    setMode(m);
+  };
+
+  // The tour being followed and its stop are in the address: kept over a reload, a link, or the way to another floor.
+  const at = Math.max(0, Number(params.get("stop") ?? 1) - 1 || 0);
+  const tour = useQuery({ queryKey: ["tours", tourUid], queryFn: () => toursApi.get(tourUid!), enabled: !!tourUid, retry: false });
+  const here = tour.data?.stops[at];
+  const show = (s: Pick<TourStop, "mode" | "camera" | "record_uid">) => {
+    const w = world.current;
+    if (!w) return;
+    setMode(s.mode);
+    w.view(new THREE.Vector3(...s.camera.t), new THREE.Vector3(...s.camera.target));
+    const o = s.record_uid ? w.byUid.get(s.record_uid) : undefined;
+    setPicked(o ? (o.userData as Picked) : null);
+  };
+  const goStop = (t: Tour, k: number) => {
+    const s = t.stops[k];
+    setShown(null);
+    if (s) navigate(`/plans/${s.plan_uid}/3d?tour=${t.uid}&stop=${k + 1}`, { replace: !!tourUid });
+  };
+  const ready = !!model && !q.isFetching;
+  useEffect(() => {
+    if (here && ready && here.plan_uid === uid && !shown) show(here);
+  }, [here?.id, tourUid, uid, ready, image.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // What the guide shows: on this plan at once, on another one when its scene is there. The tour and its stop stay in
+  // the address, to return to.
+  const guided = (v: GuideView) => {
+    setShown(v);
+    if (v.plan_uid !== uid) navigate(`/plans/${v.plan_uid}/3d${tourUid ? `?tour=${tourUid}&stop=${at + 1}` : ""}`);
+  };
+  useEffect(() => {
+    if (!shown || !ready || shown.plan_uid !== uid) return;
+    show({ mode: shown.mode, camera: shown.camera, record_uid: shown.record_uid });
+    if (shown.overlay === "tickets") setTicketsOn(true);
+    if (shown.overlay === "restricted") { setOn((was) => new Set([...was, "places" as const, "zones" as const])); setRestrictedOn(true); }
+    if (shown.overlay === "relations") { setOnlySelected(true); setRelationsOn(true); }
+  }, [shown, uid, ready, image.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lit = shown ? shown.also : here?.also ?? [];
+
+  const viewNow = () => {
+    const w = world.current;
+    if (!w) return null;
+    const to3 = (v: THREE.Vector3) => v.toArray().map((x) => Math.round(x * 1000) / 1000) as [number, number, number];
+    return { mode, camera: { t: to3(w.camera.position), target: to3(walker.current?.ahead() ?? w.controls.target) },
+             record: picked ? { uid: picked.uid, name: picked.name || picked.key || "" } : null };
+  };
 
   // Layers on and off.
   useEffect(() => {
@@ -366,7 +498,7 @@ export default function Plan3DPage() {
     for (const s of SHOWN) w.groups[s.id].visible = on.has(s.id);
     // Cut about the floor each stands on, not about the ground.
     for (const g of w.groups.walls.children) g.scale.y = lowWalls ? LOW_WALLS : 1;
-  }, [on, lowWalls, model, image.data]);
+  }, [on, lowWalls, model, image.data, detailed]);
 
   // The selection and the relations drawn.
   useEffect(() => {
@@ -384,28 +516,20 @@ export default function Plan3DPage() {
       if (!area) {
         w.glow.scale.set(size.x + 0.2, size.y + 0.2, size.z + 0.2);
         w.glow.position.copy(centre);
-        w.glow.visible = true;
+        w.glow.visible = !touring;
       }
       const big = Math.max(1, Math.min(4, Math.max(size.x, size.z) / 1.5));
       w.mark.scale.setScalar(big);
       w.mark.position.set(centre.x, (area ? box.min.y + 3 : box.max.y) + 0.35 * big, centre.z);
       w.mark.visible = selected.pin !== false;
     }
-    for (const o of w.relations.children as THREE.Mesh[]) {
-      o.geometry.dispose();
-      (o.material as THREE.Material).dispose();
-    }
-    w.relations.clear();
-    if (!relationsOn) return;
     const at = model.anchors;
-    for (const r of drawnRelations(model, chosen, picked?.uid ?? null, onlySelected)) {
+    drawRelations(w.relations, !relationsOn ? [] : drawnRelations(model, chosen, picked?.uid ?? null, onlySelected).flatMap((r) => {
       const a = at.get(r.from), b = at.get(r.to);
-      if (!a || !b) continue;
-      const curve = new THREE.CatmullRomCurve3(arc(a, b).map((p) => new THREE.Vector3(...p)));
-      w.relations.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.05, 6, false),
-        new THREE.MeshBasicMaterial({ color: r.colour })));
-    }
-  }, [picked, relationsOn, chosen, onlySelected, model, image.data]); // eslint-disable-line react-hooks/exhaustive-deps
+      return a && b ? [{ a: arc(a, b), type: r.type, colour: r.colour,
+                         says: `${model.names.get(r.from) ?? "?"} ${r.type} ${model.names.get(r.to) ?? "?"}` }] : [];
+    }));
+  }, [picked, relationsOn, chosen, onlySelected, model, image.data, arrived, detailed, touring]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // What stands out: the selection, what is related to it, what is pointed at, what was searched for, and on request
   // what is not known to stand exactly there. A room pointed at is only named: the pointer is always over one.
@@ -420,11 +544,12 @@ export default function Plan3DPage() {
         else if (r.to === picked.uid) related.add(r.from);
       }
     }
-    w.marks.set({ selected: picked ? [picked.uid] : [], related, hovered: pointed ? [pointed] : [],
-                  search_hit: found.map((r) => r.uid), uncertain: unsureOn ? unsure.keys() : [],
-                  restricted_area: restrictedOn ? states.restricted.keys() : [], position_empty: states.empty });
-  }, [picked, pointed, found, unsureOn, unsure, restrictedOn, states, on, model, image.data]);
-  useEffect(() => { world.current?.badges.follow(ticketsOn); }, [ticketsOn, on, moving, model, image.data]);
+    // On a tour the things themselves are looked at: what a stop is about keeps its colours, in its outline and under its pin.
+    w.marks.set({ selected: picked && !touring ? [picked.uid] : [], related: touring ? [] : related, hovered: pointed ? [pointed] : [],
+                  search_hit: lit.length ? lit : touring ? [] : found.map((r) => r.uid), uncertain: unsureOn ? unsure.keys() : [],
+                  restricted_area: restrictedOn ? states.restricted.keys() : [], position_empty: states.empty }, levels);
+  }, [lit.join(), picked, pointed, found, unsureOn, unsure, restrictedOn, states, levels, on, model, image.data, arrived, detailed, touring]);
+  useEffect(() => { world.current?.badges.follow(ticketsOn); }, [ticketsOn, on, moving, model, image.data, detailed]);
 
   // Moving: the record where it would go, facing the way it would, the selection following it; the others where
   // they stand.
@@ -453,7 +578,7 @@ export default function Plan3DPage() {
       w.mark.position.set(centre.x, w.mark.position.y, centre.z);
     }
     w.marks.follow();
-  }, [moving, model, picked]);
+  }, [moving, model, picked, detailed]);
 
   // Another record chosen: the move of the one before is dropped.
   useEffect(() => {
@@ -527,6 +652,12 @@ export default function Plan3DPage() {
                  placeholder="Find on this plan" aria-label="Find on this plan"
                  className="w-44 rounded border border-slate-300 px-2 py-1 text-xs" />
           {ar && <Link to={`/plans/${model.uid}/ar`} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Try in AR</Link>}
+          <div role="group" aria-label="How to go through it" className="flex overflow-hidden rounded border border-slate-300">
+            {([["orbit", "Orbit"], ["walk", "Walk"], ["fly", "Fly"]] as const).map(([m, label]) => (
+              <button key={m} type="button" aria-pressed={mode === m} onClick={() => enter(m)}
+                      className={`px-2 py-1 text-xs ${mode === m ? "bg-slate-900 text-white" : "bg-white hover:bg-slate-50"}`}>{label}</button>
+            ))}
+          </div>
           <button type="button" onClick={() => world.current?.reset()} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Reset view</button>
         </div>
       </div>
@@ -543,6 +674,11 @@ export default function Plan3DPage() {
         )}
         {openTickets > 0 && (
           <button type="button" aria-pressed={ticketsOn} onClick={() => setTicketsOn(!ticketsOn)} className={chip(ticketsOn)}>Open tickets {openTickets}</button>
+        )}
+        {doc?.representations.includes("detailed") && (
+          <button type="button" aria-pressed={detailed} className={chip(detailed)}
+                  title="Things as such ones are usually built, or as plain blocks"
+                  onClick={() => setDetailed(!detailed)}>Detailed shapes</button>
         )}
         {states.restricted.size > 0 && (
           <button type="button" aria-pressed={restrictedOn} className={chip(restrictedOn)}
@@ -573,6 +709,22 @@ export default function Plan3DPage() {
             <div className="pointer-events-none absolute z-10 rounded bg-slate-900/85 px-2 py-0.5 text-xs text-white"
                  style={{ left: hover.x + 12, top: hover.y + 12 }}>{hover.text}</div>
           )}
+          {mode !== "orbit" && (
+            <div className="absolute left-3 top-3 z-10 rounded bg-slate-900/75 p-2 text-xs text-white">
+              <p>Drag to look, arrows or W A S D to go{mode === "fly" ? ", Q and E down and up" : ""}, Shift faster.</p>
+              <div className="mt-1 flex gap-1">
+                {([["←", "Left", [-1, 0, 0]], ["↑", "Ahead", [0, 0, 1]], ["↓", "Back", [0, 0, -1]], ["→", "Right", [1, 0, 0]]] as [string, string, [number, number, number]][]).map(([sign, name, way]) => (
+                  <button key={name} type="button" aria-label={name} className="h-8 w-8 touch-none select-none rounded bg-white/15 hover:bg-white/25"
+                          onPointerDown={() => walker.current?.hold(way)} onPointerUp={() => walker.current?.hold(null)}
+                          onPointerLeave={() => walker.current?.hold(null)} onPointerCancel={() => walker.current?.hold(null)}>{sign}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {tour.data && <TourPlayer tour={tour.data} at={at} onStop={(k) => goStop(tour.data, k)}
+                                    away={!!shown} onReturn={() => { setShown(null); if (here && here.plan_uid === uid) show(here); else goStop(tour.data, at); }}
+                                    onLeave={() => { setShown(null); navigate(`/plans/${uid}/3d`, { replace: true }); }} />}
+          {tour.isError && <p role="alert" className="absolute inset-x-3 bottom-3 z-10 rounded bg-white p-2 text-xs text-red-700">This tour is not there, or is not for you to see.</p>}
         </div>
         <aside className="space-y-2 text-sm">
           {text.trim().length > 1 && (
@@ -590,7 +742,11 @@ export default function Plan3DPage() {
               {found.length > LISTED && <p className="mt-1 text-slate-500">and {found.length - LISTED} more, outlined on the plan.</p>}
             </section>
           )}
-          {!picked ? <p className="text-slate-500">Click a rack, a unit, a room or a device to see what it is and how it is related.</p> : (
+          {!tourUid && <TourList planUid={uid} mayEdit={rights.can_modify} onPlay={(t) => goStop(t, 0)} onShow={show} onEditing={setEditing}
+            viewNow={viewNow} />}
+          {!editing && <GuidePanel touring={!!tourUid} mayEdit={rights.can_modify} onView={guided}
+            now={() => ({ plan_uid: uid, mode, camera: viewNow()?.camera ?? null, record_uid: picked?.uid ?? null, tour_uid: tourUid, stop: tourUid ? at + 1 : null })} />}
+          {!picked ? !editing && <p className="text-slate-500">Click a rack, a unit, a room or a device to see what it is and how it is related.</p> : (
             <section aria-label="Selected" className="rounded border border-slate-200 bg-white p-3">
               <Link to={`/assets/${picked.uid}`} className="font-medium text-indigo-700 hover:underline">{picked.key || picked.name}</Link>
               <div className="text-xs text-slate-500">{picked.name !== picked.key && picked.key ? `${picked.name} · ` : ""}{picked.type}</div>

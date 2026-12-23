@@ -284,6 +284,153 @@
      "note": "feed B from Controls UPS UPS-CTL"
     }
    ]
+  },
+  {
+   "rack": "vl-rk-s04",
+   "units": [
+    {
+     "asset": "vl-kg1",
+     "start_u": 4,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-kg2",
+     "start_u": 9,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-kg3",
+     "start_u": 14,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-kg4",
+     "start_u": 19,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-sw-gpu1",
+     "start_u": 40,
+     "height_u": 1,
+     "face": "front"
+    },
+    {
+     "asset": "vl-sw-mgt",
+     "start_u": 38,
+     "height_u": 1,
+     "face": "front"
+    },
+    {
+     "asset": "vl-rk-s04-pdu-a",
+     "kind": "zero_u",
+     "face": "rear",
+     "note": "feed A from Server room UPS UPS-SRV"
+    },
+    {
+     "asset": "vl-rk-s04-pdu-b",
+     "kind": "zero_u",
+     "face": "rear",
+     "note": "feed B from Administration building distribution board DB-ADM"
+    }
+   ]
+  },
+  {
+   "rack": "vl-rk-s05",
+   "units": [
+    {
+     "asset": "vl-kg5",
+     "start_u": 4,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-kg6",
+     "start_u": 9,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-kg7",
+     "start_u": 14,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-kg8",
+     "start_u": 19,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-sw-gpu2",
+     "start_u": 40,
+     "height_u": 1,
+     "face": "front"
+    },
+    {
+     "asset": "vl-rk-s05-pdu-a",
+     "kind": "zero_u",
+     "face": "rear",
+     "note": "feed A from Server room UPS UPS-SRV"
+    },
+    {
+     "asset": "vl-rk-s05-pdu-b",
+     "kind": "zero_u",
+     "face": "rear",
+     "note": "feed B from Administration building distribution board DB-ADM"
+    }
+   ]
+  },
+  {
+   "rack": "vl-rk-s06",
+   "units": [
+    {
+     "asset": "vl-sto-01",
+     "start_u": 4,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-sto-02",
+     "start_u": 9,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-sto-03",
+     "start_u": 14,
+     "height_u": 4,
+     "face": "front"
+    },
+    {
+     "asset": "vl-sw-sto1",
+     "start_u": 40,
+     "height_u": 1,
+     "face": "front"
+    },
+    {
+     "asset": "vl-sw-sto2",
+     "start_u": 38,
+     "height_u": 1,
+     "face": "front"
+    },
+    {
+     "asset": "vl-rk-s06-pdu-a",
+     "kind": "zero_u",
+     "face": "rear",
+     "note": "feed A from Server room UPS UPS-SRV"
+    },
+    {
+     "asset": "vl-rk-s06-pdu-b",
+     "kind": "zero_u",
+     "face": "rear",
+     "note": "feed B from Administration building distribution board DB-ADM"
+    }
+   ]
   }
  ]
 }

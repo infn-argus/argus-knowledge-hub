@@ -1,0 +1,149 @@
+{
+ "id": "tank_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A pressure vessel or a dewar standing: shell, neck, valve and gauge.",
+ "params": {},
+ "dims": {
+  "w": 0.58,
+  "h": 1.47,
+  "d": 0.58
+ },
+ "parts": [
+  {
+   "part": "shell",
+   "prim": "tube",
+   "from": [
+    0,
+    0.14,
+    0
+   ],
+   "to": [
+    0,
+    1.25,
+    0
+   ],
+   "radius": 0.27,
+   "colour": "#e2e8f0"
+  },
+  {
+   "part": "shoulder",
+   "prim": "tube",
+   "from": [
+    0,
+    1.25,
+    0
+   ],
+   "to": [
+    0,
+    1.33,
+    0
+   ],
+   "radius": 0.2,
+   "colour": "#e2e8f0"
+  },
+  {
+   "part": "neck",
+   "prim": "tube",
+   "from": [
+    0,
+    1.33,
+    0
+   ],
+   "to": [
+    0,
+    1.45,
+    0
+   ],
+   "radius": 0.05,
+   "colour": "#cbd5e1"
+  },
+  {
+   "part": "wheel",
+   "prim": "tube",
+   "from": [
+    0,
+    1.45,
+    0
+   ],
+   "to": [
+    0,
+    1.47,
+    0
+   ],
+   "radius": 0.07,
+   "colour": "#1d4ed8"
+  },
+  {
+   "part": "gauge",
+   "prim": "box",
+   "size": [
+    0.08,
+    0.08,
+    0.03
+   ],
+   "at": [
+    0,
+    1.4,
+    -0.09
+   ],
+   "colour": "#f1f5f9"
+  },
+  {
+   "part": "ring",
+   "prim": "tube",
+   "from": [
+    0,
+    0.1,
+    0
+   ],
+   "to": [
+    0,
+    0.14,
+    0
+   ],
+   "radius": 0.29,
+   "colour": "#64748b"
+  },
+  {
+   "part": "band",
+   "prim": "tube",
+   "from": [
+    0,
+    0.9,
+    0
+   ],
+   "to": [
+    0,
+    0.95,
+    0
+   ],
+   "radius": 0.275,
+   "colour": "#1d4ed8"
+  },
+  {
+   "repeat": {
+    "over": "[[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "caster",
+     "prim": "tube",
+     "from": [
+      "q[0]",
+      0,
+      "q[1]"
+     ],
+     "to": [
+      "q[0]",
+      0.1,
+      "q[1]"
+     ],
+     "radius": 0.035,
+     "colour": "#1e293b"
+    }
+   ]
+  }
+ ]
+}

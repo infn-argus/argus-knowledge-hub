@@ -1,0 +1,153 @@
+{
+ "id": "heat_exchanger_detailed",
+ "version": 1,
+ "representation": "detailed",
+ "description": "A plate heat exchanger: its plates between two frames, with four connections.",
+ "params": {},
+ "dims": {
+  "w": 0.6,
+  "h": 1.4,
+  "d": 1.15
+ },
+ "parts": [
+  {
+   "part": "foot",
+   "prim": "box",
+   "size": [
+    0.6,
+    0.05,
+    1.0
+   ],
+   "at": [
+    0,
+    0.025,
+    0
+   ],
+   "colour": "#64748b"
+  },
+  {
+   "repeat": {
+    "over": "[-0.4, 0.4]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "frame",
+     "prim": "box",
+     "size": [
+      0.5,
+      1.3,
+      0.05
+     ],
+     "at": [
+      0,
+      0.7,
+      "q"
+     ],
+     "colour": "#1d4ed8"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "count": 22,
+    "index": "i"
+   },
+   "parts": [
+    {
+     "part": "plate",
+     "prim": "box",
+     "size": [
+      0.44,
+      1.15,
+      0.012
+     ],
+     "at": [
+      0,
+      0.7,
+      "-0.34 + i * 0.03"
+     ],
+     "colour": "='#cbd5e1' if i % 2 else '#64748b'"
+    }
+   ]
+  },
+  {
+   "repeat": {
+    "over": "[-1, 1]",
+    "as": "q"
+   },
+   "parts": [
+    {
+     "part": "rod",
+     "prim": "tube",
+     "from": [
+      "q * 0.24",
+      1.2,
+      -0.45
+     ],
+     "to": [
+      "q * 0.24",
+      1.2,
+      0.45
+     ],
+     "radius": 0.012,
+     "colour": "#cbd5e1"
+    },
+    {
+     "part": "rod",
+     "prim": "tube",
+     "from": [
+      "q * 0.24",
+      0.25,
+      -0.45
+     ],
+     "to": [
+      "q * 0.24",
+      0.25,
+      0.45
+     ],
+     "radius": 0.012,
+     "colour": "#cbd5e1"
+    },
+    {
+     "repeat": {
+      "over": "[0.3, 1.1]",
+      "as": "r"
+     },
+     "parts": [
+      {
+       "part": "connection",
+       "prim": "cylinder",
+       "size": [
+        0.11,
+        0.11,
+        0.16
+       ],
+       "at": [
+        "q * 0.14",
+        "r",
+        "-0.5"
+       ],
+       "colour": "='#dc2626' if r > 1 else '#0284c7'"
+      },
+      {
+       "part": "flange",
+       "prim": "cylinder",
+       "size": [
+        0.18,
+        0.18,
+        0.02
+       ],
+       "at": [
+        "q * 0.14",
+        "r",
+        -0.58
+       ],
+       "colour": "#cbd5e1"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
