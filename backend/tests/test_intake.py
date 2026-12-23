@@ -56,7 +56,7 @@ def world():
     secret = asset("Ion Pump", f"{ws}-SEC", "Secret ion pump", {"classification": "restricted:security_incident"})
     db.add(Issue(uid=str(uuid.uuid4()), workspace_id=ws, title="Ion pump gun area pressure rise", asset_uid=pump.uid,
                  attributes={}))
-    db.add(Document(uid=str(uuid.uuid4()), workspace_id=ws, code=f"PROC-{pysecrets.token_hex(2)}",
+    db.add(Document(uid=str(uuid.uuid4()), workspace_id=ws, code=f"PROC-{tag}-T",
                     title="Bakeout procedure for the gun", document_type_uid=doctype.uid))
     headers = token(db, ws)
     db.commit()

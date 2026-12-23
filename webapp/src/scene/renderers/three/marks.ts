@@ -2,14 +2,14 @@
  * How records stand out in a three.js scene (docs/3d-architecture.md §7.2): the scene names the styles, this draws
  * them. A marked record's parts are tinted, a room's or a zone's floor takes the style's colour, and what is hovered,
  * related or found is outlined, all of a style in one draw call. A part under two marks shows the stronger one
- * (`ORDER`); `uncertain` only thins what it is on, whatever else marks it. The selection's own box, glow and pin are
+ * (`ORDER`). An empty position is faint, in a dashed outline. `uncertain` only thins what it is on, whatever else marks it. The selection's own box, glow and pin are
  * the page's.
  */
 import * as THREE from "three";
 import type { SceneStyle } from "../../types";
 
 /** The marks that tint, the weakest first. */
-const ORDER = ["search_hit", "related", "hovered", "selected"] as const;
+const ORDER = ["restricted_area", "position_empty", "search_hit", "related", "hovered", "selected"] as const;
 export type Mark = (typeof ORDER)[number] | "uncertain";
 export type Marked = Partial<Record<Mark, Iterable<string>>>;
 
@@ -50,6 +50,11 @@ export function marksOf(scene: THREE.Object3D, byUid: Map<string, THREE.Object3D
         m.color = new THREE.Color(style.colour);
         m.opacity = floor ? (strong ? 0.6 : 0.4) : strong ? 0.25 : 0.12;
       }
+      if (look.mark === "position_empty") {
+        m.color = new THREE.Color(style.colour);
+        m.opacity = Math.min(m.opacity, style.opacity ?? 0.4);
+        m.transparent = true;
+      }
     }
     if (look.thin) {
       m.opacity = Math.min(m.opacity, styles.uncertain?.opacity ?? 0.5);
@@ -71,6 +76,7 @@ export function marksOf(scene: THREE.Object3D, byUid: Map<string, THREE.Object3D
     entry.lines.geometry.dispose();
     entry.lines.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
     entry.lines.visible = at.length > 0;
+    if (entry.lines.material instanceof THREE.LineDashedMaterial) entry.lines.computeLineDistances();
   };
 
   const set = (marked: Marked) => {
@@ -98,7 +104,7 @@ export function marksOf(scene: THREE.Object3D, byUid: Map<string, THREE.Object3D
     for (const mark of [...ORDER].reverse()) {
       if (mark === "selected") continue;
       const of: THREE.Object3D[] = [];
-      for (const uid of styles[mark]?.outline ? marked[mark] ?? [] : []) {
+      for (const uid of styles[mark]?.outline || styles[mark]?.dashed ? marked[mark] ?? [] : []) {
         const o = byUid.get(uid);
         // A room is seen by its floor: a box around it would cross its neighbours'.
         if (!o || taken.has(uid) || o.userData.area || !shown(o)) continue;
@@ -108,7 +114,9 @@ export function marksOf(scene: THREE.Object3D, byUid: Map<string, THREE.Object3D
       let entry = outlines.get(mark);
       if (!entry) {
         if (!of.length) continue;
-        entry = { lines: new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: styles[mark].colour })), of };
+        entry = { lines: new THREE.LineSegments(new THREE.BufferGeometry(), styles[mark].dashed
+          ? new THREE.LineDashedMaterial({ color: styles[mark].colour, dashSize: 0.12, gapSize: 0.08 })
+          : new THREE.LineBasicMaterial({ color: styles[mark].colour })), of };
         entry.lines.name = `outline:${mark}`;
         entry.lines.frustumCulled = false;
         outlines.set(mark, entry);

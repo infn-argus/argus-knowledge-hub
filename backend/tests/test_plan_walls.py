@@ -133,6 +133,23 @@ def test_a_curved_wall_is_read_drawn_as_a_curve_or_as_a_chain_of_lines():
         assert len(f["slants"]) <= 12                                                # smooth, not a comb of pieces
 
 
+def test_glass_in_a_curved_wall_is_read_as_windows_and_loose_lines_are_not():
+    def ring(r, a0, a1, n):
+        return [(5 + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)), 3 + r * math.sin(math.radians(a0 + (a1 - a0) * k / n)))
+                for k in range(n + 1)]
+    walls = "".join(line(*ring(r, a, b, 8)) for a, b in ((0, 41), (49, 90)) for r in (16, 16.4))
+    ends = "".join(line(ring(16, a, 90, 1)[0], ring(16.4, a, 90, 1)[0]) for a in (0, 41, 49, 90))
+    glass = "0.005 w\n" + "".join(line(*ring(r, 41, 49, 6)) for r in (16, 16.4))
+    f = plan_walls.read(pdf("0.03 w\n" + walls + ends + glass), W)
+    assert sum(math.dist(p[:2], p[2:4]) for p in f["panes"]) == pytest.approx(16.2 * math.radians(8), rel=0.03)
+    assert all(p[4] == pytest.approx(0.4, abs=0.02) for p in f["panes"])
+    drawn = fabric.boxes(f)
+    assert len(drawn["window"]) == len(f["panes"]) and {b[0] for b in drawn["wall"]} == {"wall", "sill", "lintel"}
+    # The same two lines with no wall at their ends are not a window.
+    assert plan_walls.read(pdf("0.03 w\n" + walls + ends + "0.005 w\n" + "".join(
+        line(*ring(r, 43, 47, 6)) for r in (16, 16.4))), W)["panes"] == []
+
+
 def test_a_room_not_quite_closed_is_still_found_and_one_shared_by_two_is_not():
     walls = [[0, 0, 10, 0.2], [0, 5, 3, 5.2], [5.5, 5, 10, 5.2], [0, 0.2, 0.2, 5], [9.8, 0.2, 10, 5]]
     f = {"walls": walls, "windows": [], "doors": [], "thin": []}

@@ -95,6 +95,19 @@ def _bounds(parts: list[dict]) -> Optional[dict]:
     return None if lo[0] == math.inf else {"min": lo, "max": hi}
 
 
+def _restricted(shape: dict) -> dict:
+    """The state of a room or a zone that is not entered freely: why."""
+    return {"state": {"restricted": shape["restricted"]}} if shape.get("restricted") else {}
+
+
+def _incidents(view: dict, shown: set[str]) -> dict:
+    """The open tickets on what the scene shows: on the record itself, or on what it is shown in (`at`: its rack)."""
+    items = [{"entity": f"asset:{t['asset_uid'] if t['asset_uid'] in shown else t['shown_at']}",
+              "at": f"asset:{t['shown_at']}", **{k: t.get(k) for k in ("uid", "key", "title", "state", "priority")}}
+             for t in view.get("tickets") or []]
+    return {"incidents": {"items": items}} if items else {}
+
+
 def _uncertainty(view: dict, t: list[float], turned: Optional[bool], snapped: bool) -> dict:
     mpp = float(view["metres_per_px"])
     src = view.get("scale_from") or ("map" if view.get("scale_known") else "assumed")
@@ -170,7 +183,7 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
         entity(eid, "zone" if zone else "room", plan_id, res, [0.0, floor if floor > 0 else 0.0, 0.0], 0.0,
                record=rec(s), layer=s.get("layer"), provenance={"source": "map_fit" if s in view.get("outlines", [])
                                                                 else "plan_point"},
-               flags={"selectable": bool(s.get("uid")), "area": True},
+               flags={"selectable": bool(s.get("uid")), "area": True}, **_restricted(s),
                actions=["open"] if s.get("uid") else [])
     # Rooms known by a point only: the floor their walls close, else a mark where they are.
     for i in view.get("room_points") or []:
@@ -180,7 +193,7 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
         res = lib.resolve(i["uid"], "room_floor", {"points": points, "mark": not shape})
         entity(f"asset:{i['uid']}", "room", plan_id, res, [0.0, float(i.get("floor_m") or 0), 0.0], 0.0, record=rec(i),
                layer="places", provenance={"source": "drawing" if shape else "plan_point"},
-               flags={"selectable": True, "area": True}, actions=["open"])
+               flags={"selectable": True, "area": True}, **_restricted(i), actions=["open"])
     for r in view.get("routes", []):
         res = lib.resolve(r.get("uid"), "route", {"points": [metres(x, y) for x, y in r["points"]]})
         entity(f"asset:{r['uid']}", "route", plan_id, res, [0.0, 0.0, 0.0], 0.0, record=rec(r), layer=r.get("layer"),
@@ -229,7 +242,8 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
                                **({"against_wall": True} if hung else {})},
                    uncertainty=_uncertainty(view, t, i.get("turned"), snapped), role="equipment",
                    flags={"selectable": True, "movable": movable, "turnable": movable},
-                   state={"tickets": i.get("tickets", 0), "activities": i.get("activities", 0)},
+                   state={"tickets": i.get("tickets", 0), "activities": i.get("activities", 0),
+                          **({"empty": True} if i.get("empty") else {}), **_restricted(i).get("state", {})},
                    actions=["open", *(["move", "turn"] if movable else [])], **extra)
         if kind == "beam_element" and i["element"].get("s") is not None:
             pipe_points.append((i["element"]["s"], [t[0], templates.value(beam_tpl, {}, "beam_y") + floor, t[2]]))
@@ -295,7 +309,7 @@ def compile_view(view: dict, library: Optional[Library] = None, *, placements: O
         "geometries": geometries,
         "entities": entities,
         "records": dict(sorted(records.items())),
-        "overlays": {"relations": _relations(view)},
+        "overlays": {"relations": _relations(view), **_incidents(view, {e["id"][6:] for e in entities})},
         "actions": _actions(),
         "styles": STYLES,
         "views": {"default": _default_view(plan_id, fw, fd)},

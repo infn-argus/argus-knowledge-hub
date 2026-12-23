@@ -59,7 +59,8 @@ scale.
   1.2 m thick then): a curved wall is drawn as short straight pieces. Evenly spaced lines are hatching, not walls.
 - **A door** is a quarter of a circle 0.45 to 2.2 m wide whose shut side is in line with a wall. It is drawn open, as on
   the plan.
-- **A window** is a gap in a wall crossed by thinner lines.
+- **A window** is a gap in a wall crossed by thinner lines, in a slanted or curved wall too (a curved front is a row of
+  short panes). A lift's door drawn that way is read as one.
 - **Heights**: the ceiling is the floor's own height, else the one the drawing says ("H = 3,90 m", when it says only
   one), else 3 m. Doors are 2.1 m, windows from 0.9 to 2.2 m: usual values, not measures.
 - **What hangs on a wall** or stands against it (air conditioners, fan coils, radiators, panels, emergency lamps) is
@@ -71,6 +72,6 @@ scale.
   as partitions (`services/plan_rooms.py`). When none of this closes it (halls open to each other, two rooms in one
   space) it is a square mark at its point. Either can be picked, and is what "See it in 3D" goes to.
 
-Not read: windows in slanted or curved walls (a gap is left), scans and photos. Partitions drawn with a single line
+Not read: scans and photos. Partitions drawn with a single line
 close a room, but are not drawn as walls.
 In the 3D view **Walls and doors** shows or hides them and **Low walls** cuts them to see inside.

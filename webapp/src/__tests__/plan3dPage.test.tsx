@@ -72,4 +72,23 @@ describe("the 3D page", () => {
     expect(await screen.findByLabelText("Find on this plan")).toBeTruthy();
     expect(screen.queryByText(/previous drawing/i)).toBeNull();
   });
+
+  it("lists the open tickets of what is selected, a rack's units' too, and says why an area is restricted", async () => {
+    const unit = doc.entities.find((e) => e.kind === "rack_unit" && e.parent === `asset:${rack.uid}`)!;
+    const t = { uid: "t1", key: "T-1", title: "Fan is loud", state: "open", priority: "high" };
+    scene3d.mockResolvedValue({ ...doc,
+      entities: doc.entities.map((e) => (e.id === `asset:${rack.uid}` ? { ...e, state: { ...e.state, restricted: "Entry is interlocked", empty: true } } : e)),
+      overlays: { ...doc.overlays, incidents: { items: [{ ...t, entity: unit.id, at: `asset:${rack.uid}` }] } } });
+    open();
+    const box = await screen.findByLabelText("Find on this plan");
+    expect(screen.getByRole("button", { name: "Open tickets 1" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Restricted areas 1" }));
+    expect(screen.getByRole("button", { name: "Zones" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(box, { target: { value: rack.key ?? rack.name } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    const panel = within(await screen.findByLabelText("Selected"));
+    expect(panel.getByRole("link", { name: "T-1" }).getAttribute("href")).toBe("/tickets/t1");
+    expect(panel.getByText("Entry is interlocked.")).toBeTruthy();
+    expect(panel.getByText("Nothing is installed here now.")).toBeTruthy();
+  });
 });

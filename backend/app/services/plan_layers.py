@@ -428,8 +428,41 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
         if _is_workstation(db, a):
             i["shape"] = "desk"
             i["peripherals"] = _peripherals(db, a, may)
+    for s in view["outlines"] + drawn_rooms + room_points + [i for i in view["items"] if i["type"] in RESTRICTED_TYPES]:
+        a = db.get(Asset, s["uid"]) if s.get("uid") else None
+        if a is not None and (why := entry_restriction(a)):
+            s["restricted"] = why
+    for i in view["items"]:
+        if position_empty(db, i["uid"], i["type"]):
+            i["empty"] = True
     return {**view, "units": units, "relations": edges,
             "drawn_rooms": drawn_rooms, "room_points": room_points}
+
+
+RESTRICTED_TYPES = {"Radiation Area": "Radiation area", "Laser Controlled Area": "Laser controlled area",
+                    "Access Zone": "Access zone"}
+CLASSIFIED = {"supervised": "Supervised radiation area", "controlled": "Controlled radiation area",
+              "prohibited": "Prohibited radiation area"}
+ENTRY = {"interlocked": "Entry is interlocked", "radiation_controlled": "Entry is radiation-controlled"}
+
+
+def entry_restriction(asset: Asset) -> Optional[str]:
+    """Why a room or a zone is not entered freely, as its record says it; None when it does not. A door opened by a
+    badge is not one: most are."""
+    def said(key: str) -> str:
+        return str((asset.attributes or {}).get(key) or "").strip().lower().replace("-", "_").replace(" ", "_")
+    kind = CLASSIFIED.get(said("radiation_classification")) or RESTRICTED_TYPES.get(asset.type or "")
+    return ". ".join(x for x in (kind, ENTRY.get(said("access_rule"))) if x) or None
+
+
+def position_empty(db: Session, uid: str, type_name: Optional[str]) -> bool:
+    """Whether a position had a unit installed and has none now. One the ledger says nothing about is not called
+    empty."""
+    from app.ledger import engine
+    if type_name not in engine.INSTALLABLE:
+        return False
+    return bool(engine.installations(db, position_uid=uid, status="Confirmed")) and \
+        not engine.installations_at(db, engine.now(), position_uid=uid)
 
 
 # --------------------------------------------------------------------------- shapes

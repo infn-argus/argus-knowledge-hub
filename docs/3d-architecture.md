@@ -651,8 +651,17 @@ ELI-NP areas, the demo's accelerator building): no difference seen.
 What stands out (§7.2) is drawn by `marks.ts` from the scene's styles: what is pointed at, what is related to the
 selection, what was searched for (**Find on this plan**: key, name and type, `webapp/src/scene/find.ts`), and on
 request what is not known to stand within half a metre (**Approximate positions**). A part under two marks shows the
-stronger: selected, hovered, related, found. The outlines of a style are one draw call. `has_open_ticket`,
-`restricted_area` and `position_empty` are drawn when the scene carries what they are about (P4 and later).
+stronger: selected, hovered, related, found. The outlines of a style are one draw call. What
+the records say of themselves is weaker than all of these:
+
+- **Open tickets** (`overlays.incidents`, only for a viewer who may read them): a numbered badge over the record
+  (`badges.ts`), the same size from any distance; a unit's tickets are on its rack's badge. Selecting the record
+  lists them.
+- **Restricted areas** (`state.restricted`, the reason as text): rooms and zones with a radiation classification, an
+  interlocked or radiation-controlled entry, or a type that says so; tinted on request. A door opened by a badge is
+  not one.
+- **Empty positions** (`state.empty`): a position that had a confirmed installation and has none now is faint, in a
+  dashed outline. One the ledger says nothing about is not called empty.
 
 The `*.legacy.json` files are what the page drew by itself, as last written by its own code; the compiler and the
 adapter are both held to them. After an intended change of how something looks they are corrected by hand.

@@ -218,3 +218,94 @@ def alone(w, boxes: list, others: list) -> bool:
     near = [(w[0], w[1]), (w[2], w[3])]
     return not any(b[0] - 0.1 <= x <= b[2] + 0.1 and b[1] - 0.1 <= z <= b[3] + 0.1 for b in boxes for x, z in near) and \
         not any(o is not w and holds(o, x, z, 0.1) for o in others for x, z in near)
+
+
+def panes(lines: Iterable[Seg], curves: Iterable[list[tuple[float, float]]], walled, thin: float, thick: float) -> list[tuple]:
+    """Windows in slanted and curved walls, as slanted walls are: thin lines side by side between the same two ends, each
+    end at a wall (`walled(x, z)`). Steps are many such lines and reach too far across; a curved one is short pieces."""
+    lines = [s for s in lines if slanted(s)]
+    if len(lines) > MOST:
+        return []
+    paths = [p for p in (*_chains(lines), *map(list, curves)) if math.dist(p[0], p[-1]) >= 0.4]
+    cells: dict[tuple[int, int], list[int]] = defaultdict(list)
+    groups: list[list[list]] = []
+    for p in paths:
+        (x0, z0), (x1, z1) = p[0], p[-1]
+        near = None
+        for u in (-1, 0, 1):
+            for v in (-1, 0, 1):
+                for g in cells.get((round((x0 + x1) / 2) + u, round((z0 + z1) / 2) + v), ()):
+                    for q in groups[g]:
+                        a, b = (q[0], q[-1]) if math.dist(q[0], p[0]) < math.dist(q[-1], p[0]) else (q[-1], q[0])
+                        if max(math.dist(a, p[0]), math.dist(b, p[-1])) < thick and \
+                                abs(math.dist(a, b) - math.dist(p[0], p[-1])) < 0.35:
+                            near = g
+        if near is None:
+            near = len(groups)
+            groups.append([])
+        groups[near].append(p if not groups[near] or math.dist(groups[near][0][0], p[0]) < math.dist(groups[near][0][-1], p[0]) else p[::-1])
+        cells[(round((x0 + x1) / 2), round((z0 + z1) / 2))].append(near)
+    out = []
+    for g in groups:
+        across = max(math.dist(p[0], q[0]) for p in g for q in g)
+        if len(g) < 2 or not thin <= across <= thick:
+            continue
+        # The two farthest apart are its faces; between them, its middle.
+        p, q = max(((p, q) for p in g for q in g), key=lambda pq: math.dist(pq[0][0], pq[1][0]))
+        n = 1 if len(p) == len(q) == 2 else max(2, round(math.dist(p[0], p[-1]) / 0.6))
+        along = [(((a[0] + b[0]) / 2), ((a[1] + b[1]) / 2)) for a, b in ((_at(p, k / n), _at(q, k / n)) for k in range(n + 1))]
+        (a, b), (y, z) = (along[0], along[1]), (along[-1], along[-2])
+        if all(walled(*_beyond(e, back, 0.1)) for e, back in ((a, b), (y, z))):
+            out += [(*c, *d, across) for c, d in zip(along, along[1:])]
+    return out
+
+
+def _chains(segs: list[Seg]) -> list[list[tuple[float, float]]]:
+    """The lines that go on into one another turning a little, as the points they pass; the others as they are."""
+    ends: dict[tuple[int, int], list[tuple[int, int]]] = defaultdict(list)
+    for i, s in enumerate(segs):
+        for e in (0, 1):
+            ends[(round(s[2 * e] * 50), round(s[2 * e + 1] * 50))].append((i, e))
+
+    def on(i: int, e: int) -> tuple[int, int] | None:
+        """The one line that goes on from this end of line i, and which of its ends is there."""
+        s = segs[i]
+        way = math.atan2(s[3] - s[1], s[2] - s[0]) + (0 if e else math.pi)
+        found = []
+        for j, f in ends[(round(s[2 * e] * 50), round(s[2 * e + 1] * 50))]:
+            t = segs[j]
+            its = math.atan2(t[3] - t[1], t[2] - t[0]) + (math.pi if f else 0)
+            if j != i and abs((its - way + math.pi) % (2 * math.pi) - math.pi) < math.radians(20):
+                found.append((j, f))
+        return found[0] if len(found) == 1 else None
+
+    left, out = set(range(len(segs))), []
+    while left:
+        i = min(left)
+        left.discard(i)
+        path = [segs[i][:2], segs[i][2:]]
+        for e in (1, 0):
+            at = (i, e)
+            while (go := on(*at)) and go[0] in left:
+                left.discard(go[0])
+                at = (go[0], 1 - go[1])
+                path.append(segs[go[0]][2 * at[1]:2 * at[1] + 2])
+            path.reverse()
+        out.append(path)
+    return out
+
+
+def _at(path: list, part: float) -> tuple[float, float]:
+    """The point that far along a path (0 its start, 1 its end)."""
+    left = part * sum(math.dist(a, b) for a, b in zip(path, path[1:]))
+    for a, b in zip(path, path[1:]):
+        n = math.dist(a, b)
+        if left <= n and n:
+            return a[0] + (b[0] - a[0]) * left / n, a[1] + (b[1] - a[1]) * left / n
+        left -= n
+    return path[-1]
+
+
+def _beyond(end: tuple, back: tuple, by: float) -> tuple[float, float]:
+    n = math.dist(end, back) or 1.0
+    return end[0] + (end[0] - back[0]) / n * by, end[1] + (end[1] - back[1]) / n * by

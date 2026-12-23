@@ -55,7 +55,8 @@ export interface SceneEntity {
   dims?: { w: number; h: number; d: number; from: string };
   role?: string;
   flags?: { selectable?: boolean; movable?: boolean; turnable?: boolean; area?: boolean };
-  state?: { tickets?: number; activities?: number };
+  /** `restricted`: why a room or a zone is not entered freely; `empty`: a position whose unit was taken away. */
+  state?: { tickets?: number; activities?: number; restricted?: string; empty?: boolean };
   /** Placed on another plan: moved there, not here. */
   on_plan?: string;
   placement?: { uid: string; place_uid: string | null; level_uid: string | null; rotation: number | null;
@@ -64,6 +65,10 @@ export interface SceneEntity {
   /** The action ids this viewer may use on it (§7.3). */
   actions?: string[];
 }
+
+/** An open ticket on `entity`, shown in or on `at` (the rack a unit is in). */
+export interface SceneTicket { entity: string; at: string; uid: string; key: string | null; title: string | null;
+  state: string | null; priority: string | null }
 
 export interface SceneStyle { colour?: string; emissive?: number; outline?: boolean; pin?: boolean; pin_colour?: string; opacity?: number;
   badge?: string; dashed?: boolean }
@@ -89,7 +94,8 @@ export interface SceneDocument {
   /** Records that are parts of another entity's geometry (a monitor on a desk), by uid. */
   records?: Record<string, SceneRecord>;
   overlays: { relations?: { anchors: Record<string, Vec3>;
-                            items: { from: string; to: string; type: string; colour: string }[] } };
+                            items: { from: string; to: string; type: string; colour: string }[] };
+              incidents?: { items: SceneTicket[] } };
   actions: Record<string, { kind: string; label: string; mode?: string }>;
   styles: Record<string, SceneStyle>;
   views: { default?: { camera: SceneCamera } };
