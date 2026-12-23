@@ -1,7 +1,7 @@
 """What Ask ARGUS can do with the 3D scenes (docs/3d-architecture.md §16.7): find what is where, look at it, and put a
 tour together for a person to keep.
 
-The model never gives a coordinate, a camera or a route. It names records; the scene of their plan, compiled for the
+The model never gives a coordinate, a camera or a route: routes come from the confirmed ways (routes.py). It names records; the scene of their plan, compiled for the
 person asking, says where they are, and `scene/viewpoint.py` finds where to stand. What it writes for a stop names the
 records it rests on, which are looked up again here. A tour is proposed like any other change (ask_actions.py): it is
 kept, as a draft, only when the person applies it, and only a person publishes one.
@@ -10,6 +10,7 @@ import json
 import math
 import uuid
 from typing import Optional
+from urllib.parse import urlencode
 
 from fastapi import HTTPException
 from sqlalchemy import inspect as sa_inspect, select
@@ -22,21 +23,22 @@ MAX_STOPS = 40
 MAX_ALSO = 20
 LISTED = 40
 OVERLAYS = ("tickets", "restricted", "relations")
-NO_ROUTE = "not known: ARGUS has no map of the walkable ways yet, so give no directions"
 
 SYSTEM = (
     "\n\nYou can also work in the 3D view of the floor plans. scene_plans lists the plans, scene_find says what stands on one, "
     "in which room, how far from something, with its open tickets, and show_in_3d moves the person's view to records and outlines them: "
-    "use it when they ask to see something or to be taken to it. You do not know coordinates or ways to walk, and must not "
-    "state any: distances from the tools are in a straight line, not along corridors. If they ask for a route, say it is "
-    "not available yet, and offer to show the place.\n"
+    "use it when they ask to see something. When they ask how to get somewhere or how far it is on foot, use scene_route, "
+    "which also draws the way in their view. You do not know coordinates or ways to walk yourself: state only what "
+    "scene_route returns, and never turns, corridors or doors it does not name. Distances from scene_find are in a straight line, not on "
+    "foot. Always say which restricted areas a way goes through, and that ARGUS does not know whether they may enter; "
+    "say what the route says is not known. If it finds none, say why, and offer to show the place.\n"
     "When they ask for a tour, look up what it should be about first: the records and where they are (scene_find), and "
     "what is true of them (get_object, search_knowledge, search_tickets, graph_neighbours, get_document). What to draw "
     "on: a general or educational tour, what things are and what they do; a physics tour, the beam's order and the beam "
     "model's values; an operational one, services, what depends on what and the procedures; a maintenance one, due "
     "activities, open tickets and spares; a diagnostic one, the suspects of root_cause_analysis in the order to check "
     "them. Then propose_tour, with stops in an order that makes sense on foot or along the process (scene_find gives "
-    "the distances). For each stop write what a guide would say aloud, two to four short sentences, only from what you "
+    "the distances in a straight line, scene_route on foot). For each stop write what a guide would say aloud, two to four short sentences, only from what you "
     "looked up, and give in based_on the keys it rests on. To change the tour being followed, propose_tour with tour "
     "'current' and the whole list of stops, keeping one as it is with keep. A tour stays a draft until a person has read "
     "it and publishes it: say so. If the 'Where the person is' note is there, 'this', 'here' and 'next' refer to it."
@@ -66,6 +68,12 @@ def specs() -> list[dict]:
              {"records": {"type": "array", "items": {"type": "string"}, "description": RECORD + " The first is looked at."},
               "overlay": {"type": "string", "enum": list(OVERLAYS), "description": "Also show the open tickets, the "
                           "restricted areas, or how the first record is related to what is around it."}}, ["records"]),
+        tool("scene_route", "The way on foot to a record, over the ways people have confirmed on the plans, also to another floor or "
+                            "building: how long, by which doors, stairs or lifts, the restricted areas on it, and what is not known. "
+                            "It is drawn in the person's view.",
+             {"to": {"type": "string", "description": RECORD + " Where to go."},
+              "from": {"type": "string", "description": RECORD + " Leave it out, or 'here', for where the person is in the 3D view."},
+              "step_free": {"type": "boolean", "description": "Only without steps."}}, ["to"]),
     ]
 
 
@@ -92,7 +100,7 @@ def proposal_spec() -> dict:
             "reason": {"type": "string"}}, "required": ["name", "stops"]}}}
 
 
-NAMES = {"scene_plans", "scene_find", "show_in_3d"}
+NAMES = {"scene_plans", "scene_find", "show_in_3d", "scene_route"}
 
 
 class Unknown(ValueError):
@@ -113,6 +121,7 @@ class Guide:
         self.may = _viewer(db, identity, workspace_id)
         self._scenes: dict[str, Scene] = {}
         self._plans: dict = {}
+        self._finders: dict = {}
 
     # ------------------------------------------------------------------ what there is
 
@@ -186,6 +195,8 @@ class Guide:
             return self._list()
         if name == "scene_find":
             return self._find(a)
+        if name == "scene_route":
+            return self._route(a)
         return self._show(a)
 
     def _list(self) -> dict:
@@ -248,7 +259,7 @@ class Guide:
                 **({"place_known_to_about_m": round(unsure, 1)} if unsure > 0.5 else {})}))
         rows.sort(key=lambda x: (x[0], x[1], x[2]["key"] or x[2]["name"]))
         return {"plan": {"uid": uid, "name": s.doc["scene"]["name"]}, "total": len(rows), "found_here": [r[2] for r in rows[:LISTED]],
-                **({"more": f"{len(rows) - LISTED} more: narrow the search"} if len(rows) > LISTED else {}), "route": NO_ROUTE}
+                **({"more": f"{len(rows) - LISTED} more: narrow the search"} if len(rows) > LISTED else {})}
 
     def _show(self, a: dict) -> dict:
         refs = [r for r in (a.get("records") or []) if str(r).strip()][:MAX_ALSO + 1]
@@ -270,6 +281,42 @@ class Guide:
                 **({"not_on_this_plan": [r.key or r.name for r in elsewhere]} if elsewhere else {}),
                 **({} if seen["clear"] else {"note": "it cannot be seen well from its own room: shown from above or past other things"}),
                 "show_in_3d": f"/plans/{uid}/3d?focus={first.uid}", "_view": view}
+
+    def _finder(self, step_free: bool = False):
+        from app.services.routes import Finder
+        if step_free not in self._finders:
+            self._finders[step_free] = Finder(self.db, self.plans(), self.may, step_free=step_free)
+        return self._finders[step_free]
+
+    def _here(self) -> tuple[str, tuple]:
+        """The plan and point where the person is: on foot, where they stand; from above, what they look at."""
+        c = self.view.get("camera")
+        if not self.view.get("plan_uid") or not c:
+            raise Unknown("where the person is is not known: ask them where from")
+        p = c["target"] if self.view.get("mode") == "orbit" else c["t"]
+        return self.view["plan_uid"], (p[0], p[2])
+
+    def _route(self, a: dict) -> dict:
+        from app.services.routes import NoWay
+        step_free = a.get("step_free") is True
+        end, ref = self.record(a.get("to")), str(a.get("from") or "").strip()
+        start = self.record(ref) if ref and ref.lower() != "here" else None
+        finder = self._finder(step_free)
+        about = {"to": end.key or end.name, "from": (start.key or start.name) if start else "where the person is"}
+        here = None if start else self._here()
+        try:
+            at = finder.place(start) if start else here
+            found = finder.route(at, finder.place(end, at[0]), (about["from"], about["to"]))
+        except NoWay as e:
+            return {**about, "found": False, "why": str(e)}
+        asked = {"to": end.uid, **({"from": start.uid} if start else {"at": f"{at[0]},{at[1][0]:.2f},{at[1][1]:.2f}"}), **({"steps": "no"} if step_free else {})}
+        # Said without coordinates: what is drawn comes from the same question, asked by the page.
+        legs = [{"on": leg["plan"]["name"], "m": leg["m"], "by": [b["name"] or b["kind"] for b in leg["by"]],
+                 **({"then": {k: v for k, v in leg["then"].items() if v is not None}} if leg.get("then") else {})} for leg in found["legs"]]
+        return {**about, "found": True, "m_on_foot": found["m"], "about_minutes": found["minutes"], "legs": legs,
+                "goes_through_restricted": [{k: r[k] for k in ("key", "name", "why") if r[k]} for r in found["restricted"]],
+                "not_known": found["unsure"], "shown": f"the way to {about['to']}",
+                "show_in_3d": f"/plans/{at[0]}/3d?{urlencode(asked)}", "_view": {"plan_uid": at[0], "route": asked}}
 
     # ------------------------------------------------------------------ a tour
 
@@ -380,9 +427,20 @@ class Guide:
                 "dwell_s": min(600, max(6, round(words / 2.3) + 3))}
 
     def legs(self, stops: list[dict]) -> list[dict]:
-        """How far apart the stops of a proposal are."""
+        """How far apart the stops of a proposal are: on foot where the ways are drawn, else in a straight line."""
+        from app.services.routes import NoWay
         out = []
         for a, b in zip(stops, stops[1:]):
+            p, q = (self.db.get(Asset, s["record_uid"]) if s.get("record_uid") else None for s in (a, b))
+            if p is not None and q is not None:
+                try:
+                    at = self._finder().place(p, a["plan_uid"])
+                    way = self._finder().route(at, self._finder().place(q, b["plan_uid"]))
+                    out.append({"to": b["title"], "m_on_foot": way["m"],
+                                **({"restricted": [r["name"] for r in way["restricted"]]} if way["restricted"] else {})})
+                    continue
+                except NoWay:
+                    pass
             if a["plan_uid"] != b["plan_uid"]:
                 out.append({"to": b["title"], "on_another_plan": self.scene(b["plan_uid"]).doc["scene"]["name"]})
                 continue

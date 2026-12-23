@@ -235,6 +235,7 @@ from app.routers import web_import as web_import_router  # noqa: E402
 from app.routers import indoor as indoor_router  # noqa: E402
 from app.routers import scene3d as scene3d_router  # noqa: E402
 from app.routers import tours as tours_router  # noqa: E402
+from app.routers import ways as ways_router  # noqa: E402
 from app.routers import racks as racks_router  # noqa: E402
 from app.routers import proposals as proposals_router  # noqa: E402
 from app.routers import rack_census as rack_census_router  # noqa: E402
@@ -244,6 +245,7 @@ from app.routers import type_migrations as type_migrations_router  # noqa: E402
 app.include_router(type_migrations_router.router)        # type migrations (instance administrators)
 app.include_router(indoor_router.router)                # floors, floor plans, records placed indoors
 app.include_router(tours_router.router)                 # guided tours through them
+app.include_router(ways_router.router)                  # the ways to walk, and routes
 app.include_router(scene3d_router.router)               # 3D scenes for any renderer (docs/3d-architecture.md)
 app.include_router(racks_router.router)                 # rack elevations: what is mounted where
 app.include_router(proposals_router.router)             # what assistants proposed through MCP, for a person

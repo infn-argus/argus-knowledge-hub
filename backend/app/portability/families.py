@@ -68,6 +68,7 @@ from app.models.package import WorkspacePackage
 from app.models.rack import RackMounting
 from app.models.geometry import GeometryDefinition
 from app.models.tour import FacilityTour
+from app.models.ways import IndoorWays
 from app.models.user import User
 from app.models.workflow import RecordWatcher, TicketEscalation, TicketWatcher, Workflow
 from app.models.workspace import Workspace, SiteAdministrator
@@ -472,6 +473,8 @@ FAMILIES: list[Family] = [
            _ws(GeometryDefinition, (GeometryDefinition.uid,))),
     # Tours through the plans' 3D: a stop on a plan or about a record that did not come along is left out when read.
     Family("facility_tours", "records", FacilityTour, ("uid",), _ws(FacilityTour, (FacilityTour.uid,))),
+    # The ways to walk on each plan: a stairway to a plan that did not come along leads nowhere, and is not used.
+    Family("indoor_ways", "records", IndoorWays, ("uid",), _ws(IndoorWays, (IndoorWays.uid,))),
     # The phone reading a feature was accepted from is that installation's own (location_observations).
     Family("spatial_features", "records", SpatialFeature, ("uid",), _ws(SpatialFeature, (SpatialFeature.uid,)),
            exclude=("observation_id",), subjects=("subject_uid",)),

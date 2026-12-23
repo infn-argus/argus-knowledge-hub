@@ -31,6 +31,7 @@ export const TOOL_WORDS: Record<string, string> = {
   scene_plans: "Looking up the floor plans",
   scene_find: "Looking around the plan",
   show_in_3d: "Showing it in 3D",
+  scene_route: "Finding the way",
   propose_tour: "Putting a tour together",
 };
 

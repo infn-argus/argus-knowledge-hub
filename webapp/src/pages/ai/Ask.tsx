@@ -100,11 +100,11 @@ function planButtons(steps: AskStep[]): { label: string; to: string }[] {
   return [...out.values()];
 }
 
-/** The 3D views an answer pointed to (show_in_3d), to open from here. */
+/** The 3D views an answer pointed to (show_in_3d, scene_route), to open from here. */
 function in3dButtons(steps: AskStep[]): { label: string; to: string }[] {
   const out = new Map<string, { label: string; to: string }>();
   for (const s of steps) {
-    if (s.tool !== "show_in_3d" || s.error) continue;
+    if ((s.tool !== "show_in_3d" && s.tool !== "scene_route") || s.error) continue;
     try {
       const r = JSON.parse(s.result) as { shown?: string; show_in_3d?: string };
       if (r.show_in_3d?.startsWith("/plans/")) out.set(r.show_in_3d, { label: r.shown || "it", to: r.show_in_3d });

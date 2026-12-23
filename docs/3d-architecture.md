@@ -403,6 +403,24 @@ points, §3.3):
   specified algorithm, checked against shared server answers.
 - **Views**: 2D polyline, 3D tube, walkthrough camera at 1.6 m, AR path through `T_device←site`.
 
+### 6.1 As built (web and server)
+
+- **Kept** in `indoor_ways`: one row per save of a plan, the last `confirmed`, those before `superseded`. Points are in the
+  plan's own pixels, like its records'. A stairway, lift, ramp, door or exit joins two plans by `to: {plan_uid, node}`,
+  written on one side and used both ways.
+- **API** (`backend/app/routers/ways.py`): `GET`/`PUT /v1/plans/{uid}/ways` (with the `version` that was edited, else 409),
+  `GET /v1/plans/{uid}/ways/proposal`, `GET /v1/routes?to=&from=` or `&plan=&x=&z=`, with `step_free`.
+- **Proposed, then confirmed.** The proposal (`scene/ways.py`) joins the doors read from the drawing through the middle of the
+  spaces they open on. It is not kept, and no route uses it, until a person confirms it. It names no exit and says nothing about
+  steps. A plan drawn in ARGUS is a schematic, and the page says so: its doors are only drawn on the side facing the middle.
+- **A route** is the one with the least of it in restricted areas, then the shortest; a zone that only asks for a badge is
+  told but not walked around. It ends at the closest place of the ways in the same room. Nobody goes through what is closed.
+- **What it says**: length along the ways, restricted areas gone through (one the viewer may not see is told as "A restricted
+  area"), and what is not known: a length between plans, steps nobody has stated, a straight line outdoors. It never says
+  that somebody may enter.
+- **Seen** on the plan and in 3D (`RoutePanel.tsx`, `route.ts`), where it can be walked; drawn with `WaysEditor.tsx`.
+- **Not built**: profiles by group, routes in the app offline, an arrow in AR, outdoor paths.
+
 ---
 
 ## 7. One interaction model
@@ -662,7 +680,7 @@ say. Stops are reordered, retaken from the view, given their time, removed. Noth
 | T1 (done) | — | walk and fly; tours made and followed on the web |
 | T2 pictures and film | attachments | a stop's media, as attachments of records, by the reader's rights |
 | T3 site to equipment | building scenes (P8), levels | going down from the site's map to a building, a floor, a room; a stairs or lift transition in place of opening a page |
-| T4 paths | navigation graph (P6) | the way walked between stops, along doors and corridors; walls that stop the eyes |
+| T4 paths (in part) | navigation graph (P6) | done: on foot, **Next** walks the drawn way to a stop on the same plan; to do: walls that stop the eyes |
 | T5 the app | native renderer (P4) | tours followed natively; until then in the app's embedded view of this page, online |
 | T6 offline | revisions, caching and revocation (P4, §9.6) | a tour kept with the scenes of its stops, and forgotten with the right to them |
 | T7 on foot, in AR | alignment (P7), AR view (P8) | the same stops reached by walking to them: near one, its words; tour, stop and selection kept when changing mode |
@@ -680,6 +698,7 @@ coordinate, a camera, a distance or a way to walk.** The server compiles the sce
 | `scene_plans` | the plans that can be seen, with their buildings | nothing |
 | `scene_find` | what stands on a plan: its room, straight-line distance from a record or from the person, open tickets, restriction, how well its place is known | nothing |
 | `show_in_3d` | sends the page a `view` event: camera, the record, others outlined, an overlay (tickets, restricted areas, relations) | the person's view only |
+| `scene_route` | the way on foot from a record or the person to a record (§6.1): length, doors, stairs and lifts, restricted areas, what is not known; the page draws it | the person's view only |
 | `propose_tour` | a new tour, or a change to one, kept as a proposal of the conversation | nothing until applied |
 
 What things are and what is true of them comes from Ask's other tools (records, documents, tickets, graph, root causes,
@@ -716,7 +735,7 @@ voice of the browser (the best one on the device, or the one chosen there; an on
 | Step | Needs | Delivers |
 |---|---|---|
 | G1 (done) | — | the tools above, the panel on the 3D page, spoken questions and narration on the web |
-| G2 | navigation graph (P6) | `scene_route`: ways and times from the graph, by the person's access; until then Ask says a route is not known |
+| G2 (done) | navigation graph (P6) | `scene_route`; the stops of a proposed tour told apart on foot |
 | G3 | T5, native renderer (P4) | the same `view` events and tours in the app's own 3D, with its hands-free voice; until then in the embedded page |
 | G4 | T2 | documents' figures and pictures proposed for a stop |
 | G5 | revisions (P4), T6 | tours and their scenes offline; Ask itself needs the network, a kept tour and its narration do not |
@@ -735,7 +754,7 @@ voice of the browser (the best one on the device, or the one chosen there; an on
 | P3 Flutter benchmark | prototypes, `argus_ar` minimal, Flutter ≥ 3.47.6, app version header | report; backend chosen |
 | P4 Flutter renderer, revisions, offline | native renderer; WebView 3D removed after parity; revision counter, complete patches, scope fingerprints, caching and revocation | parity with the web on fixtures; offline from cache; revocation test |
 | P5 Geometry management (in part) | 3D tab; secure import pipeline; blobs; points; proposals | GLB on a product model shown on web and app; units mount by points; cables on ports |
-| P6 Navigation | graph, authoring, routing, offline routing, 2D/3D/walkthrough; tours' paths (T4) | routes correct per profile and viewer |
+| P6 Navigation (in part) | graph, authoring, routing, offline routing, 2D/3D/walkthrough; tours' paths (T4) | routes correct per profile and viewer |
 | P7 AR alignment + validation | references, label capture, solver, quality, validation mode, metrics, replay | §10 acceptance at ANNEX and AB1 before release |
 | P8 AR use and more variants | AR view with actions and navigation; beam fiducials; building scenes; historical/planned/configuration variants; physics/functional representations from the beam model | LINAC aligned on fiducials; variants schema-valid and parity-tested |
 
@@ -768,6 +787,8 @@ voice of the browser (the best one on the device, or the one chosen there; an on
   `a1c4e7b9d250`. The linac demo comes with one (`backend/scripts/demo_tours/medium-linac.json`).
 - Ask ARGUS in 3D (§16.7, G1): `backend/app/services/scene_guide.py`, `backend/app/scene/viewpoint.py`,
   `webapp/src/components/GuidePanel.tsx`; tests `test_scene_guide.py`, `guidePanel.test.tsx`.
+- Ways to walk and routes (§6.1, P6 without the app): `backend/app/scene/ways.py`, `backend/app/services/routes.py`, migration
+  `b7d2f0a4c613`; tests `test_ways.py`, `ways.test.tsx`. The linac demo has its ways drawn (`backend/scripts/demo_ways/`).
 - Not yet built: points and proposals (the rest of P5). Revision counters and patches come
   in P4; navigation, AR and variants later.
 

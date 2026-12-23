@@ -1,7 +1,7 @@
 ---
 title: Floor plans by layer, and the tunnel
 summary: A floor plan with what is on it, layer by layer — rooms and accesses, beamline, racks (one point each, opening their elevation), main fixed plant, other devices, cables and pipes, zones, open tickets and activities — and the tunnel along a beam path, with the hardware installed at each element and where it is.
-keywords: [tour, virtual tour, guided tour, walk, fly, guide, voice, 3D, three dimensions, beamline, beam pipe, magnet, linac, control room, workstation, desk, monitor, console, facing, rotation, relations, floor plan, plan, layers, layer, rack, room, zone, cable, pipe, ticket, activity, tunnel, beamline, s, longitudinal, beam path, where is]
+keywords: [route, way, directions, how to get there, walk to, stairs, lift, step free, accessible, exit, tour, virtual tour, guided tour, walk, fly, guide, voice, 3D, three dimensions, beamline, beam pipe, magnet, linac, control room, workstation, desk, monitor, console, facing, rotation, relations, floor plan, plan, layers, layer, rack, room, zone, cable, pipe, ticket, activity, tunnel, beamline, s, longitudinal, beam path, where is]
 order: 173
 ---
 
@@ -82,6 +82,26 @@ Who may change records can make one with **New tour**: go where a stop should be
 view shown now as a stop**, and write what to say. It is a draft until *Shown to everyone who can read this workspace*
 is ticked and it is saved.
 
+On foot, **Next** walks you to the next stop where the ways to walk are drawn.
+
+### How to get there
+
+Click something on the plan or in 3D and choose **How do I get there?**, then say where from: another record, or in 3D
+**From where the view is**. The way is drawn, with its length, the doors, stairs and lifts, and the other floors and buildings
+it goes over. In 3D, **Walk it** takes you along. Tick **without steps** for a way with no stairs.
+
+In red are the restricted areas it goes through. **ARGUS does not know whether you may enter them: ask before you go.** What
+nobody has recorded is said too, such as whether part of the way has steps.
+
+A way exists only where somebody has drawn it. Who may change records does so from the plan, with **Ways to walk**:
+
+1. The plan must be placed on the map, so that its size is known.
+2. **Propose them from the drawing** reads the walls and doors, when the drawing has them. Or choose **Draw** and click point
+   after point; **Escape** ends the line.
+3. Click a point to say what it is (door, stairs, lift, exit…), and for stairs, lifts and exits what they lead to on another plan.
+   Click a way to say whether it has steps, is one way only, or is closed and until when.
+4. Check it against the place, then **Confirm these ways**. No route uses them before.
+
 ### Asking from the 3D view
 
 **Ask ARGUS here**, beside the view, knows what you are looking at: *What is this?*, *What has open tickets here?*, *Show
@@ -90,8 +110,9 @@ workspace's AI to be set up.
 
 It can also make a tour: *Make a maintenance tour of this floor*, or, during one, *Add the pump after this*. The tour is
 proposed, not made: **Apply** keeps it as a draft. Open the draft with **Edit**, read what is said at each stop (the records
-it rests on are listed there), correct it or press **I have read it**, and only then can it be published. ARGUS does not know the
-ways to walk between places yet: the distances it gives are in a straight line.
+it rests on are listed there), correct it or press **I have read it**, and only then can it be published.
+
+*How do I get to the server room?* draws the way there, where the ways are drawn; where they are not, it says so.
 
 ## The tunnel
 

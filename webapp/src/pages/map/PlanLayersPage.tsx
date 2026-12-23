@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { indoorApi, type PlanLayerId, type PlanLayerItem, type PlanLayersView } from "../../api/client";
 import { BEAM_KINDS, beamAxis, kindOf, onBeam, symbolOf } from "../../lib/beamSymbols";
 import { PlanView, type PlanPin, type PlanShape } from "../../components/PlanView";
+import { RoutePanel, useRoute, type RouteState } from "../../components/RoutePanel";
+import { WaysEditor } from "../../components/WaysEditor";
 
 /** One colour per layer; the same in the chips and on the plan. */
 export const LAYER_COLOUR: Record<PlanLayerId, string> = {
@@ -160,6 +162,8 @@ export function PlanLayersPage() {
   const q = useQuery({ queryKey: ["plan-layers", uid], queryFn: () => indoorApi.layers(uid), enabled: !!uid });
   const [on, setOn] = useState<Set<PlanLayerId> | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [waysOpen, setWaysOpen] = useState(false);
+  const route = useRoute();
 
   if (q.isLoading) return <p className="p-6 text-sm text-slate-500">Loading the plan…</p>;
   if (q.isError || !q.data) return <p className="p-6 text-sm text-red-600">The plan could not be loaded.</p>;
@@ -174,8 +178,14 @@ export function PlanLayersPage() {
       localStorage.setItem(STORE, JSON.stringify({ ...remembered(), [id]: next.has(id) }));
     } catch { /* the choice is only not remembered */ }
   };
-  const open = (i: PlanLayerItem) => (i.rack ? navigate(`/racks/${i.uid}`) : setPicked(i.uid));
-  const { pins, shapes, wanted } = drawn(v, layers, focus, open, setPicked);
+  // Asked where a route starts, a click on a record says it.
+  const open = (i: PlanLayerItem) => (route.to && !route.start ? route.set({ from: i.uid }) : i.rack ? navigate(`/racks/${i.uid}`) : setPicked(i.uid));
+  const pickShape = (id: string) => (route.to && !route.start ? route.set({ from: id }) : setPicked(id));
+  const { pins, shapes, wanted } = drawn(v, layers, focus, open, pickShape);
+  const mpp = v.metres_per_px ?? 0.1;
+  const legs = route.answer.data?.found ? route.answer.data.legs.filter((l) => l.plan.uid === v.uid) : [];
+  const way: PlanShape[] = legs.map((l, k) => ({ id: `route-${k}`, points: l.points.map(([x, z]) => [x / mpp, z / mpp]), closed: false, weight: 6,
+                                                colour: "#2563eb", label: "The way there", end: [l.points[l.points.length - 1][0] / mpp, l.points[l.points.length - 1][1] / mpp] }));
   const focusPoints = v.items.filter((i) => wanted.has(i.uid)).map((i) => ({ x: i.x, y: i.y }));
   const heldFocus = [...focus].filter((u) => v.held[u]);
 
@@ -192,7 +202,9 @@ export function PlanLayersPage() {
         </div>
         <div className="flex items-center gap-3">
           <p className="text-xs text-slate-500">The drawing is the plan as uploaded; the records are drawn over it.</p>
-          <Link to={`/plans/${v.uid}/3d`} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">3D view</Link>
+          <button type="button" aria-pressed={waysOpen} onClick={() => setWaysOpen(true)} disabled={waysOpen}
+                  className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-40">Ways to walk</button>
+          <Link to={`/plans/${v.uid}/3d${route.query ? `?${route.query}` : ""}`} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">3D view</Link>
         </div>
       </div>
 
@@ -226,11 +238,12 @@ export function PlanLayersPage() {
         </p>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[1fr_18rem]">
-        <PlanView planUid={v.uid} width={v.width_px} height={v.height_px} pins={pins} shapes={shapes} northDeg={v.north_deg}
+      {waysOpen ? <WaysEditor plan={v} onClose={() => setWaysOpen(false)} /> : <div className="grid gap-3 lg:grid-cols-[1fr_18rem]">
+        <PlanView planUid={v.uid} width={v.width_px} height={v.height_px} pins={pins} shapes={[...shapes, ...way]} northDeg={v.north_deg}
                   focus={focusPoints.length ? focusPoints : undefined} className="h-[65vh] min-h-[20rem]" />
         <aside className="space-y-3 text-sm">
-          <Picked v={v} uid={picked} onClose={() => setPicked(null)} />
+          <RoutePanel route={route} planUid={v.uid} view="" />
+          <Picked v={v} uid={picked} onClose={() => setPicked(null)} route={route} />
           {layers.has("tickets") && (
             <section aria-label="Open tickets">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Open tickets</h2>
@@ -260,12 +273,12 @@ export function PlanLayersPage() {
             </section>
           )}
         </aside>
-      </div>
+      </div>}
     </div>
   );
 }
 
-function Picked({ v, uid, onClose }: { v: PlanLayersView; uid: string | null; onClose: () => void }) {
+function Picked({ v, uid, onClose, route }: { v: PlanLayersView; uid: string | null; onClose: () => void; route: RouteState }) {
   if (!uid) return <p className="text-slate-500">Click a point or an area to see what it is. A rack opens its elevation.</p>;
   const item = v.items.find((i) => i.uid === uid);
   const shape = [...v.outlines, ...v.routes].find((s) => s.uid === uid);
@@ -281,6 +294,7 @@ function Picked({ v, uid, onClose }: { v: PlanLayersView; uid: string | null; on
         </div>
         <button type="button" onClick={onClose} className="text-xs text-slate-500 hover:underline">Close</button>
       </div>
+      <button type="button" onClick={() => route.set({ to: rec.uid, from: null, at: null })} className="mt-2 text-xs text-indigo-700 underline">How do I get there?</button>
       {tickets.length > 0 && (
         <ul className="mt-2 space-y-0.5 text-xs">
           {tickets.map((t) => <li key={t.uid}><Link to={`/tickets/${t.uid}`} className="text-red-700 hover:underline">{t.key ?? "Ticket"}</Link> {t.title}</li>)}
