@@ -87,6 +87,69 @@ def test_what_is_read_is_kept_until_the_scale_changes(tmp_path, monkeypatch):
     assert plan_walls.of_plan(plan, 0.1) is None
 
 
+def turned(points, by: float):
+    c, d = math.cos(by), math.sin(by)
+    return [(15 + (x - 15) * c - (z - 10) * d, 10 + (x - 15) * d + (z - 10) * c) for x, z in points]
+
+
+def line(*points) -> str:
+    (x, z), *rest = points
+    return f"{x:.4f} {z:.4f} m " + " ".join(f"{a:.4f} {b:.4f} l" for a, b in rest) + " S\n"
+
+
+def test_a_house_at_an_angle_to_the_sheet_is_read_too():
+    by = math.radians(20)
+    walls = [(10, 6, 20, 6.3), (10, 13.7, 14, 14), (15, 13.7, 20, 14), (10, 6.3, 10.3, 13.7), (19.7, 6.3, 20, 13.7), (15, 6.3, 15.1, 13.7)]
+    body = "0.03 w\n" + "".join(line(*turned([(a, b), (c, b), (c, d), (a, d), (a, b)], by)) for a, b, c, d in walls)
+    arc = turned([(15, 13.7), (15, 13.7 - K), (14 + K, 12.7), (14, 12.7)], by)      # a door hung at 14, opening inwards
+    body += "0.01 w\n%.4f %.4f m %s c S\n" % (*arc[0], " ".join(f"{a:.4f} {b:.4f}" for a, b in arc[1:]))
+    # Hatching, and a scale's ticks, are lines side by side as well.
+    body += "0.03 w\n" + "".join(line((24 + n * 0.3, 2), (26 + n * 0.3, 5)) for n in range(10))
+    f = plan_walls.read(pdf(body), W)
+    assert not f["walls"] and all(w[0] < 23 for w in f["slants"])
+    assert sum(math.dist(w[:2], w[2:4]) for w in f["slants"]) == pytest.approx(10 + 4 + 5 + 3 * 7.4, abs=2.0)     # where two meet, a little of both
+    door, = f["doors"]
+    assert door["axis"] == "s" and door["thick"] == pytest.approx(0.3, abs=0.01)
+    assert door["hinge"] == pytest.approx(turned([(14, 13.7)], by)[0], abs=0.02)
+    points = dict(zip("ab", turned([(12, 10), (17, 10)], by)))
+    found = plan_walls.rooms(f, points)
+    size = {k: abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(r, r[1:] + r[:1]))) / 2 for k, r in found.items()}
+    assert size == {"a": pytest.approx(4.7 * 7.4, rel=0.06), "b": pytest.approx(4.6 * 7.4, rel=0.06)}
+    drawn = fabric.boxes(f)
+    assert {round(math.degrees(b[7])) % 90 for b in drawn["wall"]} == {70} and len(drawn["door"]) == 1
+    assert "lintel" in {b[0] for b in drawn["wall"]}
+
+
+def test_a_curved_wall_is_read_drawn_as_a_curve_or_as_a_chain_of_lines():
+    def ring(r, n=24):
+        return [(5 + r * math.cos(math.radians(a * 90 / n)), 3 + r * math.sin(math.radians(a * 90 / n))) for a in range(n + 1)]
+    def curve(r):
+        k = 0.55228 * r
+        return f"{5 + r} 3 m {5 + r} {3 + k} {5 + k} {3 + r} 5 {3 + r} c S\n"
+    for body in (line(*ring(14)) + line(*ring(14.9)), curve(14) + curve(14.9)):
+        f = plan_walls.read(pdf("0.03 w\n" + body), W)
+        assert sum(math.dist(w[:2], w[2:4]) for w in f["slants"]) == pytest.approx(14.45 * math.pi / 2, rel=0.06)
+        assert all(w[4] == pytest.approx(0.9, abs=0.02) for w in f["slants"]) and not f["doors"]
+        assert len(f["slants"]) <= 12                                                # smooth, not a comb of pieces
+
+
+def test_a_room_not_quite_closed_is_still_found_and_one_shared_by_two_is_not():
+    walls = [[0, 0, 10, 0.2], [0, 5, 3, 5.2], [5.5, 5, 10, 5.2], [0, 0.2, 0.2, 5], [9.8, 0.2, 10, 5]]
+    f = {"walls": walls, "windows": [], "doors": [], "thin": []}
+    assert plan_walls.rooms(f, {"a": (2, 2)}) == {}                                  # 2.5 m open to the outside
+    shutter = {**f, "thin": [[3, 5.1, 5.5, 5.1]]}
+    ring = plan_walls.rooms(shutter, {"a": (2, 2)})["a"]
+    assert min(p[0] for p in ring) == pytest.approx(0.2, abs=0.06) and max(p[0] for p in ring) == pytest.approx(9.8, abs=0.06)
+    assert plan_walls.rooms(shutter, {"a": (2, 2), "b": (8, 2)}) == {}
+    split = {**shutter, "thin": [*shutter["thin"], [6, 0.2, 6, 5]]}                   # a glass partition
+    assert set(plan_walls.rooms(split, {"a": (2, 2), "b": (8, 2)})) == {"a", "b"}
+
+
+def test_what_hangs_on_a_slanted_wall_is_turned_with_it():
+    x, z, yaw = placement.against_wall(5, 4.5, 0.2, [[0, 0, 10, 10, 0.3]])
+    assert (x - z) / math.sqrt(2) == pytest.approx(0.15 + 0.11) and math.degrees(yaw) == pytest.approx(135)
+
+
 def test_what_hangs_on_a_wall_is_put_against_it_with_its_front_to_the_room():
     walls = [[0, 0, 10, 0.3], [0, 0.3, 0.3, 8]]
     assert placement.against_wall(5, 0.6, 0.2, walls) == pytest.approx((5, 0.41, 0.0))

@@ -89,26 +89,38 @@ WALL_REACH_M = 1.0      # a symbol drawn farther than this from any wall is not 
 def against_wall(x: float, z: float, depth: float, walls: list[list[float]],
                  yaw: Optional[float] = None) -> Optional[tuple[float, float, float]]:
     """Where what hangs on a wall is drawn, from its point on the plan (metres): against the nearest face of the walls
-    [x0, z0, x1, z1], its front (+z) to the room. With a `yaw` that was said, only a wall behind it counts, and the yaw
+    [x0, z0, x1, z1] (a slanted one is its middle line and its thickness), its front (+z) to the room. With a `yaw` that was said, only a wall behind it counts, and the yaw
     stays. None when there is none."""
     best = None
-    for x0, z0, x1, z1 in walls:
-        faces = []
-        if x0 - 0.1 <= x <= x1 + 0.1:
-            faces += [(z0, 0.0, -1.0), (z1, 0.0, 1.0)]
-        if z0 - 0.1 <= z <= z1 + 0.1:
-            faces += [(x0, -1.0, 0.0), (x1, 1.0, 0.0)]
-        for at, nx, nz in faces:
-            away = (x - at) * nx if nx else (z - at) * nz
-            if away < -0.35 or away > WALL_REACH_M:
+    off = depth / 2 + 0.01
+    for w in walls:
+        for along, length, away, at, nx, nz in _faces(w, x, z):
+            if not -0.1 <= along <= length + 0.1 or away < -0.35 or away > WALL_REACH_M:
                 continue
             # The end of a wall is not a place to hang something.
-            if (x1 - x0 if nz else z1 - z0) < 0.3:
+            if length < (0.15 if len(w) == 5 else 0.3):
                 continue
             if yaw is not None and math.sin(yaw) * nx + math.cos(yaw) * nz < 0.94:
                 continue
             if best is None or abs(away) < best[0] - 1e-6:
-                off = depth / 2 + 0.01
-                best = (abs(away), at + nx * off if nx else x, z if nx else at + nz * off,
-                        yaw if yaw is not None else math.atan2(nx, nz))
+                best = (abs(away), at[0] + nx * off, at[1] + nz * off, yaw if yaw is not None else math.atan2(nx, nz))
     return best[1:] if best else None
+
+
+def _faces(w: list[float], x: float, z: float) -> list[tuple]:
+    """Each long face of a wall as seen from a point: (how far along it, its length, how far off it, the point on it,
+    which way it looks)."""
+    if len(w) == 4:
+        x0, z0, x1, z1 = w
+        return [(x - x0, x1 - x0, z0 - z, (x, z0), 0.0, -1.0), (x - x0, x1 - x0, z - z1, (x, z1), 0.0, 1.0),
+                (z - z0, z1 - z0, x0 - x, (x0, z), -1.0, 0.0), (z - z0, z1 - z0, x - x1, (x1, z), 1.0, 0.0)]
+    n = math.dist(w[:2], w[2:4])
+    if not n:
+        return []
+    ux, uz = (w[2] - w[0]) / n, (w[3] - w[1]) / n
+    a, c = (x - w[0]) * ux + (z - w[1]) * uz, (z - w[1]) * ux - (x - w[0]) * uz
+    out = []
+    for side in (1.0, -1.0):
+        nx, nz, h = -uz * side, ux * side, w[4] / 2
+        out.append((a, n, c * side - h, (w[0] + ux * a + nx * h, w[1] + uz * a + nz * h), nx, nz))
+    return out

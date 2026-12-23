@@ -17,9 +17,11 @@ import threading
 from collections import defaultdict
 from typing import Iterable, Optional
 
+from app.services import plan_rooms, plan_slants
+
 log = logging.getLogger(__name__)
 
-VERSION = 1                      # of what is read: a file kept beside the drawing by another version is read again
+VERSION = 2                      # of what is read: a file kept beside the drawing by another version is read again
 THIN_M, THICK_M = 0.05, 0.62     # a wall's thickness
 MIN_BUILDING_M = 20.0            # walls that hold together over less than this are a legend or a title block
 MAX_SEGMENTS = 150_000           # a drawing with more is not a building's plan, and would take too long
@@ -31,14 +33,14 @@ Seg = tuple[float, float, float, float]
 
 # --------------------------------------------------------------------------- the drawing's lines
 
-def _lines(content: bytes) -> tuple[float, float, list[tuple[float, Seg]], list[list[tuple[float, float]]], str]:
-    """(page width, height, its dark lines with their stroke width, its dark curves as the points they pass, its text), in
+def _lines(content: bytes) -> tuple[float, float, list[tuple[float, Seg]], list[tuple[float, list[tuple[float, float]]]], str]:
+    """(page width, height, its dark lines and its dark curves (as the points they pass) with their stroke width, its text), in
     points from the top left corner."""
     import pypdfium2 as pdfium
     import pypdfium2.raw as raw
 
     lines: list[tuple[float, Seg]] = []
-    curves: list[list[tuple[float, float]]] = []
+    curves: list[tuple[float, list[tuple[float, float]]]] = []
     with _pdfium:
         doc = pdfium.PdfDocument(content)
         try:
@@ -83,18 +85,21 @@ def _lines(content: bytes) -> tuple[float, float, list[tuple[float, Seg]], list[
                     p, t = at(m, x.value, y.value), raw.FPDFPathSegment_GetType(s)
                     if t == raw.FPDF_SEGMENT_MOVETO:
                         if curve:
-                            curves.append(curve)
+                            curves.append((thick, _through(curve)))
                         curve, start = [], p
                     elif t == raw.FPDF_SEGMENT_BEZIERTO:
                         curve = curve or [here]
                         curve.append(p)
                     elif here is not None:
+                        if curve:
+                            curves.append((thick, _through(curve)))
+                            curve = []
                         lines.append((thick, (*here, *p)))
                     if raw.FPDFPathSegment_GetClose(s) and start and start != p:
                         lines.append((thick, (*p, *start)))
                     here = p
                 if curve:
-                    curves.append(curve)
+                    curves.append((thick, _through(curve)))
 
             for n in range(raw.FPDFPage_CountObjects(page.raw)):
                 walk(raw.FPDFPage_GetObject(page.raw, n), (1, 0, 0, 1, 0, 0))
@@ -102,6 +107,18 @@ def _lines(content: bytes) -> tuple[float, float, list[tuple[float, Seg]], list[
         finally:
             doc.close()
     return w, h, lines, curves, text
+
+
+def _through(points: list[tuple[float, float]], steps: int = 12) -> list[tuple[float, float]]:
+    """The points a chain of Bezier curves passes, from its start and each curve's two handles and end."""
+    out = [points[0]]
+    for n in range(1, len(points) - 2, 3):
+        a, (b, c, d) = points[n - 1], points[n:n + 3]
+        for k in range(1, steps + 1):
+            t = k / steps
+            p, q, r, s = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3
+            out.append((p * a[0] + q * b[0] + r * c[0] + s * d[0], p * a[1] + q * b[1] + r * c[1] + s * d[1]))
+    return out
 
 
 # --------------------------------------------------------------------------- walls: pairs of parallel lines
@@ -181,9 +198,12 @@ def _buildings(rects: list[tuple], reach: float = 2.6) -> list[tuple]:
     return [rects[i] for i in sorted(kept)]
 
 
-def _tidy(rects: list[tuple]) -> list[tuple]:
-    """Without what stands outside the long walls (lettering), and with the corners where two walls end filled in."""
-    long = [r for r in rects if max(r[2] - r[0], r[3] - r[1]) >= 1.5] or rects
+def _tidy(rects: list[tuple], others: list[tuple] = ()) -> list[tuple]:
+    """Without what stands outside the long walls (lettering), and with the corners where two walls end filled in.
+    `others`: the boxes of the slanted walls."""
+    if not rects:
+        return []
+    long = [r for r in (*rects, *others) if max(r[2] - r[0], r[3] - r[1]) >= 1.5] or rects
     x0, z0, x1, z1 = min(r[0] for r in long), min(r[1] for r in long), max(r[2] for r in long), max(r[3] for r in long)
     # An outer wall that windows cut into short pieces lies against that rectangle; a title is off it.
     kept = [r for r in rects if r[1] <= z1 + 0.15 and r[3] >= z0 - 0.15 and r[0] <= x1 + 0.15 and r[2] >= x0 - 0.15]
@@ -199,32 +219,29 @@ def _tidy(rects: list[tuple]) -> list[tuple]:
 # --------------------------------------------------------------------------- doors: a quarter of a circle
 
 def _swing(points: list[tuple[float, float]]) -> Optional[tuple]:
-    """(hinge, end, other end) of a curve that is a door's swing: a quarter of a circle 0.5 to 1.7 m wide."""
-    (x0, z0), (x1, z1) = points[0], points[-1]
-    w, d = abs(x1 - x0), abs(z1 - z0)
-    if not (0.45 <= w <= 1.7 and 0.45 <= d <= 1.7 and 0.8 < w / d < 1.25):
+    """(hinge, end, other end) of a curve that is a door's swing: a quarter of a circle 0.45 to 2.2 m wide, at any angle."""
+    p, q = points[0], points[-1]
+    r = math.dist(p, q) / math.sqrt(2)
+    if len(points) < 3 or not 0.45 <= r <= 2.2:
         return None
-    if min(p[0] for p in points) < min(x0, x1) - 0.05 or max(p[0] for p in points) > max(x0, x1) + 0.05:
+    mid, (dx, dz) = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), ((q[0] - p[0]) / 2, (q[1] - p[1]) / 2)
+    on = points[len(points) // 2]
+    if math.dist(on, mid) < 0.03:
         return None
-    mid = ((x0 + x1) / 2, (z0 + z1) / 2)
     # The hinge is the corner the arc turns its back to: the farther of the two from the curve's own middle.
-    centre = [points[len(points) // 2]] if len(points) > 2 else []
-    corners = [(x0, z1), (x1, z0)]
-    if not centre:
+    hinge = max(((mid[0] - dz, mid[1] + dx), (mid[0] + dz, mid[1] - dx)), key=lambda c: math.dist(c, on))
+    if any(abs(math.dist(hinge, o) - r) > 0.12 * r for o in points):
         return None
-    q = centre[0]
-    if math.dist(q, mid) < 0.03:
-        return None
-    hinge = max(corners, key=lambda c: math.dist(c, q))
-    return hinge, (x0, z0), (x1, z1)
+    return hinge, p, q
 
 
 def _in(rect: tuple, x: float, z: float, by: float = 0.08) -> bool:
     return rect[0] - by <= x <= rect[2] + by and rect[1] - by <= z <= rect[3] + by
 
 
-def _doors(curves: list, walls: list[tuple]) -> list[dict]:
-    """A leaf per swing: its hinge, where its edge is when shut and as drawn (open), and the wall it is in."""
+def _doors(curves: list, walls: list[tuple], slants: list[tuple] = (), single: list[tuple] = ()) -> list[dict]:
+    """A leaf per swing: its hinge, where its edge is when shut and as drawn (open), and the wall it is in. In a slanted
+    wall its axis is "s", and `thick` the wall's thickness. `single`: heavy lines, a partition may be one alone."""
     out = []
     for points in curves:
         found = _swing(points)
@@ -235,14 +252,15 @@ def _doors(curves: list, walls: list[tuple]) -> list[dict]:
         for shut, opened in ((p, q), (q, p)):
             r = math.dist(hinge, shut)
             ux, uz = (shut[0] - hinge[0]) / r, (shut[1] - hinge[1]) / r
-            axis = "x" if abs(ux) > abs(uz) else "z"
+            axis = "x" if abs(uz) < 0.05 else "z" if abs(ux) < 0.05 else "s"
             score, wall = 0, None
             # Shut, it is in line with a wall: one that ends at its hinge, or beyond it (beyond the other leaf too).
             for d, points_ in ((-0.12, 2), (r + 0.12, 2), (2 * r + 0.12, 1)):
                 x, z = hinge[0] + ux * d, hinge[1] + uz * d
-                hit = [w for w in walls if _in(w, x, z, 0.06)]
-                same = [w for w in hit if w[4] == axis]
-                if hit:
+                same = [w for w in walls if w[4] == axis and _in(w, x, z, 0.06)] if axis != "s" else \
+                    [w for w in slants if plan_slants.holds(w, x, z, 0.06)
+                     and abs((w[2] - w[0]) * uz - (w[3] - w[1]) * ux) < 0.2 * math.dist(w[:2], w[2:4])]
+                if same or any(_in(w, x, z, 0.06) for w in walls) or any(plan_slants.holds(w, x, z, 0.06) for w in (*slants, *single)):
                     score += points_ + (1 if same else 0)
                     wall = wall or (same[0] if same else None)
             if best is None or score > best[0]:
@@ -250,9 +268,13 @@ def _doors(curves: list, walls: list[tuple]) -> list[dict]:
         score, shut, opened, wall, axis = best
         if score < 2:
             continue
+        door = {"hinge": hinge, "shut": shut, "open": opened, "axis": axis}
+        if axis == "s":
+            out.append({**door, "across": (0.0, 0.0), "thick": wall[4] if wall else 0.1})
+            continue
         k = 1 if axis == "x" else 0
         across = (wall[k], wall[k + 2]) if wall else (hinge[k] - 0.05, hinge[k] + 0.05)
-        out.append({"hinge": hinge, "shut": shut, "open": opened, "axis": axis, "across": across})
+        out.append({**door, "across": across})
     return out
 
 
@@ -299,6 +321,8 @@ def _shut(fabric: dict) -> list[list[float]]:
     walls = fabric["walls"]
     out = [*walls, *fabric["windows"], *fabric.get("edges", [])]
     for d in fabric["doors"]:
+        if d["axis"] == "s":
+            continue
         k = 0 if d["axis"] == "x" else 1
         a, b = sorted((d["hinge"][k], d["shut"][k]))
         lo, hi = d["across"]
@@ -318,8 +342,23 @@ def _shut(fabric: dict) -> list[list[float]]:
 
 
 def rooms(fabric: dict, points: dict[str, tuple[float, float]]) -> dict[str, list[list[float]]]:
-    """The floor closed by walls around each point (metres), as its outline [[x, z]]. A point in the open, in a wall,
-    or in the same space as another one has none: the drawing does not say where that room ends."""
+    """The floor around each point (metres), as its outline [[x, z]]: what the walls close, else what they nearly close,
+    else with the drawing's thin lines too (services/plan_rooms.py). A point in the open, or in the same space as another
+    one however it is looked at, has none: the drawing does not say where that room ends."""
+    exact = _rooms(fabric, points)
+    if len(exact) == len(points):
+        return exact
+    shut = _shut(fabric)
+    shapes = [[(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])] for r in shut]
+    shapes += [plan_slants.corners(w, 0.04) for w in fabric.get("slants", [])]
+    shapes += [plan_slants.corners((*d["hinge"], *d["shut"], d["thick"]), 0.04) for d in fabric["doors"] if d["axis"] == "s"]
+    shapes += [plan_slants.corners((*e, 0.02), 0.02) for e in fabric.get("bars", [])]
+    found = plan_rooms.closed(shapes, fabric.get("thin", []), points, fabric)
+    return {**found, **exact}
+
+
+def _rooms(fabric: dict, points: dict[str, tuple[float, float]]) -> dict[str, list[list[float]]]:
+    """What the walls along and down the sheet close, exactly."""
     from bisect import bisect_right
 
     # To 2 cm: lines a hair apart are one, and leave no slit between them.
@@ -415,38 +454,66 @@ def _height(text: str) -> Optional[float]:
 
 
 def read(content: bytes, metres_wide: float) -> Optional[dict]:
-    """{"walls": [[x0, z0, x1, z1]], "doors": […], "windows": [[x0, z0, x1, z1]], "height": m or None} of a PDF's first page drawn
-    `metres_wide` across; None when it shows no building's walls."""
+    """{"walls": [[x0, z0, x1, z1]], "doors": […], "windows": [[x0, z0, x1, z1]], "slants": [[x0, z0, x1, z1, thick]],
+    "height": m or None, and the lines that may close a room} of a PDF's first page drawn `metres_wide` across; None when
+    it shows no building's walls."""
     w, _, lines, curves, text = _lines(content)
-    if not lines or len(lines) > MAX_SEGMENTS or not w:
+    if not (lines or curves) or len(lines) > MAX_SEGMENTS or not w:
         return None
     m = metres_wide / w
     by_width: dict[float, list[Seg]] = defaultdict(list)
     for thick, s in lines:
         by_width[round(thick, 2)].append(tuple(v * m for v in s))
-    total = {k: sum(math.dist(s[:2], s[2:]) for s in v) for k, v in by_width.items()}
+    bends = [(round(thick, 2), [(x * m, z * m) for x, z in c]) for thick, c in curves]
+    total: dict[float, float] = defaultdict(float)
+    for k, v in by_width.items():
+        total[k] = sum(math.dist(s[:2], s[2:]) for s in v)
+    for k, c in bends:
+        total[k] += sum(math.dist(p, q) for p, q in zip(c, c[1:]))
     # Walls are drawn in the heaviest of the pens the drawing is mostly made with; what is thinner is not one.
     pens = [k for k in total if total[k] >= 0.12 * sum(total.values())]
     if not pens:
         return None
     pen = max(pens)
-    walls = _buildings(_rects(by_width[pen]))
-    if not walls:
+    curved = [c for k, c in bends if k >= pen]
+    drawn = [s for k, v in by_width.items() if k >= pen for s in v if math.dist(s[:2], s[2:]) > 0.05]
+    slants = plan_slants.pairs([s for s in drawn if plan_slants.slanted(s)], plan_slants.bent(drawn) + [s for c in curved for s in plan_slants.chords(c)],
+                               THIN_M, THICK_M, 2 * THICK_M)
+    rects = _rects(drawn)
+    held = _buildings(rects + [(*plan_slants.box_of(w), "s", w) for w in slants])
+    walls, slants = [r for r in held if r[4] != "s"], [r[5] for r in held if r[4] == "s"]
+    if not held:
         return None
-    walls = _tidy(walls)
-    x0, z0, x1, z1 = (min(r[0] for r in walls), min(r[1] for r in walls), max(r[2] for r in walls), max(r[3] for r in walls))
+    walls = _tidy(walls, [plan_slants.box_of(w) for w in slants])
+    slants = [w for w in slants if not plan_slants.alone(w, walls, slants)]
+    boxes = [r[:4] for r in walls] + [plan_slants.box_of(w) for w in slants]
+    x0, z0, x1, z1 = (min(r[0] for r in boxes), min(r[1] for r in boxes), max(r[2] for r in boxes), max(r[3] for r in boxes))
 
     def inside(points) -> bool:
         return all(x0 - 2 <= x <= x1 + 2 and z0 - 2 <= z <= z1 + 2 for x, z in points)
-    doors = _doors([c for c in ([(x * m, z * m) for x, z in c] for c in curves) if inside(c)], walls)
+    heavy = [s for s in drawn if inside((s[:2], s[2:]))]
+    single = [(*s, 0.02) for s in heavy if math.dist(s[:2], s[2:]) >= 0.3]
+    # A round corner of the building is a quarter of a circle too, with the wall's other face beside it.
+    doors = _doors([c for _, c in bends if inside(c) and not _wall_like(c, slants)], walls, slants, single)
     thin = [s for k, v in by_width.items() if k < pen for s in v if inside((s[:2], s[2:]))]
     windows = _windows(thin, walls, doors)
-    heavy = [s for s in by_width[pen] if inside((s[:2], s[2:]))]
+    bars = [s for s in heavy if plan_slants.slanted(s, 0.2)] + \
+        [s for c in curved if inside(c) and not _swing(c) for s in plan_slants.chords(c)]
+    light = [s for s in thin if math.dist(s[:2], s[2:]) >= 0.5]
     r3 = (lambda v: round(v, 3))
     return {"walls": [[*map(r3, r[:4])] for r in walls], "windows": [[*map(r3, r[:4])] for r in windows],
+            "slants": [[*map(r3, w)] for w in plan_slants.joined(slants)],
             "doors": [{"hinge": [*map(r3, d["hinge"])], "shut": [*map(r3, d["shut"])], "open": [*map(r3, d["open"])],
-                       "axis": d["axis"], "across": [*map(r3, d["across"])]} for d in doors],
-            "edges": [[*map(r3, e)] for e in _edges(heavy, thin, walls)], "height": _height(text)}
+                       "axis": d["axis"], "across": [*map(r3, d["across"])],
+                       **({"thick": r3(d["thick"])} if "thick" in d else {})} for d in doors],
+            "edges": [[*map(r3, e)] for e in _edges(heavy, thin, walls)], "bars": [[*map(r3, s)] for s in bars],
+            "thin": [[*map(r3, s)] for s in light], "height": _height(text)}
+
+
+def _wall_like(curve: list[tuple[float, float]], slants: list[tuple]) -> bool:
+    """Whether a curve is the face of a curved wall: a good part of it lies along one."""
+    hit = sum(any(plan_slants.holds(w, *p, 0.02) for w in slants) for p in curve)
+    return hit > 0.3 * len(curve)
 
 
 def of_plan(plan, metres_per_px: float) -> Optional[dict]:

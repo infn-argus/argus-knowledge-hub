@@ -55,8 +55,9 @@ kept beside the drawing's file and made again when the scale changes. It needs t
 scale.
 
 - **A wall** is two parallel lines 5 to 62 cm apart, in the heaviest pen the drawing is mostly made with, that hold
-  together over 20 m or more (a legend or a title block does not).
-- **A door** is a quarter of a circle 0.5 to 1.7 m wide whose shut side is in line with a wall. It is drawn open, as on
+  together over 20 m or more (a legend or a title block does not). It may be at any angle to the sheet, or curved (up to
+  1.2 m thick then): a curved wall is drawn as short straight pieces. Evenly spaced lines are hatching, not walls.
+- **A door** is a quarter of a circle 0.45 to 2.2 m wide whose shut side is in line with a wall. It is drawn open, as on
   the plan.
 - **A window** is a gap in a wall crossed by thinner lines.
 - **Heights**: the ceiling is the floor's own height, else the one the drawing says ("H = 3,90 m", when it says only
@@ -66,8 +67,10 @@ scale.
   said keeps it.
 
 - **A room known only by its point** on the plan is drawn as its floor: the space the walls close around the point,
-  doors shut. When the drawing does not close it (a hall open to a corridor, two rooms in one space) it is a square mark
-  at its point. Either can be picked, and is what "See it in 3D" goes to.
+  doors shut. When they do not quite close it, openings up to 1 m are shut too, then the drawing's thin lines are taken
+  as partitions (`services/plan_rooms.py`). When none of this closes it (halls open to each other, two rooms in one
+  space) it is a square mark at its point. Either can be picked, and is what "See it in 3D" goes to.
 
-Not read: walls that are curved or at an angle to the sheet, thin partitions drawn with a light pen, scans and photos.
+Not read: windows in slanted or curved walls (a gap is left), scans and photos. Partitions drawn with a single line
+close a room, but are not drawn as walls.
 In the 3D view **Walls and doors** shows or hides them and **Low walls** cuts them to see inside.

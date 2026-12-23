@@ -24,6 +24,9 @@ def boxes(fabric: dict) -> dict[str, list[list]]:
 
     for r in fabric["walls"]:
         block("wall", "wall", r, 0.0, top, WALL)
+    for x0, z0, x1, z1, thick in fabric.get("slants", []):
+        out["wall"].append(["wall", math.dist((x0, z0), (x1, z1)), top, thick, (x0 + x1) / 2, top / 2, (z0 + z1) / 2,
+                            math.atan2(-(z1 - z0), x1 - x0), *WALL])
     for r in fabric["windows"]:
         sill, head = min(SILL_M, top), min(WINDOW_TOP_M, top - 0.2)
         block("wall", "sill", r, 0.0, sill, WALL)
@@ -36,9 +39,14 @@ def boxes(fabric: dict) -> dict[str, list[list]]:
     for d in fabric["doors"]:
         (hx, hz), (sx, sz), (ox, oz) = d["hinge"], d["shut"], d["open"]
         a0, a1 = d["across"]
-        over = [min(hx, sx), a0, max(hx, sx), a1] if d["axis"] == "x" else [a0, min(hz, sz), a1, max(hz, sz)]
         high = min(DOOR_M, top)
-        block("wall", "lintel", over, high, top, WALL)
+        if d["axis"] == "s":
+            if top - high > 0.01:
+                out["wall"].append(["lintel", math.dist((hx, hz), (sx, sz)), top - high, d["thick"], (hx + sx) / 2,
+                                    (high + top) / 2, (hz + sz) / 2, math.atan2(-(sz - hz), sx - hx), *WALL])
+        else:
+            over = [min(hx, sx), a0, max(hx, sx), a1] if d["axis"] == "x" else [a0, min(hz, sz), a1, max(hz, sz)]
+            block("wall", "lintel", over, high, top, WALL)
         # The leaf, open as it is drawn.
         out["door"].append(["leaf", math.dist((hx, hz), (ox, oz)), high, LEAF_M, (hx + ox) / 2, high / 2, (hz + oz) / 2,
                             math.atan2(-(oz - hz), ox - hx), *LEAF])
@@ -46,5 +54,6 @@ def boxes(fabric: dict) -> dict[str, list[list]]:
 
 
 def faces(fabric: dict) -> list[list[float]]:
-    """What something can hang on or stand against: walls, and windows (a radiator under one)."""
-    return [*fabric["walls"], *fabric["windows"]]
+    """What something can hang on or stand against: walls ([x0, z0, x1, z1]; a slanted one has its thickness too, and is
+    the line along its middle), and windows (a radiator under one)."""
+    return [*fabric["walls"], *fabric["windows"], *fabric.get("slants", [])]
