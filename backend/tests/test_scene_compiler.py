@@ -410,3 +410,46 @@ def test_a_record_the_viewer_may_not_see_is_not_in_the_scene_and_moving_needs_th
     assert f"asset:{hidden}" not in doc["overlays"]["relations"]["anchors"]
     e = next(e for e in doc["entities"] if e["id"] == f"asset:{seen}")
     assert e["actions"] == ["open"] and not e["flags"]["movable"]
+
+
+def test_the_scene_says_open_tickets_why_an_area_is_restricted_and_which_position_is_empty(world):
+    from app.db import SessionLocal
+    from app.ledger import service, temporal
+    from app.models.asset import Asset
+    from app.models.indoor import FloorPlan
+    from app.models.issue import Issue
+    w, h = world, world["headers"]
+    hall = _unit(w, "Hall T", "Building")
+    plan = client.post(f"/v1/assets/{hall}/plans", headers=h, data={"name": "Hall T plan"},
+                       files={"file": ("hall.png", png(), "image/png")}).json()
+    full, left, never = (_unit(w, f"Quad T{n}", "Quadrupole") for n in (1, 2, 3))
+    lab, office, zone = _unit(w, "Lab T", "Room"), _unit(w, "Office T", "Room"), _unit(w, "Bunker T", "Radiation Area")
+    for n, uid in enumerate((full, left, never, lab, office, zone)):
+        assert client.put(f"/v1/assets/{uid}/indoors", headers=h,
+                          json={"place_uid": hall, "plan_uid": plan["uid"], "x": 10 + 50 * n, "y": 10}).status_code == 200
+    units = [_unit(w, f"Magnet T{n}", "Asset") for n in (1, 2)]
+    db = SessionLocal()
+    db.get(Asset, lab).attributes = {"access_rule": "interlocked"}
+    db.get(Asset, office).attributes = {"access_rule": "badge"}
+    db.get(Asset, zone).attributes = {"radiation_classification": "Controlled"}
+    ticket = Issue(uid=str(uuid.uuid4()), workspace_id=w["ws"], asset_uid=full, title="Coil runs hot", state="new")
+    db.add(ticket)
+    db.commit()
+    for position, unit, until in ((full, units[0], None), (left, units[1], temporal.instant("2026-02-01", "day"))):
+        uid = service.new_installation_claims(db, w["ws"], "t", position, unit, temporal.instant("2026-01-01", "day"), until)
+        service.confirm_installation(db, w["ws"], "t", uid)
+    db.commit()
+
+    def scene(tickets=True):
+        return compiler.compile_plan(db, db.get(FloorPlan, plan["uid"]), lambda a: True,
+                                     may_read_tickets=lambda ws: tickets, may_modify=lambda ws: False)
+    doc = scene()
+    _validate(doc)
+    state = {e["id"][6:]: e.get("state") or {} for e in doc["entities"] if e["id"].startswith("asset:")}
+    assert [bool(state[u].get("empty")) for u in (full, left, never)] == [False, True, False]
+    assert state[lab]["restricted"] == "Entry is interlocked" and "restricted" not in state[office]
+    assert state[zone]["restricted"] == "Controlled radiation area"
+    [t] = doc["overlays"]["incidents"]["items"]
+    assert t["entity"] == t["at"] == f"asset:{full}" and t["title"] == "Coil runs hot"
+    assert "incidents" not in scene(tickets=False)["overlays"]
+    db.close()

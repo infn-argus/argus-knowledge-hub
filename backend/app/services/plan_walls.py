@@ -21,7 +21,7 @@ from app.services import plan_rooms, plan_slants
 
 log = logging.getLogger(__name__)
 
-VERSION = 2                      # of what is read: a file kept beside the drawing by another version is read again
+VERSION = 3                      # of what is read: a file kept beside the drawing by another version is read again
 THIN_M, THICK_M = 0.05, 0.62     # a wall's thickness
 MIN_BUILDING_M = 20.0            # walls that hold together over less than this are a legend or a title block
 MAX_SEGMENTS = 150_000           # a drawing with more is not a building's plan, and would take too long
@@ -497,12 +497,20 @@ def read(content: bytes, metres_wide: float) -> Optional[dict]:
     doors = _doors([c for _, c in bends if inside(c) and not _wall_like(c, slants)], walls, slants, single)
     thin = [s for k, v in by_width.items() if k < pen for s in v if inside((s[:2], s[2:]))]
     windows = _windows(thin, walls, doors)
+    # Between slanted walls: between straight ones, slanting lines are steps or hatching.
+    panes = plan_slants.panes(thin, [c for k, c in bends if k < pen and inside(c)],
+                              lambda x, z: any(plan_slants.holds(q, x, z) for q in slants),
+                              0.06, THICK_M) if slants else []
+    # A doorway's threshold is two thin lines too.
+    panes = [w for w in panes if not any(plan_slants.holds(w, (d["hinge"][0] + d["shut"][0]) / 2, (d["hinge"][1] + d["shut"][1]) / 2, 0.15)
+                                         for d in doors)]
     bars = [s for s in heavy if plan_slants.slanted(s, 0.2)] + \
         [s for c in curved if inside(c) and not _swing(c) for s in plan_slants.chords(c)]
     light = [s for s in thin if math.dist(s[:2], s[2:]) >= 0.5]
     r3 = (lambda v: round(v, 3))
     return {"walls": [[*map(r3, r[:4])] for r in walls], "windows": [[*map(r3, r[:4])] for r in windows],
             "slants": [[*map(r3, w)] for w in plan_slants.joined(slants)],
+            "panes": [[*map(r3, w)] for w in panes],
             "doors": [{"hinge": [*map(r3, d["hinge"])], "shut": [*map(r3, d["shut"])], "open": [*map(r3, d["open"])],
                        "axis": d["axis"], "across": [*map(r3, d["across"])],
                        **({"thick": r3(d["thick"])} if "thick" in d else {})} for d in doors],

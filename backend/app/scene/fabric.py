@@ -36,6 +36,14 @@ def boxes(fabric: dict) -> dict[str, list[list]]:
         pane = [x0, (z0 + z1) / 2 - 0.02, x1, (z0 + z1) / 2 + 0.02] if x1 - x0 >= z1 - z0 else \
             [(x0 + x1) / 2 - 0.02, z0, (x0 + x1) / 2 + 0.02, z1]
         block("window", "pane", pane, sill, head, GLASS)
+    # Windows in slanted and curved walls: the same, turned along the wall.
+    for x0, z0, x1, z1, thick in fabric.get("panes", []):
+        sill, head = min(SILL_M, top), min(WINDOW_TOP_M, top - 0.2)
+        for kind, part, y0, y1, deep, look in (("wall", "sill", 0.0, sill, thick, WALL), ("wall", "lintel", head, top, thick, WALL),
+                                               ("window", "pane", sill, head, 0.04, GLASS)):
+            if y1 - y0 > 0.01:
+                out[kind].append([part, math.dist((x0, z0), (x1, z1)), y1 - y0, deep, (x0 + x1) / 2, (y0 + y1) / 2,
+                                  (z0 + z1) / 2, math.atan2(-(z1 - z0), x1 - x0), *look])
     for d in fabric["doors"]:
         (hx, hz), (sx, sz), (ox, oz) = d["hinge"], d["shut"], d["open"]
         a0, a1 = d["across"]
@@ -56,4 +64,4 @@ def boxes(fabric: dict) -> dict[str, list[list]]:
 def faces(fabric: dict) -> list[list[float]]:
     """What something can hang on or stand against: walls ([x0, z0, x1, z1]; a slanted one has its thickness too, and is
     the line along its middle), and windows (a radiator under one)."""
-    return [*fabric["walls"], *fabric["windows"], *fabric.get("slants", [])]
+    return [*fabric["walls"], *fabric["windows"], *fabric.get("slants", []), *fabric.get("panes", [])]

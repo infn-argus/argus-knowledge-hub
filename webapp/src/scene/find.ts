@@ -1,5 +1,5 @@
 /** Finding records in a scene, and what it knows of how sure their places are. No three.js here. */
-import { uidOf, type SceneDocument, type SceneRecord } from "./types";
+import { uidOf, type SceneDocument, type SceneRecord, type SceneTicket } from "./types";
 
 const squash = (s: string) => s.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 
@@ -35,4 +35,24 @@ export function unsureOf(doc: SceneDocument): Map<string, number> {
     if (uid && e.role === "equipment" && e.parent === doc.scene.id && h > 0.5) out.set(uid, h);
   }
   return out;
+}
+
+/** The open tickets by the record they are shown on: its own, and those of what it holds (a rack's units). */
+export function ticketsOf(doc: SceneDocument): Map<string, SceneTicket[]> {
+  const out = new Map<string, SceneTicket[]>();
+  for (const t of doc.overlays.incidents?.items ?? []) {
+    for (const uid of new Set([uidOf(t.entity), uidOf(t.at)])) if (uid) out.set(uid, [...(out.get(uid) ?? []), t]);
+  }
+  return out;
+}
+
+/** What the records say of themselves: rooms and zones not entered freely (why), and positions left empty. */
+export function statesOf(doc: SceneDocument): { restricted: Map<string, string>; empty: Set<string> } {
+  const restricted = new Map<string, string>(), empty = new Set<string>();
+  for (const e of doc.entities) {
+    const uid = uidOf(e.id);
+    if (uid && e.state?.restricted) restricted.set(uid, e.state.restricted);
+    if (uid && e.state?.empty) empty.add(uid);
+  }
+  return { restricted, empty };
 }

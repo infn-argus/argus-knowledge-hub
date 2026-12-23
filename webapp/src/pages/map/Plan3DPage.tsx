@@ -6,10 +6,11 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { indoorApi } from "../../api/client";
 import { buildScene, relationsOf, type Picked } from "../../scene/renderers/three/adapter";
 import { PROXY } from "../../scene/renderers/three/batches";
+import { badgesOf, type Badges } from "../../scene/renderers/three/badges";
 import { marksOf, type Marks } from "../../scene/renderers/three/marks";
 import { arSupported } from "../../scene/ar/session";
-import { findIn, recordsOf, unsureOf } from "../../scene/find";
-import type { SceneDocument, SceneStyle } from "../../scene/types";
+import { findIn, recordsOf, statesOf, ticketsOf, unsureOf } from "../../scene/find";
+import { uidOf, type SceneDocument, type SceneStyle, type SceneTicket } from "../../scene/types";
 import { usePlanImage } from "../../components/PlanView";
 import { arc, drawnRelations, planPointOf, turnOf, turned } from "../../lib/scene3d";
 import { useRights } from "../../lib/permissions";
@@ -93,6 +94,8 @@ export default function Plan3DPage() {
   const [hover, setHover] = useState<{ uid: string; text: string; x: number; y: number } | null>(null);
   const [text, setText] = useState("");
   const [unsureOn, setUnsureOn] = useState(false);
+  const [ticketsOn, setTicketsOn] = useState(true);
+  const [restrictedOn, setRestrictedOn] = useState(false);
   // Moving the record selected: where it would go (a point of the plan) and the way it would face, shown at once,
   // saved as its new placement.
   const [moving, setMoving] = useState<{ uid: string; x: number; y: number; rotation: number } | null>(null);
@@ -106,7 +109,7 @@ export default function Plan3DPage() {
   const world = useRef<{ groups: Record<string, THREE.Group>; relations: THREE.Group; select: THREE.BoxHelper;
                          scene: THREE.Scene; byUid: Map<string, THREE.Object3D>; reset: () => void;
                          groupOf: Map<string, THREE.Group>; fly: (o: THREE.Object3D) => void;
-                         mark: THREE.Group; glow: THREE.Mesh; marks: Marks;
+                         mark: THREE.Group; glow: THREE.Mesh; marks: Marks; badges: Badges;
                          rest: Map<string, { at: THREE.Vector3; yaw: number }>; sync: () => void } | null>(null);
   // Where the view was when the scene is built again (fetched anew, its drawing loaded): it stays there.
   const seen = useRef<{ uid: string; target: THREE.Vector3; position: THREE.Vector3 } | null>(null);
@@ -116,6 +119,9 @@ export default function Plan3DPage() {
   const records = useMemo(() => (doc ? recordsOf(doc) : []), [doc]);
   const found = useMemo(() => findIn(records, text), [records, text]);
   const unsure = useMemo(() => (doc ? unsureOf(doc) : new Map<string, number>()), [doc]);
+  const tickets = useMemo(() => (doc ? ticketsOf(doc) : new Map<string, SceneTicket[]>()), [doc]);
+  const states = useMemo(() => (doc ? statesOf(doc) : { restricted: new Map<string, string>(), empty: new Set<string>() }), [doc]);
+  const openTickets = doc?.overlays.incidents?.items.length ?? 0;
   const selected = doc?.styles?.selected ?? SELECTED;
   // Where records were saved since the scene was fetched: what is fetched later says it itself.
   const placed = useRef(new Map<string, { x: number; y: number; rotation: number; at: number }>());
@@ -226,6 +232,13 @@ export default function Plan3DPage() {
     mark.visible = false;
     scene.add(mark);
     const marks = marksOf(scene, byUid, doc.styles, sync);
+    // A unit's ticket is on its rack's badge: one inside the cabinet would hide behind it.
+    const count = new Map<string, number>();
+    for (const t of doc.overlays.incidents?.items ?? []) {
+      const id = uidOf(t.at);
+      if (id) count.set(id, (count.get(id) ?? 0) + 1);
+    }
+    const badges = badgesOf(scene, byUid, count, doc.styles.has_open_ticket?.colour);
     // Going to something: it becomes the centre the view turns around, seen from the same side, close enough to
     // fill the view.
     let glide: { t0: number; from: [THREE.Vector3, THREE.Vector3]; to: [THREE.Vector3, THREE.Vector3] } | null = null;
@@ -240,7 +253,7 @@ export default function Plan3DPage() {
       glide = { t0: performance.now(), from: [controls.target.clone(), camera.position.clone()],
                 to: [centre, centre.clone().add(away)] };
     };
-    world.current = { groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, marks, rest, sync };
+    world.current = { groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, marks, badges, rest, sync };
     const focused = focus ? byUid.get(focus) ?? (focusIn ? byUid.get(focusIn) : undefined) : undefined;
     if (focused && !kept) {
       setPicked(focused.userData as Picked);
@@ -256,8 +269,9 @@ export default function Plan3DPage() {
       pointer.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(pointer, camera);
       const visible = (o: THREE.Object3D): boolean => o.visible && (!o.parent || visible(o.parent));
-      const hits = ray.intersectObjects(pickable, false).filter((x) => visible(x.object) && x.object.userData.uid);
-      return hits.find((x) => !x.object.userData.area) ?? hits[0];
+      const hits = ray.intersectObjects([...badges.sprites, ...pickable], false).filter((x) => visible(x.object) && x.object.userData.uid);
+      // A badge is seen through what stands in front of it, and picked so.
+      return hits.find((x) => x.object.userData.badge) ?? hits.find((x) => !x.object.userData.area) ?? hits[0];
     };
     let down: [number, number] | null = null;
     const onDown = (e: PointerEvent) => { down = [e.clientX, e.clientY]; };
@@ -293,7 +307,7 @@ export default function Plan3DPage() {
     const onDouble = (e: MouseEvent) => {
       if (movingRef.current) return;
       const h = hit(e);
-      if (h) fly(h.object);
+      if (h) fly(byUid.get(h.object.userData.uid) ?? h.object);
     };
     renderer.domElement.addEventListener("dblclick", onDouble);
     renderer.domElement.addEventListener("pointerdown", onDown);
@@ -330,6 +344,7 @@ export default function Plan3DPage() {
       onLeave();
       controls.dispose();
       marks.dispose();
+      badges.dispose();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose?.();
@@ -406,8 +421,10 @@ export default function Plan3DPage() {
       }
     }
     w.marks.set({ selected: picked ? [picked.uid] : [], related, hovered: pointed ? [pointed] : [],
-                  search_hit: found.map((r) => r.uid), uncertain: unsureOn ? unsure.keys() : [] });
-  }, [picked, pointed, found, unsureOn, unsure, on, model, image.data]);
+                  search_hit: found.map((r) => r.uid), uncertain: unsureOn ? unsure.keys() : [],
+                  restricted_area: restrictedOn ? states.restricted.keys() : [], position_empty: states.empty });
+  }, [picked, pointed, found, unsureOn, unsure, restrictedOn, states, on, model, image.data]);
+  useEffect(() => { world.current?.badges.follow(ticketsOn); }, [ticketsOn, on, moving, model, image.data]);
 
   // Moving: the record where it would go, facing the way it would, the selection following it; the others where
   // they stand.
@@ -524,6 +541,14 @@ export default function Plan3DPage() {
           <button type="button" aria-pressed={unsureOn} onClick={() => setUnsureOn(!unsureOn)} className={chip(unsureOn)}
                   title="Thins what is not known to stand within half a metre of where it is drawn.">Approximate positions {unsure.size}</button>
         )}
+        {openTickets > 0 && (
+          <button type="button" aria-pressed={ticketsOn} onClick={() => setTicketsOn(!ticketsOn)} className={chip(ticketsOn)}>Open tickets {openTickets}</button>
+        )}
+        {states.restricted.size > 0 && (
+          <button type="button" aria-pressed={restrictedOn} className={chip(restrictedOn)}
+                  title="Tints the rooms and zones that are not entered freely."
+                  onClick={() => { if (!restrictedOn) setOn(new Set([...on, "places", "zones"])); setRestrictedOn(!restrictedOn); }}>Restricted areas {states.restricted.size}</button>
+        )}
         <button type="button" aria-pressed={relationsOn} onClick={() => setRelationsOn(!relationsOn)}
                 className={`${chip(relationsOn)} font-medium`}>Relations {model.relations.length}</button>
       </div>
@@ -570,6 +595,16 @@ export default function Plan3DPage() {
               <Link to={`/assets/${picked.uid}`} className="font-medium text-indigo-700 hover:underline">{picked.key || picked.name}</Link>
               <div className="text-xs text-slate-500">{picked.name !== picked.key && picked.key ? `${picked.name} · ` : ""}{picked.type}</div>
               {unsure.has(picked.uid) && <p className="mt-1 text-xs text-amber-700">Its place on the plan is known to about {unsure.get(picked.uid)} m.</p>}
+              {states.restricted.has(picked.uid) && <p className="mt-1 text-xs font-medium text-red-700">{states.restricted.get(picked.uid)}.</p>}
+              {states.empty.has(picked.uid) && <p className="mt-1 text-xs text-slate-600">Nothing is installed here now.</p>}
+              {tickets.has(picked.uid) && (
+                <ul aria-label="Open tickets" className="mt-1 space-y-0.5 text-xs">
+                  {tickets.get(picked.uid)!.map((t) => (
+                    <li key={t.uid}><Link to={`/tickets/${t.uid}`} className="text-red-700 hover:underline">{t.key || "Ticket"}</Link>
+                      <span className="text-slate-600"> {t.title}</span></li>
+                  ))}
+                </ul>
+              )}
               {picked.rack && <button type="button" onClick={() => navigate(`/racks/${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">Open the rack</button>}
               {picked.inRack && <button type="button" onClick={() => navigate(`/racks/${picked.inRack}?unit=${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">Open it in its rack</button>}
               {(() => {

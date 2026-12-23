@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { findIn, recordsOf, unsureOf } from "../scene/find";
+import { findIn, recordsOf, statesOf, ticketsOf, unsureOf } from "../scene/find";
 import { buildScene } from "../scene/renderers/three/adapter";
+import { badgesOf } from "../scene/renderers/three/badges";
 import { marksOf } from "../scene/renderers/three/marks";
 import type { SceneDocument } from "../scene/types";
 
@@ -134,5 +135,54 @@ describe("how sure a place is", () => {
     const off = unsureOf(at(1.24));
     expect(off.get(racks[0])).toBe(1.2);
     expect(off.has(unit.record!.uid)).toBe(false);
+  });
+});
+
+describe("what records say of themselves", () => {
+  it("a restricted room's floor takes the style's colour, an empty position is faint in a dashed outline", () => {
+    const { root, built, marks, edges } = drawn();
+    marks.set({ restricted_area: [room], position_empty: [racks[0]] });
+    const parts: THREE.MeshLambertMaterial[] = [];
+    built.byUid.get(room)!.traverse((o) => { if ((o as THREE.Mesh).isMesh) parts.push((o as THREE.Mesh).material as THREE.MeshLambertMaterial); });
+    expect(parts.some((m) => `#${m.color.getHexString()}` === doc.styles.restricted_area.colour)).toBe(true);
+    expect(edges("position_empty")).toBe(1);
+    const lines = root.getObjectByName("outline:position_empty") as THREE.LineSegments;
+    expect(lines.material).toBeInstanceOf(THREE.LineDashedMaterial);
+    expect(lines.geometry.getAttribute("lineDistance")).toBeTruthy();
+  });
+
+  it("a badge stands over its record, is hidden with it, and moves with it", () => {
+    const { root, built } = drawn();
+    const o = built.byUid.get(racks[0])!, layer = built.groups.racks;
+    const badges = badgesOf(root, built.byUid, new Map([[racks[0], 3], ["not here", 1]]));
+    expect(badges.sprites).toHaveLength(1);
+    const [b] = badges.sprites;
+    expect(b.userData.uid).toBe(racks[0]);
+    badges.follow(true);
+    const top = new THREE.Box3().setFromObject(o);
+    expect(b.visible).toBe(true);
+    expect(b.position.y).toBeGreaterThan(top.max.y);
+    const x = b.position.x;
+    built.movable.get(racks[0])!.position.x += 2;
+    badges.follow(true);
+    expect(b.position.x).toBeCloseTo(x + 2);
+    layer.visible = false;
+    badges.follow(true);
+    expect(b.visible).toBe(false);
+    layer.visible = true;
+    badges.follow(false);
+    expect(b.visible).toBe(false);
+    badges.dispose();
+    expect(root.getObjectByName(`badge:${racks[0]}`)).toBeUndefined();
+  });
+
+  it("a unit's ticket is its own and its rack's", () => {
+    const t = { uid: "t", key: "T-1", title: "x", state: "open", priority: null };
+    const d = { ...doc, overlays: { ...doc.overlays, incidents: { items: [{ ...t, entity: unit.id, at: unit.parent }, { ...t, uid: "u", entity: unit.parent, at: unit.parent }] } },
+                entities: doc.entities.map((e) => (e.id === unit.id ? { ...e, state: { empty: true } } : e)) };
+    const got = ticketsOf(d);
+    expect(got.get(unit.record!.uid)!.map((x) => x.uid)).toEqual(["t"]);
+    expect(got.get(unit.parent.slice(6))!.map((x) => x.uid)).toEqual(["t", "u"]);
+    expect(statesOf(d).empty.has(unit.record!.uid)).toBe(true);
   });
 });
