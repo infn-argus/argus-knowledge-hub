@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import get_grants, get_identity, require_permission
-from app.db import get_db
+from app.db import get_db, keeping
 from app.models.asset import Asset
 from app.models.indoor import FloorPlan, PlaceLevel
 from app.routers.ledger import actor_of
@@ -478,20 +478,21 @@ def map_plans(bbox: str = Query(..., description="west,south,east,north in WGS 8
     cond = _scope(db, identity, spaces, None, None)
     cache: dict = {}
     out = []
-    # Every plan placed on the map whose place the person sees from these workspaces: theirs, global places',
-    # and those their site shares with them.
-    for plan in db.scalars(select(FloorPlan).join(Asset, Asset.uid == FloorPlan.place_uid)
-                           .where(cond, FloorPlan.transform.is_not(None))):
-        c = indoor.corners(plan)
-        if not c:                             # an older row, where not placed was kept as JSON's null
-            continue
-        lons, lats = [p[0] for p in c], [p[1] for p in c]
-        if max(lons) < west or min(lons) > east or max(lats) < south or min(lats) > north:
-            continue
-        place_rec = db.get(Asset, plan.place_uid)
-        if place_rec is None or not _permitted(db, identity, place_rec, spaces, cache):
-            continue
-        out.append(indoor.plan_out(db, plan))
+    with keeping(db):
+        # Every plan placed on the map whose place the person sees from these workspaces: theirs, global places',
+        # and those their site shares with them.
+        for plan in db.scalars(select(FloorPlan).join(Asset, Asset.uid == FloorPlan.place_uid)
+                               .where(cond, FloorPlan.transform.is_not(None))):
+            c = indoor.corners(plan)
+            if not c:                             # an older row, where not placed was kept as JSON's null
+                continue
+            lons, lats = [p[0] for p in c], [p[1] for p in c]
+            if max(lons) < west or min(lons) > east or max(lats) < south or min(lats) > north:
+                continue
+            place_rec = db.get(Asset, plan.place_uid)
+            if place_rec is None or not _permitted(db, identity, place_rec, spaces, cache):
+                continue
+            out.append(indoor.plan_out(db, plan))
     return out
 
 

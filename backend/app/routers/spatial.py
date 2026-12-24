@@ -10,7 +10,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import OidcIdentity, get_grants, get_identity, grants_of, require_permission
-from app.db import get_db
+from app.db import get_db, keeping
 from app.models.asset import Asset
 from app.models.schema import Schema
 from app.models.spatial import LocationObservation, SpatialFeature
@@ -363,10 +363,14 @@ def map_features(bbox: str = Query(..., description="west,south,east,north in WG
     spaces = _workspaces(db, identity, workspaces, workspace_id)
     cond = _scope(db, identity, spaces, types, status)
     layers, cache, out = {}, {}, []
-    for asset, f in spatial.within(db, cond, (west, south, east, north)):
-        if _permitted(db, identity, asset, spaces, cache):
-            out.append(_feature(db, asset, f, layers))
-    return {"type": "FeatureCollection", "features": out, "truncated": len(out) >= 2000}
+    with keeping(db):                       # every record's type is looked at: each type read once
+        located = spatial.within(db, cond, (west, south, east, north))
+        for asset, f in located:
+            if _permitted(db, identity, asset, spaces, cache):
+                out.append(_feature(db, asset, f, layers))
+    return {"type": "FeatureCollection", "features": out,
+            # of what was looked at: some of it may have been left out as not the person's to see
+            "truncated": len(located) >= spatial.MAP_LIMIT}
 
 
 @router.get("/map/extent")
@@ -378,8 +382,9 @@ def map_extent(workspaces: Optional[str] = Query(None, description="comma-separa
     spaces = _workspaces(db, identity, workspaces, workspace_id)
     cond = _scope(db, identity, spaces, None, None)
     cache: dict = {}
-    boxes = [(w, s, e, n) for asset, w, s, e, n in spatial.extents(db, cond)
-             if _permitted(db, identity, asset, spaces, cache)]
+    with keeping(db):
+        boxes = [(w, s, e, n) for asset, w, s, e, n in spatial.extents(db, cond)
+                 if _permitted(db, identity, asset, spaces, cache)]
     if not boxes and set(spaces) <= {workspace_id}:
         # Nothing located here yet: the map opens on the site the workspace is at (its buildings), not at a fixed spot.
         from app.models.workspace import Workspace
@@ -407,9 +412,10 @@ def map_nearby(latitude: float, longitude: float, radius_m: float = Query(500, g
     spaces = _workspaces(db, identity, workspaces, workspace_id)
     cond = _scope(db, identity, spaces, types, status)
     layers, cache, out = {}, {}, []
-    for asset, f, d in spatial.nearby(db, cond, centre, radius_m):
-        if _permitted(db, identity, asset, spaces, cache):
-            out.append(_feature(db, asset, f, layers, d))
+    with keeping(db):
+        for asset, f, d in spatial.nearby(db, cond, centre, radius_m):
+            if _permitted(db, identity, asset, spaces, cache):
+                out.append(_feature(db, asset, f, layers, d))
     return {"type": "FeatureCollection", "features": out, "centre": centre, "radius_m": radius_m}
 
 
@@ -428,8 +434,9 @@ def map_layers(workspace_id: str = Depends(require_permission("read")), db: Sess
         .where(Asset.workspace_id == workspace_id, Asset.deleted_at.is_(None), SpatialFeature.state == "confirmed")
         .group_by(Asset.schema_uid)).all())
     counts: Counter = Counter()
-    for schema_uid, n in per_type.items():
-        counts[spatial.placement(db, schema_uid)[1]] += n
+    with keeping(db):
+        for schema_uid, n in per_type.items():
+            counts[spatial.placement(db, schema_uid)[1]] += n
     out = []
     for pid in installed(db, workspace_id):
         p = shipped.get(pid)

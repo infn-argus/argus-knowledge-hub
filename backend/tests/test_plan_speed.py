@@ -16,7 +16,7 @@ from app.models.indoor import FloorPlan, IndoorPlacement, PlaceLevel
 from app.models.schema import Schema
 from app.models.sharing import AssetShare
 from app.models.workspace import Workspace
-from app.services import indoor, plan_layers, sharing, sites
+from app.services import indoor, plan_layers, sharing, sites, spatial
 from tests.test_indoor import cp, png
 from tests.test_plan_layers import _unit
 from tests.test_spatial import token, world  # noqa: F401 — the same workspaces, records and token
@@ -105,6 +105,53 @@ def test_a_plan_asks_as_much_of_the_database_whatever_it_holds(world):
         if whole:
             assert n <= few[whole, view] + 12, (view, few[whole, view], n)
     assert len(client.get(f"/v1/plans/{plan}/layers", headers=h).json()["items"]) == 1 + 2 * 43 + 2
+
+
+def test_the_map_asks_as_much_of_the_database_however_much_is_located(world, db):
+    w, h = world, world["headers"]
+    pump, secret = db.get(Asset, w["pump"]).schema_uid, db.get(Asset, w["secret"]).schema_uid
+
+    def locate(n, first):
+        for i in range(first, first + n):
+            for schema, name in ((pump, "Ion Pump"), (secret, "Secret Store")):
+                a = Asset(uid=str(uuid.uuid4()), workspace_id=w["ws"], schema_uid=schema, key=f"{name[0]}{i}-{w['ws']}",
+                          name=f"{name} {i}", type=name, attributes={}, record_status="Active")
+                db.add(a)
+                db.flush()
+                spatial.set_location(db, a, spatial.point(41.82 + i * 1e-5, 12.67), actor="test")
+        db.commit()
+
+    def asked():
+        out = {}
+        for url in ("features?bbox=-180,-90,180,90", "extent", "nearby?latitude=41.82&longitude=12.67&radius_m=5000", "layers"):
+            with questions() as n:
+                r = client.get(f"/v1/map/{url}", headers=h)
+            assert r.status_code == 200, r.text
+            out[url] = n[0]
+        return out
+    locate(2, 0)
+    asked()
+    few = asked()
+    locate(30, 10)
+    assert asked() == few
+    # And the restricted location of each is still left out.
+    found = client.get("/v1/map/features?bbox=-180,-90,180,90", headers=h).json()["features"]
+    assert len(found) == 32 and {f["properties"]["type"] for f in found} == {"Ion Pump"}
+
+
+def test_the_map_says_when_there_is_more_also_when_some_was_left_out(world, db, monkeypatch):
+    w = world
+    for uid in (w["pump"], w["far"], w["secret"]):
+        spatial.set_location(db, db.get(Asset, uid), spatial.point(41.82, 12.67), actor="test")
+    db.commit()
+
+    def answer():
+        return client.get("/v1/map/features?bbox=-180,-90,180,90", headers=w["headers"]).json()
+    whole = answer()
+    assert len(whole["features"]) == 2 and whole["truncated"] is False
+    monkeypatch.setattr(spatial, "MAP_LIMIT", 3)             # all three are looked at, one is not to be seen
+    cut = answer()
+    assert len(cut["features"]) == 2 and cut["truncated"] is True
 
 
 def test_what_is_shared_is_asked_once_and_is_what_one_by_one_says(world, db):
