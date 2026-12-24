@@ -55,6 +55,24 @@ describe("editing the ways", () => {
     expect(await screen.findByText(/Confirmed by me/)).toBeTruthy();
     expect(api.save.mock.calls[0]).toEqual(["p", { ...line, version: 0 }]);
   });
+  it("a proposal asked for the moment the button appears can be confirmed too", async () => {
+    api.get.mockResolvedValue(none);
+    api.proposal.mockResolvedValue({ ...line, schematic: false });
+    // A slow machine: React stops after every piece of work to let others go first.
+    let t = 0, clicked = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => (t += 20));
+    const watch = new MutationObserver(() => {
+      const b = screen.queryByText("Propose them from the drawing");
+      if (b && !clicked++) b.click();
+    });
+    try {
+      watch.observe(document.body, { childList: true, subtree: true });
+      wrap(<WaysEditor plan={plan} onClose={vi.fn()} />);
+      await screen.findByText(/check it against the place/);
+      expect(clicked).toBeGreaterThan(0);
+      expect((screen.getByText("Confirm these ways") as HTMLButtonElement).disabled).toBe(false);
+    } finally { watch.disconnect(); clock.mockRestore(); }
+  });
   it("draws, says what is not joined, undoes, and warns before losing it", async () => {
     api.get.mockResolvedValue({ ...none, ...line, version: 3 });
     const close = vi.fn();
