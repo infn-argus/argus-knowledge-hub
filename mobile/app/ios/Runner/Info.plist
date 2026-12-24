@@ -94,5 +94,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- The app's own 3D view (docs/3d-architecture.md §11.2) draws with Flutter GPU. -->
+	<key>FLTEnableFlutterGPU</key>
+	<true/>
 </dict>
 </plist>

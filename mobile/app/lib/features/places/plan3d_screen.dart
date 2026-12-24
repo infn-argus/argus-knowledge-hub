@@ -6,12 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../app/providers.dart';
+import 'plan3d_native.dart';
 
 /// A plan in 3D, in the app: the web's own 3D view (its page /embed/plans/:uid/3d) in a web view, signed in with
 /// the app's session — handed to the page in memory once it is ready, never put in its address. What it selects
 /// opens here; [focus] is selected and gone to when it opens ([inUid], the room or rack it is in, when it has no
 /// point of its own).
-class Plan3DScreen extends ConsumerWidget {
+///
+/// With "New 3D view" on in the settings the app draws it itself ([NativePlan3D]); where it cannot, the web's is shown.
+class Plan3DScreen extends ConsumerStatefulWidget {
   const Plan3DScreen({super.key, required this.planUid, this.focus, this.inUid});
 
   final String planUid;
@@ -19,10 +22,25 @@ class Plan3DScreen extends ConsumerWidget {
   final String? inUid;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final page = ref.read(activeConfigProvider).webLink('/embed/plans/$planUid/3d', {
-      'focus': ?focus,
-      'in': ?inUid,
+  ConsumerState<Plan3DScreen> createState() => _Plan3DScreenState();
+}
+
+class _Plan3DScreenState extends ConsumerState<Plan3DScreen> {
+  bool _cannot = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(native3dProvider) && !_cannot) {
+      return NativePlan3D(planUid: widget.planUid, focus: widget.focus, inUid: widget.inUid, cannot: () {
+        if (!mounted || _cannot) return;
+        setState(() => _cannot = true);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('This device cannot draw the new 3D view: this is the other one.')));
+      });
+    }
+    final page = ref.read(activeConfigProvider).webLink('/embed/plans/${widget.planUid}/3d', {
+      'focus': ?widget.focus,
+      'in': ?widget.inUid,
     });
     return Scaffold(
       appBar: AppBar(title: const Text('3D')),
