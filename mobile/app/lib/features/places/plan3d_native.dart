@@ -10,11 +10,13 @@ import 'package:go_router/go_router.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
 import '../../app/providers.dart';
+import '../../core/problem.dart';
 import '../../scene/camera.dart';
 import '../../scene/document.dart';
 import '../../scene/renderer/scene_renderer.dart';
 import '../../scene/route.dart';
 import '../../scene/shapes.dart';
+import '../../scene/ways.dart';
 import '../../widgets/common.dart';
 import 'plan3d_marks.dart';
 import 'plan3d_sheets.dart';
@@ -158,6 +160,8 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
       ..showLayers(_layers!)
       ..select(_picked, rgbOf(doc.selected));
     unawaited(_models(shapes));
+    // For ways without a network, kept with the plan.
+    unawaited(ref.read(locationRepositoryProvider).waysKept(widget.planUid).then<void>((_) {}, onError: (_) {}));
     if (first && _from != null && _to != null) unawaited(_findWay());
   }
 
@@ -254,10 +258,29 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
     await _findWay();
   }
 
+  /// The server's answer, or, without a network, that of the device over the ways it kept.
+  Future<RouteAnswer> _ask(String from, String to, bool stepFree) async {
+    final places = ref.read(locationRepositoryProvider);
+    try {
+      return await places.route(from: from, to: to, stepFree: stepFree);
+    } on Problem catch (p) {
+      if (p.code != ProblemCode.offline) rethrow;
+      final KeptWays kept;
+      try {
+        kept = await places.waysKept(widget.planUid);
+      } catch (_) {
+        throw p;
+      }
+      final now = DateTime.now();
+      return kept.route(from: from, to: to, stepFree: stepFree,
+          today: '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}');
+    }
+  }
+
   Future<void> _findWay() async {
     final from = _from!, to = _to!, stepFree = _stepFree;
     setState(() => _route = const AsyncLoading());
-    final answer = await AsyncValue.guard(() => ref.read(locationRepositoryProvider).route(from: from, to: to, stepFree: stepFree));
+    final answer = await AsyncValue.guard(() => _ask(from, to, stepFree));
     if (_gone || _from != from || _to != to || _stepFree != stepFree || _route == null) return;
     setState(() => _route = answer);
     // The panel has changed the view's size by then.

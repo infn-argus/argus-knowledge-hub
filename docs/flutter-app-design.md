@@ -381,8 +381,9 @@ Otherwise the server opens a review item with the evidence the person captured.
 
 ### 5.6 Retention and expiry
 
-- **Cached records:** kept for **N days** after the last successful sync (U22, proposed 7). After
-  that they are hidden and then deleted.
+- **Cached records**, and the floor plans opened, with their 3D: kept for **N days** after the last successful sync (U22,
+  proposed 7). After that they are hidden and then deleted. All go when what the person may do in the workspace changes
+  (3d-architecture.md §9.6).
 - **Pending commands:** older than the retention become `expired`. The person is told and can
   resubmit the work, which re-checks every version.
 - **Wipe:** logout, revocation, a changed user or an MDM wipe deletes the cache, drafts, pending

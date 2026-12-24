@@ -4,14 +4,17 @@
 - `GET /v1/plans/{uid}/ways/proposal` — ways read from the drawing's walls and doors, for a person to correct; nothing is
   kept, and no route uses them.
 - `PUT /v1/plans/{uid}/ways` — confirms them, with the `version` that was edited; those before stay as history.
+- `GET /v1/plans/{uid}/ways/kept` — what a device needs to find ways on this plan, and those joined to it, without the server.
 - `GET /v1/routes` — the way from a record, or a point of a plan, to a record.
 """
+import hashlib
+import json
 import re
 import uuid
 from datetime import date
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -101,6 +104,20 @@ def plan_ways(uid: str, workspace_id: str = Depends(require_permission("read")),
               identity=Depends(get_identity), db: Session = Depends(get_db)):
     plan = _plan(db, uid, workspace_id, grants)
     return _out(db, plan, _viewer(db, identity, workspace_id), plan.workspace_id == workspace_id and _may_modify(db, identity, workspace_id))
+
+
+@router.get("/plans/{uid}/ways/kept")
+def kept_ways(uid: str, response: Response, if_none_match: Optional[str] = Header(default=None),
+              workspace_id: str = Depends(require_permission("read")), grants=Depends(get_grants),
+              identity=Depends(get_identity), db: Session = Depends(get_db)):
+    """For a device to keep: only what `GET /v1/routes` would tell this person. No plans in it: no ways are drawn here."""
+    _plan(db, uid, workspace_id, grants)
+    body = {"schema": "argus.ways/1.0", **routes.Finder(db, open_plans(db, workspace_id, grants), _viewer(db, identity, workspace_id)).kept(uid)}
+    headers = {"ETag": f'"{hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:32]}"', "Cache-Control": "private, no-cache"}
+    if if_none_match and headers["ETag"] in [t.strip() for t in if_none_match.split(",")]:
+        return Response(status_code=304, headers=headers)
+    response.headers.update(headers)
+    return body
 
 
 @router.get("/plans/{uid}/ways/proposal")

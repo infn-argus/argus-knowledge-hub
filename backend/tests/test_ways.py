@@ -1,6 +1,8 @@
 """The ways to walk indoors (docs/3d-architecture.md §6): proposed from a drawing, confirmed by a person, and routes along
 them that say what they go through and what is not known."""
+import json
 import math
+import os
 import uuid
 
 import pytest
@@ -13,6 +15,7 @@ from app.scene import ways
 from app.services import plan_walls, spatial
 from tests.test_indoor import at, client, cp, png, world  # noqa: F401
 from tests.test_plan_layers import _unit
+from tests.test_scene_compiler import DIR
 from tests.test_plan_walls import HOUSE, PX_M, W, pdf
 
 TODAY = "2026-06-01"
@@ -154,6 +157,18 @@ def test_another_floor_is_reached_by_the_stairs_or_without_steps_by_the_lift(hal
     assert ask(hall, "Rack R", "Gun R")["legs"][0]["then"]["kind"] == "stairs"
 
 
+def test_a_thing_in_a_room_that_only_has_an_outline_is_reached_in_that_room(hall):
+    room, screen = _unit(hall["w"], "Control R", "Area"), _unit(hall["w"], "Screen R", "Sensor")
+    with SessionLocal() as db:
+        ring = [list(at(x, y)) for x, y in ((600, 60), (700, 60), (700, 140), (600, 140), (600, 60))]
+        spatial.set_location(db, db.get(Asset, room), spatial.shape(db, {"type": "Polygon", "coordinates": [ring]}, "outline"),
+                             actor="t", source="manual", role="outline")
+        db.commit()
+    assert client.put(f"/v1/assets/{screen}/indoors", headers=hall["h"], json={"place_uid": room}).status_code == 200
+    r = client.get("/v1/routes", headers=hall["h"], params={"from": hall["Gun R"], "to": screen}).json()
+    assert r["found"] and r["legs"][0]["points"][-1] == pytest.approx([65, 10], abs=0.2)
+
+
 def test_why_there_is_no_route_is_said(hall):
     h = hall["h"]
     loose = _unit(hall["w"], "Loose R", "Sensor")
@@ -258,3 +273,65 @@ def test_nobody_goes_through_a_closed_door_and_one_at_the_end_of_a_way_is_named(
         got = client.put(f"/v1/plans/{hall['ground']}/ways", headers=h, json={**w, "version": version, "nodes": [a, {**b, **k}, *rest]})
         assert got.status_code == 200, got.text
         assert ask(hall, "Gun R", "Pump R")["found"] is open_, k
+
+
+KEPT = DIR / "fixtures" / "routes.kept.json"
+
+
+def test_a_device_is_given_what_it_needs_to_find_the_same_ways_and_no_more(hall, monkeypatch):
+    """The answers of the server, and what a device keeps to give the same: mobile/app/test/route_test.dart reads both."""
+    h, w = hall["h"], hall["ways"]["ground"]
+    crate = _unit(hall["w"], "Crate R", "Sensor")
+    assert client.put(f"/v1/assets/{crate}/indoors", headers=h, json={"place_uid": hall["Rack R"]}).status_code == 200
+    # Round the area by the lift is longer; the area in the far corner is on no way but one stands in it.
+    edges = [*w["edges"], e("l", "b", width_m=2)]
+    assert client.put(f"/v1/plans/{hall['ground']}/ways", headers=h, json={**w, "version": 1, "edges": edges}).status_code == 200
+    zones = {}
+    with SessionLocal() as db:
+        for name, kind, (x0, y0, x1, y1) in (("Zone R", "Radiation Area", (400, 50, 600, 150)), ("Hidden R", "Radiation Area", (860, 60, 940, 130))):
+            zones[name] = _unit(hall["w"], name, kind)
+            ring = [list(at(x, y)) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]
+            spatial.set_location(db, db.get(Asset, zones[name]), spatial.shape(db, {"type": "Polygon", "coordinates": [ring]}, "outline"),
+                                 actor="t", source="manual", role="outline")
+        db.commit()
+    was = router._viewer
+    monkeypatch.setattr(router, "_viewer", lambda *a: (lambda may: lambda asset: asset.uid != zones["Hidden R"] and may(asset))(was(*a)))
+    r = client.get(f"/v1/plans/{hall['ground']}/ways/kept", headers=h)
+    assert r.status_code == 200 and "Hidden R" not in r.text and zones["Hidden R"] not in r.text
+    assert client.get(f"/v1/plans/{hall['ground']}/ways/kept", headers={**h, "If-None-Match": r.headers["etag"]}).status_code == 304
+
+    names = {hall[k]: k for k in ("ground", "first", "Gun R", "Pump R", "Rack R")} | {crate: "Crate R", zones["Zone R"]: "Zone R"}
+
+    def plain(o):
+        text = json.dumps(o)
+        for uid, name in {**names, hall["w"]["ws"]: "ws"}.items():
+            text = text.replace(uid, name)
+        return json.loads(text)
+    kept = plain(r.json())
+    assert [p["uid"] for p in kept["plans"]] == ["ground", "first"] and len(kept["links"]) == 2
+    things = ("Gun R", "Pump R", "Rack R", "Crate R")
+    assert set(things) <= set(kept["records"]) and kept["records"]["Crate R"]["spot"] == kept["records"]["Rack R"]["spot"]
+    uid_of = {name: uid for uid, name in names.items()}
+    answers = [{"from": a, "to": b, "step_free": free, "answer": plain(client.get("/v1/routes", headers=h, params={
+        "from": uid_of[a], "to": uid_of[b], "step_free": free}).json())} for a in things for b in things if a != b for free in (False, True)]
+    gun = next(x["answer"] for x in answers if (x["from"], x["to"], x["step_free"]) == ("Gun R", "Pump R", False))
+    assert gun["m"] > 88 and [x["name"] for x in gun["restricted"]] == ["A restricted area"], "round the one, into the other"
+    if os.environ.get("SCENE_FIXTURES_WRITE"):
+        KEPT.write_text(json.dumps({"kept": kept, "answers": answers}, indent=1, sort_keys=True) + "\n")
+    golden = json.loads(KEPT.read_text())
+
+    def in_order(k):
+        # The numbers of the areas and the spots follow the uids, which are new at each run.
+        def named(x):
+            if isinstance(x, dict):
+                return {key: sorted([k["areas"][n[0]]["name"], *n[1:]] if isinstance(n, list) else k["areas"][n]["name"] for n in v)
+                        if key == "through" else named(v) for key, v in x.items()}
+            return [named(v) for v in x] if isinstance(x, list) else x
+        return {"plans": named(k["plans"]), "areas": sorted(k["areas"], key=lambda a: a["name"]), "spots": None,
+                "records": {uid: {**x, "spot": named(k["spots"][x["spot"]])} for uid, x in k["records"].items()},
+                "links": sorted(k["links"], key=lambda x: x["node"])}
+    assert golden["answers"] == answers and in_order(golden["kept"]) == in_order(kept)
+    # A plan with no ways has nothing to keep.
+    house = _unit(hall["w"], "House K", "Building")
+    bare = client.post(f"/v1/assets/{house}/plans", headers=h, data={"name": "Bare"}, files={"file": ("b.png", png(), "image/png")}).json()["uid"]
+    assert client.get(f"/v1/plans/{bare}/ways/kept", headers=h).json()["plans"] == []

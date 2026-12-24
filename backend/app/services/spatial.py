@@ -440,7 +440,7 @@ def outline_around(db: Session, asset: Asset, may=None, depth: int = 8) -> Optio
     from app.services import indoor
     node, seen = asset, {asset.uid}
     for _ in range(depth):
-        nxt = indoor._container_of(db, node)
+        nxt = indoor.container_of(db, node)
         if not nxt or nxt in seen:
             return None
         rec = db.get(Asset, nxt)
@@ -472,7 +472,7 @@ def derived_position(db: Session, asset: Asset, may=None, depth: int = 8) -> Opt
                     "via": shown.get("via"), "outline": outline_around(db, asset, may, depth)}
     node, seen = asset, {asset.uid}
     for _ in range(depth):
-        nxt = indoor._container_of(db, node)
+        nxt = indoor.container_of(db, node)
         if not nxt or nxt in seen:
             return None
         rec = db.get(Asset, nxt)

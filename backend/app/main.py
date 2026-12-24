@@ -75,7 +75,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
     # Content-Disposition: the file name of an export, read by the web from another origin.
-    expose_headers=["X-ARGUS-API-Version", "Deprecation", "Sunset", "Link", "ETag", "Content-Disposition"],
+    expose_headers=["X-ARGUS-API-Version", "X-ARGUS-Scope", "Deprecation", "Sunset", "Link", "ETag", "Content-Disposition"],
 )
 
 @app.middleware("http")
@@ -112,6 +112,9 @@ async def api_policy_and_legacy_hosts(request: Request, call_next):
     if deprecated is not None:
         response.headers.update(api_policy.headers(deprecated))
     response.headers["X-ARGUS-API-Version"] = api_policy.API_VERSION
+    scope = getattr(request.state, "scope_fingerprint", None)
+    if scope and response.status_code != 401:
+        response.headers["X-ARGUS-Scope"] = scope
     return response
 
 

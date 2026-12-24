@@ -214,6 +214,9 @@ class RoutePanel extends StatelessWidget {
                 ],
                 for (final u in a.unsure) Text(u, style: theme.textTheme.bodySmall),
               ],
+              if (!answer.isLoading && a != null && a.onDevice)
+                Text('Worked out on this phone, without the network. What was closed or changed since you last opened this plan online is not known.',
+                    key: const Key('plan3d-route-kept'), style: theme.textTheme.bodySmall),
               Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, children: [
                 TextButton(key: const Key('plan3d-route-from'), onPressed: fromElsewhere, child: const Text('From somewhere else')),
                 Row(mainAxisSize: MainAxisSize.min, children: [

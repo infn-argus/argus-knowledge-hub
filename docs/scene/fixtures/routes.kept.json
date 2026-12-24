@@ -1,0 +1,2633 @@
+{
+ "answers": [
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 90.9,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        10.01,
+        11.01
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 1,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "ground",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "unsure": []
+   },
+   "from": "Gun R",
+   "step_free": false,
+   "to": "Pump R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 90.9,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        10.01,
+        11.01
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 1,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "ground",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Gun R",
+   "step_free": true,
+   "to": "Pump R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.7,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        10.01,
+        11.01
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "first"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "unsure": []
+   },
+   "from": "Gun R",
+   "step_free": false,
+   "to": "Rack R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.7,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        10.01,
+        11.01
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "first"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Gun R",
+   "step_free": true,
+   "to": "Rack R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.7,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        10.01,
+        11.01
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "first"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "unsure": []
+   },
+   "from": "Gun R",
+   "step_free": false,
+   "to": "Crate R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.7,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        10.01,
+        11.01
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "first"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Gun R",
+   "step_free": true,
+   "to": "Crate R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 90.9,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        10.01,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 1,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "ground",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "unsure": []
+   },
+   "from": "Pump R",
+   "step_free": false,
+   "to": "Gun R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 90.9,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        10.01,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 1,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "ground",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Pump R",
+   "step_free": true,
+   "to": "Gun R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "first"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.4,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "ground",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "unsure": []
+   },
+   "from": "Pump R",
+   "step_free": false,
+   "to": "Rack R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "first"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.4,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "ground",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Pump R",
+   "step_free": true,
+   "to": "Rack R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "first"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.4,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "ground",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "unsure": []
+   },
+   "from": "Pump R",
+   "step_free": false,
+   "to": "Crate R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "first"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.4,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "ground",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Pump R",
+   "step_free": true,
+   "to": "Crate R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "ground"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.7,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        10.01,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "unsure": []
+   },
+   "from": "Rack R",
+   "step_free": false,
+   "to": "Gun R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "ground"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.7,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        10.01,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Rack R",
+   "step_free": true,
+   "to": "Gun R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "ground"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.4,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "unsure": []
+   },
+   "from": "Rack R",
+   "step_free": false,
+   "to": "Pump R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "ground"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.4,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Rack R",
+   "step_free": true,
+   "to": "Pump R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "legs": [
+     {
+      "by": [],
+      "m": 1.8,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 1.8,
+    "minutes": 1,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "unsure": []
+   },
+   "from": "Rack R",
+   "step_free": false,
+   "to": "Crate R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "legs": [
+     {
+      "by": [],
+      "m": 1.8,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 1.8,
+    "minutes": 1,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Rack R",
+   "step_free": true,
+   "to": "Crate R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "ground"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.7,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        10.01,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "unsure": []
+   },
+   "from": "Crate R",
+   "step_free": false,
+   "to": "Gun R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "ground"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.7,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        10.01,
+        10.01
+       ],
+       [
+        10.01,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.9,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Gun R-ws",
+     "name": "Gun R",
+     "uid": "Gun R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Crate R",
+   "step_free": true,
+   "to": "Gun R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "ground"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.4,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "unsure": []
+   },
+   "from": "Crate R",
+   "step_free": false,
+   "to": "Pump R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "legs": [
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        50.02,
+        30.02
+       ]
+      ],
+      "then": {
+       "kind": "lift",
+       "m": 0.0,
+       "rise_m": 4.0,
+       "to_plan": "ground"
+      }
+     },
+     {
+      "by": [
+       {
+        "at": [
+         50.02,
+         30.02
+        ],
+        "key": null,
+        "kind": "lift",
+        "name": null
+       }
+      ],
+      "m": 45.2,
+      "plan": {
+       "floor_m": 0.0,
+       "level": "ground",
+       "name": "ground",
+       "uid": "ground"
+      },
+      "points": [
+       [
+        50.02,
+        30.02
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 90.4,
+    "minutes": 2,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Pump R-ws",
+     "name": "Pump R",
+     "uid": "Pump R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Crate R",
+   "step_free": true,
+   "to": "Pump R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "legs": [
+     {
+      "by": [],
+      "m": 1.8,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 1.8,
+    "minutes": 1,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": false,
+    "to": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "unsure": []
+   },
+   "from": "Crate R",
+   "step_free": false,
+   "to": "Rack R"
+  },
+  {
+   "answer": {
+    "found": true,
+    "from": {
+     "key": "Crate R-ws",
+     "name": "Crate R",
+     "uid": "Crate R"
+    },
+    "legs": [
+     {
+      "by": [],
+      "m": 1.8,
+      "plan": {
+       "floor_m": 4.0,
+       "level": "first",
+       "name": "first",
+       "uid": "first"
+      },
+      "points": [
+       [
+        90.05,
+        11.01
+       ],
+       [
+        89.64,
+        10.21
+       ],
+       [
+        90.05,
+        11.01
+       ]
+      ]
+     }
+    ],
+    "m": 1.8,
+    "minutes": 1,
+    "restricted": [
+     {
+      "key": null,
+      "level": 3,
+      "name": "A restricted area",
+      "plan": "first",
+      "uid": null,
+      "why": "Restricted"
+     }
+    ],
+    "step_free": true,
+    "to": {
+     "key": "Rack R-ws",
+     "name": "Rack R",
+     "uid": "Rack R"
+    },
+    "unsure": [
+     "Nobody has said whether all of this way is free of steps."
+    ]
+   },
+   "from": "Crate R",
+   "step_free": true,
+   "to": "Rack R"
+  }
+ ],
+ "kept": {
+  "areas": [
+   {
+    "key": "Zone R-ws",
+    "level": 3,
+    "name": "Zone R",
+    "uid": "Zone R",
+    "why": "Radiation area"
+   },
+   {
+    "key": null,
+    "level": 3,
+    "name": "A restricted area",
+    "uid": null,
+    "why": "Restricted"
+   }
+  ],
+  "links": [
+   {
+    "closed": false,
+    "closed_until": null,
+    "kind": "stairs",
+    "m": 7.547184905645284,
+    "node": "s",
+    "outside": false,
+    "plan": "ground",
+    "rise_m": 4.0,
+    "to_node": "a",
+    "to_plan": "first"
+   },
+   {
+    "closed": false,
+    "closed_until": null,
+    "kind": "lift",
+    "m": 0.0,
+    "node": "l",
+    "outside": false,
+    "plan": "ground",
+    "rise_m": 4.0,
+    "to_node": "l",
+    "to_plan": "first"
+   }
+  ],
+  "plans": [
+   {
+    "edges": [
+     {
+      "a": "a",
+      "b": "b",
+      "closed": false,
+      "closed_until": null,
+      "kind": null,
+      "one_way": false,
+      "step_free": null,
+      "through": [
+       [
+        0,
+        0.375,
+        0.625
+       ],
+       [
+        1,
+        0.95,
+        1.0
+       ]
+      ]
+     },
+     {
+      "a": "a",
+      "b": "s",
+      "closed": false,
+      "closed_until": null,
+      "kind": null,
+      "one_way": false,
+      "step_free": null,
+      "through": []
+     },
+     {
+      "a": "a",
+      "b": "l",
+      "closed": false,
+      "closed_until": null,
+      "kind": null,
+      "one_way": false,
+      "step_free": true,
+      "through": []
+     },
+     {
+      "a": "l",
+      "b": "b",
+      "closed": false,
+      "closed_until": null,
+      "kind": null,
+      "one_way": false,
+      "step_free": null,
+      "through": [
+       [
+        1,
+        0.9,
+        1.0
+       ]
+      ]
+     }
+    ],
+    "floor_m": 0.0,
+    "level": "ground",
+    "name": "ground",
+    "nodes": [
+     {
+      "closed": false,
+      "closed_until": null,
+      "id": "a",
+      "kind": "junction",
+      "name": null,
+      "x": 10.005,
+      "z": 10.005
+     },
+     {
+      "closed": false,
+      "closed_until": null,
+      "id": "b",
+      "kind": "door",
+      "name": "East door",
+      "x": 90.045,
+      "z": 10.005
+     },
+     {
+      "closed": false,
+      "closed_until": null,
+      "id": "s",
+      "kind": "stairs",
+      "name": null,
+      "x": 10.005,
+      "z": 20.01
+     },
+     {
+      "closed": false,
+      "closed_until": null,
+      "id": "l",
+      "kind": "lift",
+      "name": null,
+      "x": 50.025,
+      "z": 30.015
+     }
+    ],
+    "uid": "ground"
+   },
+   {
+    "edges": [
+     {
+      "a": "a",
+      "b": "b",
+      "closed": false,
+      "closed_until": null,
+      "kind": null,
+      "one_way": false,
+      "step_free": null,
+      "through": [
+       [
+        0,
+        0.375,
+        0.625
+       ],
+       [
+        1,
+        0.95,
+        1.0
+       ]
+      ]
+     },
+     {
+      "a": "l",
+      "b": "b",
+      "closed": false,
+      "closed_until": null,
+      "kind": null,
+      "one_way": false,
+      "step_free": null,
+      "through": [
+       [
+        1,
+        0.9,
+        1.0
+       ]
+      ]
+     }
+    ],
+    "floor_m": 4.0,
+    "level": "first",
+    "name": "first",
+    "nodes": [
+     {
+      "closed": false,
+      "closed_until": null,
+      "id": "a",
+      "kind": "stairs",
+      "name": null,
+      "x": 10.005,
+      "z": 10.005
+     },
+     {
+      "closed": false,
+      "closed_until": null,
+      "id": "b",
+      "kind": "junction",
+      "name": null,
+      "x": 90.045,
+      "z": 10.005
+     },
+     {
+      "closed": false,
+      "closed_until": null,
+      "id": "l",
+      "kind": "lift",
+      "name": null,
+      "x": 50.025,
+      "z": 30.015
+     }
+    ],
+    "uid": "first"
+   }
+  ],
+  "records": {
+   "Crate R": {
+    "key": "Crate R-ws",
+    "name": "Crate R",
+    "spot": 2
+   },
+   "Gun R": {
+    "key": "Gun R-ws",
+    "name": "Gun R",
+    "spot": 0
+   },
+   "Pump R": {
+    "key": "Pump R-ws",
+    "name": "Pump R",
+    "spot": 1
+   },
+   "Rack R": {
+    "key": "Rack R-ws",
+    "name": "Rack R",
+    "spot": 2
+   },
+   "Zone R": {
+    "key": "Zone R-ws",
+    "name": "Zone R",
+    "spot": 3
+   }
+  },
+  "schema": "argus.ways/1.0",
+  "spots": [
+   {
+    "any": {
+     "edge": 1,
+     "off": 0.0,
+     "t": 0.1,
+     "through": []
+    },
+    "at": [
+     10.005,
+     11.005
+    ],
+    "free": {
+     "edge": 1,
+     "off": 0.0,
+     "t": 0.1,
+     "through": []
+    },
+    "plan": "ground"
+   },
+   {
+    "any": {
+     "edge": 3,
+     "off": 0.895,
+     "t": 0.99,
+     "through": [
+      1
+     ]
+    },
+    "at": [
+     90.045,
+     11.005
+    ],
+    "free": {
+     "edge": 3,
+     "off": 0.895,
+     "t": 0.99,
+     "through": [
+      1
+     ]
+    },
+    "plan": "ground"
+   },
+   {
+    "any": {
+     "edge": 1,
+     "off": 0.895,
+     "t": 0.99,
+     "through": [
+      1
+     ]
+    },
+    "at": [
+     90.045,
+     11.005
+    ],
+    "free": {
+     "edge": 1,
+     "off": 0.895,
+     "t": 0.99,
+     "through": [
+      1
+     ]
+    },
+    "plan": "first"
+   },
+   {
+    "any": {
+     "edge": 0,
+     "off": 0.0,
+     "t": 0.5,
+     "through": [
+      0
+     ]
+    },
+    "at": [
+     50.025,
+     10.005
+    ],
+    "free": {
+     "edge": 0,
+     "off": 0.0,
+     "t": 0.5,
+     "through": [
+      0
+     ]
+    },
+    "plan": "ground"
+   }
+  ]
+ }
+}

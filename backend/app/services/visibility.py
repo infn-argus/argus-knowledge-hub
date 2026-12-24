@@ -62,6 +62,8 @@ def restricted_classes() -> dict[str, str]:
 class Grants(frozenset):
     """The restricted classes a viewer may see. `Grants.all()` for admins."""
     everything = False
+    # What else the viewer may do here, as a text that changes when it does (app.auth.scope_fingerprint).
+    scope = ""
 
     @classmethod
     def all(cls) -> "Grants":

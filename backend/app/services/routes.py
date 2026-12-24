@@ -10,8 +10,9 @@ from typing import Callable, Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.asset import Asset
-from app.models.indoor import FloorPlan, PlaceLevel
+from app.models.asset import Asset, Relation
+from app.models.indoor import FloorPlan, IndoorPlacement, PlaceLevel
+from app.models.rack import RackMounting
 from app.models.ways import IndoorWays
 from app.scene import ways
 from app.scene.viewpoint import area, inside
@@ -113,16 +114,24 @@ class Finder:
     # ------------------------------------------------------------------ from and to
 
     def place(self, a: Asset, first: Optional[str] = None) -> tuple[str, tuple]:
-        """(plan, point in metres) of a record: its own point, that of what it is in, or the middle of its outline."""
-        spot = indoor.spot(self.db, a.uid, self.may)
-        if spot and spot["plan"]["uid"] in self.plans:
-            m = self.scale(spot["plan"]["uid"])
-            return spot["plan"]["uid"], (spot["x"] * m, spot["y"] * m)
-        for uid in sorted(self.plans, key=lambda u: u != first):
-            for s in self.shapes(uid):
-                if s["uid"] == a.uid:
-                    p = s["points"]
-                    return uid, (sum(x for x, _ in p) / len(p), sum(z for _, z in p) / len(p))
+        """(plan, point in metres) of a record: its own point, or the middle of its outline; else those of the nearest
+        thing it is in that has one (the rack a unit is in, the room a desk's screen is in)."""
+        node, seen = a, set()
+        while node is not None and node.uid not in seen and len(seen) <= 8:
+            seen.add(node.uid)
+            p = indoor.current(self.db, node.uid)
+            if p is not None and p.plan_uid in self.plans and p.plan_x is not None and p.plan_y is not None:
+                m = self.scale(p.plan_uid)
+                return p.plan_uid, (p.plan_x * m, p.plan_y * m)
+            for uid in sorted(self.plans, key=lambda u: u != first):
+                for s in self.shapes(uid):
+                    if s["uid"] == node.uid:
+                        ring = s["points"]
+                        return uid, (sum(x for x, _ in ring) / len(ring), sum(z for _, z in ring) / len(ring))
+            holder = indoor.container_of(self.db, node)
+            node = self.db.get(Asset, holder) if holder else None
+            if node is not None and (node.deleted_at is not None or not self.may(node)):
+                break
         raise NoWay(f"{a.key or a.name} is not on any floor plan you can see.")
 
     def room(self, uid: str, at) -> Optional[list]:
@@ -215,3 +224,133 @@ class Finder:
             + sum((k["rise_m"] or 0) * 3 for k in between if k["kind"] == "stairs")
         return {"m": round(total, 1), "minutes": max(1, round(seconds / 60)), "step_free": self.step_free, "legs": legs,
                 "restricted": sorted(through.values(), key=lambda r: -r["level"]), "unsure": list(dict.fromkeys(unsure))}
+
+    # ------------------------------------------------------------------ to find ways without the server
+
+    def _through(self, uid: str, p, q, areas: dict) -> list[list]:
+        """The restricted areas the straight line p→q goes through: [number in `areas`, from, to], 0…1 along it."""
+        out = []
+        for a, shape in self.restricted(uid):
+            cuts = {0.0, 1.0}
+            for (x0, z0), (x1, z1) in zip(shape, [*shape[1:], shape[0]]):
+                dx, dz, ex, ez = q[0] - p[0], q[1] - p[1], x1 - x0, z1 - z0
+                cross = dx * ez - dz * ex
+                if abs(cross) > 1e-12:
+                    t = ((x0 - p[0]) * ez - (z0 - p[1]) * ex) / cross
+                    u = ((x0 - p[0]) * dz - (z0 - p[1]) * dx) / cross
+                    if 0 < t < 1 and 0 <= u <= 1:
+                        cuts.add(t)
+            for t0, t1 in zip(sorted(cuts), sorted(cuts)[1:]):
+                mid = (t0 + t1) / 2
+                if inside(shape, p[0] + (q[0] - p[0]) * mid, p[1] + (q[1] - p[1]) * mid):
+                    n = areas.setdefault(a.uid, len(areas))
+                    if out and out[-1][0] == n and out[-1][2] == t0:
+                        out[-1][2] = t1
+                    else:
+                        out.append([n, t0, t1])
+        return [[n, round(t0, 5), round(t1, 5)] for n, t0, t1 in out]
+
+    def _standing(self, uids: list[str], limit: int = 5000) -> dict[str, tuple[Asset, str, tuple]]:
+        """The records the person may see on these plans, and where one stands to be at them: at the point of the
+        record, of what it is in, or in the middle of its outline."""
+        out: dict[str, tuple[Asset, str, tuple]] = {}
+        for uid in uids:
+            m = self.scale(uid)
+            for a, p in indoor.on_plan(self.db, uid):
+                if self.may(a):
+                    out[a.uid] = (a, uid, (p.plan_x * m, p.plan_y * m))
+        for uid in uids:
+            for s in self.shapes(uid):
+                a = None if s["uid"] in out else self.db.get(Asset, s["uid"])
+                if a is not None and self.may(a):
+                    ring = s["points"]
+                    out[a.uid] = (a, uid, (sum(x for x, _ in ring) / len(ring), sum(z for _, z in ring) / len(ring)))
+        elsewhere = select(IndoorPlacement.asset_uid).where(IndoorPlacement.state == "confirmed", IndoorPlacement.plan_x.is_not(None))
+        frontier = set(out)
+        for _ in range(8):
+            if not frontier or len(out) >= limit:
+                break
+            # As `indoor.container_of` looks for what a thing is in: the first that says so counts.
+            def related(kind):
+                return self.db.execute(select(Relation.from_asset_uid, Relation.to_asset_uid).where(
+                    Relation.to_asset_uid.in_(frontier), Relation.relation_type == kind, Relation.from_asset_uid.not_in(elsewhere)))
+            found = [
+                self.db.execute(select(IndoorPlacement.asset_uid, IndoorPlacement.place_uid).where(
+                    IndoorPlacement.place_uid.in_(frontier), IndoorPlacement.state == "confirmed", IndoorPlacement.plan_x.is_(None))),
+                related("located in"),
+                self.db.execute(select(RackMounting.asset_uid, RackMounting.rack_uid).where(
+                    RackMounting.rack_uid.in_(frontier), RackMounting.state == "confirmed", RackMounting.asset_uid.is_not(None))),
+                related("part of")]
+            within = {}
+            for child, holder in (tuple(row) for rows in found for row in sorted(tuple(r) for r in rows)):
+                if child not in out:
+                    within.setdefault(child, holder)
+            frontier = set()
+            for a in self.db.scalars(select(Asset).where(Asset.uid.in_(within), Asset.deleted_at.is_(None))) if within else ():
+                if self.may(a):
+                    out[a.uid] = (a, *out[within[a.uid]][1:])
+                    frontier.add(a.uid)
+        return out
+
+    def kept(self, plan_uid: str) -> dict:
+        """What a device needs to find ways by itself, on this plan and those its stairs, lifts and doors lead to: the
+        network, where each record joins it, and which stretches are in restricted areas. The walls, and the shapes of the
+        areas, stay here: they may be of what the person may not see (docs/3d-architecture.md §6, §9.6)."""
+        uids, more = [], [plan_uid] if plan_uid in self.ways else []
+        while more:
+            uid = more.pop(0)
+            uids.append(uid)
+            for k in self.links:
+                for a, b in ((k["plan"], k["to_plan"]), (k["to_plan"], k["plan"])):
+                    if a == uid and b not in uids and b not in more:
+                        more.append(b)
+        areas: dict[str, int] = {}
+        plans = []
+        for uid in uids:
+            plan, level, where = self.plans[uid], self.level(uid), {n["id"]: (n["x"], n["z"]) for n in self.ways[uid]["nodes"]}
+            nodes = []
+            for n in self.ways[uid]["nodes"]:
+                rec = self.db.get(Asset, n["asset_uid"]) if n.get("asset_uid") else None
+                rec = rec if rec is not None and rec.deleted_at is None and self.may(rec) else None
+                nodes.append({"id": n["id"], "kind": n["kind"], "x": round(n["x"], 3), "z": round(n["z"], 3),
+                              "name": n.get("name") or (rec.name if rec else None), "closed": bool(n.get("closed")), "closed_until": n.get("closed_until")})
+            plans.append({"uid": uid, "name": plan.name, "level": level.name if level else None,
+                          "floor_m": plan_layers.floor_height(self.db, plan.level_uid), "nodes": nodes,
+                          "edges": [{"a": e["a"], "b": e["b"], "kind": e.get("kind"), "step_free": e.get("step_free"),
+                                     "one_way": bool(e.get("one_way")), "closed": bool(e.get("closed")), "closed_until": e.get("closed_until"),
+                                     "through": self._through(uid, where[e["a"]], where[e["b"]], areas) if e["a"] in where and e["b"] in where else []}
+                                    for e in self.ways[uid]["edges"]]})
+        spots: dict[tuple, int] = {}
+        joins, records = [], {}
+        for uid, (a, on, at) in sorted(self._standing(uids).items()):
+            if (on, at) not in spots:
+                spots[(on, at)] = len(joins)
+                joins.append(self._joins(on, at, areas))
+            records[uid] = {"name": a.name, "key": a.key, "spot": spots[(on, at)]}
+        # Always in the same order, whatever order the database gave: what did not change is not sent again.
+        order = {areas[uid]: n for n, uid in enumerate(sorted(areas))}
+        for e in (e for p in plans for e in p["edges"]):
+            e["through"] = sorted([order[n], t0, t1] for n, t0, t1 in e["through"])
+        for j in (s[k] for s in joins for k in ("any", "free") if s[k]):
+            j["through"] = sorted(order[n] for n in j["through"])
+        told = []
+        for uid in sorted(areas):
+            a = self.db.get(Asset, uid)
+            seen = self.may(a)
+            told.append({"uid": uid if seen else None, "key": a.key if seen else None, "name": a.name if seen else "A restricted area",
+                         "why": plan_layers.entry_restriction(a) if seen else "Restricted", "level": plan_layers.restriction_level(a)})
+        return {"plans": plans, "areas": told, "spots": joins, "records": records,
+                "links": [{**k, "outside": self.plans[k["plan"]].place_uid != self.plans[k["to_plan"]].place_uid}
+                          for k in self.links if k["plan"] in uids and k["to_plan"] in uids]}
+
+    def _joins(self, uid: str, at, areas: dict) -> dict:
+        """A spot, and where one joins the ways from it: `any`, and `free` of steps."""
+        fabric = self.fabric(uid) or {"walls": [], "windows": []}
+        solid, room = [*fabric["walls"], *fabric["windows"]], self.room(uid, at)
+        out = {"plan": uid, "at": [round(at[0], 3), round(at[1], 3)]}
+        for name, free in (("any", False), ("free", True)):
+            j = ways.join(self.ways[uid], at, room, step_free=free, today=self.today,
+                          blocked=lambda p, q: any(ways.crosses(p, q, w) for w in solid))
+            out[name] = j and {"edge": j["edge"], "t": round(j["t"], 5), "off": round(j["off"], 3),
+                               "through": sorted({n for n, *_ in self._through(uid, at, j["at"], areas)})}
+        return out

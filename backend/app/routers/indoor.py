@@ -17,7 +17,7 @@ are, or in its own workspace if they may read it.
 """
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -303,12 +303,18 @@ def plan_scene(uid: str, workspace_id: str = Depends(require_permission("read"))
 
 
 @router.get("/plans/{uid}/image")
-def plan_image(uid: str, workspace_id: str = Depends(require_permission("read")), grants=Depends(get_grants),
+def plan_image(uid: str, if_none_match: Optional[str] = Header(default=None), workspace_id: str = Depends(require_permission("read")), grants=Depends(get_grants),
                db: Session = Depends(get_db)):
+    import os
+
     plan = _plan(db, uid, workspace_id, grants)
-    return FileResponse(plan.storage_path, media_type=plan.mime_type,
-                        headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
-                                 "Cache-Control": "private, max-age=3600"})
+    headers = {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "Cache-Control": "private, max-age=3600"}
+    if os.path.exists(plan.storage_path):
+        st = os.stat(plan.storage_path)
+        headers["ETag"] = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+        if if_none_match and headers["ETag"] in [t.strip() for t in if_none_match.split(",")]:
+            return Response(status_code=304, headers=headers)
+    return FileResponse(plan.storage_path, media_type=plan.mime_type, headers=headers)
 
 
 class PlanChange(BaseModel):
