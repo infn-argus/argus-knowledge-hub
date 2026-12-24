@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, indoorApi, waysApi, type PlanLayersView, type WayNode } from "../api/client";
 import { KIND_NAMES, LEADS, draw, nearestEdge, nearestNode, pieces, removeEdge, removeNode, setEdge, setNode, tidy, type Net } from "../lib/ways";
 import { PlanView, type PlanPin, type PlanShape } from "./PlanView";
@@ -24,7 +24,10 @@ export function WaysEditor({ plan, onClose }: { plan: PlanLayersView; onClose: (
   useEffect(() => {
     if (kept.data && !net) { setNet({ nodes: kept.data.nodes, edges: kept.data.edges }); setVersion(kept.data.version); }
   }, [kept.data, net]);
-  const change = (to: Net) => { if (net) setBefore((b) => [...b.slice(-49), net]); setNet(to); };
+  // What is on the plan now, also for a proposal that arrives before React has given its handler the latest state.
+  const shown = useRef(net);
+  shown.current = net;
+  const change = (to: Net) => { const was = shown.current; if (was) setBefore((b) => [...b.slice(-49), was]); setNet(to); };
   const propose = useMutation({ mutationFn: () => waysApi.proposal(plan.uid), onSuccess: (p) => { change({ nodes: p.nodes, edges: p.edges }); setProposed(p.schematic ? "schematic" : "drawing"); setChosen(null); setLast(null); } });
   const save = useMutation({
     mutationFn: () => waysApi.save(plan.uid, { ...tidy(net!), version }),

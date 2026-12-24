@@ -411,10 +411,11 @@ def test_the_phone_views_and_paging(world):
     view = lambda v: [i["title"] for i in client.get("/v1/activities", headers=w["h"],  # noqa: E731
                                                      params={"view": v, "tz": "UTC"}).json()["items"]]
     today = view("today")
-    if (now + timedelta(minutes=5)).date() == now.date():
-        assert "Today's check" in today
+    # In the last five minutes of the day, what starts in five minutes is tomorrow's.
+    same_day = (now + timedelta(minutes=5)).date() == now.date()
+    assert ("Today's check" in today) == same_day
     assert "Under way" in today
-    assert view("upcoming") == ["Next week"]
+    assert view("upcoming") == (["Next week"] if same_day else ["Today's check", "Next week"])
     assert view("completed") == ["Done yesterday"]
     page = client.get("/v1/activities", headers=w["h"], params={"from": (now - timedelta(days=2)).isoformat(),
                       "to": (now + timedelta(days=10)).isoformat(), "limit": 1}).json()
