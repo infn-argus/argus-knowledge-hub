@@ -38,6 +38,7 @@ import '../features/capture/photo_source.dart';
 import '../features/notifications/phone_notifications.dart';
 import '../features/scan/text_reader.dart';
 import '../scene/document.dart' show SceneDocument;
+import '../scene/tour.dart' show Tour;
 import 'queue.dart';
 
 /// Riverpod retries a failed provider by default. A refusal (not found, forbidden, invalid,
@@ -775,6 +776,12 @@ final planImageProvider = FutureProvider.autoDispose.family<Uint8List, String>((
 final planScene3dProvider = FutureProvider.autoDispose.family<SceneDocument, String>((ref, uid) {
   ref.watch(workspaceIdProvider);
   return _noted(ref, uid, ref.watch(locationRepositoryProvider).scene3d(uid), (d) => d.name, in3d: true);
+});
+
+/// The tours of the workspace.
+final toursProvider = FutureProvider.autoDispose<List<Tour>>((ref) {
+  ref.watch(workspaceIdProvider);
+  return ref.watch(locationRepositoryProvider).tours();
 });
 
 /// The floor plans opened on this phone, the last first.

@@ -348,9 +348,13 @@ class VoiceTurns extends ChangeNotifier {
       words = 0;
       micOpen = false;
     });
-    await voice.speak(text, onWord: () {
-      if (turn == _epoch) _set(() => words++);
-    });
+    try {
+      await voice.speak(text, onWord: () {
+        if (turn == _epoch) _set(() => words++);
+      });
+    } catch (_) {
+      // A voice that does not answer: the words are on the screen, and the conversation goes on.
+    }
     if (turn != _epoch || !active) return;
     detailsOffered = offer;
     await _listen();

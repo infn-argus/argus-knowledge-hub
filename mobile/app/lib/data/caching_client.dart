@@ -73,10 +73,11 @@ class CachingClient extends http.BaseClient {
     RegExp(r'^/v1/assets/[^/]+/indoors$'),
     RegExp(r'^/v1/plans/[^/]+(/(image|scene|scene3d|ways/kept))?$'),
     RegExp(r'^/v1/geometry/blobs/[^/]+$'),
+    RegExp(r'^/v1/tours$'),
   ];
 
   /// Always asked about: a plan drawn or a thing moved a moment ago is shown as it is now.
-  static final _indoors = RegExp(r'^/v1/(plans/|geometry/|assets/[^/]+/indoors$)');
+  static final _indoors = RegExp(r'^/v1/(plans/|geometry/|tours$|assets/[^/]+/indoors$)');
 
   /// Large and seldom changed: asked for again only if they are not what the copy is.
   static final _large = RegExp(r'^/v1/(plans/[^/]+/(image|scene3d|ways/kept)|geometry/blobs/[^/]+)$');

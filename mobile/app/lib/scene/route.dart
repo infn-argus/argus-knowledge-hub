@@ -1,6 +1,8 @@
 /// A way to walk to a record, as `GET /v1/routes` answers it.
 library;
 
+import 'dart:math' as math;
+
 Map<String, Object?> _map(Object? o) => o is Map ? o.cast<String, Object?>() : const {};
 Iterable<Map<String, Object?>> _maps(Object? o) => o is List ? o.map(_map) : const [];
 double _num(Object? o) => o is num ? o.toDouble() : 0;
@@ -62,3 +64,23 @@ class RouteAnswer {
   final List<({String name, String? why})> restricted;
   final List<String> unsure;
 }
+
+/// Where one is after [m] metres of a way, and whether that is its end.
+({(double, double) at, bool done}) along(List<(double, double)> way, double m) {
+  var left = m;
+  for (var k = 0; k + 1 < way.length; k++) {
+    final a = way[k], b = way[k + 1], long = _apart(a, b);
+    if (left <= long && long > 0) return (at: (a.$1 + (b.$1 - a.$1) * left / long, a.$2 + (b.$2 - a.$2) * left / long), done: false);
+    left -= long;
+  }
+  return (at: way.last, done: true);
+}
+
+double _apart((double, double) a, (double, double) b) => math.sqrt(math.pow(b.$1 - a.$1, 2) + math.pow(b.$2 - a.$2, 2));
+
+double lengthOf(List<(double, double)> way) => [for (var k = 0; k + 1 < way.length; k++) _apart(way[k], way[k + 1])].fold(0, (a, b) => a + b);
+
+/// From where one stands at a stop of a tour to where one stands at the next: along the way between what they are
+/// about, without its ends, which are those things themselves.
+List<(double, double)> tourWay((double, double) from, List<(double, double)> way, (double, double) to) =>
+    [from, if (way.length > 2) ...way.sublist(1, way.length - 1), to];

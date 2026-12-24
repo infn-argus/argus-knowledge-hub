@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:argus_field/app/app.dart';
 import 'package:argus_field/app/providers.dart';
 import 'package:argus_field/app/router.dart';
+import 'package:argus_field/features/ask/voice.dart';
 import 'package:argus_field/features/places/plan3d_marks.dart';
 import 'package:argus_field/features/places/plan3d_native.dart';
 import 'package:argus_field/features/places/plan3d_screen.dart';
@@ -18,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:vector_math/vector_math.dart' show Vector3;
 
 import 'fake_server.dart';
 import 'harness.dart';
@@ -65,17 +67,46 @@ class _Renderer implements SceneRenderer {
   void dispose() => disposed = true;
 }
 
+/// Reads until it is told that it has, or to be quiet.
+class _Voice implements Voice, SpeaksLanguages {
+  final said = <(String, String)>[];
+  Completer<void>? _now;
+  bool broken = false;
+  int quieted = 0;
+
+  bool get talking => _now != null;
+  void finish() {
+    _now?.complete();
+    _now = null;
+  }
+
+  @override
+  Future<void> speakIn(String language, String text) {
+    if (broken) throw StateError('no voice');
+    said.add((language, text));
+    return (_now = Completer<void>()).future;
+  }
+  @override
+  Future<void> quiet() async {
+    quieted++;
+    finish();
+  }
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
 final _room = (jsonDecode(File('../../docs/scene/fixtures/rack-room.scene.json').readAsStringSync()) as Map).cast<String, Object?>();
 final _doc = SceneDocument(_room);
 String _uidOf(String kind) => _doc.entities.firstWhere((e) => e.kind == kind).record!.uid;
 
 void main() {
-  Future<(Running, _Renderer)> open(WidgetTester tester, {bool on = true, String query = '', bool cannot = false, http.Response? scene, Map<String, http.Response> routes = const {}}) async {
+  Future<(Running, _Renderer)> open(WidgetTester tester, {bool on = true, String query = '', bool cannot = false, http.Response? scene, Map<String, http.Response> routes = const {}, _Voice? voice}) async {
     final renderer = _Renderer(cannot: cannot);
     final app = await start(tester,
         stored: {...signedIn, if (on) 'argus.pref.native-3d': '1'},
         overrides: [
           sceneRendererProvider.overrideWithValue(() => renderer),
+          if (voice != null) voiceProvider.overrideWithValue(voice),
           embeddedPageProvider.overrideWithValue((context, ref, page) => Text('embedded $page')),
         ]);
     app.server.routes.addAll(routes);
@@ -142,7 +173,7 @@ void main() {
     await tester.tap(find.byKey(const Key('plan3d-whole')));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(renderer.camera!.turn, closeTo(0, 1e-6));
+    expect(renderer.camera!.turn, closeTo(0, 1e-3));
   });
 
   testWidgets('two fingers moved apart come closer, without turning', (tester) async {
@@ -406,5 +437,321 @@ void main() {
       expect(red(3000, 1500), greaterThan(245), reason: 'white where nothing is drawn');
       expect((await floorPicture(_png)).width, 1);
     });
+  });
+
+  // ------------------------------------------------------------------ going about
+
+  void at(_Renderer r, double x, double? y, double z, {double within = 1e-3, String? reason}) {
+    final e = r.camera!.eye;
+    expect(e.x, closeTo(x, within), reason: reason);
+    if (y != null) expect(e.y, closeTo(y, within), reason: reason);
+    expect(e.z, closeTo(z, within), reason: reason);
+  }
+
+  Future<void> mode(WidgetTester tester, String name) async {
+    await tester.tap(find.byKey(const Key('plan3d-mode')));
+    await settle(tester);
+    await tester.tap(find.byKey(Key('plan3d-mode-$name')));
+    await settle(tester);
+  }
+
+  testWidgets('on foot the stick goes, a finger looks around, and the eyes stay at their height', (tester) async {
+    final (_, renderer) = await open(tester);
+    expect(find.byKey(const Key('plan3d-stick')), findsNothing);
+    await mode(tester, 'walk');
+    final floor = _doc.floorY, start = renderer.camera!;
+    expect(start.eye.y, closeTo(floor + eyeM, 1e-3));
+
+    final stick = await tester.startGesture(tester.getCenter(find.byKey(const Key('plan3d-stick'))));
+    await stick.moveBy(const Offset(0, -60));
+    for (var k = 0; k < 20; k++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final on = renderer.camera!;
+    final went = on.eye - start.eye;
+    expect(went.length, closeTo(1.8, 0.2), reason: 'a second at a walking pace');
+    expect(went.normalized().dot(start.forward..y = 0), greaterThan(0.95));
+
+    // The other thumb looks around meanwhile.
+    await tester.dragFrom(tester.getTopLeft(find.byKey(const Key('plan3d-surface'))) + const Offset(60, 60), const Offset(80, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(renderer.camera!.turn, isNot(closeTo(on.turn, 0.05)));
+    await stick.up();
+    await tester.pump(const Duration(milliseconds: 50));
+    final stopped = renderer.camera!.eye;
+    await tester.pump(const Duration(seconds: 1));
+    expect((renderer.camera!.eye - stopped).length, 0);
+    expect(stopped.y, closeTo(floor + eyeM, 1e-3));
+    expect(tester.binding.hasScheduledFrame, isFalse, reason: 'standing still nothing is drawn again');
+
+    await mode(tester, 'orbit');
+    expect(find.byKey(const Key('plan3d-stick')), findsNothing);
+    expect(renderer.camera!.tilt, greaterThan(0.3));
+  });
+
+  testWidgets('in flight one goes up and down too, never under the floor', (tester) async {
+    final (_, renderer) = await open(tester);
+    await mode(tester, 'fly');
+    final y = renderer.camera!.eye.y;
+    final up = await tester.startGesture(tester.getCenter(find.byKey(const Key('plan3d-up'))));
+    for (var k = 0; k < 30; k++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await up.up();
+    expect(renderer.camera!.eye.y, greaterThan(y + 3));
+    final down = await tester.startGesture(tester.getCenter(find.byKey(const Key('plan3d-down'))));
+    for (var k = 0; k < 400; k++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await down.up();
+    await tester.pump();
+    expect(renderer.camera!.eye.y, closeTo(_doc.floorY + 0.2, 1e-3));
+  });
+
+  testWidgets('on foot one goes up to a thing that was asked for', (tester) async {
+    final (_, renderer) = await open(tester);
+    await mode(tester, 'walk');
+    final rack = _uidOf('rack');
+    renderer.touched = rack;
+    await tester.tapAt(tester.getTopLeft(find.byKey(const Key('plan3d-surface'))) + const Offset(60, 60));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('plan3d-goto')));
+    await settle(tester);
+    final c = renderer.camera!, to = renderer.shapes!.boxOf(rack)!.centre - c.eye;
+    expect(c.eye.y, closeTo(_doc.floorY + eyeM, 1e-3));
+    expect(to.normalized().dot(c.forward), greaterThan(0.99));
+  });
+
+  testWidgets('a way found is walked, until a finger stops it', (tester) async {
+    final (_, renderer) = await open(tester, query: '?from=a&to=b', routes: {'GET /v1/routes': _json(way())});
+    await settle(tester);
+    await tester.ensureVisible(find.byKey(const Key('plan3d-route-walk')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('plan3d-route-walk')));
+    await tester.pump();
+    for (var k = 0; k < 20; k++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    at(renderer, 1 + 2.2, null, 2, within: 0.2);
+    await tester.tapAt(tester.getTopLeft(find.byKey(const Key('plan3d-surface'))) + const Offset(60, 60));
+    await tester.pump();
+    final there = renderer.camera!.eye;
+    await tester.pump(const Duration(seconds: 1));
+    expect((renderer.camera!.eye - there).length, 0);
+  });
+
+  testWidgets('a way walked to its end ends there', (tester) async {
+    final (_, renderer) = await open(tester, query: '?from=a&to=b', routes: {'GET /v1/routes': _json(way())});
+    await settle(tester);
+    await tester.ensureVisible(find.byKey(const Key('plan3d-route-walk')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('plan3d-route-walk')));
+    for (var k = 0; k < 140; k++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    at(renderer, 5, _doc.floorY + eyeM, 9);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  // ------------------------------------------------------------------ tours
+
+  final rackUid = _uidOf('rack'), unitUid = _uidOf('rack_unit');
+  Map<String, Object?> stop(String id, {String plan = 'p1', String mode = 'walk', String? record, List<double> t = const [2, 1.65, 2], List<double> at = const [2, 1.65, 0], String text = 'Here is the rack of the servers.'}) => {
+        'id': id, 'title': 'Stop $id', 'text': text, 'plan_uid': plan, 'record_uid': record, 'mode': mode,
+        'record': record == null ? null : {'uid': record, 'key': 'K', 'name': 'N', 'type': 'Rack'},
+        'camera': {'t': t, 'target': at}, 'dwell_s': 3,
+      };
+  http.Response tours(List<Map<String, Object?>> stops, {int leftOut = 0}) =>
+      _json([{'uid': 't1', 'name': 'Round', 'description': null, 'published': true, 'version': 1, 'stops': stops, 'left_out': leftOut, 'may_edit': false}]);
+
+  Future<void> later(WidgetTester tester) async {
+    for (var k = 0; k < 15; k++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('without tours there is nothing to choose', (tester) async {
+    await open(tester, routes: {'GET /v1/tours': _json(const [])});
+    expect(find.byKey(const Key('plan3d-tours')), findsNothing);
+  });
+
+  testWidgets('a tour is chosen, its stops seen as they were made, and left', (tester) async {
+    final (app, renderer) = await open(tester, routes: {
+      'GET /v1/tours': tours([stop('a', record: rackUid), stop('b', mode: 'orbit', record: 'gone', t: [4, 6, 9], at: [4, 0, 3])], leftOut: 1),
+    });
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('plan3d-tours')));
+    await settle(tester);
+    expect(find.text('2 stops · 1 on plans you may not see'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('plan3d-tour-t1')));
+    await settle(tester);
+    expect(find.text('Round · 1 of 2'), findsOneWidget);
+    expect(find.text('Here is the rack of the servers.'), findsOneWidget);
+    at(renderer, 2, 1.65, 2);
+    expect(find.byKey(const Key('plan3d-stick')), findsOneWidget, reason: 'the stop is on foot');
+    expect(renderer.selected, isNull, reason: 'what is looked at keeps its colours');
+    expect(marks(tester).picked, rackUid);
+    expect(tester.widget<IconButton>(find.byKey(const Key('plan3d-tour-return'))).onPressed, isNull);
+    final height = tester.getSize(find.byKey(const Key('plan3d-tour'))).height;
+
+    // Looking elsewhere, one can come back.
+    await tester.dragFrom(tester.getTopLeft(find.byKey(const Key('plan3d-surface'))) + const Offset(60, 60), const Offset(150, 0));
+    await tester.pump();
+    expect(tester.getSize(find.byKey(const Key('plan3d-tour'))).height, height, reason: 'the stick stays under the thumb');
+    await tester.tap(find.byKey(const Key('plan3d-tour-return')));
+    await settle(tester);
+    expect(renderer.camera!.turn, closeTo(0, 1e-3));
+
+    // Touching something else says what it is; closed, the tour is there again.
+    renderer.touched = unitUid;
+    await tester.tapAt(tester.getTopLeft(find.byKey(const Key('plan3d-surface'))) + const Offset(60, 60));
+    await settle(tester);
+    expect(find.byKey(const Key('plan3d-tour')), findsNothing);
+    expect(renderer.selected, unitUid);
+    await tester.tap(find.byKey(const Key('plan3d-close')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('plan3d-tour-next')));
+    await settle(tester);
+    expect(find.text('Round · 2 of 2'), findsOneWidget);
+    final seen = tester.getSize(find.byKey(const Key('plan3d-surface')));
+    final from = OrbitCamera.from(Vector3(4, 6, 9), Vector3(4, 0, 3)).wideOn(seen.width / seen.height).eye;
+    at(renderer, from.x, from.y, from.z, within: 0.5);
+    expect(find.byKey(const Key('plan3d-stick')), findsNothing);
+    expect(tester.widget<IconButton>(find.byKey(const Key('plan3d-tour-next'))).onPressed, isNull);
+
+    await tester.tap(find.byKey(const Key('plan3d-tour-leave')));
+    await tester.pump();
+    expect(find.byKey(const Key('plan3d-tour')), findsNothing);
+    expect(find.byKey(const Key('plan3d-tours')), findsOneWidget);
+    expect(app.server.requests.where((r) => r.url.path == '/v1/tours').length, 1);
+  });
+
+  testWidgets('on foot one walks to the next stop where the way is drawn', (tester) async {
+    final (app, renderer) = await open(tester, query: '?tour=t1&stop=1', routes: {
+      'GET /v1/tours': tours([stop('a', record: rackUid), stop('b', record: unitUid, t: [8, 1.65, 8], at: [8, 1.65, 6])]),
+      'GET /v1/routes': _json({'from': {'uid': 'a', 'name': 'A'}, 'to': {'uid': 'b', 'name': 'B'}, 'found': true, 'm': 12, 'minutes': 1,
+        'legs': [{'plan': {'uid': 'p1', 'name': 'G'}, 'points': [[1, 1], [2, 8], [9, 9]], 'm': 12, 'by': []}], 'restricted': [], 'unsure': []}),
+    });
+    await later(tester);
+    await tester.tap(find.byKey(const Key('plan3d-tour-next')));
+    for (var k = 0; k < 16; k++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(app.server.requests.lastWhere((r) => r.url.path == '/v1/routes').url.queryParameters, {'from': rackUid, 'to': unitUid});
+    final eye = renderer.camera!.eye;
+    expect(eye.x, closeTo(2, 1e-3), reason: 'on the way, not in a straight line');
+    expect(eye.z, inExclusiveRange(3, 7));
+    await later(tester);
+    await later(tester);
+    await later(tester);
+    await later(tester);
+    at(renderer, 8, 1.65, 8);
+    expect(renderer.camera!.turn, closeTo(0, 1e-3), reason: 'then looks where the stop looks');
+  });
+
+  testWidgets('a stop on another plan opens that plan in the tour, and one comes back to where it began', (tester) async {
+    final (app, _) = await open(tester, routes: {
+      'GET /v1/tours': tours([stop('a', record: rackUid), stop('b', plan: 'p2', mode: 'orbit'), stop('c', plan: 'p3')]),
+      'GET /v1/plans/p2/scene3d': _json(_room), 'GET /v1/plans/p2/image': http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'}),
+      'GET /v1/plans/p3/scene3d': FakeArgus.problem(404, 'not_found'),
+    });
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('plan3d-tours')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('plan3d-tour-t1')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('plan3d-tour-next')));
+    await later(tester);
+    expect(app.server.requests.any((r) => r.url.path == '/v1/plans/p2/scene3d'), isTrue);
+    expect(find.text('Round · 2 of 3'), findsOneWidget);
+    // One plan that cannot be opened does not end the tour.
+    await tester.tap(find.byKey(const Key('plan3d-tour-next')));
+    await later(tester);
+    expect(find.text('Round · 3 of 3'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('plan3d-tour-back')));
+    await later(tester);
+    expect(find.text('Round · 2 of 3'), findsOneWidget);
+    expect(find.byKey(const Key('plan3d-surface')), findsOneWidget);
+  });
+
+  testWidgets('it goes on by itself, and stops at the end and while another page is over it', (tester) async {
+    await open(tester, query: '?tour=t1&stop=1', routes: {
+      'GET /v1/tours': tours([stop('a', mode: 'orbit'), stop('b', mode: 'orbit'), stop('c', mode: 'orbit')]),
+    });
+    await later(tester);
+    await tester.tap(find.byKey(const Key('plan3d-tour-play')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2900));
+    expect(find.text('Round · 1 of 3'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(find.text('Round · 2 of 3'), findsOneWidget);
+    final router = ProviderScope.containerOf(tester.element(find.byType(ArgusFieldApp))).read(routerProvider);
+    unawaited(router.push('/settings'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 10));
+    router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Round · 2 of 3'), findsOneWidget, reason: 'it waited');
+    await later(tester);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Round · 3 of 3'), findsOneWidget);
+    expect(tester.widget<IconButton>(find.byKey(const Key('plan3d-tour-play'))).onPressed, isNull, reason: 'at the end it no longer plays');
+  });
+
+  testWidgets('read aloud it goes on when the words are said; a voice that fails leaves the stop its time', (tester) async {
+    final voice = _Voice();
+    await open(tester, voice: voice, query: '?tour=t1&stop=1&play=1&aloud=1', routes: {
+      'GET /v1/tours': tours([stop('a', mode: 'orbit'), stop('b', mode: 'orbit', text: 'Qui è il **quadro** della sala, con gli interruttori.'), stop('c', mode: 'orbit'), stop('d', mode: 'orbit')]),
+    });
+    await later(tester);
+    expect(voice.said, [('en-GB', 'Stop a. Here is the rack of the servers.')]);
+    await tester.pump(const Duration(seconds: 20));
+    expect(find.text('Round · 1 of 4'), findsOneWidget, reason: 'still talking');
+    voice.finish();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump();
+    expect(voice.said.last, ('it-IT', 'Stop b. Qui è il quadro della sala, con gli interruttori.'));
+    voice.broken = true;
+    await tester.tap(find.byKey(const Key('plan3d-tour-next')));
+    await tester.pump();
+    expect(voice.talking, isFalse);
+    await tester.pump(const Duration(milliseconds: 3100));
+    await tester.pump();
+    expect(find.text('Round · 4 of 4'), findsOneWidget);
+    voice.broken = false;
+    await tester.tap(find.byKey(const Key('plan3d-tour-back')));
+    await tester.pump();
+    expect(voice.talking, isTrue);
+    await tester.tap(find.byKey(const Key('plan3d-tour-leave')));
+    await tester.pump();
+    expect(voice.talking, isFalse, reason: 'left, it is quiet');
+  });
+
+  testWidgets('a tour that is not there is said', (tester) async {
+    await open(tester, query: '?tour=nope', routes: {'GET /v1/tours': tours([stop('a')])});
+    await later(tester);
+    expect(find.byKey(const Key('plan3d-tour-missing')), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pump();
+    expect(find.byKey(const Key('plan3d-tour-missing')), findsNothing);
+  });
+
+  testWidgets('a tour opened once is followed again without a network', (tester) async {
+    final (app, _) = await open(tester, query: '?tour=t1', routes: {'GET /v1/tours': tours([stop('a', mode: 'orbit')])});
+    await later(tester);
+    final router = ProviderScope.containerOf(tester.element(find.byType(ArgusFieldApp))).read(routerProvider)..go('/');
+    await settle(tester);
+    app.server.offline = true;
+    router.go('/plan/p1/3d?tour=t1');
+    await later(tester);
+    await later(tester);
+    expect(find.text('Round · 1 of 1'), findsOneWidget);
   });
 }

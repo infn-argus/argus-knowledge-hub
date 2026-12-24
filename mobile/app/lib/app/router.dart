@@ -181,7 +181,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/plan/:uid/3d',
           builder: (_, s) => Plan3DScreen(planUid: s.pathParameters['uid']!, focus: s.uri.queryParameters['focus'],
               inUid: s.uri.queryParameters['in'], from: s.uri.queryParameters['from'], to: s.uri.queryParameters['to'],
-              stepFree: s.uri.queryParameters['steps'] == 'no')),
+              stepFree: s.uri.queryParameters['steps'] == 'no', tour: s.uri.queryParameters['tour'],
+              stop: int.tryParse(s.uri.queryParameters['stop'] ?? '') ?? 1, playing: s.uri.queryParameters['play'] == '1',
+              aloud: s.uri.queryParameters['aloud'] == '1')),
       GoRoute(
           path: '/plan/:uid',
           builder: (_, s) => PlanScreen(planUid: s.pathParameters['uid']!, assetUid: s.uri.queryParameters['asset'],

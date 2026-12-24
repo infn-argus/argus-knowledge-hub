@@ -24,7 +24,7 @@ List<Vector3> relationArc(Vector3 a, Vector3 b, [int n = 24]) {
 /// name of what is selected.
 class Plan3DMarks extends CustomPainter {
   Plan3DMarks({required this.shapes, required this.camera, required this.picked, required this.layers, required this.relations,
-      required this.way, required this.style});
+      required this.way, this.also = const [], required this.style});
 
   final SceneShapes shapes;
   final OrbitCamera camera;
@@ -34,6 +34,8 @@ class Plan3DMarks extends CustomPainter {
 
   /// Metres on this plan, across and down.
   final List<(double, double)> way;
+  /// Other records a stop of a tour points out.
+  final List<String> also;
   final TextStyle style;
 
   @override
@@ -42,6 +44,7 @@ class Plan3DMarks extends CustomPainter {
     _way(canvas, size);
     _relations(canvas, size);
     _tickets(canvas, size);
+    _also(canvas, size);
     _selected(canvas, size);
   }
 
@@ -109,6 +112,22 @@ class Plan3DMarks extends CustomPainter {
     }
   }
 
+  void _also(Canvas canvas, Size size) {
+    for (final uid in also) {
+      final box = uid == picked ? null : shapes.boxOf(uid), at = box == null ? null : camera.project(box.centre..y = box.max.y, size);
+      if (at == null) continue;
+      canvas
+        ..drawCircle(at, 7, Paint()..color = Colors.white)
+        ..drawCircle(at, 5, Paint()..color = const Color(0xffea580c));
+      final name = shapes.document.record(uid)?.title;
+      if (also.length > 6 || name == null) continue;
+      final text = _text(name, style.copyWith(color: const Color(0xff0f172a), fontSize: 12), size.width * 0.4);
+      final plate = Rect.fromLTWH(at.dx + 10, at.dy - text.height / 2 - 2, text.width + 8, text.height + 4);
+      canvas.drawRRect(RRect.fromRectAndRadius(plate, const Radius.circular(4)), Paint()..color = Colors.white.withValues(alpha: 0.9));
+      text.paint(canvas, plate.topLeft + const Offset(4, 2));
+    }
+  }
+
   void _selected(Canvas canvas, Size size) {
     final box = picked == null ? null : shapes.boxOf(picked!), record = picked == null ? null : shapes.document.record(picked!);
     if (box == null || record == null) return;
@@ -129,5 +148,5 @@ class Plan3DMarks extends CustomPainter {
   @override
   bool shouldRepaint(Plan3DMarks old) =>
       old.camera != camera || old.picked != picked || old.shapes != shapes || old.layers != layers || old.style != style ||
-      old.relations != relations || old.way != way;
+      old.relations != relations || old.way != way || old.also != also;
 }
