@@ -567,6 +567,10 @@ Flutter `mobile/app/lib/scene/renderer/`, AR `argus_ar`).
 
 ### 11.2 Flutter backend: real-device benchmark before choosing
 
+**Chosen on 2026-12-24: flutter_scene**, drawing below full resolution, from measurements on one phone
+([3d-engine-benchmark.md](3d-engine-benchmark.md)). The other devices of the protocol are still to be measured; one that fails
+reopens the choice.
+
 Candidates on pub.dev (checked 2026-12-20): flutter_scene 0.25.1 (Flutter GPU/Impeller; needs Flutter ≥ 3.47.6, the
 app builds with 3.47.5), thermion_flutter 0.8.0 (Filament), three_js 0.3.1 (fallback). Excluded: model_viewer_plus
 (WebView), flutter_unity_widget (unmaintained bridge). No maintained cross-platform AR plugin: a minimal `argus_ar`
@@ -751,14 +755,15 @@ voice of the browser (the best one on the device, or the one chosen there; an on
 | **P0 Contract** | this document; `argus.scene-1.schema.json`; `argus.geometry-template-1.schema.json`; fixtures (`*.view.json` inputs built from synthetic data covering desks, racks with every kind of unit, rooms/zones/routes, upper floors, beamlines with snapping and gaps); `*.legacy.json` produced by today's TypeScript | schema validates the fixtures; the TypeScript reproduces the legacy files in CI |
 | **P1 Library core + compiler** | template engine and built-in templates; `geometry_definitions` table; resolver; frames, composition, provenance, uncertainty; compiler on top of `plan_layers.scene`; `GET /v1/plans/{uid}/scene3d`, `GET /v1/assets/{uid}/geometry`; golden and parity tests | parity to 1 mm on every fixture; schema-valid live responses; permission tests; `/scene` unchanged |
 | **P2 Web adapter** | three.js adapter (instancing, styles, typed actions); `Plan3DPage` on `scene3d` behind a switch until screenshot parity | screenshots and interaction conformance pass; switch removed |
-| P3 Flutter benchmark | prototypes, `argus_ar` minimal, Flutter ≥ 3.47.6, app version header | report; backend chosen |
+| P3 Flutter benchmark (in part) | prototypes, `argus_ar` minimal, Flutter ≥ 3.47.6, app version header | report; backend chosen |
 | P4 Flutter renderer, revisions, offline | native renderer; WebView 3D removed after parity; revision counter, complete patches, scope fingerprints, caching and revocation | parity with the web on fixtures; offline from cache; revocation test |
 | P5 Geometry management (in part) | 3D tab; secure import pipeline; blobs; points; proposals | GLB on a product model shown on web and app; units mount by points; cables on ports |
 | P6 Navigation (in part) | graph, authoring, routing, offline routing, 2D/3D/walkthrough; tours' paths (T4) | routes correct per profile and viewer |
 | P7 AR alignment + validation | references, label capture, solver, quality, validation mode, metrics, replay | §10 acceptance at ANNEX and AB1 before release |
 | P8 AR use and more variants | AR view with actions and navigation; beam fiducials; building scenes; historical/planned/configuration variants; physics/functional representations from the beam model | LINAC aligned on fiducials; variants schema-valid and parity-tested |
 
-**Status (2026-12-23).** P0, P1 and P2 are implemented. The app shows the web's view.
+**Status (2026-12-24).** P0, P1 and P2 are implemented. The app shows the web's view. P3: flutter_scene is chosen
+([3d-engine-benchmark.md](3d-engine-benchmark.md)); more devices and `argus_ar` are open.
 
 - Contract: `docs/scene/argus.scene-1.schema.json`, `docs/scene/argus.geometry-template-1.schema.json`.
 - Fixtures: `docs/scene/fixtures/{annex-desks,rack-room,beamline,floors}.{view,legacy,scene}.json`. The `legacy`
