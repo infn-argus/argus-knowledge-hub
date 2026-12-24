@@ -50,6 +50,10 @@ dependencies:
   flutter_compass: ^0.8.1
   geomag: ^0.3.0
   webview_flutter: ^4.14.1
+  flutter_scene: 0.25.1
+  # hook/build.dart prepares the engine's shaders with it.
+  hooks: ^2.2.0
+  vector_math: ^2.4.4
 
 dev_dependencies:
   flutter_test:
@@ -63,3 +67,18 @@ flutter:
   assets:
     - LICENSE
     - assets/branding/
+    - flutter_scene_generated/
+    - path: flutter_scene_generated/metal_ios/
+      platforms:
+        - ios
+    - path: flutter_scene_generated/metal_desktop/
+      platforms:
+        - macos
+    - path: flutter_scene_generated/opengl_es_vulkan/
+      platforms:
+        - android
+        - linux
+        - windows
+    - path: flutter_scene_generated/opengl_es/
+      platforms:
+        - web

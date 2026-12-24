@@ -8,6 +8,7 @@ import 'package:http_parser/http_parser.dart' show MediaType;
 
 import '../core/problem.dart';
 import '../domain/capture.dart';
+import '../scene/document.dart' show SceneDocument;
 import '../domain/models.dart'
     show AssetLocation, AttributeDef, CockpitItem, IndoorInfo, LinkTarget, LocationObservationItem, MapFeatureItem,
         NearbyHit, PlaceShape, PlacedPoint, PlanInfo, PlanPin, PlanRef,
@@ -590,6 +591,15 @@ class LocationRepository {
 
   /// The plan's picture (PNG, JPEG or SVG).
   Future<Uint8List> planImage(String uid) => _api.getBytes('/v1/plans/$uid/image');
+
+  /// The plan as a 3D scene (docs/3d-architecture.md §5).
+  Future<SceneDocument> scene3d(String uid) async {
+    final body = await _api.json((c) => c.invokeAPI('/v1/plans/$uid/scene3d', 'GET', [], null, {}, {}, null));
+    return SceneDocument(_map(body));
+  }
+
+  /// An uploaded 3D model's file, for whoever may see a record it draws.
+  Future<Uint8List> geometryBlob(String sha256) => _api.getBytes('/v1/geometry/blobs/$sha256');
 
   /// Place the record at a point of a plan (in [placeUid], or the place it is in now, or the plan's place). A plan
   /// placed on the map gives it its position too.

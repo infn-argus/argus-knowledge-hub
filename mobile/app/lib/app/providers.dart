@@ -35,6 +35,7 @@ import '../features/capture/media_source.dart';
 import '../features/capture/photo_source.dart';
 import '../features/notifications/phone_notifications.dart';
 import '../features/scan/text_reader.dart';
+import '../scene/document.dart' show SceneDocument;
 import 'queue.dart';
 
 /// Riverpod retries a failed provider by default. A refusal (not found, forbidden, invalid,
@@ -104,6 +105,27 @@ class ShowKeysController extends Notifier<bool> {
 }
 
 final showKeysProvider = NotifierProvider<ShowKeysController, bool>(ShowKeysController.new);
+
+/// Whether a plan's 3D is drawn by the app itself instead of the web's page in a frame (Settings → New 3D view); off
+/// until it does all the web's does. Kept on the device.
+class Native3dController extends Notifier<bool> {
+  static const _key = 'argus.pref.native-3d';
+
+  @override
+  bool build() {
+    ref.read(localStoreProvider).read(_key).then((v) {
+      if (v != null && (v == '1') != state) state = v == '1';
+    }).catchError((_) {});
+    return false;
+  }
+
+  Future<void> set(bool on) async {
+    state = on;
+    await ref.read(localStoreProvider).write(_key, on ? '1' : '0');
+  }
+}
+
+final native3dProvider = NotifierProvider<Native3dController, bool>(Native3dController.new);
 
 /// The map layers turned off on the phone's map (remembered on the phone).
 class HiddenLayersController extends Notifier<Set<String>> {
@@ -743,6 +765,10 @@ final planInfoProvider = FutureProvider.autoDispose.family<PlanInfo, String>((re
 final planImageProvider = FutureProvider.autoDispose.family<Uint8List, String>((ref, uid) {
   ref.watch(workspaceIdProvider);
   return ref.watch(locationRepositoryProvider).planImage(uid);
+});
+final planScene3dProvider = FutureProvider.autoDispose.family<SceneDocument, String>((ref, uid) {
+  ref.watch(workspaceIdProvider);
+  return ref.watch(locationRepositoryProvider).scene3d(uid);
 });
 
 /// The features of the current workspace (map, equipment, beam model…); null while unknown — everything is
