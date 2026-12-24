@@ -67172,6 +67172,26 @@
             }
           },
           {
+            "description": "at least this many pixels wide is enough: a smaller copy may be given (512, 1024 or 2048), as WebP",
+            "in": "query",
+            "name": "width",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 20000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "at least this many pixels wide is enough: a smaller copy may be given (512, 1024 or 2048), as WebP",
+              "title": "Width"
+            }
+          },
+          {
             "in": "header",
             "name": "if-none-match",
             "required": false,

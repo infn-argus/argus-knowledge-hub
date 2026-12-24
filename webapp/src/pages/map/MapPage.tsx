@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { geoJSON, type LatLngBounds, type Map as LeafletMap } from "leaflet";
 import "../../lib/leafletFocus";
 import { useEffect, useMemo, useState } from "react";
-import { Circle, CircleMarker, MapContainer, Popup, TileLayer, useMapEvents } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { GeoShape } from "../../lib/geo";
+import { inView, planPictureWidth, widerOf, widthOnMap } from "../../lib/planPicture";
 import { AffineImage } from "../../lib/affineOverlay";
 import { usePlanImage } from "../../components/PlanView";
 import { indoorApi, type FloorPlanView } from "../../api/client";
@@ -411,9 +412,17 @@ export function MapPage() {
 
 /** A floor plan laid on the map where its control points place it. */
 function PlanOverlay({ plan }: { plan: FloorPlanView }) {
-  const image = usePlanImage(plan.uid);
-  if (!image.data || !plan.corners) return null;
-  return <AffineImage url={image.data} width={plan.width_px} height={plan.height_px} corners={plan.corners} />;
+  const map = useMap();
+  const [width, setWidth] = useState(() => planPictureWidth(plan, widthOnMap(map, plan)));
+  // After a zoom or a move (a zoom ends with one): a sharper picture only of a plan that is in view.
+  useMapEvents({ moveend: () => { if (inView(map, plan)) setWidth((had) => widerOf(had, planPictureWidth(plan, widthOnMap(map, plan)))); } });
+  const image = usePlanImage(plan.uid, width);
+  // While a sharper one comes, the one there is stays.
+  const [shown, setShown] = useState<string>();
+  useEffect(() => { if (image.data) setShown(image.data); }, [image.data]);
+  const url = image.data ?? shown;
+  if (!url || !plan.corners) return null;
+  return <AffineImage url={url} width={plan.width_px} height={plan.height_px} corners={plan.corners} />;
 }
 
 const OUTCOMES: Record<string, string> = {

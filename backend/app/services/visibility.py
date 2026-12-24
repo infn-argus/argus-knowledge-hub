@@ -120,7 +120,8 @@ def _site_of(asset: Asset, workspace_id: str) -> Optional[str]:
     if db is None:
         return None
     with db.no_autoflush:
-        return db.scalar(select(Workspace.site_id).where(Workspace.id == workspace_id))
+        ws = db.get(Workspace, workspace_id)        # read once where the session keeps it (app.db.keeping)
+    return ws.site_id if ws is not None else None
 
 
 def usable_in(asset: Asset, workspace_id: str) -> bool:
@@ -139,6 +140,14 @@ def shared_with(asset: Asset, workspace_id: Optional[str] = None) -> bool:
     db = object_session(asset)
     if db is None or restricted_class(asset) is not None:
         return False
+    known = db.info.get("keeping")
+    if known is not None and workspace_id is not None:        # many records are looked at: what is shared, asked once
+        key = ("shared", workspace_id)
+        if key not in known:
+            with db.no_autoflush:
+                known[key] = {tuple(r) for r in db.execute(select(AssetShareReach.asset_uid, AssetShareReach.workspace_id)
+                                                           .where(AssetShareReach.to_workspace_id == workspace_id))}
+        return (asset.uid, asset.workspace_id) in known[key]
     q = select(AssetShareReach.asset_uid).where(AssetShareReach.asset_uid == asset.uid,
                                                 AssetShareReach.workspace_id == asset.workspace_id)
     if workspace_id is not None:

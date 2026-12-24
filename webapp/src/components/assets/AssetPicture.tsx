@@ -34,8 +34,11 @@ function Figure({ caption, children }: { caption: React.ReactNode; children: Rea
   </figure>;
 }
 
+/** Wide enough for a preview, on a dense screen too. */
+const PREVIEW_PX = 1024;
+
 function PlanPicture({ uid, name, place }: { uid: string; name: string; place: string }) {
-  const img = usePlanImage(uid);
+  const img = usePlanImage(uid, PREVIEW_PX);
   if (img.isError) return null;
   if (!img.data) return <div className="h-48 w-full animate-pulse rounded-md bg-slate-100" aria-label="Loading the floor plan" />;
   return <Figure caption={<>Floor plan · <Link to={`/assets/${place}`} className="text-indigo-600 hover:underline">{name}</Link></>}>
@@ -45,7 +48,7 @@ function PlanPicture({ uid, name, place }: { uid: string; name: string; place: s
 
 /** The plan the object stands on (a room on its building's plan), with its point marked. */
 function SpotPicture({ spot, name, place }: { spot: PlanSpot; name: string; place?: { uid: string; name: string } }) {
-  const img = usePlanImage(spot.plan.uid);
+  const img = usePlanImage(spot.plan.uid, PREVIEW_PX);
   if (img.isError) return null;
   if (!img.data) return <div className="h-48 w-full animate-pulse rounded-md bg-slate-100" aria-label="Loading the floor plan" />;
   const left = (100 * spot.x) / spot.plan.width_px, top = (100 * spot.y) / spot.plan.height_px;

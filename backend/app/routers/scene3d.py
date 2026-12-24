@@ -16,6 +16,7 @@
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Response, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -28,7 +29,7 @@ router = APIRouter(prefix="/v1", tags=["3d"])
 
 
 @router.get("/plans/{uid}/scene3d")
-def plan_scene3d(uid: str, response: Response, if_none_match: str | None = Header(default=None),
+def plan_scene3d(uid: str, if_none_match: str | None = Header(default=None),
                  workspace_id: str = Depends(require_permission("read")), grants=Depends(get_grants),
                  identity=Depends(get_identity), db: Session = Depends(get_db)):
     """The plan as a renderer-independent scene (argus.scene/1.0, docs/scene/argus.scene-1.schema.json)."""
@@ -44,9 +45,8 @@ def plan_scene3d(uid: str, response: Response, if_none_match: str | None = Heade
     etag = f'"{doc["revision"]["etag"]}"'
     if if_none_match and etag in [t.strip() for t in if_none_match.split(",")]:
         return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "private, no-cache"})
-    response.headers["ETag"] = etag
-    response.headers["Cache-Control"] = "private, no-cache"
-    return doc
+    # As it is: the document is plain JSON already, and going over a large one to make it so takes longer than sending it.
+    return JSONResponse(doc, headers={"ETag": etag, "Cache-Control": "private, no-cache"})
 
 
 def _template_of(db: Session, asset, may) -> tuple[str, dict]:
