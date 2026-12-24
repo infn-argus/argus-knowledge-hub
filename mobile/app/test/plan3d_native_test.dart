@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -33,11 +34,13 @@ class _Renderer implements SceneRenderer {
   OrbitCamera? camera;
   final models = <String>[];
   bool disposed = false;
+  int loads = 0, unloads = 0;
 
   @override
   Future<void> start() async => cannot ? throw StateError('no graphics') : null;
   @override
   Future<void> load(SceneShapes shapes, {ui.Image? floor}) async {
+    loads++;
     this.shapes = shapes;
     // As the engine does: it reads the picture while it is given.
     this.floor = floor == null || floor.debugDisposed ? null : (floor.width, floor.height);
@@ -54,6 +57,8 @@ class _Renderer implements SceneRenderer {
   void look(OrbitCamera camera) => this.camera = camera;
   @override
   Widget view(BuildContext context, {required VoidCallback failed}) => const ColoredBox(color: Colors.blueGrey);
+  @override
+  void unload() => unloads++;
   @override
   void dispose() => disposed = true;
 }
@@ -187,6 +192,42 @@ void main() {
 
   Plan3DMarks marks(WidgetTester tester) => tester
       .widgetList<CustomPaint>(find.byType(CustomPaint)).map((p) => p.painter).whereType<Plan3DMarks>().single;
+
+  testWidgets('covered by another page its memory is given back; on return it is drawn again as it was left', (tester) async {
+    final (app, renderer) = await open(tester);
+    final unit = _uidOf('rack_unit');
+    renderer.touched = unit;
+    await tester.tap(find.byKey(const Key('plan3d-surface')));
+    await tester.drag(find.byKey(const Key('plan3d-surface')), const Offset(120, 0));
+    await tester.pump();
+    final left = renderer.camera!;
+    expect((renderer.loads, renderer.unloads), (1, 0));
+    final router = ProviderScope.containerOf(tester.element(find.byType(ArgusFieldApp))).read(routerProvider);
+    // A sheet over it does not cover it.
+    await tester.tap(find.byKey(const Key('plan3d-layers')));
+    await settle(tester);
+    expect(renderer.unloads, 0);
+    Navigator.of(tester.element(find.byKey(const Key('plan3d-layer-racks')))).pop();
+    await settle(tester);
+
+    unawaited(router.push('/settings'));
+    await settle(tester);
+    expect((renderer.loads, renderer.unloads), (1, 1));
+    renderer.camera = null;
+    router.pop();
+    for (var k = 0; k < 10; k++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect((renderer.loads, renderer.unloads), (2, 1));
+    expect(renderer.selected, unit);
+    expect((renderer.camera!.turn, renderer.camera!.distance), (left.turn, left.distance));
+    expect(app.server.requests.where((r) => r.url.path.endsWith('/scene3d')).length, 1, reason: 'not asked for again');
+
+    router.go('/settings');
+    await settle(tester);
+    expect(renderer.disposed, isTrue);
+  });
 
   testWidgets('its relations are told, drawn as lines, and lead to the other one', (tester) async {
     final (_, renderer) = await open(tester);
