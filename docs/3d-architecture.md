@@ -419,7 +419,12 @@ points, §3.3):
   area"), and what is not known: a length between plans, steps nobody has stated, a straight line outdoors. It never says
   that somebody may enter.
 - **Seen** on the plan and in 3D (`RoutePanel.tsx`, `route.ts`), where it can be walked; drawn with `WaysEditor.tsx`.
-- **Not built**: profiles by group, routes in the app offline, an arrow in AR, outdoor paths.
+- **Without a network** the app finds the way itself. `GET /v1/plans/{uid}/ways/kept`, asked for when a plan is opened in 3D,
+  gives the network of that plan and of those joined to it, where each record the person may see joins it, and which
+  stretches are in restricted areas. The walls and the shapes of the areas stay on the server. The app
+  (`mobile/app/lib/scene/ways.dart`) only looks for the shortest way; `docs/scene/fixtures/routes.kept.json` holds it to the
+  server's answers. The panel says that it was worked out on the phone, and that what was closed since is not known.
+- **Not built**: profiles by group, an arrow in AR, outdoor paths.
 
 ---
 
@@ -544,6 +549,18 @@ blobs its viewer may fetch.
   entry's, the entry and the blobs only it used are dropped before anything is shown. A permission removed while a
   device is offline takes effect at its next contact, and at the latest at the retention limit.
 - Offline edits go through the command queue and show as *pending* until confirmed.
+
+**As built** (`mobile/app/lib/data/caching_client.dart`, `core/file_cache_store.dart`):
+
+- A plan opened in the app is kept: its scene, its drawing, the models drawn on it and its ways (§6.1), encrypted like the
+  saved records. With a network each is always asked about again, and sent only if it changed (`ETag`). A copy over 24 MB is
+  not kept; past 200 MB in all, the oldest go. A browser keeps only what is under 200 KB.
+- `X-ARGUS-Scope`, on every answer to somebody signed in, refusals included, is a fingerprint of what they may do in the
+  workspace. When it changes, **every** copy on the device goes, not only those of the scene. An answer to a sign-in that ran
+  out carries none, so that it wipes nothing.
+- A plan refused or gone (403, 404) takes with it all that was kept of it, and the models it was drawn with.
+- **Not covered**: one record becoming hidden without any change of role is known to the device only when it asks about that
+  plan or record again, or at the retention limit.
 
 ---
 
@@ -756,7 +773,7 @@ voice of the browser (the best one on the device, or the one chosen there; an on
 | **P1 Library core + compiler** | template engine and built-in templates; `geometry_definitions` table; resolver; frames, composition, provenance, uncertainty; compiler on top of `plan_layers.scene`; `GET /v1/plans/{uid}/scene3d`, `GET /v1/assets/{uid}/geometry`; golden and parity tests | parity to 1 mm on every fixture; schema-valid live responses; permission tests; `/scene` unchanged |
 | **P2 Web adapter** | three.js adapter (instancing, styles, typed actions); `Plan3DPage` on `scene3d` behind a switch until screenshot parity | screenshots and interaction conformance pass; switch removed |
 | P3 Flutter benchmark (in part) | prototypes, `argus_ar` minimal, Flutter ≥ 3.47.6, app version header | report; backend chosen |
-| P4 Flutter renderer, revisions, offline | **in part**: the native renderer beside the WebView, off unless switched on in Settings (`mobile/app/lib/scene/`: document, shapes, camera, renderer behind an interface; parity with the fixtures in `test/scene3d_test.dart`). With search, relations and routes. Missing: tours, walking and moving things in it; WebView 3D removed after parity; revision counter, complete patches, scope fingerprints, caching and revocation | parity with the web on fixtures; offline from cache; revocation test |
+| P4 Flutter renderer, revisions, offline | **in part**: the native renderer beside the WebView, off unless switched on in Settings (`mobile/app/lib/scene/`: document, shapes, camera, renderer behind an interface; parity with the fixtures in `test/scene3d_test.dart`). With search, relations and routes. Missing: tours, walking and moving things in it; WebView 3D removed after parity; revision counter, complete patches. Plans opened once open again offline, and are dropped when what the person may do changes (§9.6) | parity with the web on fixtures; offline from cache; revocation test |
 | P5 Geometry management (in part) | 3D tab; secure import pipeline; blobs; points; proposals | GLB on a product model shown on web and app; units mount by points; cables on ports |
 | P6 Navigation (in part) | graph, authoring, routing, offline routing, 2D/3D/walkthrough; tours' paths (T4) | routes correct per profile and viewer |
 | P7 AR alignment + validation | references, label capture, solver, quality, validation mode, metrics, replay | §10 acceptance at ANNEX and AB1 before release |

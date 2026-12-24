@@ -28,7 +28,9 @@ class CachingClient extends http.BaseClient {
     this.onServerTime,
     this.maxEntries = 400,
     this.fresh = Duration.zero,
-  });
+    this.maxBytes = 24 << 20,
+    LocalStore? marks,
+  }) : _marks = marks ?? _store;
 
   /// How long a copy is served instead of asking ARGUS again (U23): going back to a screen, or between
   /// tabs, need not cost a request. Any change sent from here (anything but a read) makes every copy taken
@@ -38,6 +40,9 @@ class CachingClient extends http.BaseClient {
 
   final http.Client _inner;
   final LocalStore _store;
+
+  /// Where what the person may do is remembered: longer than any copy.
+  final LocalStore _marks;
   final Duration retention;
 
   /// Whose copies these are (workspace and person): another scope never sees them.
@@ -45,6 +50,9 @@ class CachingClient extends http.BaseClient {
   final void Function(bool reachable)? onReachable;
   final void Function(DateTime serverNow)? onServerTime;
   final int maxEntries;
+
+  /// A larger answer is not kept (a browser has room for little).
+  final int maxBytes;
 
   static const prefix = 'argus.cache.';
   static const offlineHeader = 'x-argus-offline-copy';
@@ -61,21 +69,57 @@ class CachingClient extends http.BaseClient {
     RegExp(r'^/v1/ledger/review/mine$'),
     RegExp(r'^/v1/notifications$'),
     RegExp(r'^/v1/links/resolve$'),
+    // Where a record is indoors, and the floor plans with their 3D.
+    RegExp(r'^/v1/assets/[^/]+/indoors$'),
+    RegExp(r'^/v1/plans/[^/]+(/(image|scene|scene3d|ways/kept))?$'),
+    RegExp(r'^/v1/geometry/blobs/[^/]+$'),
   ];
+
+  /// Always asked about: a plan drawn or a thing moved a moment ago is shown as it is now.
+  static final _indoors = RegExp(r'^/v1/(plans/|geometry/|assets/[^/]+/indoors$)');
+
+  /// Large and seldom changed: asked for again only if they are not what the copy is.
+  static final _large = RegExp(r'^/v1/(plans/[^/]+/(image|scene3d|ways/kept)|geometry/blobs/[^/]+)$');
 
   static bool keeps(Uri url) => _kept.any((r) => r.hasMatch(url.path));
 
   String _key(Uri url) => '$prefix${sha256.convert(utf8.encode('${scope()}|$url'))}';
+
+  /// The server's word for what the person may do in this workspace, when the copies were taken.
+  static const scopeHeader = 'x-argus-scope';
+  static const _scopePrefix = 'argus.cache-scope.';
+  final _scopes = <String, String>{};
+
+  /// Something the person might do or see has changed: a copy may hold what is no longer theirs, so none is kept
+  /// (docs/3d-architecture.md §9.6). Before the answer that tells so is shown.
+  /// Whether that happened.
+  Future<bool> _sameScope(http.BaseRequest request, String? said) async {
+    if (said == null) return false;
+    // Each workspace asked about has its own.
+    final about = '${scope()}|${request.headers['x-workspace-id'] ?? ''}';
+    final key = '$_scopePrefix${sha256.convert(utf8.encode(about))}', was = _scopes[key] ?? await _marks.read(key);
+    if (was == said) {
+      _scopes[key] = said;
+      return false;
+    }
+    if (was != null) await _store.clear(prefix);
+    await _marks.write(key, said);
+    _scopes[key] = said;
+    return was != null;
+  }
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final cacheable = request.method == 'GET' && keeps(request.url);
     if (request.method != 'GET' && request.method != 'HEAD') {
       _lastWrite = DateTime.now().toUtc();
-    } else if (cacheable && fresh > Duration.zero) {
+    } else if (cacheable && fresh > Duration.zero && !_indoors.hasMatch(request.url.path)) {
       final copy = await _copy(request.url, freshOnly: true);
       if (copy != null) return copy;
     }
+    final saved = cacheable && _large.hasMatch(request.url.path) ? await _saved(request.url) : null;
+    final etag = saved?['etag'] as String?;
+    if (etag != null) request.headers['if-none-match'] = etag;
     http.StreamedResponse response;
     try {
       response = await _inner.send(request);
@@ -97,17 +141,54 @@ class CachingClient extends http.BaseClient {
         onServerTime!(parseHttpDate(date));
       } catch (_) {}
     }
+    final dropped = await _sameScope(request, response.headers[scopeHeader]);
+    // What was read from the copy is what the server would send this person now.
+    if (etag != null && response.statusCode == 304) return _unchanged(request.url, saved!, dropped);
     if (!cacheable || response.statusCode != 200) {
       // A record that is gone, or no longer visible, is gone from the device too.
       if (cacheable && (response.statusCode == 404 || response.statusCode == 403)) {
-        await _store.delete(_key(request.url));
+        await _forget(request.url);
       }
       return response;
     }
     final bytes = await response.stream.toBytes();
-    await _keep(request.url, response, bytes);
+    if (bytes.length <= maxBytes) await _keep(request.url, response, bytes);
     return http.StreamedResponse(Stream.value(bytes), response.statusCode,
         headers: response.headers, request: response.request, reasonPhrase: response.reasonPhrase);
+  }
+
+  Future<Map<String, dynamic>?> _saved(Uri url) async {
+    final raw = await _store.read(_key(url));
+    return raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
+  }
+
+  /// The copy is what the server has: served as its answer, and kept from now.
+  Future<http.StreamedResponse> _unchanged(Uri url, Map<String, dynamic> m, bool dropped) async {
+    final now = DateTime.now().toUtc();
+    if (dropped || now.difference(DateTime.parse(m['at'] as String)) > const Duration(hours: 12)) {
+      await _store.write(_key(url), jsonEncode({...m, 'at': now.toIso8601String()}));
+    }
+    return http.StreamedResponse(Stream.value(base64Decode(m['body'] as String)), 200, headers: {
+      'content-type': (m['type'] as String?) ?? 'application/json',
+      'etag': m['etag'] as String,
+    });
+  }
+
+  /// Removes a copy; with a plan, all that is kept of it and the models it was drawn with: what still shows one
+  /// gets it again.
+  Future<void> _forget(Uri url) async {
+    final plan = RegExp(r'^/v1/plans/[^/]+').stringMatch(url.path);
+    if (plan != null && (url.path == plan || url.path.endsWith('/scene3d'))) {
+      final m = await _saved(url.resolve('$plan/scene3d'));
+      final body = m == null ? '' : utf8.decode(base64Decode(m['body'] as String), allowMalformed: true);
+      for (final h in {for (final x in RegExp(r'sha256:([0-9a-f]{64})').allMatches(body)) x[1]!}) {
+        await _store.delete(_key(url.resolve('/v1/geometry/blobs/$h')));
+      }
+      for (final part in ['', '/image', '/scene', '/scene3d', '/ways/kept']) {
+        await _store.delete(_key(url.resolve('$plan$part')));
+      }
+    }
+    await _store.delete(_key(url));
   }
 
   Future<void> _keep(Uri url, http.StreamedResponse r, List<int> bytes) async {

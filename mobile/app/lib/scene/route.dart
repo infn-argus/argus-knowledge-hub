@@ -34,7 +34,7 @@ class RouteLeg {
 }
 
 class RouteAnswer {
-  RouteAnswer(Map<String, Object?> m)
+  RouteAnswer(Map<String, Object?> m, {this.onDevice = false})
       : from = _called(m['from']),
         to = _called(m['to']) ?? '',
         found = m['found'] == true,
@@ -44,6 +44,9 @@ class RouteAnswer {
         legs = [for (final l in _maps(m['legs'])) RouteLeg(l)],
         restricted = [for (final r in _maps(m['restricted'])) (name: _called(r) ?? '', why: r['uid'] == null ? null : r['why'] as String?)],
         unsure = [for (final u in m['unsure'] is List ? m['unsure']! as List : const []) if (u is String) u];
+
+  /// Found by the device from what it kept, with no network: what was closed since is not known.
+  final bool onDevice;
 
   final String? from;
   final String to;

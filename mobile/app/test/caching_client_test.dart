@@ -37,6 +37,92 @@ void main() {
     expect(r.headers[CachingClient.offlineHeader], isNotNull);
   });
 
+  group("a plan's 3D", () {
+    final scene = Uri.parse('https://a/v1/plans/p1/scene3d'), other = Uri.parse('https://a/v1/plans/p2/scene3d');
+    Uri blob(String c) => Uri.parse('https://a/v1/geometry/blobs/${c * 64}');
+    late List<http.Request> asked;
+    late String version, may;
+    late Set<String> gone;
+    CachingClient plans({int maxBytes = 1 << 20}) => CachingClient(
+          MockClient((req) async {
+            if (offline) throw http.ClientException('down', req.url);
+            asked.add(req);
+            final headers = {'content-type': 'application/json', 'etag': '"$version"', if (may.isNotEmpty) 'x-argus-scope': may};
+            if (gone.contains(req.url.path)) return http.Response('{}', 404);
+            if (req.headers['if-none-match'] == '"$version"') return http.Response('', 304, headers: headers);
+            return http.Response('{"v":"$version","asset":"sha256:${'b' * 64}"}', 200, headers: headers);
+          }),
+          store,
+          retention: const Duration(days: 7),
+          scope: () => scope,
+          maxBytes: maxBytes,
+        );
+    setUp(() {
+      asked = [];
+      version = 'one';
+      may = 'x1';
+      gone = {};
+    });
+
+    test('is shown offline, and with a network fetched again only when it changed', () async {
+      final c = plans();
+      await c.get(scene);
+      final same = await c.get(scene);
+      may = 'x2'; // and dropped with a change of what the person may do, unless the server just said it is theirs
+      expect((await c.get(scene)).statusCode, 200);
+      expect(asked.last.headers['if-none-match'], '"one"');
+      expect((same.statusCode, jsonDecode(same.body)['v'], same.headers[CachingClient.offlineHeader]), (200, 'one', null));
+      version = 'two';
+      expect(jsonDecode((await c.get(scene)).body)['v'], 'two');
+      offline = true;
+      final kept = await c.get(scene);
+      expect(jsonDecode(kept.body)['v'], 'two');
+      expect(kept.headers[CachingClient.offlineHeader], isNotNull);
+    });
+
+    test('goes with the models only it was drawn with when it may no longer be seen', () async {
+      final c = plans();
+      final image = scene.resolve('image');
+      for (final u in [scene, image, blob('b'), blob('c')]) {
+        await c.get(u);
+      }
+      gone = {scene.path};
+      expect((await c.get(scene)).statusCode, 404);
+      offline = true;
+      await expectLater(c.get(scene), throwsA(isA<http.ClientException>()));
+      await expectLater(c.get(image), throwsA(isA<http.ClientException>()));
+      await expectLater(c.get(blob('b')), throwsA(isA<http.ClientException>()));
+      expect((await c.get(blob('c'))).statusCode, 200);
+    });
+
+    test('a change in what the person may do drops every copy, also after a restart, before anything is shown', () async {
+      await plans().get(scene);
+      await plans().get(other);
+      may = 'x2';
+      await plans().get(Uri.parse('https://a/v1/hub/search?q=pump')); // any answer tells it
+      offline = true;
+      await expectLater(plans().get(scene), throwsA(isA<http.ClientException>()));
+      await expectLater(plans().get(other), throwsA(isA<http.ClientException>()));
+    });
+
+    test('another workspace, or an answer that does not tell, drops nothing', () async {
+      final c = plans();
+      await c.get(scene, headers: {'X-Workspace-Id': 'w1'});
+      may = 'other';
+      await c.get(Uri.parse('https://a/v1/me'));
+      may = '';
+      await c.get(Uri.parse('https://a/v1/hub/search?q=x'), headers: {'X-Workspace-Id': 'w1'});
+      offline = true;
+      expect((await c.get(scene)).statusCode, 200);
+    });
+
+    test('what is too large is shown but not kept', () async {
+      final c = plans(maxBytes: 10);
+      expect((await c.get(scene)).statusCode, 200);
+      expect(await store.readPrefix(CachingClient.prefix), isEmpty);
+    });
+  });
+
   test('searches and lookups are never kept', () async {
     final c = client();
     await c.get(Uri.parse('https://a/v1/hub/search?q=pump'));

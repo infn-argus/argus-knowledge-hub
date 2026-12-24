@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data' show Uint8List;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -11,6 +12,7 @@ import '../core/file_cache_store.dart';
 import '../core/local_store.dart';
 import '../data/model_repository.dart';
 import '../data/caching_client.dart';
+import '../data/kept_plans.dart';
 
 import '../core/config.dart';
 import '../core/problem.dart';
@@ -492,6 +494,12 @@ class RenewalNeeded extends Notifier<bool> {
 
 final renewalNeededProvider = NotifierProvider<RenewalNeeded, bool>(RenewalNeeded.new);
 
+/// Whose saved copies these are. Each server's apart: the same workspace id on another server is another workspace.
+String _copiesOf(Ref ref) {
+  final s = ref.read(sessionProvider).value;
+  return '${ref.read(activeConfigProvider).apiBase}|${s?.workspaceId}|${s?.userLabel ?? s?.deviceId}';
+}
+
 final apiServiceProvider = Provider<ApiService>((ref) {
   final controller = ref.read(sessionProvider.notifier);
   final config = ref.watch(activeConfigProvider);
@@ -501,11 +509,9 @@ final apiServiceProvider = Provider<ApiService>((ref) {
     ref.watch(cacheStoreProvider),
     retention: config.offlineRetention,
     fresh: freshCopies,
-    scope: () {
-      final s = ref.read(sessionProvider).value;
-      // Each server's copies apart: the same workspace id on another server is another workspace.
-      return '${config.apiBase}|${s?.workspaceId}|${s?.userLabel ?? s?.deviceId}';
-    },
+    marks: ref.watch(localStoreProvider),
+    maxBytes: kIsWeb ? 200 << 10 : 24 << 20,
+    scope: () => _copiesOf(ref),
     onReachable: (ok) => Future.microtask(() {
       reach.reached(ok);
       if (ok) controller.confirmPending();
@@ -760,7 +766,7 @@ final indoorProvider = FutureProvider.autoDispose.family<IndoorInfo, String>((re
 /// A floor plan, the records on it, and its picture.
 final planInfoProvider = FutureProvider.autoDispose.family<PlanInfo, String>((ref, uid) {
   ref.watch(workspaceIdProvider);
-  return ref.watch(locationRepositoryProvider).plan(uid);
+  return _noted(ref, uid, ref.watch(locationRepositoryProvider).plan(uid), (p) => p.ref.name, in3d: false);
 });
 final planImageProvider = FutureProvider.autoDispose.family<Uint8List, String>((ref, uid) {
   ref.watch(workspaceIdProvider);
@@ -768,8 +774,38 @@ final planImageProvider = FutureProvider.autoDispose.family<Uint8List, String>((
 });
 final planScene3dProvider = FutureProvider.autoDispose.family<SceneDocument, String>((ref, uid) {
   ref.watch(workspaceIdProvider);
-  return ref.watch(locationRepositoryProvider).scene3d(uid);
+  return _noted(ref, uid, ref.watch(locationRepositoryProvider).scene3d(uid), (d) => d.name, in3d: true);
 });
+
+/// The floor plans opened on this phone, the last first.
+final keptPlansProvider = Provider((ref) => KeptPlans(ref.watch(cacheStoreProvider),
+    scope: () => _copiesOf(ref), retention: ref.watch(activeConfigProvider).offlineRetention));
+final keptPlanListProvider = FutureProvider.autoDispose<List<KeptPlan>>((ref) {
+  ref.watch(workspaceIdProvider);
+  return ref.watch(keptPlansProvider).read();
+});
+
+/// Notes a plan that was opened, or that it cannot be any more.
+Future<T> _noted<T>(Ref ref, String uid, Future<T> plan, String? Function(T) name, {required bool in3d}) async {
+  final kept = ref.read(keptPlansProvider);
+  Future<void> note(Future<void> Function() change) async {
+    try {
+      await change();
+      if (ref.mounted) ref.invalidate(keptPlanListProvider);
+    } catch (_) {
+      // The list is a convenience: the plan opens without it.
+    }
+  }
+
+  try {
+    final p = await plan;
+    unawaited(note(() => kept.opened(uid, name(p) ?? 'Floor plan', in3d: in3d)));
+    return p;
+  } on Problem catch (p) {
+    if (p.code == ProblemCode.notFound || p.code == ProblemCode.forbidden) unawaited(note(() => kept.forget(uid)));
+    rethrow;
+  }
+}
 
 /// The features of the current workspace (map, equipment, beam model…); null while unknown — everything is
 /// offered then, as before, so an older server or a slow answer hides nothing.

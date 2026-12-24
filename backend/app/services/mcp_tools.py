@@ -464,7 +464,7 @@ def where_is(db: Session, workspace_id: str, uid_or_key: str, relative_to: Optio
     def chain_of(a: Asset) -> list:
         chain, seen, node = [], {a.uid}, a
         for _ in range(8):
-            nxt = indoor._container_of(db, node)
+            nxt = indoor.container_of(db, node)
             rec = db.get(Asset, nxt) if nxt and nxt not in seen else None
             if rec is None or rec.deleted_at is not None or not may(rec):
                 break

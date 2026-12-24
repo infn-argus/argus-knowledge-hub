@@ -43,6 +43,18 @@ void main() {
     expect(dir.listSync(), isEmpty);
   });
 
+  test('a large copy is read back as it was, and the oldest make room for it', () async {
+    final s = FileCacheStore(directory: () async => dir, maxTotal: 2 << 20);
+    String big(String c) => c * (900 << 10);
+    for (final c in ['a', 'b', 'c']) {
+      await s.write('argus.cache.$c', big(c));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(await s.read('argus.cache.a'), isNull);
+    expect(await s.read('argus.cache.c'), big('c'));
+    expect(await store().read('argus.cache.b'), big('b'));
+  });
+
   test('clearing removes every copy', () async {
     final s = store();
     await s.write('argus.cache.a', '1');

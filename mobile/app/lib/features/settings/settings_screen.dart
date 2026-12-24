@@ -57,7 +57,7 @@ class SettingsScreen extends ConsumerWidget {
         ListTile(
           leading: const Icon(Icons.offline_pin_outlined),
           title: const Text('Saved copies for offline use'),
-          subtitle: Text('Records you open are kept, encrypted, for ${config.offlineRetentionDays} days, and shown '
+          subtitle: Text('Records, floor plans and their 3D that you open are kept, encrypted, for ${config.offlineRetentionDays} days, and shown '
               'when ARGUS cannot be reached. What you just saw is shown again for ${freshCopies.inSeconds} '
               'seconds without asking ARGUS; pull down on a list to refresh it.'),
           isThreeLine: true,

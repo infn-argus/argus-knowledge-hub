@@ -393,7 +393,10 @@ def grants_of(db: Session, identity: Identity, workspace_id: str):
         return Grants(())
     if identity.user.is_admin:
         return Grants.all()
-    return Grants(effective_permissions(db, identity.user, workspace_id).get("restricted", set()))
+    may = effective_permissions(db, identity.user, workspace_id)
+    grants = Grants(may.get("restricted", set()))
+    grants.scope = ";".join(f"{resource}:{','.join(sorted(actions))}" for resource, actions in sorted(may.items()) if actions)
+    return grants
 
 
 def get_grants(
@@ -443,7 +446,16 @@ def _lenient_grants(authorization: Optional[str], workspace_id: Optional[str]):
         db.close()
 
 
+def scope_fingerprint(grants) -> str:
+    """Changes when what the viewer may do in the workspace changes. A device that keeps copies drops them all then
+    (docs/3d-architecture.md §9.6); it says nothing of what is allowed."""
+    import hashlib
+    said = "everything" if grants.everything else f"{','.join(sorted(grants))}|{grants.scope}"
+    return hashlib.sha256(said.encode()).hexdigest()[:16]
+
+
 async def bind_grants(
+    request: Request,
     authorization: Optional[str] = Header(default=None),
     x_workspace_id: Optional[str] = Header(default=None, alias="X-Workspace-Id"),
 ) -> None:
@@ -451,5 +463,9 @@ async def bind_grants(
     (I-ACL-1). Async on purpose — a value set here is inherited by the
     endpoint, which runs in a copy of this context."""
     from starlette.concurrency import run_in_threadpool
-    from app.services.visibility import set_current_grants
-    set_current_grants(await run_in_threadpool(_lenient_grants, authorization, x_workspace_id))
+    from app.services.visibility import NONE, set_current_grants
+    grants = await run_in_threadpool(_lenient_grants, authorization, x_workspace_id)
+    set_current_grants(grants)
+    # Said on every answer, a refusal too (app.main); not when nobody was recognised, as with a sign-in that ran out.
+    if grants is not NONE:
+        request.state.scope_fingerprint = scope_fingerprint(grants)

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:argus_field/app/app.dart';
+import 'package:argus_field/app/providers.dart';
 import 'package:argus_field/app/router.dart';
 import 'package:argus_field/features/places/plan3d_marks.dart';
 import 'package:argus_field/features/places/plan3d_native.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
+import 'fake_server.dart';
 import 'harness.dart';
 
 http.Response _json(Object body) => http.Response.bytes(utf8.encode(jsonEncode(body)), 200, headers: {'content-type': 'application/json'});
@@ -309,6 +311,34 @@ void main() {
     expect(marks(tester).way, isEmpty);
   });
 
+  testWidgets('without a network the way is found on the phone, from what was kept when the plan was open', (tester) async {
+    final rack = _uidOf('rack'), room = _doc.entities.firstWhere((e) => e.kind == 'room').record!.uid;
+    Map<String, Object?> spot(double x) => {'plan': 'p1', 'at': [x, 2.0], for (final k in ['any', 'free']) k: {'edge': 0, 't': x / 10, 'off': 1.0, 'through': []}};
+    final (app, _) = await open(tester, routes: {
+      'GET /v1/plans/p1/ways/kept': _json({
+        'plans': [{'uid': 'p1', 'name': 'Ground floor', 'nodes': [
+          {'id': 'a', 'kind': 'junction', 'x': 0.0, 'z': 1.0}, {'id': 'b', 'kind': 'junction', 'x': 10.0, 'z': 1.0},
+        ], 'edges': [{'a': 'a', 'b': 'b', 'through': [[0, 0.4, 0.5]]}]}],
+        'links': [], 'areas': [{'uid': null, 'name': 'A restricted area', 'level': 1}],
+        'spots': [spot(2), spot(8)],
+        'records': {room: {'name': 'Room', 'key': null, 'spot': 0}, rack: {'name': 'Rack', 'key': null, 'spot': 1}},
+      }),
+    });
+    await settle(tester);
+    final router = ProviderScope.containerOf(tester.element(find.byType(ArgusFieldApp))).read(routerProvider)..go('/');
+    await settle(tester);
+    app.server.offline = true;
+    router.go('/plan/p1/3d?from=$room&to=$rack');
+    for (var k = 0; k < 30; k++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('8 m, about 1 min from Room'), findsOneWidget);
+    expect(find.textContaining('A restricted area'), findsOneWidget);
+    expect(find.byKey(const Key('plan3d-route-kept')), findsOneWidget);
+    expect(marks(tester).way, [(2.0, 2.0), (2.0, 1.0), (8.0, 1.0), (8.0, 2.0)]);
+  });
+
   testWidgets('what is shown can be chosen', (tester) async {
     final (_, renderer) = await open(tester);
     await tester.tap(find.byKey(const Key('plan3d-layers')));
@@ -326,6 +356,36 @@ void main() {
     expect(find.textContaining('embedded '), findsOneWidget);
     expect(find.textContaining('cannot draw the new 3D view'), findsOneWidget);
     expect(renderer.disposed, isTrue);
+  });
+
+  testWidgets('opened once, it opens again without a network, and says it is a saved copy', (tester) async {
+    final (app, renderer) = await open(tester);
+    final router = ProviderScope.containerOf(tester.element(find.byType(ArgusFieldApp))).read(routerProvider);
+    router.go('/');
+    await settle(tester);
+    app.server.offline = true;
+    await tester.scrollUntilVisible(find.byKey(const Key('home-plan-p1')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const Key('home-plan-p1')));
+    for (var k = 0; k < 30; k++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const Key('plan3d-surface')), findsOneWidget);
+    expect(renderer.loads, 2);
+    expect(renderer.floor, (1, 1), reason: 'with its drawing');
+    expect(find.byKey(const Key('offline-banner')), findsOneWidget);
+  });
+
+  testWidgets('a plan that is no longer theirs to see leaves the list', (tester) async {
+    final (app, _) = await open(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(ArgusFieldApp)));
+    expect((await container.read(keptPlansProvider).read()).map((p) => (p.uid, p.name, p.in3d)), [('p1', _doc.name, true)]);
+    container.read(routerProvider).go('/');
+    await settle(tester);
+    app.server.routes['GET /v1/plans/p1/scene3d'] = FakeArgus.problem(404, 'not_found');
+    container.read(routerProvider).go('/plan/p1/3d');
+    await settle(tester);
+    expect(await container.read(keptPlansProvider).read(), isEmpty);
   });
 
   testWidgets('a plan one may not see is said, not drawn', (tester) async {

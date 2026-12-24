@@ -199,8 +199,32 @@ class _Personal extends ConsumerWidget {
         ),
         _MyWork(fallback: c?.mine ?? const []),
         const _Today(),
+        const _KeptPlans(),
       ]),
     );
+  }
+}
+
+/// The floor plans opened on this phone: they open again without a network, when a search does not work.
+class _KeptPlans extends ConsumerWidget {
+  const _KeptPlans();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plans = ref.watch(keptPlanListProvider).value ?? const [];
+    if (plans.isEmpty) return const SizedBox.shrink();
+    return Column(key: const Key('home-plans'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHeader('Plans on this phone'),
+      for (final p in plans.take(5))
+        ListTile(
+          key: Key('home-plan-${p.uid}'),
+          dense: true,
+          leading: Icon(p.in3d ? Icons.view_in_ar_outlined : Icons.map_outlined),
+          title: Text(p.name),
+          subtitle: const Text('Opens without a network too'),
+          onTap: () => context.push(p.in3d ? '/plan/${p.uid}/3d' : '/plan/${p.uid}'),
+        ),
+    ]);
   }
 }
 

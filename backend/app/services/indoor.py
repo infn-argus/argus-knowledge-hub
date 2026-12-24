@@ -620,7 +620,7 @@ def placement_out(db: Session, p: IndoorPlacement) -> dict:
             "valid_from": p.valid_from, "valid_until": p.valid_until, "confirmed_by": p.confirmed_by}
 
 
-def _container_of(db: Session, asset: Asset) -> Optional[str]:
+def container_of(db: Session, asset: Asset) -> Optional[str]:
     """What a record is in, by whichever way it was said: placed inside a place, its location attribute, a
     `located in` relation (derived or asserted), the rack it is mounted in, or — a module of a crate, a channel of
     a power supply — what it is `part of`. A converter in a rack is usually only the located-in or the mounting;
@@ -682,7 +682,7 @@ def plan_offer(db: Session, asset_uid: str, may=None) -> Optional[dict]:
     # A room or a zone with an outline of its own is drawn on the plan by that outline: it needs no point.
     if spatial.current(db, asset_uid, "outline") is not None:
         return None
-    place_uid = _container_of(db, asset)
+    place_uid = container_of(db, asset)
     place = db.get(Asset, place_uid) if place_uid else None
     if place is None or place.deleted_at is not None or place.type in RACK_TYPES or (may and not may(place)):
         return None
@@ -737,7 +737,7 @@ def spot(db: Session, asset_uid: str, may=None, depth: int = 8) -> Optional[dict
                     "via": {"uid": via.uid, "key": via.key, "name": via.name, "type": via.type} if via else None,
                     "path": [{"uid": a.uid, "key": a.key, "name": a.name, "type": a.type} for a in path],
                 }
-        nxt = _container_of(db, node)
+        nxt = container_of(db, node)
         if not nxt or nxt in seen:
             return None
         rec = db.get(Asset, nxt)

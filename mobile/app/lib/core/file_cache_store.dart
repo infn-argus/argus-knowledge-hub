@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
@@ -19,7 +20,8 @@ import 'local_store.dart';
 /// decrypting anything. The copies read most recently are also held in memory, so going back to a screen
 /// does not touch the disk.
 class FileCacheStore extends LocalStore {
-  FileCacheStore({FlutterSecureStorage? keys, Future<Directory> Function()? directory, this.memoryEntries = 80})
+  FileCacheStore({FlutterSecureStorage? keys, Future<Directory> Function()? directory, this.memoryEntries = 80,
+      this.maxTotal = 200 << 20})
       : _keys = keys ?? const FlutterSecureStorage(),
         _directory = directory ?? _defaultDirectory;
 
@@ -28,7 +30,12 @@ class FileCacheStore extends LocalStore {
   final FlutterSecureStorage _keys;
   final Future<Directory> Function() _directory;
   final int memoryEntries;
-  final _aes = AesGcm.with256bits();
+
+  /// How much is kept in all, in bytes: past it, the oldest go.
+  final int maxTotal;
+
+  /// From this size a copy is encrypted and read away from the screen's thread, and not held in memory.
+  static const large = 512 << 10;
   final _memory = <String, String>{}; // insertion order is recency: the oldest is evicted first
 
   Directory? _dir;
@@ -61,6 +68,8 @@ class FileCacheStore extends LocalStore {
 
   void _remember(String key, String value) {
     _memory.remove(key);
+    // Large ones (a plan's picture, a 3D model) are read from the disk again.
+    if (value.length > large) return;
     _memory[key] = value;
     while (_memory.length > memoryEntries) {
       _memory.remove(_memory.keys.first);
@@ -77,10 +86,8 @@ class FileCacheStore extends LocalStore {
     final f = await _file(key);
     if (!await f.exists()) return null;
     try {
-      final box = SecretBox.fromConcatenation(await f.readAsBytes(),
-          nonceLength: _aes.nonceLength, macLength: _aes.macAlgorithm.macLength);
-      final value = utf8.decode(await _aes.decrypt(box, secretKey: await _key()));
-      final stored = jsonDecode(value) as Map<String, dynamic>;
+      final secret = await (await _key()).extractBytes(), path = f.path;
+      final stored = await f.length() > large ? await Isolate.run(() => _open(path, secret)) : await _open(path, secret);
       if (stored['key'] != key) return null; // a hash collision, however unlikely, is not this copy
       _remember(key, stored['value'] as String);
       return stored['value'] as String;
@@ -93,11 +100,40 @@ class FileCacheStore extends LocalStore {
   @override
   Future<void> write(String key, String value) async {
     _remember(key, value);
-    final box = await _aes.encrypt(utf8.encode(jsonEncode({'key': key, 'value': value})), secretKey: await _key());
-    final f = await _file(key);
-    final tmp = File('${f.path}.tmp');
+    final secret = await (await _key()).extractBytes(), path = (await _file(key)).path;
+    if (value.length <= large) return _seal(path, key, value, secret);
+    await Isolate.run(() => _seal(path, key, value, secret));
+    await _trim(path);
+  }
+
+  // Of a file and a key only, so that both run in another isolate too.
+  static Future<void> _seal(String path, String key, String value, List<int> secret) async {
+    final box = await AesGcm.with256bits().encrypt(utf8.encode(jsonEncode({'key': key, 'value': value})), secretKey: SecretKey(secret));
+    final tmp = File('$path.tmp');
     await tmp.writeAsBytes(box.concatenation(), flush: true);
-    await tmp.rename(f.path);
+    await tmp.rename(path);
+  }
+
+  static Future<Map<String, dynamic>> _open(String path, List<int> secret) async {
+    final aes = AesGcm.with256bits();
+    final box = SecretBox.fromConcatenation(await File(path).readAsBytes(),
+        nonceLength: aes.nonceLength, macLength: aes.macAlgorithm.macLength);
+    return jsonDecode(utf8.decode(await aes.decrypt(box, secretKey: SecretKey(secret)))) as Map<String, dynamic>;
+  }
+
+  /// Only large copies fill the room there is, so it is looked at when one was written.
+  Future<void> _trim(String written) async {
+    final all = [
+      for (final f in (await _folder()).listSync().whereType<File>())
+        if (!f.path.endsWith('.tmp')) (f, f.statSync()),
+    ]..sort((a, b) => a.$2.modified.compareTo(b.$2.modified));
+    var total = all.fold(0, (n, e) => n + e.$2.size);
+    for (final (f, stat) in all) {
+      if (total <= maxTotal) return;
+      if (f.path == written) continue;
+      await forget(f.uri.pathSegments.last);
+      total -= stat.size;
+    }
   }
 
   @override
@@ -114,9 +150,7 @@ class FileCacheStore extends LocalStore {
     for (final f in (await _folder()).listSync().whereType<File>()) {
       if (f.path.endsWith('.tmp')) continue;
       try {
-        final box = SecretBox.fromConcatenation(await f.readAsBytes(),
-            nonceLength: _aes.nonceLength, macLength: _aes.macAlgorithm.macLength);
-        final stored = jsonDecode(utf8.decode(await _aes.decrypt(box, secretKey: await _key()))) as Map;
+        final stored = await _open(f.path, await (await _key()).extractBytes());
         final key = stored['key'] as String;
         if (key.startsWith(prefix)) out[key] = stored['value'] as String;
       } catch (_) {
