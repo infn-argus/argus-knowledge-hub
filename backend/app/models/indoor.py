@@ -53,8 +53,9 @@ class FloorPlan(Base):
     source_path: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # the file given, when converted
     # Placed on the map: [{x, y, longitude, latitude}], the transform x,y → longitude, latitude
     # ({a, b, c, d, e, f}: lon = a·x + b·y + c, lat = d·x + e·y + f) and how well the points fit it.
-    control_points: Mapped[Optional[list]] = mapped_column(JSONB, nullable=True)
-    transform: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
+    # Not placed is no value at all, not JSON's null, which `transform IS NOT NULL` would take for a placement.
+    control_points: Mapped[Optional[list]] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    transform: Mapped[Optional[dict]] = mapped_column(JSONB(none_as_null=True), nullable=True)
     residual_m: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     created_by: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     created_at = mapped_column(DateTime(timezone=True), default=utcnow)
