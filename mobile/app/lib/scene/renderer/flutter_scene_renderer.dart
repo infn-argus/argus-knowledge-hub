@@ -234,7 +234,10 @@ class FlutterSceneRenderer implements SceneRenderer {
   }
 
   void _clear() {
-    _scene?.removeAll();
+    // The scene is the app's to dispose: without it, its pictures stay in graphics memory until some later collection.
+    _scene
+      ?..removeAll()
+      ..dispose();
     _scene = null;
     _shapes = null;
     _outline = null;
@@ -244,6 +247,9 @@ class FlutterSceneRenderer implements SceneRenderer {
     _modelOf.clear();
     _layerOf.clear();
   }
+
+  @override
+  void unload() => _clear();
 
   @override
   void dispose() => _clear();

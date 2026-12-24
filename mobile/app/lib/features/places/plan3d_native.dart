@@ -98,6 +98,9 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
   AsyncValue<RouteAnswer>? _route;
   bool _gone = false;
 
+  /// Whether the scene is with the engine: not before it is loaded, nor while another page covers this one.
+  bool _drawn = false, _covered = false;
+
   /// The plan's drawing, kept while the view is open.
   late final ProviderSubscription<Future<Uint8List>> _drawing;
 
@@ -142,17 +145,20 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
       floor?.dispose();
     }
     if (_gone || !identical(_loading, doc)) return;
-    final asked = [widget.focus, widget.inUid].where((u) => u != null && shapes.boxOf(u) != null).firstOrNull;
+    if (_covered) return _renderer.unload();
+    final first = _shapes == null, asked = [widget.focus, widget.inUid].where((u) => u != null && shapes.boxOf(u) != null).firstOrNull;
     setState(() {
       _shapes = shapes;
       _layers ??= {for (final l in doc.layers) if (l.on && !_offAtFirst.contains(l.id)) l.id, 'devices'};
-      _picked ??= asked;
+      if (first) _picked = asked;
+      _drawn = true;
     });
+    if (_camera case final c?) _renderer.look(c);
     _renderer
       ..showLayers(_layers!)
       ..select(_picked, rgbOf(doc.selected));
     unawaited(_models(shapes));
-    if (_from != null && _to != null) unawaited(_findWay());
+    if (first && _from != null && _to != null) unawaited(_findWay());
   }
 
   /// The uploaded models, one after the other; one that cannot be had stays a box of its size.
@@ -166,6 +172,21 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
         if (_gone) return;
       }
     }
+  }
+
+  /// Covered by another page, which may be a 3D view too: its memory is given back, and it is drawn again on return.
+  void _seen(bool seen) {
+    if (seen != _covered) return;
+    _covered = !seen;
+    if (seen) return;
+    _loading = null;
+    Future.microtask(() {
+      if (_gone || !_covered) return;
+      setState(() => _drawn = false);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_gone && _covered) _renderer.unload();
+      });
+    });
   }
 
   OrbitCamera _whole(SceneDocument d) =>
@@ -309,7 +330,8 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
   Widget build(BuildContext context) {
     final scene = ref.watch(planScene3dProvider(widget.planUid));
     final doc = scene.value;
-    if (doc != null) unawaited(Future.microtask(() => _gone ? null : _load(doc)));
+    _seen(TickerMode.of(context));
+    if (doc != null && !_covered) unawaited(Future.microtask(() => _gone ? null : _load(doc)));
     final shapes = _shapes;
     return Scaffold(
       appBar: AppBar(title: Text(doc?.name ?? '3D'), actions: [
@@ -376,7 +398,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
           look: _look,
           tapped: (at) => _select(_renderer.pick(at, box.biggest, _camera!)),
           child: Stack(children: [
-            Positioned.fill(child: ColoredBox(color: const Color(0xffeef2f7), child: _renderer.view(context, failed: _cannot))),
+            Positioned.fill(child: ColoredBox(color: const Color(0xffeef2f7), child: _drawn ? _renderer.view(context, failed: _cannot) : const Center(child: CircularProgressIndicator()))),
             Positioned.fill(
               child: IgnorePointer(child: CustomPaint(
                 painter: Plan3DMarks(

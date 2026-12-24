@@ -35,6 +35,9 @@ abstract class SceneRenderer {
   /// The picture. [failed] is told when the engine cannot draw after all.
   Widget view(BuildContext context, {required VoidCallback failed});
 
+  /// Gives the graphics memory back while the view is not seen; [load] draws it again.
+  void unload();
+
   void dispose();
 }
 
