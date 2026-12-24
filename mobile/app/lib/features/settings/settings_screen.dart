@@ -46,7 +46,7 @@ class SettingsScreen extends ConsumerWidget {
           key: const Key('settings-native-3d'),
           title: const Text('New 3D view (trial)'),
           subtitle: const Text("Plans in 3D drawn by the app itself: smoother. It does not have everything yet: tours, "
-              'walking, routes, relations and moving things are only in the other one.'),
+              'walking through and moving things are only in the other one.'),
           value: ref.watch(native3dProvider),
           onChanged: (v) => ref.read(native3dProvider.notifier).set(v),
         ),

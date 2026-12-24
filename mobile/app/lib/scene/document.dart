@@ -142,6 +142,16 @@ class SceneTicket {
   final String? key, title;
 }
 
+/// A typed link between two records that the plan shows.
+class SceneRelation {
+  const SceneRelation({required this.from, required this.to, required this.type, this.colour});
+
+  /// Record uids.
+  final String from, to;
+  final String type;
+  final String? colour;
+}
+
 class SceneDocument {
   SceneDocument(Map<String, Object?> m)
       : name = _map(m['scene'])['name'] as String?,
@@ -162,6 +172,15 @@ class SceneDocument {
               SceneTicket(entity: t['entity'] as String? ?? '', at: t['at'] as String? ?? '', uid: t['uid']! as String,
                   key: t['key'] as String?, title: t['title'] as String?),
         ],
+        relations = [
+          for (final r in _list(_map(_map(m['overlays'])['relations'])['items']).map(_map))
+            if (uidOf(r['from'] as String? ?? '') case final from?)
+              if (uidOf(r['to'] as String? ?? '') case final to?)
+                SceneRelation(from: from, to: to, type: r['type'] as String? ?? '', colour: r['colour'] as String?),
+        ],
+        anchors = {
+          for (final a in _map(_map(_map(m['overlays'])['relations'])['anchors']).entries) ?uidOf(a.key): ?_v3(a.value),
+        },
         selected = _map(_map(m['styles'])['selected'])['colour'] as String? ?? '#f59e0b' {
     if (!contract.startsWith('argus.scene/1.')) {
       throw FormatException('This version of the app cannot draw a scene of the kind "$contract".');
@@ -183,6 +202,10 @@ class SceneDocument {
   /// Records that are parts of another entity's geometry (a monitor on a desk), by uid.
   final Map<String, SceneRecord> records;
   final List<SceneTicket> tickets;
+  final List<SceneRelation> relations;
+
+  /// Where the lines of a record's relations end, by uid.
+  final Map<String, Vector3> anchors;
 
   /// The colour of what is selected.
   final String selected;
@@ -197,6 +220,24 @@ class SceneDocument {
     for (final e in entities)
       if (e.record != null) e.record!.uid: e,
   };
+
+  /// The records that can be selected, each once, a desk's monitors too.
+  late final List<SceneRecord> selectable = {
+    for (final r in records.values) r.uid: r,
+    for (final e in entities) if (e.record != null && e.selectable) e.record!.uid: e.record!,
+  }.values.toList();
+
+  List<SceneRelation> relationsOf(String uid) => [for (final r in relations) if (r.from == uid || r.to == uid) r];
+
+  /// The layer a record is drawn in: that of what holds it.
+  String layerOf(String uid) {
+    final byId = {for (final e in entities) e.id: e};
+    var e = byRecord[uid];
+    for (var n = 0; n < 8 && e != null && byId[e.parent] != null; n++) {
+      e = byId[e.parent];
+    }
+    return e?.layer != null && layers.any((l) => l.id == e!.layer) ? e!.layer! : 'devices';
+  }
 
   /// The record a uid stands for: an entity's own, or a part's.
   SceneRecord? record(String uid) => byRecord[uid]?.record ?? records[uid];

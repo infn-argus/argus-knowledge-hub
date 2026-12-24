@@ -9,6 +9,7 @@ import 'package:http_parser/http_parser.dart' show MediaType;
 import '../core/problem.dart';
 import '../domain/capture.dart';
 import '../scene/document.dart' show SceneDocument;
+import '../scene/route.dart' show RouteAnswer;
 import '../domain/models.dart'
     show AssetLocation, AttributeDef, CockpitItem, IndoorInfo, LinkTarget, LocationObservationItem, MapFeatureItem,
         NearbyHit, PlaceShape, PlacedPoint, PlanInfo, PlanPin, PlanRef,
@@ -597,6 +598,11 @@ class LocationRepository {
     final body = await _api.json((c) => c.invokeAPI('/v1/plans/$uid/scene3d', 'GET', [], null, {}, {}, null));
     return SceneDocument(_map(body));
   }
+
+  /// The way to walk to a record, from another one.
+  Future<RouteAnswer> route({required String from, required String to, bool stepFree = false}) async =>
+      RouteAnswer(_map(await _api.json((c) => c.invokeAPI('/v1/routes', 'GET',
+          [api.QueryParam('from', from), api.QueryParam('to', to), if (stepFree) api.QueryParam('step_free', 'true')], null, {}, {}, null))));
 
   /// An uploaded 3D model's file, for whoever may see a record it draws.
   Future<Uint8List> geometryBlob(String sha256) => _api.getBytes('/v1/geometry/blobs/$sha256');

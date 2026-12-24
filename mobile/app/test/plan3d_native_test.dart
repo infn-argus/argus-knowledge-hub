@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:argus_field/app/app.dart';
 import 'package:argus_field/app/router.dart';
+import 'package:argus_field/features/places/plan3d_marks.dart';
 import 'package:argus_field/features/places/plan3d_native.dart';
 import 'package:argus_field/features/places/plan3d_screen.dart';
 import 'package:argus_field/scene/camera.dart';
@@ -62,7 +63,7 @@ final _doc = SceneDocument(_room);
 String _uidOf(String kind) => _doc.entities.firstWhere((e) => e.kind == kind).record!.uid;
 
 void main() {
-  Future<(Running, _Renderer)> open(WidgetTester tester, {bool on = true, String query = '', bool cannot = false, http.Response? scene}) async {
+  Future<(Running, _Renderer)> open(WidgetTester tester, {bool on = true, String query = '', bool cannot = false, http.Response? scene, Map<String, http.Response> routes = const {}}) async {
     final renderer = _Renderer(cannot: cannot);
     final app = await start(tester,
         stored: {...signedIn, if (on) 'argus.pref.native-3d': '1'},
@@ -70,6 +71,7 @@ void main() {
           sceneRendererProvider.overrideWithValue(() => renderer),
           embeddedPageProvider.overrideWithValue((context, ref, page) => Text('embedded $page')),
         ]);
+    app.server.routes.addAll(routes);
     app.server.routes['GET /v1/plans/p1/scene3d'] = scene ?? _json(_room);
     app.server.routes['GET /v1/plans/p1/image'] = http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
     ProviderScope.containerOf(tester.element(find.byType(ArgusFieldApp))).read(routerProvider).go('/plan/p1/3d$query');
@@ -158,6 +160,112 @@ void main() {
     final (_, renderer) = await open(tester, query: '?focus=unknown&in=$rack');
     expect(renderer.selected, rack);
     expect((renderer.camera!.target - renderer.shapes!.boxOf(rack)!.centre).length, lessThan(1e-6));
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var k = 0; k < 8; k++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('a thing is found by its name, shown even where its layer was off, and gone to', (tester) async {
+    final (_, renderer) = await open(tester);
+    final zone = _doc.entities.firstWhere((e) => e.kind == 'zone').record!;
+    await tester.tap(find.byKey(const Key('plan3d-find')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('plan3d-find-text')), 'zzzz');
+    await tester.pump();
+    expect(find.text('Nothing on this plan is called this.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('plan3d-find-text')), zone.title);
+    await tester.pump();
+    await tester.tap(find.byKey(Key('plan3d-found-${zone.uid}')));
+    await settle(tester);
+    expect(renderer.selected, zone.uid);
+    expect(renderer.layers, contains('zones'));
+    expect((renderer.camera!.target - renderer.shapes!.boxOf(zone.uid)!.centre).length, lessThan(1e-6));
+  });
+
+  Plan3DMarks marks(WidgetTester tester) => tester
+      .widgetList<CustomPaint>(find.byType(CustomPaint)).map((p) => p.painter).whereType<Plan3DMarks>().single;
+
+  testWidgets('its relations are told, drawn as lines, and lead to the other one', (tester) async {
+    final (_, renderer) = await open(tester);
+    final r = _doc.relations.first;
+    renderer.touched = r.from;
+    await tester.tap(find.byKey(const Key('plan3d-surface')));
+    await tester.pump();
+    expect(marks(tester).relations, isEmpty);
+    await tester.tap(find.byKey(const Key('plan3d-relations')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('plan3d-relations-lines')));
+    await tester.pump();
+    expect(marks(tester).relations.length, _doc.relationsOf(r.from).length);
+    final k = _doc.relationsOf(r.from).indexWhere((x) => x.to == r.to);
+    await tester.tap(find.byKey(Key('plan3d-relation-$k')));
+    await settle(tester);
+    expect(renderer.selected, r.to);
+    expect(marks(tester).relations.length, _doc.relationsOf(r.to).length);
+  });
+
+  Map<String, Object?> way({bool found = true}) => {
+        'from': {'uid': 'a', 'name': 'Entrance'},
+        'to': {'uid': 'b', 'name': 'Pump'},
+        'found': found,
+        if (!found) 'reason': 'No way is drawn on this plan yet.',
+        if (found) ...{
+          'm': 61.2,
+          'minutes': 1,
+          'legs': [
+            {'plan': {'uid': 'p1', 'name': 'Ground floor'}, 'points': [[1, 2], [5, 2], [5, 9]], 'm': 11, 'by': [{'kind': 'door', 'name': null}],
+             'then': {'kind': 'stairs', 'to_plan': 'First floor'}},
+            {'plan': {'uid': 'p2', 'name': 'First floor'}, 'points': [[1, 1], [3, 1]], 'm': 50.2, 'by': []},
+          ],
+          'restricted': [{'uid': 'z', 'name': 'Bunker', 'why': 'Radiation area'}],
+          'unsure': ['The stairs are not measured.'],
+        },
+      };
+
+  testWidgets('the way to walk to a thing: asked from where, drawn, and told with what is not entered freely', (tester) async {
+    final (app, renderer) = await open(tester);
+    app.server.routes['GET /v1/routes'] = _json(way());
+    final rack = _uidOf('rack'), room = _doc.entities.firstWhere((e) => e.kind == 'room').record!;
+    renderer.touched = rack;
+    await tester.tap(find.byKey(const Key('plan3d-surface')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('plan3d-way')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('plan3d-find-text')), room.title);
+    await settle(tester);
+    await tester.tap(find.byKey(Key('plan3d-found-${room.uid}')));
+    await settle(tester);
+    final asked = app.server.requests.lastWhere((r) => r.url.path == '/v1/routes').url.queryParameters;
+    expect((asked['from'], asked['to'], asked['step_free']), (room.uid, rack, null));
+    expect(find.text('61 m, about 1 min from Entrance'), findsOneWidget);
+    expect(find.textContaining('Bunker: Radiation area'), findsOneWidget);
+    expect(find.textContaining('ask before you go'), findsOneWidget);
+    expect(find.text('Then the stairs to First floor'), findsOneWidget);
+    expect(marks(tester).way, [(1.0, 2.0), (5.0, 2.0), (5.0, 9.0)], reason: 'only what is on this plan');
+
+    await tester.ensureVisible(find.byKey(const Key('plan3d-route-steps')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('plan3d-route-steps')));
+    await settle(tester);
+    expect(app.server.requests.lastWhere((r) => r.url.path == '/v1/routes').url.queryParameters['step_free'], 'true');
+
+    await tester.ensureVisible(find.byKey(const Key('plan3d-route-close')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('plan3d-route-close')));
+    await tester.pump();
+    expect(marks(tester).way, isEmpty);
+    expect(find.byKey(const Key('plan3d-about')), findsOneWidget);
+  });
+
+  testWidgets('opened with a way to walk, it is found at once; where there is none, the reason is said', (tester) async {
+    final (app, _) = await open(tester, query: '?from=a&to=b&steps=no', routes: {'GET /v1/routes': _json(way(found: false))});
+    await settle(tester);
+    expect(app.server.requests.lastWhere((r) => r.url.path == '/v1/routes').url.queryParameters, {'from': 'a', 'to': 'b', 'step_free': 'true'});
+    expect(find.text('No way is drawn on this plan yet.'), findsOneWidget);
+    expect(marks(tester).way, isEmpty);
   });
 
   testWidgets('what is shown can be chosen', (tester) async {

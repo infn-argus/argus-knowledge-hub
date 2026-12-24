@@ -180,7 +180,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/plan/:uid/3d',
           builder: (_, s) => Plan3DScreen(planUid: s.pathParameters['uid']!, focus: s.uri.queryParameters['focus'],
-              inUid: s.uri.queryParameters['in'])),
+              inUid: s.uri.queryParameters['in'], from: s.uri.queryParameters['from'], to: s.uri.queryParameters['to'],
+              stepFree: s.uri.queryParameters['steps'] == 'no')),
       GoRoute(
           path: '/plan/:uid',
           builder: (_, s) => PlanScreen(planUid: s.pathParameters['uid']!, assetUid: s.uri.queryParameters['asset'],

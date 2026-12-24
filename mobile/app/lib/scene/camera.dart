@@ -92,6 +92,15 @@ class OrbitCamera {
     return Offset(view.width / 2 + d.dot(right) * k, view.height / 2 - d.dot(up) * k);
   }
 
+  /// The part of a line that is in front of the eye; null when none is.
+  (Offset, Offset)? projectLine(Vector3 a, Vector3 b, Size view) {
+    final za = (a - eye).dot(forward), zb = (b - eye).dot(forward), z = near * 1.001;
+    if (za < z && zb < z) return null;
+    final p = za < z ? a + (b - a) * ((z - za) / (zb - za)) : a, q = zb < z ? b + (a - b) * ((z - zb) / (za - zb)) : b;
+    final from = project(p, view), to = project(q, view);
+    return from == null || to == null ? null : (from, to);
+  }
+
   /// Near and far follow the distance, so that things far apart in a large plan are still told apart.
   double get near => (distance / 100).clamp(0.05, 2);
   double get far => math.max(200, distance * 12);
