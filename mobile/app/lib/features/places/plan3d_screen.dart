@@ -15,11 +15,15 @@ import 'plan3d_native.dart';
 ///
 /// With "New 3D view" on in the settings the app draws it itself ([NativePlan3D]); where it cannot, the web's is shown.
 class Plan3DScreen extends ConsumerStatefulWidget {
-  const Plan3DScreen({super.key, required this.planUid, this.focus, this.inUid});
+  const Plan3DScreen({super.key, required this.planUid, this.focus, this.inUid, this.from, this.to, this.stepFree = false});
 
   final String planUid;
   final String? focus;
   final String? inUid;
+
+  /// The way to walk, between two records, when one is asked for.
+  final String? from, to;
+  final bool stepFree;
 
   @override
   ConsumerState<Plan3DScreen> createState() => _Plan3DScreenState();
@@ -31,7 +35,7 @@ class _Plan3DScreenState extends ConsumerState<Plan3DScreen> {
   @override
   Widget build(BuildContext context) {
     if (ref.watch(native3dProvider) && !_cannot) {
-      return NativePlan3D(planUid: widget.planUid, focus: widget.focus, inUid: widget.inUid, cannot: () {
+      return NativePlan3D(planUid: widget.planUid, focus: widget.focus, inUid: widget.inUid, from: widget.from, to: widget.to, stepFree: widget.stepFree, cannot: () {
         if (!mounted || _cannot) return;
         setState(() => _cannot = true);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -41,6 +45,9 @@ class _Plan3DScreenState extends ConsumerState<Plan3DScreen> {
     final page = ref.read(activeConfigProvider).webLink('/embed/plans/${widget.planUid}/3d', {
       'focus': ?widget.focus,
       'in': ?widget.inUid,
+      'from': ?widget.from,
+      'to': ?widget.to,
+      if (widget.stepFree) 'steps': 'no',
     });
     return Scaffold(
       appBar: AppBar(title: const Text('3D')),

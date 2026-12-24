@@ -3,7 +3,9 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:argus_field/scene/camera.dart';
+import 'package:argus_field/features/places/plan3d_marks.dart';
 import 'package:argus_field/scene/document.dart';
+import 'package:argus_field/scene/find.dart';
 import 'package:argus_field/scene/shapes.dart';
 import 'package:flutter/widgets.dart' show Offset, Size;
 import 'package:flutter_test/flutter_test.dart';
@@ -101,6 +103,11 @@ void main() {
           expect(hit, isTrue, reason: '${w['kind']} of ${w['owner']}');
         }
 
+        // Where the lines of relations end.
+        final ends = (want['anchors']! as Map).cast<String, Object?>();
+        expect(doc.anchors.length, ends.length);
+        ends.forEach((uid, at) => expect(_close(doc.anchors[uid]!.storage, _nums(at)), isTrue, reason: 'the end at $uid'));
+
         final wantedLines = (want['polylines']! as List).cast<Map<String, Object?>>();
         final points = [for (final l in shapes.lines) for (var k = 0; k < l.points.length; k += 3) l.points.sublist(k, k + 3)];
         for (final w in wantedLines) {
@@ -192,6 +199,46 @@ void main() {
     });
   });
 
+  group('finding', () {
+    const records = [
+      SceneRecord(uid: '1', key: 'LNF-AC-0043', name: 'Fan coil', type: 'Air Conditioner'),
+      SceneRecord(uid: '2', key: 'TCV-2', name: 'Cooling valve', type: 'Valve'),
+      SceneRecord(uid: '3', key: 'M-1', name: 'Motor (valve TCV-2)', type: 'Motor'),
+      SceneRecord(uid: '4', key: 'Q10', name: 'Quadrupole', type: 'Magnet'),
+      SceneRecord(uid: '5', key: 'Q2', name: 'Quadrupole', type: 'Magnet'),
+      SceneRecord(uid: '6', name: 'Sala perché', type: 'Room'),
+    ];
+    List<String> found(String text) => [for (final r in findIn(records, text)) r.uid];
+
+    test('whatever the separators, accents and order of words', () {
+      expect(found('ac 43'), ['1']);
+      expect(found('PERCHE'), ['6']);
+      expect(found('valve cooling'), ['2']);
+      expect(found('q'), isEmpty, reason: 'one letter finds nothing');
+    });
+
+    test('what is called so first, what mentions it after, numbers as numbers', () {
+      expect(found('tcv2'), ['2', '3']);
+      expect(found('magnet'), ['5', '4']);
+    });
+
+    test('everything that can be selected can be found, once', () {
+      final desks = _doc('annex-desks'), uids = [for (final r in desks.selectable) r.uid];
+      expect(uids.toSet().length, uids.length);
+      expect(uids, containsAll(desks.records.keys));
+      for (final uid in desks.byRecord.keys) {
+        expect(desks.layers.map((l) => l.id), contains(desks.layerOf(uid)));
+      }
+    });
+  });
+
+  test('a relation is an arc from one end to the other, over both', () {
+    final a = Vector3(1, 1, 2), b = Vector3(9, 2, 8), arc = relationArc(a, b);
+    expect((arc.first - a).length, lessThan(1e-6));
+    expect((arc.last - b).length, lessThan(1e-6));
+    expect(arc[12].y, greaterThan(2));
+  });
+
   group('the camera', () {
     const view = Size(400, 700);
     final c = OrbitCamera.fit(width: 40, depth: 15, floorY: 0, aspect: view.width / view.height);
@@ -226,6 +273,16 @@ void main() {
       final p = c.onFloor(at, view, 0)!, near = c.zoomed(3, at, view);
       expect(near.distance, closeTo(c.distance / 3, 1e-6));
       expect((near.project(p, view)! - at).distance, lessThan(1));
+    });
+
+    test('a line is drawn from where it comes into sight', () {
+      final near = OrbitCamera(target: Vector3(0, 1, 0), tilt: 0.1, distance: 5);
+      final behind = near.eye - near.forward * 10, ahead = Vector3(0, 0, 0);
+      expect(near.project(behind, view), isNull);
+      final (from, to) = near.projectLine(behind, ahead, view)!;
+      expect((to - near.project(ahead, view)!).distance, lessThan(0.01));
+      expect(from.dx.isFinite && from.dy.isFinite, isTrue);
+      expect(near.projectLine(behind, behind - near.forward, view), isNull);
     });
 
     test('goes to a thing by the shorter way round', () {

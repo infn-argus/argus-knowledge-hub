@@ -7,23 +7,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vector_math/vector_math.dart' show Vector3;
 
 import '../../app/providers.dart';
 import '../../scene/camera.dart';
 import '../../scene/document.dart';
 import '../../scene/renderer/scene_renderer.dart';
+import '../../scene/route.dart';
 import '../../scene/shapes.dart';
 import '../../widgets/common.dart';
+import 'plan3d_marks.dart';
+import 'plan3d_sheets.dart';
 
 /// A plan in 3D drawn by the app itself (docs/3d-architecture.md, P4; Settings → New 3D view). One finger turns the
 /// view, two move and zoom it, a tap says what a thing is and opens it. [focus] is selected and gone to when it opens
 /// ([inUid], the room or rack it is in, when it has no point of its own). [cannot] is told when this device cannot
 /// draw it: the web's page is shown instead.
 class NativePlan3D extends ConsumerStatefulWidget {
-  const NativePlan3D({super.key, required this.planUid, this.focus, this.inUid, required this.cannot});
+  const NativePlan3D({super.key, required this.planUid, this.focus, this.inUid, this.from, this.to, this.stepFree = false, required this.cannot});
 
   final String planUid;
   final String? focus, inUid;
+
+  /// The way to walk, between two records, when one is asked for.
+  final String? from, to;
+  final bool stepFree;
   final VoidCallback cannot;
 
   @override
@@ -82,6 +90,12 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
   Size _size = Size.zero;
   Set<String>? _layers;
   String? _picked;
+
+  /// Relations as lines: of what is selected, or all when nothing is.
+  bool _lines = false;
+  late String? _from = widget.from, _to = widget.to;
+  late bool _stepFree = widget.stepFree;
+  AsyncValue<RouteAnswer>? _route;
   bool _gone = false;
 
   /// The plan's drawing, kept while the view is open.
@@ -138,6 +152,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
       ..showLayers(_layers!)
       ..select(_picked, rgbOf(doc.selected));
     unawaited(_models(shapes));
+    if (_from != null && _to != null) unawaited(_findWay());
   }
 
   /// The uploaded models, one after the other; one that cannot be had stays a box of its size.
@@ -182,6 +197,68 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
     _renderer.select(uid, rgbOf(_shapes?.document.selected));
   }
 
+  /// Chosen by its name: shown even where its layer was off, and gone to.
+  void _choose(String uid) {
+    final shapes = _shapes!, box = shapes.boxOf(uid), layer = shapes.document.layerOf(uid);
+    if (!_layers!.contains(layer)) {
+      setState(() => _layers = {..._layers!, layer});
+      _renderer.showLayers(_layers!);
+    }
+    _select(uid);
+    if (box != null) _goTo(_camera!.goingTo(box, _size.width / _size.height));
+  }
+
+  Future<void> _find() async {
+    final uid = await FindRecordSheet.show(context, title: 'Find on this plan', document: _shapes!.document);
+    if (uid != null && !_gone) _choose(uid);
+  }
+
+  Future<void> _relations(String uid) async {
+    final other = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => RelationsSheet(document: _shapes!.document, uid: uid, lines: _lines, showLines: (v) => setState(() => _lines = v)),
+    );
+    if (other != null && !_gone) _choose(other);
+  }
+
+  /// Asks where from, then for the way to [to].
+  Future<void> _wayTo(String to) async {
+    final from = await FindRecordSheet.show(context, title: 'From where?', document: _shapes!.document, everywhere: true);
+    if (from == null || _gone) return;
+    _from = from;
+    _to = to;
+    await _findWay();
+  }
+
+  Future<void> _findWay() async {
+    final from = _from!, to = _to!, stepFree = _stepFree;
+    setState(() => _route = const AsyncLoading());
+    final answer = await AsyncValue.guard(() => ref.read(locationRepositoryProvider).route(from: from, to: to, stepFree: stepFree));
+    if (_gone || _from != from || _to != to || _stepFree != stepFree || _route == null) return;
+    setState(() => _route = answer);
+    // The panel has changed the view's size by then.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_gone || _camera == null) return;
+      final way = _way2d(answer);
+      if (way.isEmpty) return;
+      final box = ShapeBox(), y = _shapes!.document.floorY;
+      for (final (x, z) in way) {
+        box.add(Vector3(x, y, z));
+      }
+      _goTo(_camera!.goingTo(box, _size.width / _size.height));
+    });
+  }
+
+  /// The way on this plan.
+  List<(double, double)> _way2d(AsyncValue<RouteAnswer>? r) =>
+      r?.value?.legs.where((l) => l.planUid == widget.planUid).expand((l) => l.points).toList() ?? const [];
+
+  void _openLeg(String planUid) => context.push(Uri(path: '/plan/$planUid/3d',
+      queryParameters: {'from': _from!, 'to': _to!, if (_stepFree) 'steps': 'no'}).toString());
+
   void _sized(Size size) {
     if (size.isEmpty) return;
     final first = _camera == null;
@@ -200,6 +277,17 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
           child: StatefulBuilder(
             builder: (_, redraw) => SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (doc.relations.isNotEmpty)
+                  SwitchListTile(
+                    key: const Key('plan3d-all-relations'),
+                    title: const Text('Relations as lines'),
+                    subtitle: const Text('Of what is selected; all of them when nothing is'),
+                    value: _lines,
+                    onChanged: (on) {
+                      setState(() => _lines = on);
+                      redraw(() {});
+                    },
+                  ),
                 for (final l in doc.layers)
                   SwitchListTile(
                     key: Key('plan3d-layer-${l.id}'),
@@ -227,6 +315,12 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
       appBar: AppBar(title: Text(doc?.name ?? '3D'), actions: [
         if (shapes != null) ...[
           IconButton(
+            key: const Key('plan3d-find'),
+            tooltip: 'Find on this plan',
+            icon: const Icon(Icons.search),
+            onPressed: _find,
+          ),
+          IconButton(
             key: const Key('plan3d-whole'),
             tooltip: 'The whole plan',
             icon: const Icon(Icons.zoom_out_map),
@@ -246,13 +340,28 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
               ? const Center(child: CircularProgressIndicator())
               : Column(children: [
                   Expanded(child: _view(shapes)),
-                  if (_picked != null)
+                  if (_route case final route?)
+                    RoutePanel(
+                      answer: route,
+                      planUid: widget.planUid,
+                      stepFree: _stepFree,
+                      setStepFree: (v) {
+                        _stepFree = v;
+                        unawaited(_findWay());
+                      },
+                      fromElsewhere: () => _wayTo(_to!),
+                      openPlan: _openLeg,
+                      close: () => setState(() => _route = null),
+                    )
+                  else if (_picked != null)
                     _About(
                       document: shapes.document,
                       uid: _picked!,
                       goTo: shapes.boxOf(_picked!) == null
                           ? null
                           : () => _goTo(_camera!.goingTo(shapes.boxOf(_picked!)!, _size.width / _size.height)),
+                      wayThere: () => _wayTo(_picked!),
+                      relations: () => _relations(_picked!),
                       close: () => _select(null),
                     ),
                 ]),
@@ -269,7 +378,18 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with SingleTickerPr
           child: Stack(children: [
             Positioned.fill(child: ColoredBox(color: const Color(0xffeef2f7), child: _renderer.view(context, failed: _cannot))),
             Positioned.fill(
-              child: IgnorePointer(child: CustomPaint(painter: _Marks(shapes, _camera!, _picked, _layers!, Theme.of(context).textTheme.labelLarge!))),
+              child: IgnorePointer(child: CustomPaint(
+                painter: Plan3DMarks(
+                  shapes: shapes,
+                  camera: _camera!,
+                  picked: _picked,
+                  layers: _layers!,
+                  // Not over a way to walk, which they would cover.
+                  relations: !_lines || _route != null ? const [] : _picked == null ? shapes.document.relations : shapes.document.relationsOf(_picked!),
+                  way: _way2d(_route),
+                  style: Theme.of(context).textTheme.labelLarge!,
+                ),
+              )),
             ),
             if (shapes.document.scaleFrom != 'map')
               Positioned(
@@ -323,69 +443,20 @@ class _GesturesState extends State<_Gestures> {
       );
 }
 
-/// What is written over the picture: the name of what is selected, and the number of open tickets on things.
-class _Marks extends CustomPainter {
-  _Marks(this.shapes, this.camera, this.picked, this.layers, this.style);
-
-  final SceneShapes shapes;
-  final OrbitCamera camera;
-  final String? picked;
-  final Set<String> layers;
-  final TextStyle style;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final doc = shapes.document;
-    // Marks that would cover each other are one, with their number together; what is selected says its own below.
-    final marks = <(Offset, int)>[];
-    for (final t in doc.tickets) {
-      final uid = uidOf(t.at), box = uid == null || uid == picked ? null : shapes.boxOf(uid);
-      if (box == null || !layers.contains(doc.byRecord[uid]?.layer ?? 'devices')) continue;
-      final at = camera.project(box.centre..y = box.max.y + 0.3, size);
-      if (at == null) continue;
-      final k = marks.indexWhere((m) => (m.$1 - at).distance < 20);
-      k < 0 ? marks.add((at, 1)) : marks[k] = (marks[k].$1, marks[k].$2 + 1);
-    }
-    for (final (at, n) in marks) {
-      canvas.drawCircle(at, 10, Paint()..color = const Color(0xffdc2626));
-      final text = _text('$n', style.copyWith(color: Colors.white, fontSize: 12));
-      text.paint(canvas, at - Offset(text.width / 2, text.height / 2));
-    }
-    final box = picked == null ? null : shapes.boxOf(picked!), record = picked == null ? null : doc.record(picked!);
-    if (box == null || record == null) return;
-    final at = camera.project(box.centre..y = box.max.y, size);
-    if (at == null) return;
-    final text = _text(record.title, style.copyWith(color: Colors.white), size.width * 0.7);
-    final where = Rect.fromCenter(center: at - Offset(0, text.height / 2 + 16), width: text.width + 16, height: text.height + 8);
-    final fill = Paint()..color = const Color(0xffea580c);
-    canvas
-      ..drawPath(Path()..addPolygon([at, where.bottomCenter + const Offset(-7, -1), where.bottomCenter + const Offset(7, -1)], true), fill)
-      ..drawRRect(RRect.fromRectAndRadius(where, const Radius.circular(6)), fill);
-    text.paint(canvas, where.topLeft + const Offset(8, 4));
-  }
-
-  TextPainter _text(String s, TextStyle style, [double most = double.infinity]) =>
-      TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, maxLines: 1, ellipsis: '…')..layout(maxWidth: most);
-
-  @override
-  bool shouldRepaint(_Marks old) =>
-      old.camera != camera || old.picked != picked || old.shapes != shapes || old.layers != layers || old.style != style;
-}
-
 /// What is selected: its name and type, and the ways on.
 class _About extends StatelessWidget {
-  const _About({required this.document, required this.uid, required this.goTo, required this.close});
+  const _About({required this.document, required this.uid, required this.goTo, required this.wayThere, required this.relations, required this.close});
 
   final SceneDocument document;
   final String uid;
   final VoidCallback? goTo;
-  final VoidCallback close;
+  final VoidCallback wayThere, relations, close;
 
   @override
   Widget build(BuildContext context) {
     final record = document.record(uid), entity = document.byRecord[uid];
     if (record == null) return const SizedBox.shrink();
-    final rack = entity?.kind == 'rack' ? uid : document.rackOf(uid), tickets = document.ticketsOf(uid).length;
+    final rack = entity?.kind == 'rack' ? uid : document.rackOf(uid), tickets = document.ticketsOf(uid).length, related = document.relationsOf(uid).length;
     final unsure = entity != null && !entity.area && entity.role == 'equipment' && entity.uncertaintyM >= 0.55 ? entity.uncertaintyM : null;
     final more = [
       if (entity?.onPlan != null) 'Placed on the plan ${entity!.onPlan}.',
@@ -415,6 +486,8 @@ class _About extends StatelessWidget {
             Wrap(spacing: 8, children: [
               FilledButton(key: const Key('plan3d-open'), onPressed: () => context.push('/asset/$uid'), child: const Text('Open')),
               if (goTo != null) TextButton(key: const Key('plan3d-goto'), onPressed: goTo, child: const Text('Go to it')),
+              TextButton(key: const Key('plan3d-way'), onPressed: wayThere, child: const Text('How do I get there?')),
+              if (related > 0) TextButton(key: const Key('plan3d-relations'), onPressed: relations, child: Text('Relations ($related)')),
               if (rack != null)
                 TextButton(
                   key: const Key('plan3d-rack'),
