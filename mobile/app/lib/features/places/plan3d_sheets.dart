@@ -153,13 +153,16 @@ String _far(double m) => m < 1000 ? '${m.round()} m' : '${(m / 1000).toStringAsF
 /// The way to walk to a record: how far, what it goes through, plan by plan.
 class RoutePanel extends StatelessWidget {
   const RoutePanel({super.key, required this.answer, required this.planUid, required this.stepFree, required this.setStepFree,
-      required this.fromElsewhere, required this.openPlan, required this.close});
+      required this.fromElsewhere, required this.openPlan, this.walkIt, required this.close});
 
   final AsyncValue<RouteAnswer> answer;
   final String planUid;
   final bool stepFree;
   final ValueChanged<bool> setStepFree;
   final VoidCallback fromElsewhere, close;
+
+  /// Null when none of it is on this plan.
+  final VoidCallback? walkIt;
   final void Function(String planUid) openPlan;
 
   @override
@@ -218,6 +221,8 @@ class RoutePanel extends StatelessWidget {
                 Text('Worked out on this phone, without the network. What was closed or changed since you last opened this plan online is not known.',
                     key: const Key('plan3d-route-kept'), style: theme.textTheme.bodySmall),
               Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, children: [
+                if (!answer.isLoading && walkIt != null)
+                  FilledButton.tonalIcon(key: const Key('plan3d-route-walk'), onPressed: walkIt, icon: const Icon(Icons.directions_walk), label: const Text('Walk it')),
                 TextButton(key: const Key('plan3d-route-from'), onPressed: fromElsewhere, child: const Text('From somewhere else')),
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   const Text('Without steps'),

@@ -15,7 +15,8 @@ import 'plan3d_native.dart';
 ///
 /// With "New 3D view" on in the settings the app draws it itself ([NativePlan3D]); where it cannot, the web's is shown.
 class Plan3DScreen extends ConsumerStatefulWidget {
-  const Plan3DScreen({super.key, required this.planUid, this.focus, this.inUid, this.from, this.to, this.stepFree = false});
+  const Plan3DScreen({super.key, required this.planUid, this.focus, this.inUid, this.from, this.to, this.stepFree = false,
+      this.tour, this.stop = 1, this.playing = false, this.aloud = false});
 
   final String planUid;
   final String? focus;
@@ -24,6 +25,11 @@ class Plan3DScreen extends ConsumerStatefulWidget {
   /// The way to walk, between two records, when one is asked for.
   final String? from, to;
   final bool stepFree;
+
+  /// The tour followed, and its stop (the first is 1); whether it goes on by itself, and is read aloud.
+  final String? tour;
+  final int stop;
+  final bool playing, aloud;
 
   @override
   ConsumerState<Plan3DScreen> createState() => _Plan3DScreenState();
@@ -35,7 +41,11 @@ class _Plan3DScreenState extends ConsumerState<Plan3DScreen> {
   @override
   Widget build(BuildContext context) {
     if (ref.watch(native3dProvider) && !_cannot) {
-      return NativePlan3D(planUid: widget.planUid, focus: widget.focus, inUid: widget.inUid, from: widget.from, to: widget.to, stepFree: widget.stepFree, cannot: () {
+      return NativePlan3D(
+          // A page put in the place of another keeps its state: another plan, or another stop, is another view.
+          key: ValueKey((widget.planUid, widget.focus, widget.inUid, widget.from, widget.to, widget.tour, widget.stop)),
+          planUid: widget.planUid, focus: widget.focus, inUid: widget.inUid, from: widget.from, to: widget.to, stepFree: widget.stepFree,
+          tour: widget.tour, stop: widget.stop, playing: widget.playing, aloud: widget.aloud, cannot: () {
         if (!mounted || _cannot) return;
         setState(() => _cannot = true);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -48,6 +58,8 @@ class _Plan3DScreenState extends ConsumerState<Plan3DScreen> {
       'from': ?widget.from,
       'to': ?widget.to,
       if (widget.stepFree) 'steps': 'no',
+      'tour': ?widget.tour,
+      if (widget.tour != null) 'stop': '${widget.stop}',
     });
     return Scaffold(
       appBar: AppBar(title: const Text('3D')),

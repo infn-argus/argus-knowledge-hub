@@ -10,6 +10,7 @@ import '../core/problem.dart';
 import '../domain/capture.dart';
 import '../scene/document.dart' show SceneDocument;
 import '../scene/route.dart' show RouteAnswer;
+import '../scene/tour.dart' show Tour;
 import '../scene/ways.dart';
 import '../domain/models.dart'
     show AssetLocation, AttributeDef, CockpitItem, IndoorInfo, LinkTarget, LocationObservationItem, MapFeatureItem,
@@ -599,6 +600,10 @@ class LocationRepository {
     final body = await _api.json((c) => c.invokeAPI('/v1/plans/$uid/scene3d', 'GET', [], null, {}, {}, null));
     return SceneDocument(_map(body));
   }
+
+  /// The workspace's tours of its plans in 3D: the published ones, and the drafts of who may change them.
+  Future<List<Tour>> tours() async =>
+      [for (final t in _list(await _api.json((c) => c.invokeAPI('/v1/tours', 'GET', [], null, {}, {}, null)))) Tour(_map(t))];
 
   /// The way to walk to a record, from another one.
   Future<RouteAnswer> route({required String from, required String to, bool stepFree = false}) async =>

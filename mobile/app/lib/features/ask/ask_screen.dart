@@ -326,7 +326,11 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
       return;
     }
     setState(() => _speaking = i);
-    await _voice.speak(spoken(turn.answer));
+    try {
+      await _voice.speak(spoken(turn.answer));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The voice of this device does not answer.')));
+    }
     if (mounted && _speaking == i) setState(() => _speaking = null);
   }
 

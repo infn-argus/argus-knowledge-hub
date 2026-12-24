@@ -652,13 +652,14 @@ second renderer and no second identity: a mode moves the camera, a tour lists pl
 
 | Mode | What moves | State |
 |---|---|---|
-| orbit | the camera about a point | web |
-| walk | the eyes, 1.65 m above the floor; arrows or W A S D, drag to look, buttons for touch | web |
-| fly | the same, up and down too | web |
-| tour | the camera, from stop to stop, in the mode each stop names | web |
+| orbit | the camera about a point | web, app |
+| walk | the eyes, 1.65 m above the floor; arrows or W A S D, drag to look, buttons for touch; in the app a thumb stick, a finger to look | web, app |
+| fly | the same, up and down too; in the app faster the higher one is | web, app |
+| tour | the camera, from stop to stop, in the mode each stop names | web, app |
 | AR | the device, through `T_device←site` (§8) | P7, P8 |
 
-The mode is a property of the view (`webapp/src/scene/renderers/three/walk.ts`), never of the scene, and what is
+The mode is a property of the view (`webapp/src/scene/renderers/three/walk.ts`, `mobile/app/lib/scene/camera.dart`),
+never of the scene, and what is
 selected is kept when it changes. On foot nothing stops the eyes at a wall yet: that comes with the navigation graph (§6).
 
 ### 16.2 A tour
@@ -702,8 +703,8 @@ say. Stops are reordered, retaken from the view, given their time, removed. Noth
 | T2 pictures and film | attachments | a stop's media, as attachments of records, by the reader's rights |
 | T3 site to equipment | building scenes (P8), levels | going down from the site's map to a building, a floor, a room; a stairs or lift transition in place of opening a page |
 | T4 paths (in part) | navigation graph (P6) | done: on foot, **Next** walks the drawn way to a stop on the same plan; to do: walls that stop the eyes |
-| T5 the app | native renderer (P4) | tours followed natively; until then in the app's embedded view of this page, online |
-| T6 offline | revisions, caching and revocation (P4, §9.6) | a tour kept with the scenes of its stops, and forgotten with the right to them |
+| T5 the app (done) | native renderer (P4) | tours followed in the app's own 3D, where it is switched on: the stop's words, read by the phone's voice when asked, on by itself or by hand, also over several plans; a way found is walked. Tours are made and changed on the web |
+| T6 offline (in part) | revisions, caching and revocation (P4, §9.6) | done: the tours read last are kept, and forgotten with the right to them; a stop opens without a network if its plan was opened before. To do: keeping the plans of all its stops when a tour is begun |
 | T7 on foot, in AR | alignment (P7), AR view (P8) | the same stops reached by walking to them: near one, its words; tour, stop and selection kept when changing mode |
 
 Loading as one goes and levels of detail (§9.5, §12) serve tours as they do the rest: a tour adds no loading of its own.
@@ -773,7 +774,7 @@ voice of the browser (the best one on the device, or the one chosen there; an on
 | **P1 Library core + compiler** | template engine and built-in templates; `geometry_definitions` table; resolver; frames, composition, provenance, uncertainty; compiler on top of `plan_layers.scene`; `GET /v1/plans/{uid}/scene3d`, `GET /v1/assets/{uid}/geometry`; golden and parity tests | parity to 1 mm on every fixture; schema-valid live responses; permission tests; `/scene` unchanged |
 | **P2 Web adapter** | three.js adapter (instancing, styles, typed actions); `Plan3DPage` on `scene3d` behind a switch until screenshot parity | screenshots and interaction conformance pass; switch removed |
 | P3 Flutter benchmark (in part) | prototypes, `argus_ar` minimal, Flutter ≥ 3.47.6, app version header | report; backend chosen |
-| P4 Flutter renderer, revisions, offline | **in part**: the native renderer beside the WebView, off unless switched on in Settings (`mobile/app/lib/scene/`: document, shapes, camera, renderer behind an interface; parity with the fixtures in `test/scene3d_test.dart`). With search, relations and routes. Missing: tours, walking and moving things in it; WebView 3D removed after parity; revision counter, complete patches. Plans opened once open again offline, and are dropped when what the person may do changes (§9.6) | parity with the web on fixtures; offline from cache; revocation test |
+| P4 Flutter renderer, revisions, offline | **in part**: the native renderer beside the WebView, off unless switched on in Settings (`mobile/app/lib/scene/`: document, shapes, camera, renderer behind an interface; parity with the fixtures in `test/scene3d_test.dart`). With search, relations, routes, walking, flying and tours. Missing: moving things in it; WebView 3D removed after parity; revision counter, complete patches. Plans opened once open again offline, and are dropped when what the person may do changes (§9.6) | parity with the web on fixtures; offline from cache; revocation test |
 | P5 Geometry management (in part) | 3D tab; secure import pipeline; blobs; points; proposals | GLB on a product model shown on web and app; units mount by points; cables on ports |
 | P6 Navigation (in part) | graph, authoring, routing, offline routing, 2D/3D/walkthrough; tours' paths (T4) | routes correct per profile and viewer |
 | P7 AR alignment + validation | references, label capture, solver, quality, validation mode, metrics, replay | §10 acceptance at ANNEX and AB1 before release |

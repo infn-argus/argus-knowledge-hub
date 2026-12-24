@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
@@ -38,7 +41,12 @@ abstract class Voice {
   bool get canListenWhileSpeaking;
 }
 
-class DeviceVoice implements Voice {
+/// A voice that can read a text in its own language, whatever the phone's is.
+abstract class SpeaksLanguages {
+  Future<void> speakIn(String language, String text);
+}
+
+class DeviceVoice implements Voice, SpeaksLanguages {
   final _speech = SpeechToText();
   final _tts = FlutterTts();
   bool? _ready;
@@ -47,6 +55,14 @@ class DeviceVoice implements Voice {
   void Function(double)? _onLevel;
   void Function()? _onWord;
   String _heard = '';
+
+  /// Counts what was asked to be said, and to be quiet.
+  int _turn = 0;
+
+  /// The voice was last set to another language than the phone's.
+  bool _foreign = false;
+  static const _noVoice = 'The voice of this device does not answer.';
+  double? _rate;
 
   @override
   bool get canListenWhileSpeaking => false;
@@ -123,22 +139,71 @@ class DeviceVoice implements Voice {
   }
 
   @override
-  Future<void> speak(String text, {void Function()? onWord}) async {
-    _onWord = onWord;
+  Future<void> speak(String text, {void Function()? onWord}) => _say(++_turn, text, onWord: onWord);
+
+  @override
+  Future<void> speakIn(String language, String text) => _say(++_turn, text, language: language);
+
+  /// Says it, in the phone's own language unless another is given and known, and returns when it is said or another turn
+  /// began.
+  Future<void> _say(int turn, String text, {String? language, void Function()? onWord}) async {
+    final own = PlatformDispatcher.instance.locale.toLanguageTag();
+    var known = await _knows(language ?? own);
+    if (!known) {
+      await _wake();
+      known = await _knows(language ?? own);
+    }
+    if (turn != _turn) return;
+    final other = known && language != null;
+    if (other || _foreign) await _tts.setLanguage(other ? language : own);
+    _foreign = other;
     await _tts.awaitSpeakCompletion(true);
-    await _tts.speak(text);
-    _onWord = null;
+    if (turn != _turn) return;
+    _onWord = onWord;
+    final begun = Completer<bool>();
+    void tell(bool on) => begun.isCompleted ? null : begun.complete(on);
+    _tts.setStartHandler(() => tell(true));
+    final said = _tts.speak(text).then((_) => true);
+    final late = Timer(const Duration(seconds: 8), () => tell(false));
+    if (await Future.any([said, begun.future]).whenComplete(late.cancel)) {
+      // Far longer than the slowest voice takes: an engine that ends halfway does not say so either.
+      await said.timeout(Duration(seconds: 15 + text.length ~/ 5), onTimeout: () => throw StateError(_noVoice));
+      if (turn == _turn) _onWord = null;
+      return;
+    }
+    unawaited(said.then<void>((_) {}, onError: (_) {}));
+    if (turn != _turn) return;
+    await quiet();
+    throw StateError(_noVoice);
+  }
+
+  Future<bool> _knows(String language) async => await _tts.isLanguageAvailable(language) == true;
+
+  /// Android puts an idle speech engine away. It then knows no language, and what it is told to say is lost without a
+  /// word, for the plugin does not notice: it is started anew, and set as it was.
+  Future<void> _wake() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final engine = await _tts.getDefaultEngine;
+      if (engine is! String) return;
+      await _tts.setEngine(engine).timeout(const Duration(seconds: 5));
+      _foreign = false;
+      if (_rate case final rate?) await _tts.setSpeechRate(rate);
+    } catch (_) {
+      // Said to its caller when it does not speak.
+    }
   }
 
   @override
   Future<void> quiet() async {
+    _turn++;
     _onWord = null;
     await _tts.stop();
   }
 
   // flutter_tts: 0.5 is the normal pace on Android and iOS.
   @override
-  Future<void> setRate(double rate) => _tts.setSpeechRate(0.5 * rate);
+  Future<void> setRate(double rate) => _tts.setSpeechRate(_rate = 0.5 * rate);
 }
 
 /// The answer as it should be heard: no Markdown marks, no link targets, no code fences.

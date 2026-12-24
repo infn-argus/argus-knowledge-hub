@@ -11,6 +11,9 @@ import 'shapes.dart' show ShapeBox;
 /// Its vertical field of view, the web's own.
 const fovY = 45 * math.pi / 180;
 
+/// How high the eyes of a person on foot are above the floor; the web's own.
+const eyeM = 1.65;
+
 /// Where the view turns around ([target]), and from where it is seen: [turn] about the vertical (0: from the south, the
 /// bottom of the drawing), [tilt] above the floor, [distance] away. Metres and radians, y up.
 class OrbitCamera {
@@ -30,6 +33,49 @@ class OrbitCamera {
         target: Vector3(width / 2, floorY, depth / 2),
         distance: math.max(3, 1.18 * math.max(width / 2 / (half * math.max(aspect, 0.1)), depth / 2 / half * 0.75)));
   }
+
+  /// Looking from [eye] at [target].
+  factory OrbitCamera.from(Vector3 eye, Vector3 target) {
+    final back = eye - target, d = back.length;
+    if (d < 1e-6) return OrbitCamera(target: target.clone(), tilt: 0, distance: 0.1);
+    // Straight down has no side of its own: north is up, as on the drawing.
+    final flat = math.sqrt(back.x * back.x + back.z * back.z);
+    return OrbitCamera(target: target.clone(), turn: flat < 1e-6 ? 0 : math.atan2(back.x, back.z),
+        tilt: math.asin((back.y / d).clamp(-1.0, 1.0)).clamp(-_steepest, _steepest), distance: d);
+  }
+
+  /// The same view, turning about a point just ahead: how one looks around on foot or in flight.
+  OrbitCamera get near4 => copyWith(target: eye + forward * 4, distance: 4);
+
+  /// On foot in front of what is looked at from above, a few steps back on the side it is seen from.
+  OrbitCamera comingDown(double floorY) {
+    final at = Vector3(target.x, floorY + 1.2, target.z), far = math.min(5.0, distance);
+    return OrbitCamera.from(Vector3(at.x + math.sin(turn) * far, floorY + eyeM, at.z + math.cos(turn) * far), at).near4;
+  }
+
+  /// On foot, gone up to a thing, from the side it is seen from: as far as it takes to see all of it.
+  OrbitCamera standingBefore(ShapeBox box, double floorY, double aspect) {
+    final centre = box.centre, size = box.size, side = Vector3(eye.x - centre.x, 0, eye.z - centre.z);
+    if (side.length2 < 0.01) side.setValues(0, 0, 1);
+    final half = math.tan(fovY / 2) * 0.9, tall = size.y / 2 / half;
+    final wide = math.sqrt(size.x * size.x + size.z * size.z) / 2 / (half * math.max(aspect, 0.1));
+    final from = centre + side.normalized() * ([1.6, tall, wide].reduce(math.max) + math.max(size.x, size.z) / 2);
+    return OrbitCamera.from(from..y = floorY + eyeM, centre).near4;
+  }
+
+  /// A view chosen on a wide screen, seen from farther on a narrow one: as much of its width is in it.
+  OrbitCamera wideOn(double aspect) => copyWith(distance: distance * math.max(1, 1.8 / math.max(aspect, 0.3)));
+
+  /// Looks another way from the same place, the scene pulled along by the finger.
+  OrbitCamera lookedAround(Offset by) {
+    const k = 0.0045;
+    final from = eye, c = copyWith(turn: turn + by.dx * k, tilt: (tilt - by.dy * k).clamp(-1.4, 1.4));
+    return c.copyWith(target: from + c.forward * distance);
+  }
+
+  /// Gone [right], [up] and [ahead] metres over the floor, looking the same way.
+  OrbitCamera gone({double right = 0, double up = 0, double ahead = 0}) => copyWith(
+      target: target + this.right * right + Vector3(-math.sin(turn), 0, -math.cos(turn)) * ahead + Vector3(0, up, 0));
 
   Vector3 get _away => Vector3(math.sin(turn) * math.cos(tilt), math.sin(tilt), math.cos(turn) * math.cos(tilt));
   Vector3 get eye => target + _away * distance;
@@ -71,6 +117,12 @@ class OrbitCamera {
     return OrbitCamera(target: a.target + (b.target - a.target) * t, turn: a.turn + turn * t, tilt: mid(a.tilt, b.tilt), distance: mid(a.distance, b.distance));
   }
 
+  /// The same from one place to look from to another: the eye goes straight there, turning on the way.
+  static OrbitCamera betweenEyes(OrbitCamera a, OrbitCamera b, double t) {
+    final c = between(a, b, t);
+    return c.copyWith(target: a.eye + (b.eye - a.eye) * t + c.forward * c.distance);
+  }
+
   /// The way from the eye through a point of the view.
   Vector3 ray(Offset at, Size view) {
     final h = math.tan(fovY / 2), x = (2 * at.dx / view.width - 1) * h * view.width / view.height, y = (1 - 2 * at.dy / view.height) * h;
@@ -103,5 +155,5 @@ class OrbitCamera {
 
   /// Near and far follow the distance, so that things far apart in a large plan are still told apart.
   double get near => (distance / 100).clamp(0.05, 2);
-  double get far => math.max(200, distance * 12);
+  double get far => math.max(600, distance * 12);
 }
