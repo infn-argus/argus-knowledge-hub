@@ -497,7 +497,9 @@ recorded (placement/mounting/feature histories, `asset_history`, geometry defini
 then (P1), the revision is an `etag`: a hash of the compiled document, which is compiled per viewer. The document is
 compiled to answer "unchanged" too, so compiling has to be quick: what is read of the database stays read until it is done
 (`app.db.keeping`) and is read for all the records at once, not record by record — a site plan showing 1,500 records asks
-about 130 questions, as many as a small one (`tests/test_plan_speed.py`). Lists are in a fixed order, so that the
+about 130 questions, as many as a small one (`tests/test_plan_speed.py`). The map's requests are read the same way, and
+its page asks once for all that is located, then picks what is in view itself (view by view only past
+`spatial.MAP_LIMIT` locations). Lists are in a fixed order, so that the
 revision is the same after the server has restarted.
 
 ### 9.2 Complete patches

@@ -412,15 +412,19 @@ def nearby(db: Session, asset_filter, centre: dict, radius_m: float, limit: int 
     return out[:limit]
 
 
-def within(db: Session, asset_filter, bbox: tuple[float, float, float, float], limit: int = 2000):
-    """(asset, feature) of the records with an approved location inside the box (west, south, east, north)."""
+MAP_LIMIT = 2000         # the most locations one answer of the map holds
+
+
+def within(db: Session, asset_filter, bbox: tuple[float, float, float, float], limit: Optional[int] = None):
+    """(asset, feature) of the records with an approved location inside the box (west, south, east, north), the first
+    MAP_LIMIT of them."""
     west, south, east, north = bbox
     envelope = func.ST_MakeEnvelope(west, south, east, north, SRID)
     q = (select(Asset, SpatialFeature)
          .join(SpatialFeature, (SpatialFeature.subject_uid == Asset.uid) & (SpatialFeature.subject_kind == "asset"))
          .where(SpatialFeature.state == "confirmed", asset_filter, SpatialFeature.geometry.op("&&")(envelope),
                 func.ST_Intersects(SpatialFeature.geometry, envelope))
-         .limit(limit))
+         .limit(limit or MAP_LIMIT))
     return list(db.execute(q))
 
 

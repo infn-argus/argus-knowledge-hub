@@ -40,6 +40,25 @@ export function findOnMap(features: MapFeature[], text: string, limit = 30): Map
   const starts = (f: MapFeature) => (f.properties.name.toLowerCase().startsWith(words[0]) ? 0 : 1);
   return hits.sort((a, b) => starts(a) - starts(b) || a.properties.name.localeCompare(b.properties.name)).slice(0, limit);
 }
+type Box = [west: number, south: number, east: number, north: number];
+const WORLD: Box = [-180, -90, 180, 90];
+
+/** The box around a located record's point, route or outline. */
+export function boxOf(f: Pick<MapFeature, "geometry">): Box {
+  const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  const add = (c: unknown) => {
+    if (!Array.isArray(c)) return;
+    if (typeof c[0] !== "number") { c.forEach(add); return; }
+    const [x, y] = c as number[];
+    box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y);
+    box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+  };
+  add(f.geometry.coordinates);
+  return box;
+}
+
+export const meets = (a: Box, b: Box) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+
 const RADII = [50, 200, 1000, 5000];
 // LNF, Frascati: where the map opens when the workspace has nothing located yet.
 const START: [number, number] = [41.8217, 12.6726];
@@ -56,7 +75,7 @@ export function MapPage() {
   const here = useCurrentWorkspaceId();
   const showKeys = useShowKeys();
   const queryClient = useQueryClient();
-  const [bbox, setBbox] = useState<[number, number, number, number] | null>(null);
+  const [bbox, setBbox] = useState<Box | null>(null);
   const [map, setMap] = useState<LeafletMap | null>(null);
   // Opened from the Assets list (`?types=`): the same type filter, so List and Map show the same records.
   const [params] = useSearchParams();
@@ -70,12 +89,6 @@ export function MapPage() {
   const schemas = useQuery({ queryKey: ["schemas"], queryFn: () => schemasApi.list() });
   const workspaces = useQuery({ queryKey: ["my-workspaces"], queryFn: workspacesApi.listMine });
   const layers = useQuery({ queryKey: ["map-layers", here], queryFn: placesApi.layers });
-  const features = useQuery({
-    queryKey: ["map-features", bbox, filters],
-    queryFn: () => placesApi.features(bbox!, filters),
-    enabled: bbox !== null,
-    placeholderData: (prev) => prev,
-  });
   const nearby = useQuery({
     queryKey: ["map-nearby", centre, radius, filters],
     queryFn: () => placesApi.nearby(centre![0], centre![1], radius, filters),
@@ -93,10 +106,33 @@ export function MapPage() {
     const box = extent.data?.bbox;
     if (!map || framed === extentKey || !extent.isFetched || extent.isFetching) return;
     setFramed(extentKey);
-    if (box) map.fitBounds([[box[1], box[0]], [box[3], box[2]]], { padding: [24, 24], maxZoom: 18 });
+    // Opening goes there at once: gliding from where the map starts would show a place that is nobody's.
+    if (box) map.fitBounds([[box[1], box[0]], [box[3], box[2]]],
+                           { padding: [24, 24], maxZoom: 18, ...(framed === null ? { animate: false } : {}) });
   }, [map, framed, extentKey, extent.isFetched, extent.isFetching, extent.data]);
+  // Everything located in the workspaces shown, asked for once: what is in view is picked from it here, moving the
+  // map asks for nothing, and a record is found wherever it is. Only where there is more than one answer holds
+  // (`truncated`) is the server asked view by view.
+  const everything = useQuery({
+    queryKey: ["map-features", "all", extentKey, filters.types, filters.status],
+    queryFn: () => placesApi.features(WORLD, filters),
+    placeholderData: (prev) => prev,
+  });
+  const byView = !!everything.data?.truncated || everything.isError;
+  const view = useQuery({
+    queryKey: ["map-features", "view", bbox, extentKey, filters.types, filters.status],
+    queryFn: () => placesApi.features(bbox!, filters),
+    enabled: byView && bbox !== null && framed !== null,
+    placeholderData: (prev) => prev,
+  });
+  const boxed = useMemo(() => (everything.data?.features ?? []).map((f) => ({ f, box: boxOf(f) })), [everything.data]);
+  const shown = useMemo(() => {
+    if (byView) return view.data?.features;
+    return everything.data && bbox ? boxed.filter((b) => meets(b.box, bbox)).map((b) => b.f) : undefined;
+  }, [byView, view.data, everything.data, boxed, bbox]);
   // Indoors: the plans placed on the map in view, by floor (every building's floor of the same order together).
-  const plans = useQuery({ queryKey: ["map-plans", bbox], queryFn: () => indoorApi.mapPlans(bbox!), enabled: bbox !== null,
+  const plans = useQuery({ queryKey: ["map-plans", bbox], queryFn: () => indoorApi.mapPlans(bbox!),
+                           enabled: bbox !== null && framed !== null,        // not of where the map only starts
                            placeholderData: (prev) => prev });
   const [floor, setFloor] = useState<string>("");
   const floorOf = (p: FloorPlanView) => (p.level ? String(p.level.ordinal) : "whole");
@@ -131,12 +167,6 @@ export function MapPage() {
     try { localStorage.setItem(HIDDEN_LAYERS, JSON.stringify([...next])); } catch { /* not remembered */ }
     return next;
   });
-  // Everything located in the workspaces shown (their whole extent), to find a record and go to it.
-  const everything = useQuery({
-    queryKey: ["map-everything", extentKey, filters.types, filters.status],
-    queryFn: () => placesApi.features(extent.data!.bbox!, filters),
-    enabled: !!extent.data?.bbox,
-  });
   const [find, setFind] = useState("");
   const [focus, setFocus] = useState<string | null>(null);
   const focusOn = (f: MapFeature) => {
@@ -157,8 +187,7 @@ export function MapPage() {
   }, [wanted, wentTo, map, everything.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const found = useMemo(() => findOnMap(everything.data?.features ?? [], find), [everything.data, find]);
   // A layer this workspace has nothing on is not offered, unless another workspace shown has something on it here.
-  const inView = useMemo(() => new Set((features.data?.features ?? []).map((f) => f.properties.map_layer ?? "")),
-                         [features.data]);
+  const inView = useMemo(() => new Set((shown ?? []).map((f) => f.properties.map_layer ?? "")), [shown]);
   // The building (or hall, or room) gone to: its floor plans, to open or lay on the map.
   const focusedInside = useMemo(() => (plans.data ?? []).filter((p) => p.place.uid === focus)
     .sort((a, b) => (a.level?.ordinal ?? 0) - (b.level?.ordinal ?? 0)), [plans.data, focus]);
@@ -197,8 +226,8 @@ export function MapPage() {
             ]} />
           </div>
           <p className="text-xs text-slate-500">
-            Records with an approved location — points, routes and outlines. {features.data && `${features.data.features.length} in view`}
-            {features.data?.truncated && " (only the first 2000: zoom in)"}
+            Records with an approved location — points, routes and outlines. {shown && `${shown.length} in view`}
+            {byView && view.data?.truncated && " (only the first 2000: zoom in)"}
           </p>
         </div>
         <div className="space-y-1">
@@ -352,7 +381,7 @@ export function MapPage() {
           {centre && <Circle center={centre} radius={radius} pathOptions={{ color: "#f59e0b", fillOpacity: 0.05 }} />}
           {floor && (plans.data ?? []).filter((p) => floorOf(p) === floor && p.corners).map((p) => <PlanOverlay key={p.uid} plan={p} />)}
           {/* Areas under lines under points, so every point stays clickable. */}
-          {[...(features.data?.features ?? [])].filter((f) => !hidden.has(f.properties.map_layer ?? ""))
+          {(shown ?? []).filter((f) => !hidden.has(f.properties.map_layer ?? ""))
             .sort((a, b) => ORDER[a.properties.role] - ORDER[b.properties.role]).map((f) => {
             const colour = LAYER_COLOURS[f.properties.map_layer ?? ""] ?? "#64748b";
             const lit = focus === f.properties.uid;
@@ -396,7 +425,7 @@ export function MapPage() {
           ))}
         </MapContainer>
         {/* An empty map said nothing about why or what to do. */}
-        {features.data && features.data.features.length === 0 && (
+        {shown?.length === 0 && framed !== null && (
           <div className="pointer-events-none absolute inset-x-0 top-3 z-[500] flex justify-center px-3" data-testid="map-empty">
             <p className="pointer-events-auto max-w-md rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow">
               Nothing with a position in this view. Zoom out, or give a record a place on the map: open it and use
