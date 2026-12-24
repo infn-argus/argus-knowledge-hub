@@ -479,6 +479,8 @@ def map_plans(bbox: str = Query(..., description="west,south,east,north in WGS 8
     for plan in db.scalars(select(FloorPlan).join(Asset, Asset.uid == FloorPlan.place_uid)
                            .where(cond, FloorPlan.transform.is_not(None))):
         c = indoor.corners(plan)
+        if not c:                             # an older row, where not placed was kept as JSON's null
+            continue
         lons, lats = [p[0] for p in c], [p[1] for p in c]
         if max(lons) < west or min(lons) > east or max(lats) < south or min(lats) > north:
             continue

@@ -251,3 +251,22 @@ def test_a_room_placed_on_its_buildings_plan_is_shown_with_the_buildings_outline
     view = client.get(f"/v1/assets/{room}/location", headers=h).json()
     assert view["derived"] is None and view["around"]["coordinates"][0][0] == pytest.approx([12.6800, 41.8200])
     assert client.get(f"/v1/assets/{building}/location", headers=h).json()["around"] is None
+
+
+def test_a_plan_taken_off_the_map_does_not_hide_the_others(world):
+    """Not placed was kept as JSON's null, which the query took for placed: the map's floors failed for the workspace."""
+    from sqlalchemy import text
+    h, plans = world["headers"], []
+    house = _unit(world, "HOUSE-MAP", "Building")
+    for name in ("Kept", "Taken off", "Older row"):
+        p = client.post(f"/v1/assets/{house}/plans", headers=h, data={"name": name}, files={"file": ("p.png", png(), "image/png")}).json()["uid"]
+        assert client.put(f"/v1/plans/{p}/placement", headers=h, json={"points": [cp(0, 0), cp(1000, 0), cp(0, 500)]}).status_code == 200
+        plans.append(p)
+    assert client.delete(f"/v1/plans/{plans[1]}/placement", headers=h).status_code < 300
+    with SessionLocal() as db:
+        kind = db.execute(text("select jsonb_typeof(transform) from floor_plans where uid = :u"), {"u": plans[1]}).scalar()
+        assert kind is None
+        db.execute(text("update floor_plans set transform = 'null'::jsonb where uid = :u"), {"u": plans[2]})
+        db.commit()
+    got = client.get("/v1/map/plans", headers=h, params={"bbox": "12.6,41.8,12.7,41.9"})
+    assert got.status_code == 200 and [p["uid"] for p in got.json()] == [plans[0]]
