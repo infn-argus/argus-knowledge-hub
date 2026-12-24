@@ -2659,11 +2659,12 @@ export const indoorApi = {
     if (!resp.ok) throw new ApiError(resp.status, await resp.text());
     return URL.createObjectURL(await resp.blob());
   },
-  /** The plan's picture, fetched signed in, as a URL the page can show. */
-  planImageUrl: async (uid: string): Promise<string> => {
+  /** The plan's picture, fetched signed in, as a URL the page can show. `width`: pixels enough for where it is shown —
+   *  a smaller copy may come. */
+  planImageUrl: async (uid: string, width?: number): Promise<string> => {
     const session = await loadSession();
     if (!session) throw new Error("Not signed in");
-    const resp = await fetch(`${session.baseUrl}/v1/plans/${uid}/image`, { headers: authHeaders(session) });
+    const resp = await fetch(`${session.baseUrl}/v1/plans/${uid}/image${width ? `?width=${width}` : ""}`, { headers: authHeaders(session) });
     if (!resp.ok) throw new ApiError(resp.status, await resp.text());
     return URL.createObjectURL(await resp.blob());
   },

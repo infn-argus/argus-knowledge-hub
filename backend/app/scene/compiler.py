@@ -367,6 +367,12 @@ def compile_plan(db, plan, may: Callable, *, may_read_tickets: Callable[[str], b
                  may_modify: Callable[[str], bool], activities_of=None) -> dict:
     """The scene document of a floor plan for this viewer: `may(asset)` what they may see (the same check as
     /scene), `may_modify(workspace)` whether they may move records there."""
+    from app.db import keeping
+    with keeping(db):
+        return _compile_plan(db, plan, may, may_read_tickets, may_modify, activities_of)
+
+
+def _compile_plan(db, plan, may, may_read_tickets, may_modify, activities_of) -> dict:
     from sqlalchemy import select
 
     from app.models.indoor import IndoorPlacement

@@ -17,9 +17,11 @@
 from __future__ import annotations
 
 import io
+import logging
 import math
 import os
 import re
+import threading
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -29,6 +31,8 @@ from sqlalchemy.orm import Session
 
 from app.models.asset import Asset
 from app.models.indoor import FloorPlan, IndoorPlacement, PlaceLevel
+
+log = logging.getLogger("argus.indoor")
 
 PLANS_DIR = os.path.join(os.environ.get("ATTACHMENTS_DIR", "/data/attachments"), "plans")
 MAX_PLAN_BYTES = 40 * 1024 * 1024
@@ -165,6 +169,48 @@ def _store(name: str, content: bytes) -> str:
     with open(path, "wb") as f:
         f.write(content)
     return path
+
+
+PICTURE_WIDTHS = (512, 1024, 2048)
+_one_at_a_time = threading.Lock()      # a drawing opened up takes tens of MB: a floor of twenty is not opened all at once
+
+
+def picture_at(plan: FloorPlan, width: Optional[int] = None) -> tuple[str, str, int]:
+    """(file, type, width) of the plan's picture at least `width` pixels wide (0: the picture as it is) — for where it is
+    shown small, a map with a floor of twenty plans. Made once and kept beside it. An SVG, a picture no wider than
+    that and one that cannot be made smaller are given as they are."""
+    whole = (plan.storage_path, plan.mime_type, 0)
+    wide = next((w for w in PICTURE_WIDTHS if width and w >= width), None)
+    if wide is None or wide >= (plan.width_px or 0) or plan.mime_type not in ("image/png", "image/jpeg"):
+        return whole
+    kept = f"{plan.storage_path}.{wide}.webp"
+
+    def there() -> bool:
+        return os.path.exists(kept) and os.stat(kept).st_mtime_ns >= os.stat(plan.storage_path).st_mtime_ns
+    try:
+        if not there():
+            with _one_at_a_time:
+                if not there():
+                    _make_smaller(plan.storage_path, kept, wide)
+    except Exception:
+        log.warning("no smaller picture of plan %s", plan.uid, exc_info=True)
+        return whole
+    return kept, "image/webp", wide
+
+
+def _make_smaller(path: str, kept: str, wide: int) -> None:
+    from PIL import Image, ImageOps
+    with Image.open(path) as opened:
+        image = ImageOps.exif_transpose(opened)                  # as a browser shows it
+        image = image.convert("RGBA" if image.has_transparency_data else "RGB")
+    image = image.resize((wide, max(1, round(image.height * wide / image.width))), Image.LANCZOS, reducing_gap=3)
+    part = f"{kept}.{os.getpid()}.{threading.get_ident()}"
+    try:
+        image.save(part, "WEBP", quality=80)
+        os.replace(part, kept)
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
 
 
 def add_plan(db: Session, place: Asset, filename: str, content: bytes, *, name: Optional[str],
@@ -411,6 +457,15 @@ def unplace(db: Session, plan: FloorPlan) -> None:
 def current(db: Session, asset_uid: str) -> Optional[IndoorPlacement]:
     return db.scalar(select(IndoorPlacement).where(IndoorPlacement.asset_uid == asset_uid,
                                                    IndoorPlacement.state == "confirmed"))
+
+
+def current_of(db: Session, asset_uids) -> dict[str, IndoorPlacement]:
+    """The same of many records at once, by record; those placed nowhere are left out."""
+    uids = set(asset_uids)
+    if not uids:
+        return {}
+    return {p.asset_uid: p for p in db.scalars(select(IndoorPlacement).where(IndoorPlacement.asset_uid.in_(uids),
+                                                                             IndoorPlacement.state == "confirmed"))}
 
 
 def history(db: Session, asset_uid: str) -> list[IndoorPlacement]:

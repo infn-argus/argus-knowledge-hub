@@ -21,13 +21,15 @@ the plan's pixels); outlines that cover the whole plan (its building, the site) 
 from __future__ import annotations
 
 from datetime import timedelta
+from functools import wraps
 from typing import Callable, Optional
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from app.db import keeping
 from app.models.asset import Asset, Relation
-from app.models.indoor import FloorPlan, IndoorPlacement
+from app.models.indoor import FloorPlan, IndoorPlacement, PlaceLevel
 from app.models.issue import Issue
 from app.models.rack import RackMounting
 from app.models.schema import Schema
@@ -137,14 +139,17 @@ def _shapes(db: Session, plan: FloorPlan, may: Callable[[Asset], bool]) -> tuple
     # Only what the plan's workspace reaches is looked for: the same spot may hold other workspaces' copies (an
     # imported demo twice), and they must not use up the limit before this workspace's own are found.
     reach = or_(Asset.workspace_id == plan.workspace_id, Asset.is_global.is_(True), site_clause(plan.workspace_id))
-    for asset, f in spatial.within(db, and_(Asset.deleted_at.is_(None), reach), bbox, limit=500):
+    near = spatial.within(db, and_(Asset.deleted_at.is_(None), reach), bbox, limit=500)
+    now_in = indoor.current_of(db, [a.uid for a, f in near if f.role == "outline"])
+    _load(db, PlaceLevel, {p.level_uid for p in now_in.values()})
+    for asset, f in near:
         if f.role not in ("outline", "route") or asset.uid in own or not may(asset):
             continue
         if not reachable_in(asset, plan.workspace_id):
             continue                         # another workspace's record at the same spot (a copy, a neighbour)
         if plan.level_uid and f.role == "outline":
             # A room of another floor of the same building lies over this plan on the map, not on this floor.
-            where = indoor.current(db, asset.uid)
+            where = now_in.get(asset.uid)
             if where is not None and where.level_uid and where.level_uid != plan.level_uid:
                 continue
         g = spatial.geojson(f.geometry)
@@ -154,7 +159,7 @@ def _shapes(db: Session, plan: FloorPlan, may: Callable[[Asset], bool]) -> tuple
                 ring = ring[:-1]
             if len(ring) < 3 or all(_inside(c, ring) for c in box):
                 continue
-            here = indoor.current(db, asset.uid)
+            here = now_in.get(asset.uid)
             outlines.append({"uid": asset.uid, "key": asset.key, "name": asset.name, "type": asset.type,
                              "layer": outline_layer(asset), "points": [[round(x, 1), round(y, 1)] for x, y in ring],
                              # The floor it is on: a room of the first floor stands on its floor, not on the ground.
@@ -164,6 +169,15 @@ def _shapes(db: Session, plan: FloorPlan, may: Callable[[Asset], bool]) -> tuple
             routes.append({"uid": asset.uid, "key": asset.key, "name": asset.name, "type": asset.type,
                            "layer": "paths", "points": [[round(x, 1), round(y, 1)] for x, y in line]})
     return outlines, routes
+
+
+def _kept(f):
+    """What the function reads of the database stays read until it returns (app.db.keeping)."""
+    @wraps(f)
+    def run(db: Session, *args, **kwargs):
+        with keeping(db):
+            return f(db, *args, **kwargs)
+    return run
 
 
 class _Moved:
@@ -182,6 +196,17 @@ def _from_inner_plans(db: Session, plan: FloorPlan) -> list[tuple[Asset, "_Moved
         return []
     north_here = indoor.north_deg(plan) or 0.0
     out: list[tuple[Asset, _Moved]] = []
+    around_of: dict[str, set[str]] = {}
+
+    def holds(place_uid: Optional[str]) -> bool:
+        """Whether a record placed in `place_uid` is inside this plan's place."""
+        if not place_uid:
+            return False
+        if place_uid not in around_of:
+            place = db.get(Asset, place_uid)
+            around_of[place_uid] = {place_uid} | {c.uid for c in indoor.containers(db, place_uid)} \
+                if place is not None and place.deleted_at is None else set()
+        return plan.place_uid in around_of[place_uid]
     others = db.scalars(select(FloorPlan).where(FloorPlan.uid != plan.uid, FloorPlan.transform.is_not(None),
                                                 FloorPlan.workspace_id == plan.workspace_id))
     for other in others:
@@ -194,8 +219,7 @@ def _from_inner_plans(db: Session, plan: FloorPlan) -> list[tuple[Asset, "_Moved
             continue
         north_there = indoor.north_deg(other) or 0.0
         for a, p in indoor.on_plan(db, other.uid):
-            if around and not (p.place_uid == plan.place_uid or
-                               plan.place_uid in {c.uid for c in indoor.containers(db, a.uid)}):
+            if around and not (p.place_uid == plan.place_uid or holds(p.place_uid)):
                 continue
             lon, lat = indoor.to_lonlat(other.transform, p.plan_x, p.plan_y)
             x, y = indoor.to_plan(plan.transform, lon, lat)
@@ -230,12 +254,18 @@ def _kept_points(db: Session, plan: FloorPlan) -> list[tuple[Asset, "_Moved"]]:
     return out
 
 
+def _load(db: Session, model, uids) -> None:
+    """Read these records at once, for the `db.get` of each that follows (inside `keeping`)."""
+    uids = {u for u in uids if u}
+    if uids:
+        db.scalars(select(model).where(model.uid.in_(uids))).all()
+
+
 def floor_height(db: Session, level_uid: Optional[str]) -> float:
     """How high above the plan's ground a record placed on this floor stands, in metres: the floor's own elevation,
     else its order times a storey (a plan of the whole building holds the first floor's modulators too)."""
     if not level_uid:
         return 0.0
-    from app.models.indoor import PlaceLevel
     level = db.get(PlaceLevel, level_uid)
     if level is None:
         return 0.0
@@ -244,6 +274,7 @@ def floor_height(db: Session, level_uid: Optional[str]) -> float:
     return float(level.ordinal or 0) * DEFAULT_STOREY_M
 
 
+@_kept
 def layers(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_read_tickets: Callable[[str], bool],
            activities_of: Optional[Callable[[], list]] = None) -> dict:
     """The plan and what it shows, layer by layer (the module's description)."""
@@ -258,9 +289,14 @@ def layers(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_re
     in_rack = _in_some_rack(db, uids)
     racks = {a.uid for a, _ in placed if a.type in RACK_TYPES}
     held = _rack_holdings(db, racks)
+    _load(db, Asset, {u for units in held.values() for u in units})
+    _load(db, PlaceLevel, {p.level_uid for _, p in placed})
+    mounted = set(db.scalars(select(RackMounting.rack_uid).where(RackMounting.rack_uid.in_(racks),
+                                                                 RackMounting.state == "confirmed"))) if racks else set()
     visible_held = {r: {u for u in units if (x := db.get(Asset, u)) is not None and x.deleted_at is None and may(x)}
                     for r, units in held.items()}
-    owner = {u: r for r, units in visible_held.items() for u in units}
+    # In a fixed order: the same plan is the same answer, also after the server has restarted (a scene's revision).
+    owner = {u: r for r, units in sorted(visible_held.items()) for u in sorted(units)}
 
     items = []
     for a, p in placed:
@@ -278,8 +314,7 @@ def layers(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_re
             item["on_plan"] = shown_from[a.uid]          # placed on that room's own plan, shown here where it is
         if a.uid in racks:
             item["rack"] = {"units": units_of(a), "holds": len(visible_held.get(a.uid, ())),
-                            "mounted": db.scalar(select(RackMounting.uid).where(
-                                RackMounting.rack_uid == a.uid, RackMounting.state == "confirmed").limit(1)) is not None}
+                            "mounted": a.uid in mounted}
         items.append(item)
     by_uid = {i["uid"]: i for i in items}
 
@@ -382,6 +417,7 @@ def plan_scale(plan: FloorPlan, items: list[dict]) -> tuple[float, str]:
     return (beam, "beamline") if beam else (mpp, "assumed")
 
 
+@_kept
 def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_read_tickets: Callable[[str], bool],
           activities_of: Optional[Callable[[], list]] = None) -> dict:
     """The plan's layers, and for a 3D view: its scale, the units in its racks at their units and face, and the
@@ -407,10 +443,11 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
     room_points = [i for i in view["items"] if i["type"] in ROOM_TYPES and i["uid"] not in as_walls | walled]
     view["items"] = [i for i in view["items"] if i["uid"] not in as_walls and i["type"] not in ROOM_TYPES]
     units = []
+    mountings = {(m.asset_uid, m.rack_uid): m for m in db.scalars(select(RackMounting).where(
+        RackMounting.asset_uid.in_(view["held"]), RackMounting.state == "confirmed"))} if view["held"] else {}
     for unit_uid, rack_uid in view["held"].items():
         a = db.get(Asset, unit_uid)
-        m = db.scalar(select(RackMounting).where(RackMounting.asset_uid == unit_uid, RackMounting.state == "confirmed",
-                                                 RackMounting.rack_uid == rack_uid))
+        m = mountings.get((unit_uid, rack_uid))
         units.append({"uid": a.uid, "key": a.key, "name": a.name, "type": a.type, "rack_uid": rack_uid,
                       "start_u": m.start_u if m else None, "height_u": m.height_u if m else None,
                       "face": m.face if m else None, "kind": m.kind if m else None})
@@ -419,7 +456,7 @@ def scene(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_rea
     edges = []
     if shown:
         for r in db.scalars(select(Relation).where(Relation.from_asset_uid.in_(shown), Relation.to_asset_uid.in_(shown),
-                                                   Relation.relation_type.notin_(NOT_DRAWN))):
+                                                   Relation.relation_type.notin_(NOT_DRAWN)).order_by(Relation.id)):
             edges.append({"from": r.from_asset_uid, "to": r.to_asset_uid, "type": r.relation_type})
     for i in view["items"]:
         a = db.get(Asset, i["uid"])

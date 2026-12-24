@@ -494,7 +494,11 @@ nothing. The checked points are not surveyed, so this does not replace §10.
 
 A workspace revision counter (P4) advances on every change that can affect a scene, from where changes are already
 recorded (placement/mounting/feature histories, `asset_history`, geometry definitions, navigation graph). Until
-then (P1), the revision is an `etag`: a hash of the compiled document, which is compiled per viewer.
+then (P1), the revision is an `etag`: a hash of the compiled document, which is compiled per viewer. The document is
+compiled to answer "unchanged" too, so compiling has to be quick: what is read of the database stays read until it is done
+(`app.db.keeping`) and is read for all the records at once, not record by record — a site plan showing 1,500 records asks
+about 130 questions, as many as a small one (`tests/test_plan_speed.py`). Lists are in a fixed order, so that the
+revision is the same after the server has restarted.
 
 ### 9.2 Complete patches
 
@@ -539,6 +543,10 @@ the result), so caches never cross people.
 Blobs are content-addressed and immutable; served only to someone allowed to read a record or definition that uses
 them (global product models and installed packages: any signed-in user of the installation). A scene references only
 blobs its viewer may fetch.
+
+A plan's drawing (`GET /v1/plans/{uid}/image`) is sent whole for a plan opened by itself. `?width=` says how many pixels are
+enough: a copy 512, 1024 or 2048 wide, as WebP, made once and kept beside the drawing. The map asks for as much as is
+sharp where it shows the plan and for more when it is zoomed in, since it shows every building of a floor at once.
 
 ### 9.6 Offline caching and revocation
 

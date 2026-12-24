@@ -303,18 +303,22 @@ def plan_scene(uid: str, workspace_id: str = Depends(require_permission("read"))
 
 
 @router.get("/plans/{uid}/image")
-def plan_image(uid: str, if_none_match: Optional[str] = Header(default=None), workspace_id: str = Depends(require_permission("read")), grants=Depends(get_grants),
+def plan_image(uid: str, width: Optional[int] = Query(None, ge=1, le=20000, description="at least this many pixels wide is enough: "
+                                                      "a smaller copy may be given (512, 1024 or 2048), as WebP"),
+               if_none_match: Optional[str] = Header(default=None), workspace_id: str = Depends(require_permission("read")), grants=Depends(get_grants),
                db: Session = Depends(get_db)):
     import os
 
     plan = _plan(db, uid, workspace_id, grants)
     headers = {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "Cache-Control": "private, max-age=3600"}
+    path, mime, wide = plan.storage_path, plan.mime_type, 0
     if os.path.exists(plan.storage_path):
         st = os.stat(plan.storage_path)
-        headers["ETag"] = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+        path, mime, wide = indoor.picture_at(plan, width)
+        headers["ETag"] = f'"{st.st_mtime_ns:x}-{st.st_size:x}{f"-{wide}" if wide else ""}"'
         if if_none_match and headers["ETag"] in [t.strip() for t in if_none_match.split(",")]:
             return Response(status_code=304, headers=headers)
-    return FileResponse(plan.storage_path, media_type=plan.mime_type, headers=headers)
+    return FileResponse(path, media_type=mime, headers=headers)
 
 
 class PlanChange(BaseModel):

@@ -6,9 +6,10 @@ import { useEffect } from "react";
 import { CircleMarker, ImageOverlay, MapContainer, Marker, Polygon, Polyline, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import { indoorApi } from "../api/client";
 
-/** The plan's picture, fetched signed in; the URL is let go when the plan is no longer shown. */
-export function usePlanImage(uid: string | null | undefined) {
-  const q = useQuery({ queryKey: ["plan-image", uid], queryFn: () => indoorApi.planImageUrl(uid!), enabled: !!uid,
+/** The plan's picture, fetched signed in; the URL is let go when the plan is no longer shown. `width`: pixels enough
+ *  for where it is shown (a preview, a map from afar); left out, the picture as it is. */
+export function usePlanImage(uid: string | null | undefined, width?: number) {
+  const q = useQuery({ queryKey: ["plan-image", uid, width ?? "whole"], queryFn: () => indoorApi.planImageUrl(uid!, width), enabled: !!uid,
                        staleTime: 60 * 60 * 1000, gcTime: 5 * 60 * 1000 });
   return q;
 }
