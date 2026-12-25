@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { locale, tr } from "../i18n";
 
 export type SortDir = "asc" | "desc";
 export interface SortState {
@@ -101,7 +102,7 @@ export function SortHeader({
         type="button"
         onClick={() => onSort(column, time ? "desc" : "asc")}
         className={`inline-flex items-center gap-1 uppercase hover:text-slate-800 ${active ? "text-slate-800" : ""}`}
-        title={`Sort by ${label.toLowerCase()}`}
+        title={tr("Sort by {label}", { label: label.toLowerCase() })}
       >
         {label}
         <span className={`text-[10px] ${active ? "" : "text-slate-300"}`}>{arrow}</span>
@@ -114,7 +115,7 @@ export function SortHeader({
 export function ListDate({ value }: { value: string | null | undefined }) {
   if (!value) return <span className="text-slate-300">—</span>;
   const d = new Date(value);
-  return <span title={d.toLocaleString()}>{d.toLocaleDateString()}</span>;
+  return <span title={d.toLocaleString(locale())}>{d.toLocaleDateString(locale())}</span>;
 }
 
 const PRIORITY_RANK = ["blocker", "critical", "highest", "urgent", "high", "major", "medium", "normal", "minor", "low",

@@ -1,4 +1,5 @@
 import type { PortAttributes } from "../api/client";
+import { tr } from "../i18n";
 
 export type PortChoice = PortAttributes & { on: boolean };
 
@@ -10,8 +11,8 @@ export function portSettings(p: PortAttributes): string {
 
 /** The unit's ports a file or a description lists, one row each, ticked to be made as Equipment Ports
  *  (“port of” the unit) with their settings. */
-export function ProposedPorts({ ports, onToggle, title = "Its ports",
-  note = "Read from the file: each ticked port becomes an Equipment Port record, “port of” this one, with its settings." }: {
+export function ProposedPorts({ ports, onToggle, title = tr("Its ports"),
+  note = tr("Read from the file: each ticked port becomes an Equipment Port record, “port of” this one, with its settings.") }: {
   ports: PortChoice[]; onToggle: (index: number, on: boolean) => void; title?: string; note?: string;
 }) {
   if (!ports.length) return null;
@@ -25,21 +26,21 @@ export function ProposedPorts({ ports, onToggle, title = "Its ports",
           <thead className="text-slate-500">
             <tr>
               <th className="w-6 py-1">
-                <input type="checkbox" aria-label="All ports" checked={all}
+                <input type="checkbox" aria-label={tr("All ports")} checked={all}
                        onChange={(e) => ports.forEach((_, i) => onToggle(i, e.target.checked))} />
               </th>
-              <th className="py-1 pr-2">Port</th>
-              <th className="py-1 pr-2">Kind</th>
-              <th className="py-1 pr-2">Alias</th>
-              <th className="py-1 pr-2">Settings</th>
-              <th className="py-1">TCP port</th>
+              <th className="py-1 pr-2">{tr("Port")}</th>
+              <th className="py-1 pr-2">{tr("Kind")}</th>
+              <th className="py-1 pr-2">{tr("Alias")}</th>
+              <th className="py-1 pr-2">{tr("Settings")}</th>
+              <th className="py-1">{tr("TCP port")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-slate-700">
             {ports.map((p, i) => (
               <tr key={`${p.port_label}-${i}`}>
                 <td className="py-1">
-                  <input type="checkbox" aria-label={`Add ${p.port_label}`} checked={p.on}
+                  <input type="checkbox" aria-label={tr("Add {port_label}", { port_label: p.port_label })} checked={p.on}
                          onChange={(e) => onToggle(i, e.target.checked)} />
                 </td>
                 <td className="py-1 pr-2 font-medium">{p.port_label}</td>

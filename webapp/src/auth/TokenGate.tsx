@@ -1,3 +1,4 @@
+import { SignInLanguage } from "../components/LanguageChoice";
 import { ReactNode, useCallback, useState } from "react";
 import { AddWorkspaceForm } from "../components/AddWorkspaceForm";
 import { signInWithGoogle } from "../api/firebase";
@@ -5,6 +6,7 @@ import { CALLBACK_PATH, infnLoginEnabled, infnLoginLabel, startInfnLogin } from 
 import { addOidcProfile, defaultApiBaseUrl, getActiveProfile, Profile } from "../api/session";
 import { InfnCallback } from "./InfnCallback";
 import { WorkspacePicker } from "./WorkspacePicker";
+import { tr } from "../i18n";
 
 function InfnSignInButton() {
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +30,7 @@ function InfnSignInButton() {
         disabled={loading}
         className="w-full rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
       >
-        {loading ? "Redirecting…" : infnLoginLabel}
+        {loading ? tr("Redirecting…") : tr(infnLoginLabel)}
       </button>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
     </div>
@@ -66,7 +68,7 @@ function GoogleSignInButton({ onSignedIn }: { onSignedIn: (profile: Profile) => 
         disabled={loading}
         className="w-full rounded border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
       >
-        {loading ? "Signing in…" : "Sign in with Google"}
+        {loading ? tr("Signing in…") : tr("Sign in with Google")}
       </button>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
     </div>
@@ -87,17 +89,18 @@ export function TokenGate({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="w-full max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-8 shadow-sm">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">ARGUS Knowledge Hub</h1>
-            <p className="mt-1 text-sm text-slate-500">Sign in to continue.</p>
+            <h1 className="text-xl font-semibold text-slate-900">{tr("ARGUS Knowledge Hub")}</h1>
+            <p className="mt-1 text-sm text-slate-500">{tr("Sign in to continue.")}</p>
           </div>
           {infnLoginEnabled && <InfnSignInButton />}
           <GoogleSignInButton onSignedIn={setProfile} />
           <div className="flex items-center gap-3 text-xs text-slate-400">
             <div className="h-px flex-1 bg-slate-200" />
-            or use an API token
+            {tr("or use an API token")}
             <div className="h-px flex-1 bg-slate-200" />
           </div>
           <AddWorkspaceForm existingCount={0} onAdded={setProfile} />
+          <SignInLanguage />
         </div>
       </div>
     );

@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { ApiError, sitesApi, workspacesApi, type PlacementEnding } from "../../api/client";
 import type { MyWorkspace, SiteMoveAccess } from "../../api/types";
 import { problem } from "../catalogue/catalogueText";
+import { locale, tr, trn } from "../../i18n";
 
 /** A workspace's place in a site: a site (whose places its facilities use), the catalogue, or at a site. Leaving
  *  a site first shows the placements on its places that would end. */
@@ -23,45 +24,45 @@ function SiteCell({ ws, all }: { ws: MyWorkspace; all: MyWorkspace[] }) {
   const error = role.error ?? site.error;
   const sites = all.filter((w) => w.role === "site" && w.id !== ws.id);
   const facilities = all.filter((w) => w.site_id === ws.id).length;
-  if (ws.role === "catalogue") return <span className="text-xs text-slate-500">the catalogue</span>;
+  if (ws.role === "catalogue") return <span className="text-xs text-slate-500">{tr("the catalogue")}</span>;
   return (
     <div className="space-y-1 text-xs">
       {ws.role === "site" ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded bg-sky-50 px-1.5 py-0.5 font-medium text-sky-800">Site</span>
-          <span className="text-slate-500">{facilities} facilit{facilities === 1 ? "y" : "ies"}</span>
+          <span className="rounded bg-sky-50 px-1.5 py-0.5 font-medium text-sky-800">{tr("Site")}</span>
+          <span className="text-slate-500">{trn(facilities, "{n} facility", "{n} facilities")}</span>
           <button type="button" disabled={role.isPending || facilities > 0} onClick={() => role.mutate(false)}
-                  title={facilities > 0 ? "Its facilities must be at another site, or none, first" : undefined}
-                  className="text-slate-500 hover:underline disabled:opacity-50">Stop being a site</button>
+                  title={facilities > 0 ? tr("Its facilities must be at another site, or none, first") : undefined}
+                  className="text-slate-500 hover:underline disabled:opacity-50">{tr("Stop being a site")}</button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label={`Site of ${ws.name}`} value={ws.site_id ?? ""} disabled={site.isPending}
+          <select aria-label={tr("Site of {name}", { name: ws.name })} value={ws.site_id ?? ""} disabled={site.isPending}
                   onChange={(e) => site.mutate({ siteId: e.target.value || null, confirm: false })}
                   className="rounded border border-slate-300 px-1.5 py-0.5">
-            <option value="">At no site</option>
-            {sites.map((s) => <option key={s.id} value={s.id}>at {s.name}</option>)}
+            <option value="">{tr("At no site")}</option>
+            {sites.map((s) => <option key={s.id} value={s.id}>{tr("at {name}", { name: s.name })}</option>)}
           </select>
           {!ws.site_id && (
             <button type="button" disabled={role.isPending} onClick={() => role.mutate(true)}
-                    className="text-sky-800 hover:underline">Make it a site</button>
+                    className="text-sky-800 hover:underline">{tr("Make it a site")}</button>
           )}
         </div>
       )}
       {ending && (
         <div role="alert" className="rounded border border-amber-300 bg-amber-50 p-2 text-amber-950">
           {ending.list.length > 0 && (
-            <p>Leaving its site ends {ending.list.length} placement{ending.list.length === 1 ? "" : "s"} of its
-              records on the site's places: {ending.list.slice(0, 5).map((x) => x.record.name).join(", ")}
-              {ending.list.length > 5 ? "…" : ""}. They keep their position on the map.</p>
+            <p>{trn(ending.list.length, "Leaving its site ends {n} placement of its records on the site's places: {names}. It keeps its position on the map.",
+              "Leaving its site ends {n} placements of its records on the site's places: {names}. They keep their position on the map.",
+              { names: ending.list.slice(0, 5).map((x) => x.record.name).join(", ") + (ending.list.length > 5 ? "…" : "") })}</p>
           )}
           {ending.access && <MoveAccess access={ending.access} />}
           <button type="button" disabled={!!ending.access?.blocked.length}
                   onClick={() => site.mutate({ siteId: ending.siteId, confirm: true })}
                   className="mt-1 rounded bg-slate-900 px-2 py-0.5 font-medium text-white disabled:opacity-50">
-            {ending.siteId ? "Move it" : "Leave the site"}
+            {ending.siteId ? tr("Move it") : tr("Leave the site")}
           </button>
-          <button type="button" onClick={() => setEnding(null)} className="ml-2 text-slate-600">Cancel</button>
+          <button type="button" onClick={() => setEnding(null)} className="ml-2 text-slate-600">{tr("Cancel")}</button>
         </div>
       )}
       {error && <p className="text-red-600">{problem(error)}</p>}
@@ -86,27 +87,27 @@ export function AdminWorkspaces() {
       queryClient.invalidateQueries({ queryKey: ["me-workspaces"] });
       setEditingId(null);
     },
-    onError: () => notify("Rename failed."),
+    onError: () => notify(tr("Rename failed."), "error"),
   });
 
   const toggleGlobalMutation = useMutation({
     mutationFn: (vars: { id: string; is_global: boolean; name: string }) =>
       workspacesApi.update(vars.id, { is_global: vars.is_global }, vars.is_global ? vars.name : undefined),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me-workspaces"] }),
-    onError: () => notify("Failed to update global flag."),
+    onError: () => notify(tr("Failed to update global flag."), "error"),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (vars: { id: string; name: string }) => workspacesApi.delete(vars.id, vars.name),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me-workspaces"] }),
-    onError: (e) => notify(e instanceof ApiError && e.detail ? `Delete failed: ${e.detail}` : "Delete failed."),
+    onError: (e) => notify(e instanceof ApiError && e.detail ? tr("Delete failed: {detail}", { detail: e.detail }) : tr("Delete failed."), "error"),
   });
 
   if (workspaces.isError) {
     const forbidden = workspaces.error instanceof ApiError && workspaces.error.status === 403;
     return (
       <p className="text-sm text-red-600">
-        {forbidden ? "Admins only." : "Failed to load workspaces."}
+        {forbidden ? tr("Admins only.") : tr("Failed to load workspaces.")}
       </p>
     );
   }
@@ -115,31 +116,31 @@ export function AdminWorkspaces() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Workspaces</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Workspaces")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Every workspace on this instance. Deleting one permanently removes everything in it.
+            {tr("Every workspace on this instance. Deleting one permanently removes everything in it.")}
           </p>
         </div>
         <Link
           to="/admin/new-workspace"
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
         >
-          New workspace
+          {tr("New workspace")}
         </Link>
       </div>
 
-      {workspaces.isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+      {workspaces.isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
 
       {workspaces.data && (
         <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-2">Id</th>
-                <th className="px-4 py-2">Name</th>
-                <th className="px-4 py-2">Global</th>
-                <th className="px-4 py-2">Site</th>
-                <th className="px-4 py-2">Created</th>
+                <th className="px-4 py-2">{tr("Id")}</th>
+                <th className="px-4 py-2">{tr("Name")}</th>
+                <th className="px-4 py-2">{tr("Global")}</th>
+                <th className="px-4 py-2">{tr("Site")}</th>
+                <th className="px-4 py-2">{tr("Created")}</th>
                 <th className="px-4 py-2" />
               </tr>
             </thead>
@@ -176,7 +177,7 @@ export function AdminWorkspaces() {
                           if (
                             !next ||
                             await askTyped(
-                              `Make every schema in "${ws.name}" global? This makes every object type (and its objects) in this workspace visible and referenceable from every other workspace. Turning it off later does not take back what was shared.`,
+                              tr("Make every type in “{name}” global? This makes every object type (and its objects) in this workspace visible and referenceable from every other workspace. Turning it off later does not take back what was shared.", { name: ws.name }),
                               ws.name,
                             )
                           ) {
@@ -184,12 +185,12 @@ export function AdminWorkspaces() {
                           }
                         }}
                       />
-                      Global
+                      {tr("Global")}
                     </label>
                   </td>
                   <td className="px-4 py-2"><SiteCell ws={ws} all={workspaces.data} /></td>
                   <td className="px-4 py-2 text-slate-500">
-                    {new Date(ws.created_at).toLocaleDateString()}
+                    {new Date(ws.created_at).toLocaleDateString(locale())}
                   </td>
                   <td className="px-4 py-2 text-right">
                     {editingId === ws.id ? (
@@ -202,13 +203,13 @@ export function AdminWorkspaces() {
                           disabled={renameMutation.isPending}
                           className="mr-3 text-slate-700 hover:underline"
                         >
-                          Save
+                          {tr("Save")}
                         </button>
                         <button
                           onClick={() => setEditingId(null)}
                           className="mr-3 text-slate-500 hover:underline"
                         >
-                          Cancel
+                          {tr("Cancel")}
                         </button>
                       </>
                     ) : (
@@ -217,25 +218,25 @@ export function AdminWorkspaces() {
                           to={`/workspaces/${ws.id}/access`}
                           className="mr-3 text-slate-500 hover:text-slate-900"
                         >
-                          Access
+                          {tr("Access")}
                         </Link>
                         <Link
                           to={`/workspaces/${ws.id}/integrity`}
                           className="mr-3 text-slate-500 hover:text-slate-900"
                         >
-                          Integrity
+                          {tr("Integrity")}
                         </Link>
                         <Link
                           to={`/workspaces/${ws.id}/keys`}
                           className="mr-3 text-slate-500 hover:text-slate-900"
                         >
-                          Keys
+                          {tr("Keys")}
                         </Link>
                         <Link
                           to={`/workspaces/${ws.id}/transfer`}
                           className="mr-3 text-slate-500 hover:text-slate-900"
                         >
-                          Transfer
+                          {tr("Transfer")}
                         </Link>
                         <button
                           onClick={() => {
@@ -244,13 +245,13 @@ export function AdminWorkspaces() {
                           }}
                           className="mr-3 text-slate-500 hover:text-slate-900"
                         >
-                          Rename
+                          {tr("Rename")}
                         </button>
                         <button
                           onClick={async () => {
                             if (
                               await askTyped(
-                                `Delete workspace "${ws.name}"? This permanently deletes every schema, object, ticket, label, global value and import in it. This cannot be undone.`,
+                                tr("Delete workspace “{name}”? This permanently deletes every type, object, ticket, label, global value and import in it. This cannot be undone.", { name: ws.name }),
                                 ws.name,
                               )
                             ) {
@@ -259,7 +260,7 @@ export function AdminWorkspaces() {
                           }}
                           className="text-red-500 hover:text-red-700"
                         >
-                          Delete
+                          {tr("Delete")}
                         </button>
                       </>
                     )}
@@ -269,7 +270,7 @@ export function AdminWorkspaces() {
               {workspaces.data.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
-                    No workspaces yet.
+                    {tr("No workspaces yet.")}
                   </td>
                 </tr>
               )}
@@ -288,11 +289,10 @@ function MoveAccess({ access }: { access: SiteMoveAccess }) {
     `${g.group_name} (${g.role_name}): ${g.people.length} ${g.people.length === 1 ? "person" : "people"}`;
   return (
     <div className="mt-1 space-y-1">
-      {access.loses.length > 0 && <p>It stops inheriting from {access.from_site}: {access.loses.map(line).join("; ")}.</p>}
-      {access.gains.length > 0 && <p>It starts inheriting from {access.to_site}: {access.gains.map(line).join("; ")}.</p>}
+      {access.loses.length > 0 && <p>{tr("It stops inheriting from {from_site}: {value}.", { from_site: access.from_site, value: access.loses.map(line).join("; ") })}</p>}
+      {access.gains.length > 0 && <p>{tr("It starts inheriting from {to_site}: {value}.", { to_site: access.to_site, value: access.gains.map(line).join("; ") })}</p>}
       {access.blocked.length > 0 && (
-        <p className="font-medium text-red-700">Settle first: it gives roles to groups of {access.blocked[0].home_site_id}{" "}
-          ({[...new Set(access.blocked.map((b) => b.group_name))].join(", ")}). Remove those grants on its Access page.</p>
+        <p className="font-medium text-red-700">{tr("Settle first: it gives roles to groups of {home_site_id} ({value}). Remove those grants on its Access page.", { home_site_id: access.blocked[0].home_site_id, value: [...new Set(access.blocked.map((b) => b.group_name))].join(", ") })}</p>
       )}
     </div>
   );

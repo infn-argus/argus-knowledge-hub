@@ -8,8 +8,11 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-/** The pages wholly in every language: a plain text in one of them fails the tests (i18n.test.tsx). */
-export const FINISHED = [
+/** The languages that must have every text; the others need those of the pages below and are in English elsewhere. */
+export const COMPLETE = ["it"];
+
+/** The pages wholly in every language. */
+export const EVERYWHERE = [
   "layout/AppShell.tsx",
   "components/WorkspaceSwitcher.tsx",
   "components/hub/CommandPalette.tsx",
@@ -44,6 +47,51 @@ export const FINISHED = [
   "components/TransferItemAction.tsx",
   "components/FullPage.tsx",
   "components/GroupedRecords.tsx",
+];
+
+/** The pages with no text left in plain English: one in them fails the tests (i18n.test.tsx). */
+export const FINISHED = [
+  ...EVERYWHERE,
+  "pages/workspace/Access.tsx",
+  "pages/workspace/WhoHasAccess.tsx",
+  // Chapters 1 and 2 of the course: signing in, making a workspace, adding and listing assets.
+  "layout/AdminShell.tsx",
+  "pages/admin/Workspaces.tsx",
+  "pages/admin/NewWorkspace.tsx",
+  "components/PackagePicker.tsx",
+  "pages/help/Help.tsx",
+  "components/GuidedEntry.tsx",
+  "pages/assets/Form.tsx",
+  "components/AttributeFields.tsx",
+  "components/AttributeInput.tsx",
+  "components/SchemaPicker.tsx",
+  "components/SchemaBrowser.tsx",
+  "components/ProposedPorts.tsx",
+  "components/NetworkPortSection.tsx",
+  "components/RecordPicker.tsx",
+  "components/AssetPicker.tsx",
+  "components/IndexedStringInput.tsx",
+  "pages/assets/Search.tsx",
+  "components/browse/TypeExplorer.tsx",
+  "components/browse/Browse.tsx",
+  "components/BulkActionsBar.tsx",
+  "components/SortableTable.tsx",
+  "components/ConfigurableTable.tsx",
+  "components/AttributeFilters.tsx",
+  "components/AttributeFilterInput.tsx",
+  "components/assets/AssetSplitView.tsx",
+  "components/assets/AssetDescription.tsx",
+  "components/assets/AssetPreviewActions.tsx",
+  "components/assets/AssetPicture.tsx",
+  "components/assets/AssetActivity.tsx",
+  "components/AddWorkspaceForm.tsx",
+  "components/AiOrb.tsx",
+  "components/Toast.tsx",
+  "components/WorkspaceScopeBanner.tsx",
+  "vite-env.d.ts",
+  "api/infnAuth.ts",
+  "auth/WorkspacePicker.tsx",
+  "auth/TokenGate.tsx",
 ];
 
 // Tests and commands both run in webapp/ (under vitest a URL here is the served one, not the file).

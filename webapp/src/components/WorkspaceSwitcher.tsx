@@ -64,7 +64,7 @@ export function WorkspaceSwitcher() {
   const label =
     active?.authType === "oidc" && activeWorkspaceName
       ? `${activeWorkspaceName} (${active.name})`
-      : active?.name ?? "Select workspace";
+      : active?.name ?? tr("Select workspace");
 
   return (
     <div ref={box} className="relative border-b border-slate-200 px-2 py-2">

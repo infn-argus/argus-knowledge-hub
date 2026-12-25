@@ -28,6 +28,7 @@ from urllib.parse import urlparse
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.i18n import tr
 from app.intake import guide, secrets
 from app.models.asset import Asset
 from app.models.intake import IntakeRun
@@ -344,7 +345,7 @@ def assist_asset(db: Session, workspace_id: str, actor: str, endpoint: Endpoint,
                       error="the answer was not a JSON object", started=started,
                       model=endpoint.vision_model if image else None)
         return {"run_id": run.id, "profile_id": profile_id, "fields": {}, "dropped": [], "hypotheses": [],
-                "message": "The assistant's answer could not be read. Nothing was filled in.",
+                "message": tr("The assistant's answer could not be read. Nothing was filled in."),
                 "guide": guide.guide_asset(db, workspace_id, draft, grants)}
     validations.append({"step": "schema", "result": "pass"})
     from_image = bool(image)
@@ -356,7 +357,7 @@ def assist_asset(db: Session, workspace_id: str, actor: str, endpoint: Endpoint,
         if chosen is None:
             menu = _attribute_menu(db, schema, GENERIC_ASSET)
     elif t:
-        dropped.append({"field": "type", "reason": f"“{t}” is not a type usable here"})
+        dropped.append({"field": "type", "reason": tr("“{type}” is not a type usable here", type=t)})
     for f in ("name", "key"):
         v = data.get(f)
         if isinstance(v, str) and v.strip():
@@ -365,28 +366,28 @@ def assist_asset(db: Session, workspace_id: str, actor: str, endpoint: Endpoint,
     # itself must be there (a model joins "gun", "linac" and "B12-HALL" into a key nobody wrote).
     if "key" in fields and not from_image and str(fields["key"]["value"]).lower() not in (clean or "").lower():
         fields.pop("key")
-        dropped.append({"field": "key", "reason": "a key is read from the label or the text, and this one is in "
-                                                  "neither: the workspace's next key is used instead"})
+        dropped.append({"field": "key", "reason": tr("a key is read from the label or the text, and this one is in neither: the "
+                                                     "workspace's next key is used instead")})
     # A key the model read that belongs to an existing record is a match, not a new key.
     if "key" in fields:
         existing = db.scalar(select(Asset).where(Asset.key == fields["key"]["value"]))
         if existing is not None:
             fields.pop("key")
             if asset_visible_in(existing, workspace_id, grants):
-                dropped.append({"field": "key", "reason": f"{existing.key} is already recorded as {existing.name}",
+                dropped.append({"field": "key", "reason": tr("{key} is already recorded as {name}", key=existing.key, name=existing.name),
                                 "link": {"uid": existing.uid, "key": existing.key, "name": existing.name,
                                          "path": f"/assets/{existing.uid}"}})
             else:
-                dropped.append({"field": "key", "reason": "that key is already taken"})
+                dropped.append({"field": "key", "reason": tr("that key is already taken")})
     attrs = data.get("attributes") if isinstance(data.get("attributes"), dict) else {}
     for k, v in attrs.items():
         attr = menu.get(k)
         if attr is None:
-            dropped.append({"field": f"attributes.{k}", "reason": "not an attribute of this type"})
+            dropped.append({"field": f"attributes.{k}", "reason": tr("not an attribute of this type")})
             continue
         value = _suggested({**attr, "key": k}, v)
         if value is None:
-            dropped.append({"field": f"attributes.{k}", "reason": "not a valid value"})
+            dropped.append({"field": f"attributes.{k}", "reason": tr("not a valid value")})
             continue
         fields[f"attributes.{k}"] = _field(value, _label(attr, value), data, f"attributes.{k}", clean,
                                            from_image, "ai_classified" if attr.get("type") == "enumeration"
@@ -465,11 +466,11 @@ def _network(db: Session, workspace_id: str, data: dict, text: str, from_image: 
     out: list[dict] = []
     mac = nc.normalise_mac(raw_mac) if raw_mac else None
     if raw_mac and mac is None:
-        dropped.append({"field": "network.mac", "reason": f"“{raw_mac}” is not a MAC address"})
+        dropped.append({"field": "network.mac", "reason": tr("“{mac}” is not a MAC address", mac=raw_mac)})
     if mac and t["port"]:
         other = nc.port_with_mac(db, mac)
         if other is not None:
-            dropped.append({"field": "network.mac", "reason": f"the MAC {mac} is already on {other.key} ({other.name})",
+            dropped.append({"field": "network.mac", "reason": tr("the MAC {mac} is already on {key} ({name})", mac=mac, key=other.key, name=other.name),
                             "link": {"uid": other.uid, "key": other.key, "name": other.name,
                                      "path": f"/assets/{other.uid}"}})
         else:
@@ -477,7 +478,7 @@ def _network(db: Session, workspace_id: str, data: dict, text: str, from_image: 
             out.append({"kind": "port", "type_uid": t["port"], "relation": nc.PORT_VERB, "selected": True,
                         "attributes": {"port_label": "eth0", "port_kind": "RJ45", "mac": mac},
                         "confidence": f["confidence"], "evidence": f["evidence"], "grounded": f["grounded"],
-                        "reason": "a MAC address was read: it identifies the unit's network port"})
+                        "reason": tr("a MAC address was read: it identifies the unit's network port")})
     ip = nc.normalise_ip(net.get("ip")) if net.get("ip") else None
     host = nc.normalise_hostname(net.get("hostname")) if net.get("hostname") else None
     if (ip or host) and t["address"]:
@@ -485,7 +486,7 @@ def _network(db: Session, workspace_id: str, data: dict, text: str, from_image: 
         out.append({"kind": "address", "type_uid": t["address"], "relation": nc.ADDRESS_VERB, "selected": True,
                     "attributes": {**({"ip": ip} if ip else {}), **({"hostname": host} if host else {})},
                     "confidence": f["confidence"], "evidence": f["evidence"], "grounded": f["grounded"],
-                    "reason": "an address was read: the unit is described by it"})
+                    "reason": tr("an address was read: the unit is described by it")})
     return out
 
 
@@ -551,9 +552,9 @@ def _ports(db: Session, workspace_id: str, data: dict, text: str, from_image: bo
             attrs["port_settings"] = str(row["other"]).strip()[:500]
         out.append({"kind": "port", "type_uid": t["port"], "relation": nc.PORT_VERB, "selected": True,
                     "attributes": attrs, "confidence": f["confidence"], "evidence": f["evidence"],
-                    "grounded": f["grounded"], "reason": "the input lists the unit's ports"})
+                    "grounded": f["grounded"], "reason": tr("the input lists the unit's ports")})
     if len(rows) > MAX_PORTS:
-        dropped.append({"field": "ports", "reason": f"only the first {MAX_PORTS} ports are proposed"})
+        dropped.append({"field": "ports", "reason": tr("only the first {n} ports are proposed", n=MAX_PORTS)})
     return out
 
 
@@ -673,7 +674,7 @@ def assist_ticket(db: Session, workspace_id: str, actor: str, endpoint: Endpoint
             continue
         value = _suggested({**attr, "key": k}, v)
         if value is None:
-            dropped.append({"field": f"attributes.{k}", "reason": "not a valid value"})
+            dropped.append({"field": f"attributes.{k}", "reason": tr("not a valid value")})
             continue
         fields[f"attributes.{k}"] = _field(value, _label(attr, value), data, f"attributes.{k}", clean, False,
                                            "ai_classified" if attr.get("type") == "enumeration" else "ai_extracted")

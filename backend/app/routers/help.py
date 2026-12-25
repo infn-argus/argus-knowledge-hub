@@ -27,4 +27,4 @@ def read_topic(slug: str, _identity=Depends(get_identity)) -> dict:
     t = guide.topic(slug)
     if t is None:
         raise HTTPException(status_code=404, detail="No such help topic")
-    return {"slug": t.slug, "title": t.title, "summary": t.summary, "keywords": t.keywords, "body": t.body}
+    return {"slug": t.slug, "title": t.title, "summary": t.summary, "keywords": t.keywords, "body": t.body, "language": t.language}

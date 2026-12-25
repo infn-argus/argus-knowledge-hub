@@ -1,3 +1,4 @@
+import { builtIn } from "../i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -18,7 +19,7 @@ export function GroupedRecords({ items, flat = 12 }: { items: Listed[]; flat?: n
   const row = (i: Listed, withType: boolean) => (
     <li key={`${i.uid}:${i.note ?? ""}`}>
       <Link to={`/assets/${i.uid}`} className="text-indigo-700 hover:underline">{i.name}</Link>
-      <span className="text-slate-500">{withType ? ` · ${i.type}` : ""}{i.note ? ` · ${i.note}` : ""}</span>
+      <span className="text-slate-500">{withType ? ` · ${builtIn(i.type ?? "")}` : ""}{i.note ? ` · ${i.note}` : ""}</span>
     </li>
   );
   if (items.length <= flat) return <ul className="mt-1 space-y-0.5 text-xs">{items.map((i) => row(i, true))}</ul>;

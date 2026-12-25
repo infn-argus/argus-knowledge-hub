@@ -14,7 +14,7 @@ import { LAYER_COLOUR, drawn, initialLayers } from "../pages/map/PlanLayersPage"
 import { FullPage, FullPageActions, useFullPage } from "./FullPage";
 import { PlanDrawer } from "./PlanDrawer";
 import { useMapHome } from "../lib/mapHome";
-import { Tr, tr, trn } from "../i18n";
+import { builtIn, tr, Tr, trn } from "../i18n";
 
 /** A plan or map's height: modest on the page, the screen's in a full-page window. */
 function useTall(inline: string): string {
@@ -27,7 +27,7 @@ function problem(e: unknown): string {
     if (d && typeof d === "object" && "error" in d) return String((d as { error: string }).error);
     if (typeof d === "string") return d;
   }
-  return e instanceof Error ? e.message : "It could not be saved.";
+  return e instanceof Error ? e.message : tr("It could not be saved.");
 }
 
 const levelName = (l: PlaceLevel | null | undefined) => (l ? l.name : "");
@@ -318,7 +318,7 @@ function PlacementEditor({ uid, current, start = null, onDone, onCancel }: {
                 <li key={a.uid}>
                   <button type="button" onClick={() => setPlace({ uid: a.uid, name: a.name })}
                           className="w-full rounded px-2 py-1 text-left text-xs hover:bg-slate-100">
-                    {a.name} <span className="text-slate-500">· {a.type} · {a.key}</span>
+                    {a.name} <span className="text-slate-500">· {builtIn(a.type)} · {a.key}</span>
                   </button>
                 </li>
               ))}

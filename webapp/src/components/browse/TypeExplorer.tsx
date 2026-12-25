@@ -7,6 +7,7 @@ import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { useWorkspaceNames } from "../../api/useWorkspaceNames";
 import { AuthenticatedImage } from "../AuthenticatedImage";
 import { buildTree, filterTree, type TreeNode } from "../SchemaTree";
+import { builtIn, msg, tr } from "../../i18n";
 
 type AppliesTo = "objects" | "tickets" | "documents";
 
@@ -26,15 +27,15 @@ function subtreeCounts(roots: TreeNode[], direct: Map<string, number>): Map<stri
  *  was made. Where it is stored (this workspace, or the shared catalogue) is not the point. */
 export function originText(s: AppSchema, ws: string | null, nameOf: (id: string) => string = (x) => x): string {
   const o = s.origin;
-  if (o?.kind === "package") return `${o.package_name} ${o.version} (package ${o.package})`;
-  if (o?.kind === "import") return `imported from ${o.source === "jira" ? "Jira" : o.source}`;
-  return ws === null || s.workspace_id === ws ? "made in this workspace" : `made in ${nameOf(s.workspace_id)}, shared`;
+  if (o?.kind === "package") return tr("{name} {version} (package {id})", { name: builtIn(o.package_name ?? ""), version: o.version, id: o.package });
+  if (o?.kind === "import") return tr("imported from {source}", { source: o.source === "jira" ? "Jira" : o.source });
+  return ws === null || s.workspace_id === ws ? tr("made in this workspace") : tr("made in {name}, shared", { name: nameOf(s.workspace_id) });
 }
 
 /** A small mark for a type that is not from a package: imported, or made in another workspace. */
 function marker(s: AppSchema, ws: string | null): string | null {
   if (s.origin?.kind === "import") return s.origin.source === "jira" ? "Jira" : s.origin.source;
-  if (s.origin?.kind !== "package" && ws !== null && s.workspace_id !== ws) return "shared";
+  if (s.origin?.kind !== "package" && ws !== null && s.workspace_id !== ws) return tr("shared");
   return null;
 }
 
@@ -166,7 +167,7 @@ function TypeTree({ roots, label, counts, selected, onSelect, searching, ws, nam
             onKeyDown={(e) => onKey(e, row, i)}
             onFocus={() => setFocus(uid)}
             onClick={() => onSelect(uid)}
-            title={`${row.node.schema.name} · ${originText(row.node.schema, ws, nameOf)}`}
+            title={`${builtIn(row.node.schema.name)} · ${originText(row.node.schema, ws, nameOf)}`}
             className={`flex cursor-pointer items-center gap-1 rounded py-1 pr-1.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
               isSelected ? "bg-slate-900 font-medium text-white" : "text-slate-700 hover:bg-slate-100"
             }`}
@@ -185,7 +186,7 @@ function TypeTree({ roots, label, counts, selected, onSelect, searching, ws, nam
             ) : (
               <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-sm bg-slate-200" />
             )}
-            <span className="min-w-0 flex-1 truncate">{row.node.schema.name}</span>
+            <span className="min-w-0 flex-1 truncate">{builtIn(row.node.schema.name)}</span>
             {marker(row.node.schema, ws) && (
               <span className={`shrink-0 text-[10px] ${isSelected ? "text-slate-300" : "text-slate-400"}`}>
                 {marker(row.node.schema, ws)}
@@ -193,7 +194,7 @@ function TypeTree({ roots, label, counts, selected, onSelect, searching, ws, nam
             )}
             {count > 0 && (
               <span className={`shrink-0 tabular-nums ${isSelected ? "text-slate-300" : "text-slate-400"}`}
-                    aria-label={`${count} records`}>{count}</span>
+                    aria-label={tr("{count} records", { count })}>{count}</span>
             )}
           </li>
         );
@@ -203,9 +204,9 @@ function TypeTree({ roots, label, counts, selected, onSelect, searching, ws, nam
 }
 
 const WORDS: Record<AppliesTo, { title: string; all: string; newType: string; search: string }> = {
-  objects: { title: "Object types", all: "All objects", newType: "/schemas/new", search: "Filter types" },
-  tickets: { title: "Ticket types", all: "All tickets", newType: "/schemas/new?applies_to=tickets", search: "Filter types" },
-  documents: { title: "Document types", all: "All documents", newType: "/schemas/new?applies_to=documents", search: "Filter types" },
+  objects: { title: msg("Object types"), all: msg("All objects"), newType: "/schemas/new", search: msg("Filter types") },
+  tickets: { title: msg("Ticket types"), all: msg("All tickets"), newType: "/schemas/new?applies_to=tickets", search: msg("Filter types") },
+  documents: { title: msg("Document types"), all: msg("All documents"), newType: "/schemas/new?applies_to=documents", search: msg("Filter types") },
 };
 
 /** The type filter of a browse page: every type the workspace can use as one tree — its own and those of the
@@ -255,57 +256,57 @@ export function TypeExplorer({ appliesTo, counts, total, selected, onSelect, tit
   const countTypes = (nodes: TreeNode[]): number => nodes.reduce((n, x) => n + 1 + countTypes(x.children), 0);
   const visible = useMemo(() => (pruning ? inUse : filterTree(roots, query.trim())), [pruning, inUse, roots, query]);
   const selectedSchema = (schemas.data ?? []).find((s) => s.uid === selected);
-  const selectedName = selectedSchema?.name;
+  const selectedName = selectedSchema && builtIn(selectedSchema.name);
   const pick = (uid: string) => onSelect(uid === selected ? null : uid);
 
   return (
-    <section aria-label={title ?? words.title} className="flex min-h-0 flex-col gap-2">
+    <section aria-label={title ?? tr(words.title)} className="flex min-h-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title ?? words.title}</h2>
+        <h2 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title ?? tr(words.title)}</h2>
         <span className="flex items-center gap-2 text-xs">
-          <Link to="/catalogue/types" className="text-slate-500 hover:text-slate-900 hover:underline">Catalogue</Link>
+          <Link to="/catalogue/types" className="text-slate-500 hover:text-slate-900 hover:underline">{tr("Catalogue")}</Link>
           {/* With a type chosen, the new type goes under it (and shows what it inherits from it). */}
           <Link to={selected ? `${words.newType}${words.newType.includes("?") ? "&" : "?"}parent=${encodeURIComponent(selected)}` : words.newType}
                 className="rounded px-1 font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                aria-label={`New ${words.title.toLowerCase().replace(/s$/, "")}`}
-                title={selectedName ? `New type under ${selectedName}` : "New type"}>+</Link>
+                aria-label={tr("New type")}
+                title={selectedName ? tr("New type under {selectedName}", { selectedName }) : tr("New type")}>+</Link>
         </span>
       </div>
-      <label htmlFor={searchId} className="sr-only">{words.search}</label>
-      <input id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`${words.search}…`}
+      <label htmlFor={searchId} className="sr-only">{tr(words.search)}</label>
+      <input id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`${tr(words.search)}…`}
              className="w-full rounded border border-slate-200 px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" />
       <div className="flex items-center gap-1">
         <button type="button" onClick={() => onSelect(null)} aria-pressed={!selected}
                 className={`flex flex-1 items-center rounded px-2 py-1 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   !selected ? "bg-slate-900 font-medium text-white" : "text-slate-700 hover:bg-slate-100"}`}>
-          <span className="flex-1">{allLabel ?? words.all}</span>
+          <span className="flex-1">{allLabel ?? tr(words.all)}</span>
           <span className={`tabular-nums ${!selected ? "text-slate-300" : "text-slate-400"}`}>{total}</span>
         </button>
         {selected && (
           <button type="button" onClick={() => onSelect(null)} className="shrink-0 rounded px-1.5 py-1 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                  aria-label={`Clear the type filter${selectedName ? ` (${selectedName})` : ""}`}>Clear</button>
+                  aria-label={selectedName ? tr("Clear the type filter ({name})", { name: selectedName }) : tr("Clear the type filter")}>{tr("Clear")}</button>
         )}
       </div>
       {selected && selectedName && (
         <Link to={`/schemas/${encodeURIComponent(selected)}`} className="truncate px-2 text-xs text-sky-700 hover:underline"
-              title={`Fields, icon and permissions of ${selectedName}`}>
-          {selectedName}: type settings ›
+              title={tr("Fields, icon and permissions of {selectedName}", { selectedName })}>
+          {tr("{selectedName}: type settings ›", { selectedName })}
           <span className="block truncate text-[11px] text-slate-400">{originText(selectedSchema!, ws, nameOf)}</span>
         </Link>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
-        {schemas.isLoading && <p className="px-2 py-1 text-xs text-slate-400">Loading types…</p>}
+        {schemas.isLoading && <p className="px-2 py-1 text-xs text-slate-400">{tr("Loading types…")}</p>}
         {visible.length > 0 && (
-          <TypeTree key={searching ? "s" : "t"} roots={visible} label={title ?? words.title} counts={allCounts}
+          <TypeTree key={searching ? "s" : "t"} roots={visible} label={title ?? tr(words.title)} counts={allCounts}
                     selected={selected} onSelect={pick} searching={searching} ws={ws} nameOf={nameOf} />
         )}
         {searching && visible.length === 0 && (
-          <p className="px-2 py-1 text-xs text-slate-400">No type matches “{query.trim()}”.</p>
+          <p className="px-2 py-1 text-xs text-slate-400">{tr("No type matches “{query}”.", { query: query.trim() })}</p>
         )}
         {!searching && total > 0 && countTypes(roots) > countTypes(inUse) && (
           <button type="button" onClick={() => setEveryType((v) => !v)} data-testid="every-type"
                   className="mt-1 px-2 text-xs text-sky-700 hover:underline">
-            {everyType ? "Only the types in use" : `Show every type (${countTypes(roots)})`}
+            {everyType ? tr("Only the types in use") : tr("Show every type ({roots})", { roots: countTypes(roots) })}
           </button>
         )}
       </div>

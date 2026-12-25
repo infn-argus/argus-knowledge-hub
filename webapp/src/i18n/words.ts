@@ -15,4 +15,5 @@ export const WORDS = [
   msg("created"), msg("edit"), msg("update"), msg("location"), msg("attachment"), msg("label"), msg("mapped"),
   msg("type changed"), msg("type migrated"),
   msg("qrcode"), msg("barcode"), msg("serial"), msg("rfid"), msg("user"), msg("vendor"), msg("system"),
+  msg("read"), msg("create"), msg("modify"), msg("delete"), msg("approve"), msg("manage members"),
 ];

@@ -1,17 +1,19 @@
 # Languages of the interface
 
 The web app is in English, Italian, French, German, Spanish (of Spain) and Simplified Chinese. This is a trial:
-the menu, the home page (cockpit) and the asset page are translated; every other page, the server's messages, the
-e-mails, the names of the built-in types and fields, the phone app and the guide are still in English.
+the menu, the home page (cockpit) and the asset page are in every language. Italian goes first with the rest: it also has
+signing in, making a workspace, adding and listing assets, the checklist beside the asset form, the names of the
+built-in types and fields, and the guide's first page. Everything else is still in English.
 
-A person chooses the language under **My account → Language**. It is kept with the account (`users.language`,
+A person chooses the language on the sign-in page, or under **My account → Language**. It is kept with the account (`users.language`,
 `PUT /v1/me/language`) and in the browser, so the first page is already in it. Changing it loads the page again.
 
 Not translated on purpose:
 
 - what people write: names, documents, tickets, comments, the types and fields of a workspace;
 - names of systems and methods: ARGUS, EPICS, Channel Access, Access Point, Jira, Markdown;
-- record keys, codes and the relation names people type (`part of`, `powers`).
+- record keys, codes, and what is stored: a type or a relation is shown in the language, but kept, searched by the API
+  and exported under its English name.
 
 Every language but English is marked *beta* until a person who speaks it has reviewed it
 (`LANGUAGES` in `webapp/src/i18n/index.tsx`, `reviewed`).
@@ -26,6 +28,20 @@ The English text stays where it is used and is the key of its translations. The 
 - Name the values for the person who translates: `{name}`, not `{x}`.
 - A question that destroys something says so: `ask(tr("…"), { danger: true })`. Its colour is not read from the words.
 - Changing an English text makes it a new text: change the key in the five files too.
+- A text in a constant is `msg("…")` there and `tr(CONSTANT)` where it is shown. A constant is made before the language
+  is known, so `tr()` in one stays English.
+
+The name of a type, field, choice or relation goes through `builtIn()`: ARGUS's own have a translation in
+`i18n/names.<language>.json`; a name a workspace made is shown as it is.
+
+## What the server says
+
+`backend/app/i18n` does the same for the server: `tr("The key {key} is already taken.", key=key)`, with the translations
+in `<language>.json` there. The web app names its language in the header `X-ARGUS-Language`; without it the answer is in
+English. `names.it.json` is the same file as the web app's (a test compares them).
+
+A translated page of the guide is a file of the same name in `backend/app/help/guide/<language>/`. A page without one is
+read in English, under its translated title, and says so.
 
 ## Adding texts, pages and languages
 
@@ -35,9 +51,10 @@ Run these in `webapp/`:
 |---|---|
 | `node scripts/i18n.mjs wrap src/pages/X.tsx` | puts `tr()` around the plain texts and lists the ones to do by hand |
 | `node scripts/i18n.mjs missing` | the texts each language lacks |
-| `npx vitest run src/__tests__/i18n.test.tsx` | the check below |
+| `npx vitest run src/__tests__/i18n.test.tsx` | the check below; for the server, `tests/test_language.py` |
 
-Add a finished page to `FINISHED` in `scripts/i18n.mjs`. The check fails when a text is missing in a language, a
+Add a finished page to `FINISHED` in `scripts/i18n.mjs`, or to `EVERYWHERE` when all the languages have it. A language in
+`COMPLETE` (Italian) must have every text; the others need those of `EVERYWHERE`. The check fails when a text is missing in a language, a
 translation is left over, a `{value}` or an element is lost, a finished page has a plain text, or a destructive
 question does not say so.
 

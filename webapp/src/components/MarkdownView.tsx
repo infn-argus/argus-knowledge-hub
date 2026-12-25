@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { NumberedCodeBlock } from "./NumberedCodeBlock";
 import { codeBlockText, markBlockCode } from "../lib/codeBlockLines";
 import { PdfFileName, pdfLinkText } from "./PdfFileName";
@@ -237,7 +238,7 @@ export function MarkdownView({
           },
           input: ({ checked, type }) =>
             type === "checkbox" ? (
-              <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? "Completed task" : "Incomplete task"} className="mr-1 align-middle" />
+              <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? tr("Completed task") : tr("Incomplete task")} className="mr-1 align-middle" />
             ) : null,
         }}
       >
@@ -252,7 +253,7 @@ function InlineImage({ uid, alt }: { uid: string; alt: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} title="Show full size" className="my-3 block cursor-zoom-in">
+      <button type="button" onClick={() => setOpen(true)} title={tr("Show full size")} className="my-3 block cursor-zoom-in">
         <AuthenticatedImage uid={uid} alt={alt} className="max-h-[32rem] max-w-full rounded border border-slate-200" />
       </button>
       {open && <ImageLightbox uid={uid} alt={alt} onClose={() => setOpen(false)} />}

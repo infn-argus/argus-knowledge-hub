@@ -8,6 +8,7 @@ import { LabelInput } from "./LabelInput";
 import { isLive } from "../lib/liveRecords";
 import { findOption } from "../lib/schemaAttributes";
 import { UserPicker } from "./UserPicker";
+import { builtIn, tr } from "../i18n";
 
 /** Which kind of record the attribute is being edited on — the vocabulary
  * of an indexed attribute is read per kind, since "Components" on a ticket
@@ -61,7 +62,7 @@ function UserInput({
       value={typeof value === "string" ? value : null}
       onChange={onChange}
       disabled={disabled || members.isLoading}
-      placeholder={members.isLoading ? "Loading…" : "Search members…"}
+      placeholder={members.isLoading ? tr("Loading…") : tr("Search members…")}
     />
   );
 }
@@ -86,7 +87,7 @@ function GroupInput({
       value={typeof value === "string" ? value : ""}
       onChange={(e) => onChange(e.target.value || null)}
     >
-      <option value="">{groups.isLoading ? "Loading…" : "— none —"}</option>
+      <option value="">{groups.isLoading ? tr("Loading…") : tr("— none —")}</option>
       {(groups.data ?? []).map((g) => (
         <option key={g.uid} value={g.uid}>
           {g.name}
@@ -100,14 +101,14 @@ function GroupInput({
 function CurrentUserInput({ value, base }: { value: unknown; base: string }) {
   const members = useQuery({ queryKey: ["members"], queryFn: membersApi.directory });
   const member = members.data?.find((m) => m.user_id === value);
-  const label = value ? member?.name || member?.email || String(value) : "— set automatically —";
+  const label = value ? member?.name || member?.email || String(value) : tr("— set automatically —");
   return (
     <input
       className={`${base} bg-slate-100 text-slate-500`}
       disabled
       readOnly
       value={label}
-      title="Set automatically to whoever creates or last edits this record"
+      title={tr("Set automatically to whoever creates or last edits this record")}
     />
   );
 }
@@ -154,7 +155,7 @@ function ReferenceInput({
       <input
         className={base}
         disabled={disabled}
-        placeholder="Asset uid"
+        placeholder={tr("Asset uid")}
         value={typeof value === "string" ? value : ""}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -180,7 +181,7 @@ function ReferenceInput({
       value={typeof value === "string" ? value : null}
       onChange={onChange}
       disabled={disabled || isLoading}
-      placeholder={isLoading ? "Loading…" : "Search assets…"}
+      placeholder={isLoading ? tr("Loading…") : tr("Search assets…")}
     />
   );
   if (attribute.key !== "vendor_ref" || disabled) return picker;
@@ -203,15 +204,15 @@ function AddVendor({ onAdded, base }: { onAdded: (uid: string) => void; base: st
     },
   });
   if (!open) {
-    return <button type="button" className="text-xs text-sky-800 underline" onClick={() => setOpen(true)}>Not listed? Add a vendor</button>;
+    return <button type="button" className="text-xs text-sky-800 underline" onClick={() => setOpen(true)}>{tr("Not listed? Add a vendor")}</button>;
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <input className={`${base} max-w-xs`} aria-label="New vendor's name" placeholder="The company's name" value={name}
+      <input className={`${base} max-w-xs`} aria-label={tr("New vendor's name")} placeholder={tr("The company's name")} value={name}
              onChange={(e) => setName(e.target.value)} />
       <button type="button" className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-50"
               disabled={!name.trim() || add.isPending} onClick={() => add.mutate()}>
-        {add.isPending ? "Adding…" : "Add"}
+        {add.isPending ? tr("Adding…") : tr("Add")}
       </button>
       {add.isError && <span className="text-xs text-red-600">{installProblem(add.error)}</span>}
     </div>
@@ -223,9 +224,9 @@ function installProblem(e: unknown): string {
     const d = (e.body as { detail?: unknown })?.detail;
     if (d && typeof d === "object" && "error" in d) return String((d as { error: string }).error);
     if (typeof d === "string") return d;
-    if (e.status === 403) return "you may not create records here";
+    if (e.status === 403) return tr("you may not create records here");
   }
-  return "no answer from ARGUS";
+  return tr("no answer from ARGUS");
 }
 
 /** A unit's product model: typed, searched — the catalogue's models first, then the library of its sources (the
@@ -261,21 +262,21 @@ export function ModelPicker({ value, onChange, disabled, base }: {
         <p className="text-sm">
           <span className="font-medium">{current.data?.name ?? value}</span>
           {current.data?.key && <span className="ml-1 font-mono text-xs text-slate-400">{current.data.key}</span>}
-          {!disabled && <button type="button" onClick={() => onChange(null)} className="ml-2 text-xs text-slate-500 underline">clear</button>}
+          {!disabled && <button type="button" onClick={() => onChange(null)} className="ml-2 text-xs text-slate-500 underline">{tr("clear")}</button>}
         </p>
       )}
       {!disabled && (
         <>
-          <input className={base} value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Search a product model"
-                 placeholder={value ? "Search another model: its code, as on the label…" : "Search a model: its code, as on the label…"} />
+          <input className={base} value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={tr("Search a product model")}
+                 placeholder={value ? tr("Search another model: its code, as on the label…") : tr("Search a model: its code, as on the label…")} />
           {results && (
-            <ul role="listbox" aria-label="Product models" className="max-h-64 overflow-y-auto rounded border border-slate-200 bg-white text-sm">
+            <ul role="listbox" aria-label={tr("Product models")} className="max-h-64 overflow-y-auto rounded border border-slate-200 bg-white text-sm">
               {results.installed.map((m) => (
                 <li key={m.uid}>
                   <button type="button" role="option" aria-selected={m.uid === value} onClick={() => pick(m.uid)}
                           className="flex w-full items-baseline justify-between gap-2 px-2 py-1 text-left hover:bg-slate-50">
                     <span>{m.name}{m.model_code && <span className="ml-1 font-mono text-xs text-slate-500">{m.model_code}</span>}</span>
-                    <span className="shrink-0 text-xs text-slate-400">in the catalogue</span>
+                    <span className="shrink-0 text-xs text-slate-400">{tr("in the catalogue")}</span>
                   </button>
                 </li>
               ))}
@@ -285,30 +286,30 @@ export function ModelPicker({ value, onChange, disabled, base }: {
                           onClick={() => install.mutate(m.catalogue_id)}
                           className="flex w-full items-baseline justify-between gap-2 px-2 py-1 text-left hover:bg-slate-50 disabled:opacity-50">
                     <span>{m.name}{m.part_number && <span className="ml-1 font-mono text-xs text-slate-500">{m.part_number}</span>}</span>
-                    <span className="shrink-0 text-xs text-sky-700">{m.source === "netbox" ? "NetBox" : "collection"} · add</span>
+                    <span className="shrink-0 text-xs text-sky-700">{m.source === "netbox" ? tr("NetBox · add") : tr("collection · add")}</span>
                   </button>
                 </li>
               ))}
               {results.installed.length === 0 && results.library.length === 0 && (
-                <li className="px-2 py-1 text-slate-500">No model matches “{q}”.</li>
+                <li className="px-2 py-1 text-slate-500">{tr("No model matches “{q}”.", { q })}</li>
               )}
-              {results.more && <li className="px-2 py-1 text-xs text-slate-400">More match: type more of the code.</li>}
+              {results.more && <li className="px-2 py-1 text-xs text-slate-400">{tr("More match: type more of the code.")}</li>}
             </ul>
           )}
           <label className="flex items-center gap-1 text-xs text-slate-500">
             <input type="checkbox" checked={every} onChange={(e) => setEvery(e.target.checked)} />
-            every model, not only this workspace's domains
+            {tr("every model, not only this workspace's domains")}
           </label>
-          {install.isPending && <p className="text-xs text-slate-500">Adding it to the catalogue…</p>}
+          {install.isPending && <p className="text-xs text-slate-500">{tr("Adding it to the catalogue…")}</p>}
           {lookAlike && (
             <p role="alert" className="text-xs text-amber-800">
               {lookAlike.message}{" "}
-              <button type="button" onClick={() => pick(lookAlike.uid)} className="font-medium underline">Use {lookAlike.name}</button>
+              <button type="button" onClick={() => pick(lookAlike.uid)} className="font-medium underline">{tr("Use {name}", { name: lookAlike.name })}</button>
             </p>
           )}
           {install.isError && !lookAlike && (
             <p role="alert" className="text-xs text-red-600">
-              It could not be added to the catalogue: {installProblem(install.error)}
+              {tr("It could not be added to the catalogue: {error}", { error: installProblem(install.error) })}
             </p>
           )}
         </>
@@ -445,10 +446,10 @@ function SingleAttributeInput({
           <option value="">—</option>
           {(attribute.options ?? []).filter((opt) => !opt.hidden || opt === chosen).map((opt) => (
             <option key={opt.id} value={opt.value}>
-              {opt.value}
+              {builtIn(opt.value)}
             </option>
           ))}
-          {current && !chosen && <option value={current}>{current} (not in the current list)</option>}
+          {current && !chosen && <option value={current}>{tr("{current} (not in the current list)", { current })}</option>}
         </select>
       );
     }
@@ -547,7 +548,7 @@ export function AttributeInput({
               onClick={() => onChange(values.filter((_, idx) => idx !== i))}
               className="text-xs text-red-500 hover:text-red-700"
             >
-              Remove
+              {tr("Remove")}
             </button>
           )}
         </div>
@@ -558,14 +559,14 @@ export function AttributeInput({
           onClick={() => onChange([...values, null])}
           className="text-xs text-slate-600 hover:text-slate-900"
         >
-          + Add value
+          {tr("+ Add value")}
         </button>
       )}
       {(attribute.minCardinality !== undefined || attribute.maxCardinality !== undefined) && (
         <p className="text-[11px] text-slate-400">
-          {attribute.minCardinality !== undefined && `min ${attribute.minCardinality}`}
+          {attribute.minCardinality !== undefined && tr("min {minCardinality}", { minCardinality: attribute.minCardinality })}
           {attribute.minCardinality !== undefined && attribute.maxCardinality !== undefined && " · "}
-          {attribute.maxCardinality !== undefined && `max ${attribute.maxCardinality}`}
+          {attribute.maxCardinality !== undefined && tr("max {maxCardinality}", { maxCardinality: attribute.maxCardinality })}
         </p>
       )}
     </div>
@@ -598,7 +599,7 @@ function IndexedMultiInput({
       value={values}
       onChange={onChange}
       suggestions={vocabulary.data ?? []}
-      placeholder={vocabulary.isLoading ? "Loading…" : `Add ${attribute.name.toLowerCase()}…`}
+      placeholder={vocabulary.isLoading ? tr("Loading…") : tr("Add {name}…", { name: attribute.name.toLowerCase() })}
       noun="values"
     />
   );

@@ -34,7 +34,7 @@ function nativeDetectorCtor(): BarcodeDetectorCtor | null {
 export function LabelScanner({
   onScan,
   onClose,
-  title = "Scan a code",
+  title = tr("Scan a code"),
 }: {
   onScan: (value: string) => void;
   onClose: () => void;

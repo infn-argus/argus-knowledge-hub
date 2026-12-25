@@ -4,7 +4,7 @@ import { directoryApi } from "../api/client";
 import { Asset, MemberDirectoryEntry, SchemaAttribute } from "../api/types";
 import { findOption } from "../lib/schemaAttributes";
 import { MarkdownView } from "./MarkdownView";
-import { locale, tr } from "../i18n";
+import { builtIn, locale, tr } from "../i18n";
 
 function GroupValue({ value }: { value: string }) {
   const groups = useQuery({ queryKey: ["directory-groups"], queryFn: () => directoryApi.groups() });
@@ -74,7 +74,7 @@ function SingleAttributeValue({
     const option = findOption(attribute.options, value);
     return (
       <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-slate-700">
-        {option?.value ?? String(value)}
+        {builtIn(option?.value ?? String(value))}
       </span>
     );
   }

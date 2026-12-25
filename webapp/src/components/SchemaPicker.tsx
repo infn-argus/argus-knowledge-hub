@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import { AppSchema } from "../api/types";
+import { builtIn, tr } from "../i18n";
 
 function buildPath(schema: AppSchema, byUid: Map<string, AppSchema>): string {
-  const parts: string[] = [schema.name];
+  const parts: string[] = [builtIn(schema.name)];
   let current = schema;
   const seen = new Set([schema.uid]);
   while (current.parent_schema_uid) {
     const parent = byUid.get(current.parent_schema_uid);
     if (!parent || seen.has(parent.uid)) break;
-    parts.unshift(parent.name);
+    parts.unshift(builtIn(parent.name));
     seen.add(parent.uid);
     current = parent;
   }
@@ -23,7 +24,7 @@ export function SchemaPicker({
   value,
   onChange,
   currentWorkspaceId,
-  placeholder = "Search types…",
+  placeholder = tr("Search types…"),
   selectable,
   inputClassName = "w-full rounded border border-slate-300 px-2 py-1 text-sm",
   disabled,
@@ -55,7 +56,7 @@ export function SchemaPicker({
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = q
-      ? withPath.filter((w) => w.path.toLowerCase().includes(q))
+      ? withPath.filter((w) => w.path.toLowerCase().includes(q) || w.schema.name.toLowerCase().includes(q))
       : withPath;
     return [...filtered].sort((a, b) => a.path.localeCompare(b.path));
   }, [withPath, query]);
@@ -86,7 +87,7 @@ export function SchemaPicker({
               e.preventDefault();
               onChange("", undefined);
             }}
-            title="Clear"
+            title={tr("Clear")}
             className="text-xs text-slate-400 hover:text-slate-700"
           >
             ×
@@ -110,22 +111,22 @@ export function SchemaPicker({
               <span className="text-slate-900">{path}</span>
               {schema.is_global && (
                 <span className="ml-1.5 rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-700">
-                  global
+                  {tr("global")}
                 </span>
               )}
               {currentWorkspaceId && schema.workspace_id !== currentWorkspaceId && (
                 <span className="ml-1.5 rounded bg-slate-100 px-1 py-0.5 text-[10px] text-slate-500">
-                  ws {schema.workspace_id.slice(0, 8)}
+                  {tr("ws {workspace_id}", { workspace_id: schema.workspace_id.slice(0, 8) })}
                 </span>
               )}
             </button>
           ))}
           {matches.length === 0 && (
-            <p className="px-2 py-1.5 text-sm text-slate-400">No matching types.</p>
+            <p className="px-2 py-1.5 text-sm text-slate-400">{tr("No matching types.")}</p>
           )}
           {matches.length > LIMIT && (
             <p className="border-t border-slate-100 px-2 py-1.5 text-xs text-slate-400">
-              {matches.length - LIMIT} more: type more of the name to narrow it down.
+              {tr("{n} more: type more of the name to narrow it down.", { n: matches.length - LIMIT })}
             </p>
           )}
         </div>

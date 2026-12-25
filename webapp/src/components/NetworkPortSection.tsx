@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { CompanionProposal } from "../api/client";
+import { Tr, tr } from "../i18n";
 
 export interface PortDraft { on: boolean; port_label: string; port_kind: string; mac: string; fromAssistant: boolean }
 export interface AddressDraft { on: boolean; ip: string; hostname: string; fromAssistant: boolean }
@@ -34,31 +35,30 @@ export function NetworkPortSection({ port, setPort, address, setAddress, address
   const badMac = !macLooksRight(port.mac);
   return (
     <fieldset className="rounded-md border border-slate-200 bg-white p-3">
-      <legend className="px-1 text-sm font-medium text-slate-800">Network</legend>
+      <legend className="px-1 text-sm font-medium text-slate-800">{tr("Network")}</legend>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-0.5" checked={port.on} onChange={(e) => setPort({ ...port, on: e.target.checked })} />
         <span>
-          Add its network port
+          {tr("Add its network port")}
           <span className="block text-xs text-slate-500">
-            {port.fromAssistant ? "Proposed: a MAC address was read. " : ""}
-            A separate Equipment Port record, “port of” this one: the MAC identifies the port, and cables and switch ports
-            connect to it.
+            {port.fromAssistant ? tr("Proposed: a MAC address was read.") + " " : ""}
+            {tr("A separate Equipment Port record, “port of” this one: the MAC identifies the port, and cables and switch ports connect to it.")}
           </span>
         </span>
       </label>
       {port.on && (
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
-          <label className="text-xs text-slate-600" htmlFor={`${id}-mac`}>MAC address
+          <label className="text-xs text-slate-600" htmlFor={`${id}-mac`}>{tr("MAC address")}
             <input id={`${id}-mac`} value={port.mac} onChange={(e) => setPort({ ...port, mac: e.target.value })}
                    placeholder="00:30:53:37:86:28" aria-invalid={badMac}
                    className={`mt-0.5 w-full rounded border px-2 py-1 font-mono text-sm ${badMac ? "border-rose-400" : "border-slate-300"}`} />
-            {badMac && <span className="text-rose-700">Not a MAC address (aa:bb:cc:dd:ee:ff)</span>}
+            {badMac && <span className="text-rose-700">{tr("Not a MAC address (aa:bb:cc:dd:ee:ff)")}</span>}
           </label>
-          <label className="text-xs text-slate-600" htmlFor={`${id}-label`}>Port label
+          <label className="text-xs text-slate-600" htmlFor={`${id}-label`}>{tr("Port label")}
             <input id={`${id}-label`} value={port.port_label} onChange={(e) => setPort({ ...port, port_label: e.target.value })}
                    className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm" />
           </label>
-          <label className="text-xs text-slate-600" htmlFor={`${id}-kind`}>Kind
+          <label className="text-xs text-slate-600" htmlFor={`${id}-kind`}>{tr("Kind")}
             <select id={`${id}-kind`} value={port.port_kind} onChange={(e) => setPort({ ...port, port_kind: e.target.value })}
                     className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm">
               {["RJ45", "SFP", "EtherCAT", "USB", "Other"].map((k) => <option key={k}>{k}</option>)}
@@ -71,19 +71,19 @@ export function NetworkPortSection({ port, setPort, address, setAddress, address
           <label className="mt-3 flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5" checked={address.on} onChange={(e) => setAddress({ ...address, on: e.target.checked })} />
             <span>
-              Add its network address
+              {tr("Add its network address")}
               <span className="block text-xs text-slate-500">
-                {address.fromAssistant ? "Proposed: an address was read. " : ""}An Address Record (IP, hostname) this one is “described by”.
+                {address.fromAssistant ? tr("Proposed: an address was read.") + " " : ""}{tr("An Address Record (IP, hostname) this one is “described by”.")}
               </span>
             </span>
           </label>
           {address.on && (
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              <label className="text-xs text-slate-600" htmlFor={`${id}-ip`}>IP address
+              <label className="text-xs text-slate-600" htmlFor={`${id}-ip`}>{tr("IP address")}
                 <input id={`${id}-ip`} value={address.ip} onChange={(e) => setAddress({ ...address, ip: e.target.value })}
                        className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 font-mono text-sm" />
               </label>
-              <label className="text-xs text-slate-600" htmlFor={`${id}-host`}>Hostname
+              <label className="text-xs text-slate-600" htmlFor={`${id}-host`}>{tr("Hostname")}
                 <input id={`${id}-host`} value={address.hostname} onChange={(e) => setAddress({ ...address, hostname: e.target.value })}
                        className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 font-mono text-sm" />
               </label>
@@ -132,29 +132,29 @@ export function NetworkPanel({ keys, values, onChange, managed, creating, portLa
   const mac = v("mac").trim(), ip = v("ip").trim(), name = v("hostname").trim() || v("fqdn").trim();
   return (
     <fieldset className="rounded-md border border-slate-200 bg-white p-3" data-testid="network-panel">
-      <legend className="px-1 text-sm font-medium text-slate-800">{managed ? "Network — its management interface" : "Network"}</legend>
-      {read && <p className="mb-2 text-xs text-indigo-700">Proposed from what was read: check it.</p>}
-      {!managed && <p className="mb-2 text-xs text-slate-500">Unmanaged: it has no address of its own, only its MAC.</p>}
+      <legend className="px-1 text-sm font-medium text-slate-800">{managed ? tr("Network — its management interface") : tr("Network")}</legend>
+      {read && <p className="mb-2 text-xs text-indigo-700">{tr("Proposed from what was read: check it.")}</p>}
+      {!managed && <p className="mb-2 text-xs text-slate-500">{tr("Unmanaged: it has no address of its own, only its MAC.")}</p>}
       <div className="grid gap-2 sm:grid-cols-2">
-        {field("hostname", "Hostname", "srv-web-01")}
+        {field("hostname", tr("Hostname"), "srv-web-01")}
         {field("fqdn", "FQDN", "srv-web-01.example.org")}
-        {field("ip", "IP address", "10.1.2.3", ipLooksRight(v("ip")) ? undefined : "Not an IP address (10.1.2.3, or IPv6)")}
-        {field("mac", "MAC address", "aa:bb:cc:dd:ee:ff", macLooksRight(v("mac")) ? undefined : "Not a MAC address (aa:bb:cc:dd:ee:ff)")}
-        {field("management_url", "Management page", "https://…")}
+        {field("ip", tr("IP address"), "10.1.2.3", ipLooksRight(v("ip")) ? undefined : tr("Not an IP address (10.1.2.3, or IPv6)"))}
+        {field("mac", tr("MAC address"), "aa:bb:cc:dd:ee:ff", macLooksRight(v("mac")) ? undefined : tr("Not a MAC address (aa:bb:cc:dd:ee:ff)"))}
+        {field("management_url", tr("Management page"), "https://…")}
       </div>
       {creating && ((mac && portAvailable) || ((ip || name) && addressAvailable && managed)) && (
         <div className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
-          <p className="font-medium text-slate-700">Recorded with it</p>
+          <p className="font-medium text-slate-700">{tr("Recorded with it")}</p>
           {mac && portAvailable && (
             <label className="flex items-start gap-2">
               <input type="checkbox" className="mt-0.5" checked={recordPort} onChange={(e) => setRecordPort(e.target.checked)} />
-              <span>the MAC on its port <b>{portLabel}</b> — cables and switch ports connect to the port</span>
+              <span><Tr text="the MAC on its port <b>{port}</b> — cables and switch ports connect to the port" values={{ port: portLabel }} tags={{ b: (c) => <b>{c}</b> }} /></span>
             </label>
           )}
           {(ip || name) && addressAvailable && managed && (
             <label className="flex items-start gap-2">
               <input type="checkbox" className="mt-0.5" checked={recordAddress} onChange={(e) => setRecordAddress(e.target.checked)} />
-              <span>the address <b>{[ip, name].filter(Boolean).join(" · ")}</b> in the network registry</span>
+              <span><Tr text="the address <b>{address}</b> in the network registry" values={{ address: [ip, name].filter(Boolean).join(" · ") }} tags={{ b: (c) => <b>{c}</b> }} /></span>
             </label>
           )}
         </div>

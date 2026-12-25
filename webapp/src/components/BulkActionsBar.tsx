@@ -6,6 +6,7 @@ import { transfersApi } from "../api/client";
 import { useCurrentWorkspaceId } from "../api/useCurrentWorkspaceId";
 import type { BulkDeleteResult, TransferMode } from "../api/types";
 import { WorkspaceTargetPicker } from "./WorkspaceTargetPicker";
+import { tr } from "../i18n";
 
 type Kind = "asset_uids" | "document_uids" | "issue_uids";
 
@@ -49,7 +50,7 @@ export function BulkActionsBar({
       onStarted();
       if (workspaceId) navigate(`/workspaces/${workspaceId}/transfers/${job.uid}`);
     },
-    onError: (err) => notify(err instanceof Error ? err.message : "Could not start the transfer."),
+    onError: (err) => notify(err instanceof Error ? err.message : tr("Could not start the transfer."), "error"),
   });
 
   const deleteMutation = useMutation({
@@ -57,32 +58,32 @@ export function BulkActionsBar({
     onSuccess: (result) => {
       onStarted();
       if (result.not_found.length) {
-        notify(`Deleted ${result.deleted}. ${result.not_found.length} could not be found.`);
+        notify(tr("Deleted {deleted}. {n} could not be found.", { deleted: result.deleted, n: result.not_found.length }), "error");
       }
     },
-    onError: () => notify(`Could not delete those ${label}.`),
+    onError: () => notify(tr("Could not delete those {label}.", { label }), "error"),
   });
 
   if (selected.size === 0) return null;
   return (
-    <div role="region" aria-label={`Actions on the selected ${label}`}
+    <div role="region" aria-label={tr("Actions on the selected {label}", { label })}
          className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm shadow-lg">
-      <span className="font-medium text-slate-800" aria-live="polite">{selected.size} selected</span>
+      <span className="font-medium text-slate-800" aria-live="polite">{tr("{size} selected", { size: selected.size })}</span>
       {extra}
       {canTransfer && (
         <>
           {extra && <span aria-hidden className="text-slate-300">|</span>}
-          <label className="sr-only" htmlFor={`bulk-mode-${kind}`}>Copy or move</label>
+          <label className="sr-only" htmlFor={`bulk-mode-${kind}`}>{tr("Copy or move")}</label>
           <select
             id={`bulk-mode-${kind}`}
             value={mode}
             onChange={(e) => setMode(e.target.value as TransferMode)}
             className="rounded border border-slate-300 bg-white px-2 py-1 text-sm"
           >
-            <option value="copy">Copy</option>
-            <option value="move">Move</option>
+            <option value="copy">{tr("Copy")}</option>
+            <option value="move">{tr("Move")}</option>
           </select>
-          <span className="text-slate-500">to</span>
+          <span className="text-slate-500">{tr("to")}</span>
           <WorkspaceTargetPicker excludeWorkspaceId={workspaceId} value={target} onChange={setTarget} />
           <button
             type="button"
@@ -90,7 +91,7 @@ export function BulkActionsBar({
             disabled={!target || transfer.isPending}
             className="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-800 disabled:opacity-50"
           >
-            {transfer.isPending ? "Starting…" : mode === "copy" ? "Copy" : "Move"}
+            {transfer.isPending ? tr("Starting…") : mode === "copy" ? tr("Copy") : tr("Move")}
           </button>
         </>
       )}
@@ -98,18 +99,18 @@ export function BulkActionsBar({
         <button
           type="button"
           onClick={async () => {
-            if (await ask(`Delete ${selected.size} ${label}? This cannot be undone.`)) {
+            if (await ask(tr("Delete {size} {label}? This cannot be undone.", { size: selected.size, label }), { danger: true })) {
               deleteMutation.mutate();
             }
           }}
           disabled={deleteMutation.isPending}
           className="rounded border border-red-200 bg-white px-3 py-1 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
         >
-          {deleteMutation.isPending ? "Deleting…" : "Delete"}
+          {deleteMutation.isPending ? tr("Deleting…") : tr("Delete")}
         </button>
       )}
       <button type="button" onClick={onClear} className="ml-auto text-sm text-slate-600 hover:underline">
-        Clear selection
+        {tr("Clear selection")}
       </button>
     </div>
   );

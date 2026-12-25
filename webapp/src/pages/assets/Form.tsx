@@ -15,6 +15,7 @@ import { SchemaPicker } from "../../components/SchemaPicker";
 import { effectiveAttributes, oneVendorField } from "../../lib/schemaAttributes";
 
 import { DISPLAY_NAME } from "../../lib/assetPresentation";
+import { tr } from "../../i18n";
 
 export function AssetForm() {
   const { uid } = useParams<{ uid: string }>();
@@ -241,7 +242,7 @@ export function AssetForm() {
       }
       queryClient.invalidateQueries({ queryKey: ["assets"] });
       queryClient.invalidateQueries({ queryKey: ["asset-next-key"] });
-      if (asset) notify(`Saved ${asset.name}${asset.key ? ` (${asset.key})` : ""}.`, "info");
+      if (asset) notify(tr("Saved {name}.", { name: asset.key ? `${asset.name} (${asset.key})` : asset.name }), "info");
       // Said to be in a place: its page asks whether to put it on that place's floor plan, if it has one.
       navigate(`/assets/${asset!.uid}${isEditing ? "" : "?onplan=ask"}`);
     },
@@ -250,11 +251,11 @@ export function AssetForm() {
   return (
     <div className="max-w-6xl">
       <h1 className="text-2xl font-semibold text-slate-900">
-        {isEditing ? "Edit asset" : "New asset"}
+        {isEditing ? tr("Edit asset") : tr("New asset")}
       </h1>
       {!isEditing && (
         <p className="mt-1 text-sm text-slate-500">
-          Describe it or photograph its nameplate, and the form fills itself; the checklist keeps the entry correct.
+          {tr("Describe it or photograph its nameplate, and the form fills itself; the checklist keeps the entry correct.")}
         </p>
       )}
 
@@ -269,14 +270,14 @@ export function AssetForm() {
       >
         <div>
           <div className="flex items-baseline justify-between">
-            <label className="block text-sm font-medium text-slate-700">Type</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Type")}</label>
             {!isEditing && (
               <button
                 type="button"
                 onClick={() => setBrowsing(true)}
                 className="text-xs text-indigo-600 hover:underline"
               >
-                Browse all types
+                {tr("Browse all types")}
               </button>
             )}
           </div>
@@ -287,19 +288,20 @@ export function AssetForm() {
               onChange={(uid) => setSchemaUid(uid)}
               currentWorkspaceId={currentWorkspaceId}
               selectable={(s) => s.is_concrete !== false}
-              placeholder="Type to search, e.g. ion pump, power supply…"
+              placeholder={tr("Type to search, e.g. ion pump, power supply…")}
               inputClassName="w-full rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
               disabled={isEditing && !strayType}
             />
           </div>
           {strayType ? (
             <p role="status" className="mt-1 text-xs text-amber-800">
-              Its type, {existing.data?.type}, belongs to the workspace it came from and cannot be used here: choose
-              this workspace&apos;s{objectSchemas.some((s) => s.name === existing.data?.type) ? " (the same type here is suggested)" : ""}.
+              {objectSchemas.some((s) => s.name === existing.data?.type)
+                ? tr("Its type, {type}, belongs to the workspace it came from and cannot be used here: choose this workspace's (the same type here is suggested).", { type: existing.data?.type })
+                : tr("Its type, {type}, belongs to the workspace it came from and cannot be used here: choose this workspace's.", { type: existing.data?.type })}
             </p>
           ) : (
             <p className="mt-1 text-xs text-slate-500">
-              What kind of thing it is. The type decides the attributes below.
+              {tr("What kind of thing it is. The type decides the attributes below.")}
             </p>
           )}
           {browsing && (
@@ -317,7 +319,7 @@ export function AssetForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Name</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Name")}</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -327,29 +329,29 @@ export function AssetForm() {
         </div>
 
         <div>
-          <label htmlFor="asset-display-name" className="block text-sm font-medium text-slate-700">Local alias (optional)</label>
+          <label htmlFor="asset-display-name" className="block text-sm font-medium text-slate-700">{tr("Local alias (optional)")}</label>
           <input id="asset-display-name" maxLength={160} value={typeof attributes[DISPLAY_NAME] === "string" ? attributes[DISPLAY_NAME] as string : ""}
             onChange={(e) => setAttributes((prev) => ({ ...prev, [DISPLAY_NAME]: e.target.value }))}
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
-            placeholder="Technical name or a recognizable equipment name" />
-          <p className="mt-1 text-xs text-slate-500">The original name is shown in the browser, as supplied by Jira. This alias remains searchable and is used as a fallback only when the name is empty. Jira re-imports retain it.</p>
+            placeholder={tr("Technical name or a recognizable equipment name")} />
+          <p className="mt-1 text-xs text-slate-500">{tr("The original name is shown in the browser, as supplied by Jira. This alias remains searchable and is used as a fallback only when the name is empty. Jira re-imports retain it.")}</p>
         </div>
 
         <div>
           <label className="block text-sm font-medium text-slate-700">
-            Key {!isEditing && <span className="font-normal text-slate-400">(optional)</span>}
+            {tr("Key")} {!isEditing && <span className="font-normal text-slate-400">{tr("(optional)")}</span>}
           </label>
           <input
             value={key}
             onChange={(e) => setKey(e.target.value)}
             disabled={isEditing}
-            placeholder={nextKey.data ? `${nextKey.data.key}, made when you save` : "Made when you save"}
+            placeholder={nextKey.data ? tr("{key}, made when you save", { key: nextKey.data.key }) : tr("Made when you save")}
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-sm disabled:bg-slate-100"
           />
           <p className="mt-1 text-xs text-slate-500">
             {isEditing
-              ? "A key does not change once given: labels and links carry it."
-              : "Leave it blank for the next key of this workspace, or type the identifier on its label."}
+              ? tr("A key does not change once given: labels and links carry it.")
+              : tr("Leave it blank for the next key of this workspace, or type the identifier on its label.")}
           </p>
         </div>
 
@@ -361,13 +363,13 @@ export function AssetForm() {
             onChange={(e) => setIsGlobal(e.target.checked)}
           />
           <label htmlFor="is_global" className="text-sm text-slate-700">
-            Global — visible and referenceable from every workspace (for what is meant to be shared: models, vendors, people, companies). Otherwise it stays in this workspace.
+            {tr("Global — visible and referenceable from every workspace (for what is meant to be shared: models, vendors, people, companies). Otherwise it stays in this workspace.")}
           </label>
         </div>
 
         {attrDefs.length > 0 && (
           <div>
-            <label className="block text-sm font-medium text-slate-700">Attributes</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Attributes")}</label>
             <div className="mt-2 rounded border border-slate-200 p-3">
               <AttributeFields attrs={oneVendorField(attrDefs, attributes, "form")
                                        .filter((a) => !(NETWORK_KEYS as readonly string[]).includes(a.key ?? a.name))}
@@ -376,9 +378,8 @@ export function AssetForm() {
               }} />
               {fromModel && fromModel.fields.length > 0 && !empty(attributes.product_model) && (
                 <p className="mt-2 text-xs text-slate-500" data-testid="from-model">
-                  From {fromModel.name}:{" "}
-                  {fromModel.fields.map((f) => attrDefs.find((d) => (d.key ?? d.name) === f)?.name ?? f).join(", ")} —
-                  change any of them if this unit differs.
+                  {tr("From {name}: {fields} — change any of them if this unit differs.", { name: fromModel.name,
+                    fields: fromModel.fields.map((f) => attrDefs.find((d) => (d.key ?? d.name) === f)?.name ?? f).join(", ") })}
                 </p>
               )}
             </div>
@@ -400,8 +401,8 @@ export function AssetForm() {
         {!isEditing && (
           <ProposedPorts ports={ports}
                          {...(portsFrom === "model"
-                           ? { title: "Its ports, from the Product model",
-                               note: "As its model lists them: each ticked port becomes an Equipment Port record, “port of” this one." }
+                           ? { title: tr("Its ports, from the Product model"),
+                               note: tr("As its model lists them: each ticked port becomes an Equipment Port record, “port of” this one.") }
                            : {})}
                          onToggle={(i, on) => setPorts((all) => all.map((p, j) => (j === i ? { ...p, on } : p)))} />
         )}
@@ -413,7 +414,7 @@ export function AssetForm() {
                                                                      : port.on && !macLooksRight(port.mac))}
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {saveMutation.isPending ? "Saving…" : "Save asset"}
+          {saveMutation.isPending ? tr("Saving…") : tr("Save asset")}
         </button>
         </div>
         {saveMutation.isError && (

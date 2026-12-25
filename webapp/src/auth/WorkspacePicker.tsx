@@ -3,6 +3,7 @@ import { workspacesApi } from "../api/client";
 import { MyWorkspace } from "../api/types";
 import { forgetRememberedWorkspace, getRememberedWorkspaceId, Profile, updateProfile } from "../api/session";
 import { signOut } from "../api/signOut";
+import { Tr, tr } from "../i18n";
 
 export function WorkspacePicker({
   profile,
@@ -74,9 +75,9 @@ export function WorkspacePicker({
       <div className="w-full max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-8 shadow-sm">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">
-            {loading ? returning ? "Returning to your last workspace…" : "Loading your workspaces…" : "Choose a workspace"}
+            {loading ? returning ? tr("Returning to your last workspace…") : tr("Loading your workspaces…") : tr("Choose a workspace")}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">Signed in as {profile.name}.</p>
+          <p className="mt-1 text-sm text-slate-500">{tr("Signed in as {name}.", { name: profile.name })}</p>
         </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -84,14 +85,13 @@ export function WorkspacePicker({
           <div role="status" aria-live="polite" className="flex items-center gap-3 text-sm text-slate-500">
             <span aria-hidden="true"
                   className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-slate-200 border-t-slate-700 motion-reduce:animate-none" />
-            <span>{returning ? "Please wait while we open your workspace." : "Please wait a moment."}</span>
+            <span>{returning ? tr("Please wait while we open your workspace.") : tr("Please wait a moment.")}</span>
           </div>
         )}
         {workspaces?.length === 0 && !isAdmin && (
           <p className="text-sm text-slate-500">
-            You don't have access to any workspace yet — ask an admin to add{" "}
-            {profile.name} to one. If somebody shared an asset with you, it is
-            in <a href="/shared" className="text-indigo-700 underline">Shared with me</a>.
+            <Tr text="You don't have access to any workspace yet — ask an admin to add {name} to one. If somebody shared an asset with you, it is in <a>Shared with me</a>."
+                values={{ name: profile.name }} tags={{ a: (c) => <a href="/shared" className="text-indigo-700 underline">{c}</a> }} />
           </p>
         )}
         {workspaces?.length === 0 && isAdmin && (
@@ -103,13 +103,12 @@ export function WorkspacePicker({
             className="space-y-2"
           >
             <p className="text-sm text-slate-600">
-              You are an administrator and have no workspace yet. Create one to start; you can import
-              data into it, or create more, from inside.
+              {tr("You are an administrator and have no workspace yet. Create one to start; you can import data into it, or create more, from inside.")}
             </p>
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="Workspace name, e.g. SPARC"
+              placeholder={tr("Workspace name, e.g. SPARC")}
               className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
               autoFocus
             />
@@ -118,7 +117,7 @@ export function WorkspacePicker({
               disabled={!newName.trim() || creating}
               className="w-full rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:bg-slate-300"
             >
-              {creating ? "Creating…" : "Create workspace"}
+              {creating ? tr("Creating…") : tr("Create workspace")}
             </button>
             {createError && <p className="text-sm text-red-600">{createError}</p>}
           </form>
@@ -145,7 +144,7 @@ export function WorkspacePicker({
             onClick={signOutAndRetry}
             className="text-sm text-slate-500 underline hover:text-slate-700"
           >
-            Sign out and try a different account
+            {tr("Sign out and try a different account")}
           </button>
         )}
       </div>
