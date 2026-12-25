@@ -16,6 +16,7 @@ import '../../app/tour_keeping.dart';
 import '../../core/problem.dart';
 import '../../scene/camera.dart';
 import '../../scene/document.dart';
+import '../../scene/footing.dart';
 import '../../scene/moving.dart';
 import '../../scene/renderer/scene_renderer.dart';
 import '../../scene/route.dart';
@@ -287,7 +288,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
     _away = true;
     _goTo(switch (_mode) {
       ViewMode.orbit => c.goingTo(box, aspect),
-      ViewMode.walk => c.standingBefore(box, _shapes!.document.floorY, aspect),
+      ViewMode.walk => _clear(c.standingBefore(box, _shapes!.document.floorY, aspect), box.centre),
       ViewMode.fly => c.goingTo(box, aspect).near4,
     });
   }
@@ -300,12 +301,24 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
     _halt();
     _away = true;
     setState(() => _mode = mode);
-    if (mode == ViewMode.walk) return _goTo(was == ViewMode.orbit ? c.comingDown(_shapes!.document.floorY) : _atEyes(c));
+    if (mode == ViewMode.walk) {
+      final floor = _shapes!.document.floorY;
+      return _goTo(was == ViewMode.orbit ? _clear(c.comingDown(floor), Vector3(c.target.x, floor + 1.2, c.target.z)) : _clear(_atEyes(c)));
+    }
     if (mode == ViewMode.fly) return _look(c.near4);
     _goTo(c.copyWith(tilt: math.max(c.tilt, 0.35), distance: 8));
   }
 
   OrbitCamera _atEyes(OrbitCamera c) => c.gone(up: _shapes!.document.floorY + eyeM - c.eye.y);
+
+  /// On foot there, or beside it when something stands there: still looking at [at], else the same way.
+  OrbitCamera _clear(OrbitCamera c, [Vector3? at]) {
+    final doc = _shapes!.document, eye = c.eye, to = at ?? eye + c.forward * 4;
+    final (x, z) = placeToStand(blocksOf(doc, representation: 'detailed'), (eye.x, eye.z), (to.x, to.z), extent: (w: doc.width, d: doc.depth));
+    final gone = Vector3(x - eye.x, 0, z - eye.z);
+    if (gone.length2 < 1e-6) return c;
+    return at == null ? c.copyWith(target: c.target + gone) : OrbitCamera.from(eye + gone, at).near4;
+  }
 
   /// A finger on the picture stops a walk that goes by itself.
   void _touched() {

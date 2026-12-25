@@ -3,17 +3,19 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SceneDocument } from "../scene/types";
 
+const drawn = vi.hoisted(() => ({ camera: null as null | { position: { x: number; y: number; z: number } } }));
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
   WebGLRenderer: class {
     domElement = document.createElement("canvas");
     capabilities = { getMaxAnisotropy: () => 1 };
-    setPixelRatio() {} setSize() {} render() {} dispose() {}
+    setPixelRatio() {} setSize() {} dispose() {}
+    render(_: unknown, camera: typeof drawn.camera) { drawn.camera = camera; }
   },
 }));
 vi.mock("../components/PlanView", () => ({ usePlanImage: () => ({ data: undefined }) }));
@@ -90,5 +92,20 @@ describe("the 3D page", () => {
     expect(panel.getByRole("link", { name: "T-1" }).getAttribute("href")).toBe("/tickets/t1");
     expect(panel.getByText("Entry is interlocked.")).toBeTruthy();
     expect(panel.getByText("Nothing is installed here now.")).toBeTruthy();
+  });
+
+  it("coming down where a cabinet stands, one is beside it", async () => {
+    // The view from above looks at the middle of the plan, from the south: one comes down 5 m south of it.
+    const { w, d } = doc.frame.extent, at = [w / 2, d / 2 + 5], first = doc.entities.find((e) => e.kind === "rack")!;
+    const other = { ...first, id: "asset:other", record: { ...first.record!, uid: "other" }, pose: { ...first.pose, t: [at[0], 0, at[1]] } };
+    const size = [vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900), vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600)];
+    scene3d.mockResolvedValue({ ...doc, entities: [...doc.entities, other] });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Walk" }));
+    await waitFor(() => expect(drawn.camera!.position.y).toBeCloseTo(1.65, 2), { timeout: 4000 });
+    const { x, z } = drawn.camera!.position, gone = Math.hypot(x - at[0], z - at[1]);
+    expect(gone).toBeGreaterThan(0.6);
+    expect(gone).toBeLessThan(4);
+    size.forEach((x) => x.mockRestore());
   });
 });

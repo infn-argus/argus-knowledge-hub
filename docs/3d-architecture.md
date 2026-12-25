@@ -672,7 +672,11 @@ second renderer and no second identity: a mode moves the camera, a tour lists pl
 
 The mode is a property of the view (`webapp/src/scene/renderers/three/walk.ts`, `mobile/app/lib/scene/camera.dart`),
 never of the scene, and what is
-selected is kept when it changes. On foot nothing stops the eyes at a wall yet: that comes with the navigation graph (§6).
+selected is kept when it changes. Coming down to walk, or going up to a thing on foot, one never stands in a cabinet,
+a machine or a wall: the nearest free place is taken, with something to see ahead and no wall in between where there is
+one (`webapp/src/scene/footing.ts`, `mobile/app/lib/scene/footing.dart`, both held to
+`docs/scene/fixtures/footing.kept.json`). While walking nothing stops the eyes at a wall yet: that comes with the
+navigation graph (§6).
 
 ### 16.2 A tour
 
