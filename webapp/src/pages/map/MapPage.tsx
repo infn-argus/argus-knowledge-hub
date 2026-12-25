@@ -17,7 +17,16 @@ import { openInWorkspace } from "../../api/session";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 
 const LAYER_COLOURS: Record<string, string> = { equipment: "#2563eb", places: "#059669" };
-const STATUSES = ["Active", "Provisional", "Retired"];
+const STATUSES = ["Active", "Planned", "Provisional", "Retired"];
+/** What the map shows unless told otherwise: the server leaves out what is retired (services/visibility). */
+const IN_USE = ["Active", "Planned", "Provisional"];
+
+/** The status filter once a box is ticked or cleared; none when it is what the map shows anyway. */
+export function statusAfter(now: string[] | undefined, value: string): string[] | undefined {
+  const cur = now ?? IN_USE;
+  const next = STATUSES.filter((s) => (s === value ? !cur.includes(s) : cur.includes(s)));
+  return next.join() === IN_USE.join() ? undefined : next;
+}
 const ORDER = { outline: 0, route: 1, position: 2 } as const;
 const HIDDEN_LAYERS = "argus.map-hidden-layers";
 
@@ -206,11 +215,11 @@ export function MapPage() {
   const open = (f: MapFeature, e?: React.MouseEvent) => {
     if (openInWorkspace(f.properties.workspace_id, `/assets/${f.properties.uid}`, here)) e?.preventDefault();
   };
-  const toggle = (key: keyof MapFilters, value: string) => setFilters((cur) => {
-    // The workspaces start from the current one, shown by default: ticking another adds it, it does not replace it.
-    const list = cur[key] ?? (key === "workspaces" && here ? [here] : []);
+  const toggleWorkspace = (value: string) => setFilters((cur) => {
+    // They start from the current one, shown by default: ticking another adds it, it does not replace it.
+    const list = cur.workspaces ?? (here ? [here] : []);
     const next = list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
-    return { ...cur, [key]: next.length ? next : undefined };
+    return { ...cur, workspaces: next.length ? next : undefined };
   });
 
   return (
@@ -296,20 +305,23 @@ export function MapPage() {
           {siteWorkspaces.map((w) => (
             <label key={w.id} className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={filters.workspaces ? filters.workspaces.includes(w.id) : w.id === here}
-                     onChange={() => toggle("workspaces", w.id)} />
+                     onChange={() => toggleWorkspace(w.id)} />
               {w.name}
             </label>
           ))}
         </div>
         <div>
           <p className="text-xs font-semibold uppercase text-slate-500">Status</p>
-          {STATUSES.map((s) => (
-            <label key={s} className="mr-3 inline-flex items-center gap-1 text-xs">
-              <input type="checkbox" checked={!filters.status || filters.status.includes(s)}
-                     onChange={() => toggle("status", s)} />
-              {s}
-            </label>
-          ))}
+          {STATUSES.map((s) => {
+            const on = (filters.status ?? IN_USE).includes(s), last = on && filters.status?.length === 1;
+            return (
+              <label key={s} title={last ? "At least one is shown" : undefined} className="mr-3 inline-flex items-center gap-1 text-xs">
+                <input type="checkbox" checked={on} disabled={last}
+                       onChange={() => setFilters((cur) => ({ ...cur, status: statusAfter(cur.status, s) }))} />
+                {s}
+              </label>
+            );
+          })}
         </div>
         <div className="space-y-1 border-t border-slate-100 pt-3">
           <p className="text-xs font-semibold uppercase text-slate-500">Indoors</p>

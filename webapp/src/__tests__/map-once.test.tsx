@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { indoorApi, placesApi, schemasApi, workspacesApi, type MapFeature } from "../api/client";
-import { boxOf, MapPage, meets } from "../pages/map/MapPage";
+import { boxOf, MapPage, meets, statusAfter } from "../pages/map/MapPage";
 import { renderWith } from "../test/render";
 
 // jsdom has no SVG for Leaflet to draw shapes in; what matters here is which are asked for and which are shown.
@@ -69,6 +69,29 @@ describe("the map asks once for what is located", () => {
     vi.spyOn(indoorApi, "mapPlans").mockResolvedValue([]);
     renderWith(<MapPage />);
     await screen.findByText(/1 in view/);
+  });
+
+  it("shows what is in use at first; a box cleared hides its records, and one ticked adds them", async () => {
+    const features = vi.spyOn(placesApi, "features").mockResolvedValue(answer([near]));
+    vi.spyOn(indoorApi, "mapPlans").mockResolvedValue([]);
+    renderWith(<MapPage />);
+    await screen.findByText(/1 in view/);
+    const box = (name: string) => screen.getByRole("checkbox", { name });
+    expect([box("Active"), box("Planned"), box("Provisional"), box("Retired")].map((b) => (b as HTMLInputElement).checked)).toEqual([true, true, true, false]);
+    const asked = () => features.mock.calls[features.mock.calls.length - 1][1].status;
+    expect(asked()).toBeUndefined();
+    fireEvent.click(box("Active"));
+    await waitFor(() => expect(asked()).toEqual(["Planned", "Provisional"]));
+    fireEvent.click(box("Planned"));
+    await waitFor(() => expect(asked()).toEqual(["Provisional"]));
+    expect(box("Active")).not.toBeChecked();
+    // The last one stays: an empty choice would show everything again.
+    expect(box("Provisional")).toBeDisabled();
+    fireEvent.click(box("Retired"));
+    await waitFor(() => expect(asked()).toEqual(["Provisional", "Retired"]));
+    expect(box("Provisional")).toBeEnabled();
+    expect(statusAfter(["Planned", "Provisional", "Retired"], "Active")).toEqual(["Active", "Planned", "Provisional", "Retired"]);
+    expect(statusAfter(["Active", "Planned", "Provisional", "Retired"], "Retired")).toBeUndefined();
   });
 
   it("knows the box of a point, a line and an area with a hole", () => {
