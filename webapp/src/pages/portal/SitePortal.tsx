@@ -46,12 +46,16 @@ const STOP = new Set(["the", "and", "for", "with", "not", "has", "have", "does",
   "there", "when", "what", "can", "cannot", "any", "our", "your", "since", "della", "delle", "non", "che", "per", "con"]);
 
 /** How well a search matches: the number of its words (3 letters or more, common words left out) found in the
- *  texts. A sentence such as "no network in lab 214" finds the network request types. */
+ *  texts. A sentence such as "no network in lab 214" finds the network request types. A hyphenated word also counts
+ *  written as one: "wi-fi" and "wifi" both find "Wi-Fi". */
 function score(q: string, ...texts: (string | null | undefined)[]) {
-  const words = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !STOP.has(w));
-  const hay = texts.filter(Boolean).join(" ").toLowerCase();
-  return words.filter((w) => hay.includes(w)).length;
+  const lower = q.toLowerCase();
+  const words = new Set([lower, asOne(lower)].flatMap((s) => s.split(/[^\p{L}\p{N}]+/u)).filter((w) => w.length >= 3 && !STOP.has(w)));
+  const text = texts.filter(Boolean).join(" ").toLowerCase(), hay = `${text} ${asOne(text)}`;
+  return [...words].filter((w) => hay.includes(w)).length;
 }
+
+const asOne = (s: string) => s.replace(/(?<=[\p{L}\p{N}])[-\u2010\u2011](?=[\p{L}\p{N}])/gu, "");
 
 /** /support/:siteId — "How can we help?": the site's services by category, each with its request types. */
 export function SitePortal() {
