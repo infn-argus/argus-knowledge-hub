@@ -332,7 +332,10 @@ export function IssueDetail() {
   // A person's name where we know them; otherwise what was recorded (an e-mail, an imported name).
   const who = (id: string | null | undefined) => {
     const m = id ? members.data?.find((x) => x.user_id === id) : undefined;
-    return m ? m.name || m.email : id;
+    // Who asked through the help centre is often not a member here: the request says their name.
+    const asked = serviceRequest.data?.requester;
+    const known = m ?? (id && asked?.id === id ? asked : undefined);
+    return known ? known.name || known.email : id;
   };
   const priorityLabel = priorityOptions.find((o) => o.id === i.priority)?.value ?? i.priority;
   const attr = (key: string) => i.attributes?.[key];

@@ -516,6 +516,20 @@ void main() {
     expect(renderer.camera!.eye.y, closeTo(_doc.floorY + 0.2, 1e-3));
   });
 
+  testWidgets('coming down where a cabinet stands, one is beside it', (tester) async {
+    final rack = (_room['entities']! as List).cast<Map<String, Object?>>().firstWhere((e) => e['kind'] == 'rack');
+    Map<String, Object?> at(double z) => {...rack, 'id': 'asset:in-the-way-$z', 'record': {'uid': 'in-the-way-$z', 'name': 'In the way'},
+      'pose': {...rack['pose']! as Map<String, Object?>, 't': [_doc.width / 2, _doc.floorY, z]}};
+    // The view from above looks at the middle of the plan, from the south: one comes down 5 m south of it.
+    final z = _doc.depth / 2 + 5;
+    final (_, renderer) = await open(tester, scene: _json({..._room, 'entities': [...(_room['entities']! as List), at(z)]}));
+    await mode(tester, 'walk');
+    final eye = renderer.camera!.eye, box = renderer.shapes!.boxOf('in-the-way-$z')!;
+    expect((eye.x - _doc.width / 2).abs() + (eye.z - z).abs(), lessThan(4), reason: 'near where one would have been');
+    expect(eye.x > box.max.x + 0.3 || eye.x < box.min.x - 0.3 || eye.z > box.max.z + 0.3 || eye.z < box.min.z - 0.3, isTrue, reason: '$eye');
+    expect(eye.y, closeTo(_doc.floorY + eyeM, 1e-3));
+  });
+
   testWidgets('on foot one goes up to a thing that was asked for', (tester) async {
     final (_, renderer) = await open(tester);
     await mode(tester, 'walk');

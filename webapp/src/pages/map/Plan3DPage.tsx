@@ -13,6 +13,7 @@ import { PROXY } from "../../scene/renderers/three/batches";
 import { drawRelations } from "../../scene/renderers/three/relations";
 import { badgesOf, type Badges } from "../../scene/renderers/three/badges";
 import { walkerOf, EYE_M, type Walker } from "../../scene/renderers/three/walk";
+import { blocksOf, placeToStand } from "../../scene/footing";
 import { along, drawRoute, tourWay } from "../../scene/renderers/three/route";
 import { marksOf, type Marks } from "../../scene/renderers/three/marks";
 import { arSupported } from "../../scene/ar/session";
@@ -141,7 +142,8 @@ export default function Plan3DPage() {
                          mark: THREE.Group; glow: THREE.Mesh; marks: Marks; badges: Badges;
                          rest: Map<string, { at: THREE.Vector3; yaw: number }>; sync: () => void;
                          camera: THREE.PerspectiveCamera; controls: OrbitControls; canvas: HTMLElement; floorY: number;
-                         view: (t: THREE.Vector3, target: THREE.Vector3) => void } | null>(null);
+                         view: (t: THREE.Vector3, target: THREE.Vector3) => void;
+                         clear: (at: THREE.Vector3, target: THREE.Vector3) => THREE.Vector3 } | null>(null);
   // Where the view was when the scene is built again (fetched anew, its drawing loaded): it stays there.
   const seen = useRef<{ uid: string; target: THREE.Vector3; position: THREE.Vector3 } | null>(null);
 
@@ -282,6 +284,13 @@ export default function Plan3DPage() {
     const view = (position: THREE.Vector3, target: THREE.Vector3) => {
       glide = { t0: performance.now(), from: [walker.current?.ahead() ?? controls.target.clone(), camera.position.clone()], to: [target, position] };
     };
+    // On foot where one wants to be, or beside it when something stands there.
+    let blocks: ReturnType<typeof blocksOf> | null = null;
+    const clear = (at: THREE.Vector3, target: THREE.Vector3) => {
+      blocks ??= blocksOf(doc, floorY, detailed ? "detailed" : "schematic");
+      const [x, z] = placeToStand(blocks, [at.x, at.z], [target.x, target.z], { w: fw, d: fd });
+      return new THREE.Vector3(x, floorY + EYE_M, z);
+    };
     const fly = (o: THREE.Object3D) => {
       // Where things are, before the first frame has worked it out: a rack is a part of its group, whose
       // position is not in the part's own matrix until the scene's are brought up to date.
@@ -297,14 +306,14 @@ export default function Plan3DPage() {
         const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.9;
         const tall = Math.max(box.max.y - centre.y, centre.y - box.min.y) / half;
         const wide = Math.hypot(size.x, size.z) / 2 / (half * camera.aspect);
-        view(centre.clone().add(side.normalize().multiplyScalar(Math.max(1.6, tall, wide) + Math.max(size.x, size.z) / 2)).setY(floorY + EYE_M), centre);
+        view(clear(centre.clone().add(side.normalize().multiplyScalar(Math.max(1.6, tall, wide) + Math.max(size.x, size.z) / 2)), centre), centre);
         return;
       }
       const away = camera.position.clone().sub(controls.target).normalize()
         .multiplyScalar(Math.max(8, box.getSize(new THREE.Vector3()).length() * 2.2));
       view(centre.clone().add(away), centre);
     };
-    world.current = { camera, controls, canvas: renderer.domElement, floorY, view, groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, marks, badges, rest, sync };
+    world.current = { camera, controls, canvas: renderer.domElement, floorY, view, clear, groups, relations, select, scene, byUid, reset, groupOf, fly, mark, glow, marks, badges, rest, sync };
     const focused = focus ? byUid.get(focus) ?? (focusIn ? byUid.get(focusIn) : undefined) : undefined;
     if (focused && !kept) {
       setPicked(focused.userData as Picked);
@@ -445,7 +454,8 @@ export default function Plan3DPage() {
     };
   }, [mode, model, image.data, detailed]);
 
-  // Coming down from the view above, one stands in front of what was being looked at, not under where the view was.
+  // Coming down from the view above, one stands in front of what was being looked at, not under where the view was,
+  // and not inside a cabinet.
   const enter = (m: TourMode) => {
     const w = world.current;
     if (w && m === "walk" && mode === "orbit") {
@@ -454,7 +464,12 @@ export default function Plan3DPage() {
       const far = Math.min(5, back.length());
       back.y = 0;
       if (back.lengthSq() < 0.01) back.set(0, 0, 1);
-      w.view(at.clone().add(back.normalize().multiplyScalar(far)).setY(w.floorY + EYE_M), at);
+      w.view(w.clear(at.clone().add(back.normalize().multiplyScalar(far)), at), at);
+    } else if (w && m === "walk" && walker.current) {
+      // Down from flight: where one is, looking the same way, unless something stands there.
+      const was = w.camera.position, ahead = walker.current.ahead(), to = w.clear(was, ahead);
+      const gone = to.clone().sub(was).setY(0);
+      if (gone.lengthSq() > 1e-6) w.view(was.clone().add(gone), ahead.add(gone));
     }
     setMode(m);
   };
