@@ -160,6 +160,13 @@ class FileCacheStore extends LocalStore {
     return out;
   }
 
+  /// Without reading it: a plan's drawing need not be decrypted to know that it is here.
+  @override
+  Future<DateTime?> keptAt(String key) async {
+    final f = await _file(key);
+    return await f.exists() ? await f.lastModified() : null;
+  }
+
   /// Keyed by file name rather than by key: [forget] removes what this lists.
   @override
   Future<Map<String, DateTime>> stamps(String prefix) async => {

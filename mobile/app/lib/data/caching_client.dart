@@ -84,6 +84,12 @@ class CachingClient extends http.BaseClient {
 
   static bool keeps(Uri url) => _kept.any((r) => r.hasMatch(url.path));
 
+  /// Whether a copy of this is here that would be served without a network.
+  Future<bool> holds(Uri url) async {
+    final at = await _store.keptAt(_key(url));
+    return at != null && DateTime.now().toUtc().difference(at.toUtc()) <= retention;
+  }
+
   String _key(Uri url) => '$prefix${sha256.convert(utf8.encode('${scope()}|$url'))}';
 
   /// The server's word for what the person may do in this workspace, when the copies were taken.
@@ -111,7 +117,7 @@ class CachingClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    final cacheable = request.method == 'GET' && keeps(request.url);
+    final cacheable = request.method == 'GET' && keeps(request.url), whose = scope();
     if (request.method != 'GET' && request.method != 'HEAD') {
       _lastWrite = DateTime.now().toUtc();
     } else if (cacheable && fresh > Duration.zero && !_indoors.hasMatch(request.url.path)) {
@@ -153,7 +159,8 @@ class CachingClient extends http.BaseClient {
       return response;
     }
     final bytes = await response.stream.toBytes();
-    if (bytes.length <= maxBytes) await _keep(request.url, response, bytes);
+    // Signed out, or in another workspace, while it was on its way: nothing of it stays on the device.
+    if (bytes.length <= maxBytes && scope() == whose) await _keep(request.url, response, bytes);
     return http.StreamedResponse(Stream.value(bytes), response.statusCode,
         headers: response.headers, request: response.request, reasonPhrase: response.reasonPhrase);
   }

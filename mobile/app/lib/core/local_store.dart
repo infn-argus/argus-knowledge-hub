@@ -23,6 +23,12 @@ abstract class LocalStore {
           e.key: DateTime.tryParse(((jsonDecode(e.value) as Map)['at'] as String?) ?? '') ?? DateTime(0),
       };
 
+  /// When an entry was written; null when there is none.
+  Future<DateTime?> keptAt(String key) async {
+    final raw = await read(key);
+    return raw == null ? null : DateTime.tryParse(((jsonDecode(raw) as Map)['at'] as String?) ?? '');
+  }
+
   /// Remove an entry by the name [stamps] gave it.
   Future<void> forget(String stamped) => delete(stamped);
 

@@ -565,6 +565,8 @@ sharp where it shows the plan and for more when it is zoomed in, since it shows 
 - A plan opened in the app is kept: its scene, its drawing, the models drawn on it and its ways (§6.1), encrypted like the
   saved records. With a network each is always asked about again, and sent only if it changed (`ETag`). A copy over 24 MB is
   not kept; past 200 MB in all, the oldest go. A browser keeps only what is under 200 KB.
+- A tour that is begun has the plans of all its stops kept in the same way, without opening them; leaving the tour ends it.
+- What arrives after a sign-out, or a change of workspace, is not kept.
 - `X-ARGUS-Scope`, on every answer to somebody signed in, refusals included, is a fingerprint of what they may do in the
   workspace. When it changes, **every** copy on the device goes, not only those of the scene. An answer to a sign-in that ran
   out carries none, so that it wipes nothing.
@@ -714,7 +716,7 @@ say. Stops are reordered, retaken from the view, given their time, removed. Noth
 | T3 site to equipment | building scenes (P8), levels | going down from the site's map to a building, a floor, a room; a stairs or lift transition in place of opening a page |
 | T4 paths (in part) | navigation graph (P6) | done: on foot, **Next** walks the drawn way to a stop on the same plan; to do: walls that stop the eyes |
 | T5 the app (done) | native renderer (P4) | tours followed in the app's own 3D, where it is switched on: the stop's words, read by the phone's voice when asked, on by itself or by hand, also over several plans; a way found is walked. Tours are made and changed on the web |
-| T6 offline (in part) | revisions, caching and revocation (P4, §9.6) | done: the tours read last are kept, and forgotten with the right to them; a stop opens without a network if its plan was opened before. To do: keeping the plans of all its stops when a tour is begun |
+| T6 offline (in part) | revisions, caching and revocation (P4, §9.6) | done: the tours read last are kept, and forgotten with the right to them; the plans of all its stops are fetched when a tour is begun, one after the other (`app/tour_keeping.dart`), and the app says whether all are on the phone. To do: the records its stops open |
 | T7 on foot, in AR | alignment (P7), AR view (P8) | the same stops reached by walking to them: near one, its words; tour, stop and selection kept when changing mode |
 
 Loading as one goes and levels of detail (§9.5, §12) serve tours as they do the rest: a tour adds no loading of its own.

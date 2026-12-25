@@ -32,6 +32,8 @@ void main() {
     await s.write('argus.cache.b', '2');
     final stamps = await s.stamps('argus.cache.');
     expect(stamps, hasLength(2));
+    expect(DateTime.now().difference((await s.keptAt('argus.cache.a'))!).inMinutes, 0);
+    expect(await s.keptAt('argus.cache.c'), isNull);
     await s.forget(stamps.keys.first);
     expect((await s.stamps('argus.cache.')), hasLength(1));
   });

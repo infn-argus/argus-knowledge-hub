@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:argus_field/core/local_store.dart';
@@ -35,6 +36,28 @@ void main() {
     final r = await c.get(Uri.parse('https://a/v1/assets/a1'));
     expect(jsonDecode(r.body)['uid'], 'a1');
     expect(r.headers[CachingClient.offlineHeader], isNotNull);
+  });
+
+  test('says whether a copy is here that would be served without a network', () async {
+    final c = client(), a = Uri.parse('https://a/v1/assets/a1');
+    expect(await c.holds(a), isFalse);
+    await c.get(a);
+    expect(await c.holds(a), isTrue);
+    scope = 'ws1|bob';
+    expect(await c.holds(a), isFalse, reason: "another person's");
+    scope = 'ws1|alice';
+    expect(await client(retention: Duration.zero).holds(a), isFalse, reason: 'past the retention');
+  });
+
+  test('what arrives after its reader has left is not kept', () async {
+    final sent = Completer<void>(), answer = Completer<http.Response>();
+    final c = CachingClient(MockClient((_) { sent.complete(); return answer.future; }), store, retention: const Duration(days: 7), scope: () => scope);
+    final reading = c.get(Uri.parse('https://a/v1/plans/p1/image'));
+    await sent.future;
+    scope = 'null|null'; // signed out: what was kept is wiped
+    answer.complete(http.Response('a picture', 200));
+    expect((await reading).body, 'a picture');
+    expect(store.data.keys.where((k) => k.startsWith(CachingClient.prefix)), isEmpty);
   });
 
   group("a plan's 3D", () {

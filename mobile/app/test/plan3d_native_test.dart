@@ -591,7 +591,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('plan3d-tours')));
     await settle(tester);
-    expect(find.text('2 stops · 1 on plans you may not see'), findsOneWidget);
+    expect(find.text('2 stops · 1 on plans you may not see · on this phone'), findsOneWidget);
     await tester.tap(find.byKey(const Key('plan3d-tour-t1')));
     await settle(tester);
     expect(find.text('Round · 1 of 2'), findsOneWidget);
@@ -761,6 +761,75 @@ void main() {
     await later(tester);
     await later(tester);
     expect(find.text('Round · 1 of 1'), findsOneWidget);
+  });
+
+  group('the plans of a tour are kept on the phone', () {
+    final sha = 'c' * 64, kept = find.byKey(const Key('plan3d-tour-kept'));
+    String says(WidgetTester tester) => tester.widget<Tooltip>(kept).message!;
+    http.Response picture() => http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
+    Map<String, http.Response> three({http.Response? third}) => {
+          'GET /v1/tours': tours([stop('a', mode: 'orbit'), stop('b', plan: 'p2', mode: 'orbit'), stop('c', plan: 'p3', mode: 'orbit'), stop('d', plan: 'p2', mode: 'orbit')]),
+          'GET /v1/plans/p2/scene3d': _json({..._room, 'extra': 'sha256:$sha'}), 'GET /v1/plans/p2/image': picture(),
+          'GET /v1/geometry/blobs/$sha': http.Response.bytes([1, 2], 200),
+          'GET /v1/plans/p3/scene3d': third ?? _json({..._room, 'extra': 'sha256:$sha'}), 'GET /v1/plans/p3/image': picture(),
+        };
+    int asked(Running app, String path) => app.server.requests.where((r) => r.url.path == path).length;
+
+    testWidgets('when it begins, so that it goes on without a network', (tester) async {
+      final (app, renderer) = await open(tester, query: '?tour=t1', routes: three());
+      await later(tester);
+      expect(says(tester), 'On this phone: it can be followed without a network');
+      expect(asked(app, '/v1/geometry/blobs/$sha'), 1, reason: 'a model of two plans is read once');
+      expect(asked(app, '/v1/plans/p2/ways/kept'), 1);
+      app.server.offline = true;
+      await tester.tap(find.byKey(const Key('plan3d-tour-next')));
+      await later(tester);
+      await later(tester);
+      expect(find.text('Stop b'), findsOneWidget);
+      expect(renderer.shapes, isNotNull);
+      expect(find.byKey(const Key('plan3d-surface')), findsOneWidget);
+      expect(says(tester), 'On this phone: it can be followed without a network');
+
+      // The list of tours says it too.
+      await tester.tap(find.byKey(const Key('plan3d-tour-leave')));
+      await tester.pump();
+      expect(kept, findsNothing);
+      await tester.tap(find.byKey(const Key('plan3d-tours')));
+      await later(tester);
+      expect(find.textContaining('4 stops · on this phone'), findsOneWidget);
+    });
+
+    testWidgets('once, however many of its stops are visited', (tester) async {
+      final (app, _) = await open(tester, query: '?tour=t1', routes: three());
+      await later(tester);
+      final before = asked(app, '/v1/plans/p3/scene3d');
+      await tester.tap(find.byKey(const Key('plan3d-tour-next')));
+      await later(tester);
+      expect((before, asked(app, '/v1/plans/p3/scene3d')), (1, 1));
+    });
+
+    testWidgets('one that cannot be had is told, and the others are kept', (tester) async {
+      final (app, _) = await open(tester, query: '?tour=t1', routes: three(third: http.Response('{"detail":"broken"}', 500)));
+      await later(tester);
+      expect(says(tester), '2 of its 3 plans are on this phone: the others need a network');
+      expect(asked(app, '/v1/plans/p3/image'), 0);
+    });
+
+    testWidgets('cut off, it goes on at the next stop', (tester) async {
+      final (app, _) = await open(tester, routes: three());
+      await later(tester);
+      await tester.tap(find.byKey(const Key('plan3d-tours')));
+      await tester.pumpAndSettle();
+      app.server.offline = true;
+      await tester.tap(find.byKey(const Key('plan3d-tour-t1')));
+      await later(tester);
+      expect(says(tester), '1 of its 3 plans is on this phone: the others need a network');
+      app.server.offline = false;
+      await tester.tap(find.byKey(const Key('plan3d-tour-next')));
+      await later(tester);
+      await later(tester);
+      expect(says(tester), 'On this phone: it can be followed without a network');
+    });
   });
 
   group('moving a record', () {

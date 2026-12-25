@@ -12,6 +12,7 @@ import 'package:vector_math/vector_math.dart' show Vector3;
 import 'package:vector_math/vector_math.dart' as vm show Matrix4;
 
 import '../../app/providers.dart';
+import '../../app/tour_keeping.dart';
 import '../../core/problem.dart';
 import '../../scene/camera.dart';
 import '../../scene/document.dart';
@@ -426,6 +427,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
     if (s.id == was || s.planUid != widget.planUid) return;
     _arrived = s.id;
     _halt();
+    unawaited(ref.read(tourKeeperProvider.notifier).begin(t, here: widget.planUid));
     final from = before?.recordUid, to = s.recordUid;
     if (before == null || before.id != was || before.planUid != widget.planUid || from == null || to == null ||
         _mode != ViewMode.walk || s.mode != ViewMode.walk || MediaQuery.disableAnimationsOf(context)) {
@@ -469,6 +471,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
 
   void _leaveTour() {
     _halt();
+    ref.read(tourKeeperProvider.notifier).stop();
     setState(() {
       _tour = _arrived = null;
       _playing = _aloud = false;
