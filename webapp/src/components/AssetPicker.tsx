@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Asset } from "../api/types";
 import { assetDisplayName, assetMatches } from "../lib/assetPresentation";
+import { tr } from "../i18n";
 
 /** Search-as-you-type asset picker, used for reference-attribute values.
  * `options` is expected to already be filtered to the reference's allowed
@@ -10,7 +11,7 @@ export function AssetPicker({
   value,
   onChange,
   disabled,
-  placeholder = "Search assets…",
+  placeholder = tr("Search assets…"),
 }: {
   options: Asset[];
   value?: string | null;
@@ -59,7 +60,7 @@ export function AssetPicker({
               e.preventDefault();
               onChange(null);
             }}
-            title="Clear"
+            title={tr("Clear")}
             className="text-xs text-slate-400 hover:text-slate-700"
           >
             ×
@@ -85,7 +86,7 @@ export function AssetPicker({
             </button>
           ))}
           {matches.length === 0 && (
-            <p className="px-2 py-1.5 text-sm text-slate-400">No matching assets.</p>
+            <p className="px-2 py-1.5 text-sm text-slate-400">{tr("No matching assets.")}</p>
           )}
         </div>
       )}

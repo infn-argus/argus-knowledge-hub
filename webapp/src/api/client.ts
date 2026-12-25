@@ -1,3 +1,4 @@
+import { language } from "../i18n";
 import { loadSession } from "./session";
 import type { SceneDocument } from "../scene/types";
 import type {
@@ -257,6 +258,7 @@ async function request<T>(
 
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${session.token}`);
+  headers.set("X-ARGUS-Language", language());
   // A call about a named workspace (a page under /workspaces/:id) says so itself; the rest act in the current one.
   if (session.workspaceId && !headers.has("X-Workspace-Id")) headers.set("X-Workspace-Id", session.workspaceId);
   if (!(init.body instanceof FormData) && init.body !== undefined) {

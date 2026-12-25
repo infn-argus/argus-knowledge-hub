@@ -9,6 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.db import engine
+from app.i18n import LanguageMiddleware
 from app.routers import beam_model  # noqa: E402
 from app.routers import (
     access_reviews,
@@ -69,6 +70,7 @@ problems.install(app)
 
 # Auth is a Bearer token per request (no cookies), so a wildcard origin here
 # carries none of the usual CSRF-adjacent risk of credentialed CORS.
+app.add_middleware(LanguageMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

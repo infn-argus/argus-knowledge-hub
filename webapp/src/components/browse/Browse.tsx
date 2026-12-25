@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { viewHref } from "../../lib/viewLinks";
+import { tr } from "../../i18n";
 
 /* The parts every browse page (Assets, Tickets, Documents) is made of, so the three read alike: a header with
    the title and the primary action, a contextual panel (the type explorer), a toolbar (search, filters, view,
@@ -91,7 +92,7 @@ export function BrowsePage({ title, count, primary, actions, viewSwitch, explore
               <button type="button" aria-expanded={narrowOpen} aria-controls={panelId}
                       onClick={() => setNarrowOpen((v) => !v)}
                       className="flex w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
-                <span className="min-w-0 truncate">{explorerLabel ?? "Types"}: <b>{explorerSummary ?? "all"}</b></span>
+                <span className="min-w-0 truncate">{explorerLabel ?? tr("Types")}: <b>{explorerSummary ?? tr("all")}</b></span>
                 <span aria-hidden className="text-slate-400">{narrowOpen ? "▴" : "▾"}</span>
               </button>
             </div>
@@ -107,8 +108,8 @@ export function BrowsePage({ title, count, primary, actions, viewSwitch, explore
               {explorer && (
                 <button type="button" onClick={toggleWide} aria-expanded={wideOpen} aria-controls={panelId}
                         className="hidden shrink-0 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 lg:inline-flex"
-                        title={wideOpen ? "Hide the type panel" : "Show the type panel"}>
-                  {wideOpen ? "⟨ Types" : "Types ⟩"}
+                        title={wideOpen ? tr("Hide the type panel") : tr("Show the type panel")}>
+                  {wideOpen ? tr("⟨ Types") : tr("Types ⟩")}
                 </button>
               )}
               {toolbar}
@@ -179,8 +180,8 @@ export function ViewSwitch({ views }: { views: { label: string; to: string; curr
   const { search } = useLocation();
   return (
     <div className="inline-flex shrink-0 items-center gap-2">
-      <span className="text-xs font-medium text-slate-600">View</span>
-      <nav aria-label="View" className="inline-flex overflow-hidden rounded-md border border-slate-300 bg-white text-sm">
+      <span className="text-xs font-medium text-slate-600">{tr("View")}</span>
+      <nav aria-label={tr("View")} className="inline-flex overflow-hidden rounded-md border border-slate-300 bg-white text-sm">
       {views.map((v) => {
         return (
           <Link key={v.label} to={viewHref(v.to, search, v.clearParams)} aria-current={v.current ? "page" : undefined}
@@ -305,11 +306,11 @@ export function ColumnSettings({ columns }: { columns: ReturnType<typeof useColu
     <div className="relative" ref={ref}>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}
               className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
-        Columns <span aria-hidden className="text-slate-400">▾</span>
+        {tr("Columns")}{" "}<span aria-hidden className="text-slate-400">▾</span>
       </button>
       {open && (
         <fieldset id={id} className="absolute right-0 z-30 mt-1 w-56 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
-          <legend className="sr-only">Columns to show</legend>
+          <legend className="sr-only">{tr("Columns to show")}</legend>
           {columns.defs.map((d) => (
             <label key={d.id} className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${d.required ? "text-slate-400" : "text-slate-700 hover:bg-slate-50"}`}>
               <input type="checkbox" checked={columns.show(d.id)} disabled={d.required} onChange={() => columns.toggle(d.id)} />
@@ -317,7 +318,7 @@ export function ColumnSettings({ columns }: { columns: ReturnType<typeof useColu
             </label>
           ))}
           <button type="button" onClick={columns.reset} className="mt-1 w-full rounded px-2 py-1 text-left text-xs text-slate-500 hover:bg-slate-50">
-            Back to the default columns
+            {tr("Back to the default columns")}
           </button>
         </fieldset>
       )}
@@ -344,15 +345,15 @@ export function Pager({ paging, noun }: { paging: ReturnType<typeof usePage<unkn
   const from = total === 0 ? 0 : (page - 1) * size + 1;
   const to = Math.min(total, page * size);
   return (
-    <nav aria-label={`Pages of ${noun}`} className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-      <span aria-live="polite">{total === 0 ? `No ${noun}` : `${from}–${to} of ${total} ${noun}`}</span>
+    <nav aria-label={tr("Pages of {noun}", { noun })} className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span aria-live="polite">{total === 0 ? tr("No {noun}", { noun }) : tr("{from}–{to} of {total} {noun}", { from, to, total, noun })}</span>
       {pages > 1 && (
         <span className="flex items-center gap-1">
-          <button type="button" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page"
-                  className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-700 hover:bg-slate-50 disabled:opacity-40">‹ Previous</button>
-          <span className="px-1 tabular-nums">Page {page} of {pages}</span>
-          <button type="button" onClick={() => go(page + 1)} disabled={page >= pages} aria-label="Next page"
-                  className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-700 hover:bg-slate-50 disabled:opacity-40">Next ›</button>
+          <button type="button" onClick={() => go(page - 1)} disabled={page <= 1} aria-label={tr("Previous page")}
+                  className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-700 hover:bg-slate-50 disabled:opacity-40">{tr("‹ Previous")}</button>
+          <span className="px-1 tabular-nums">{tr("Page {page} of {pages}", { page, pages })}</span>
+          <button type="button" onClick={() => go(page + 1)} disabled={page >= pages} aria-label={tr("Next page")}
+                  className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-700 hover:bg-slate-50 disabled:opacity-40">{tr("Next ›")}</button>
         </span>
       )}
     </nav>
@@ -446,7 +447,7 @@ export function SelectAll({ rows, selection, noun }: {
   const on = rows.filter((r) => selection.selected.has(r)).length;
   useEffect(() => { if (ref.current) ref.current.indeterminate = on > 0 && on < rows.length; }, [on, rows.length]);
   return (
-    <input ref={ref} type="checkbox" checked={rows.length > 0 && on === rows.length} aria-label={`Select all ${noun} on this page`}
+    <input ref={ref} type="checkbox" checked={rows.length > 0 && on === rows.length} aria-label={tr("Select all {noun} on this page", { noun })}
            onChange={() => {
              const next = new Set(selection.selected);
              if (on === rows.length) rows.forEach((r) => next.delete(r)); else rows.forEach((r) => next.add(r));

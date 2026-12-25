@@ -1,13 +1,16 @@
 // @ts-ignore the tool that finds the texts is plain JavaScript
-import { FINISHED, plain, sources, SRC, used } from "../../scripts/i18n.mjs";
+import { COMPLETE, EVERYWHERE, FINISHED, plain, sources, SRC, used } from "../../scripts/i18n.mjs";
+import fs from "node:fs";
+import path from "node:path";
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import de from "../i18n/de.json";
 import es from "../i18n/es.json";
 import fr from "../i18n/fr.json";
 import italian from "../i18n/it.json";
+import names from "../i18n/names.it.json";
 import zh from "../i18n/zh.json";
-import { type Dictionary, loadLanguage, locale, Tr, tr, trn, word } from "../i18n";
+import { builtIn, type Dictionary, loadLanguage, locale, Tr, tr, trn, word } from "../i18n";
 import { areas } from "../layout/AppShell";
 
 const all = { it: italian, fr, de, es, zh } as Record<string, Dictionary>;
@@ -22,7 +25,8 @@ describe.each(Object.keys(all))("the texts in %s", (code) => {
   const have = all[code];
   it("are all there, and none is left over", () => {
     const wanted = new Set(uses.map((u) => u.text));
-    expect([...wanted].filter((t) => !(t in have)), "missing: node scripts/i18n.mjs missing").toEqual([]);
+    const needed = new Set(uses.filter((u) => COMPLETE.includes(code) || EVERYWHERE.some((f: string) => u.file.endsWith("/" + f))).map((u) => u.text));
+    expect([...needed].filter((t) => !(t in have)), "missing: node scripts/i18n.mjs missing").toEqual([]);
     expect(Object.keys(have).filter((t) => !wanted.has(t)), "no page uses these any more").toEqual([]);
   });
 
@@ -35,6 +39,22 @@ describe.each(Object.keys(all))("the texts in %s", (code) => {
       expect(forms.every((f) => f.trim()), `${code}: ${u.text}`).toBe(true);
       expect(u.one ? code === "zh" || typeof t !== "string" : typeof t === "string", `one and several, ${code}: ${u.text}`).toBe(true);
     }
+  });
+});
+
+describe("the names of ARGUS's own types and fields", () => {
+  it("are the same in the web app and in the server", () => {
+    const server = path.resolve("../backend/app/i18n/names.it.json");
+    if (fs.existsSync(server)) expect(JSON.parse(fs.readFileSync(server, "utf8"))).toEqual(names);
+  });
+  it("follow the language, with a unit left as it is, and a workspace's own name untouched", async () => {
+    await loadLanguage("it");
+    expect(builtIn("Ion Pump")).toBe("Pompa ionica");
+    expect(builtIn("Pumping speed (l/s)")).toBe("Velocità di pompaggio (l/s)");
+    expect(builtIn("located in")).toBe("si trova in");
+    expect(builtIn("Our own box")).toBe("Our own box");
+    await loadLanguage("en");
+    expect(builtIn("Ion Pump")).toBe("Ion Pump");
   });
 });
 

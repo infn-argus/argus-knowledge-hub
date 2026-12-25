@@ -13,11 +13,15 @@ is a topic with a small header:
 
 and `## ` sections, which are what a search returns. Written for the people using ARGUS, not its
 developers: what to click, in what order, and what to check.
+
+A translated page is a file of the same name in guide/<language>/; the others are read in English.
 """
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
+
+from app.i18n import language, tr
 
 GUIDE = Path(__file__).parent / "guide"
 WORD = re.compile(r"[\w']+", re.UNICODE)
@@ -39,6 +43,7 @@ class Topic:
     order: int = 1000
     body: str = ""
     sections: list = field(default_factory=list)
+    language: str = "en"
 
 
 def _anchor(heading: str) -> str:
@@ -73,9 +78,22 @@ def _parse(path: Path) -> Topic:
                  body=body.strip(), sections=[s for s in sections if s.text])
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=None)
+def _topics(language: str) -> tuple:
+    """In reading order. A page not yet in the language is the English one, under its translated title."""
+    out = []
+    for p in GUIDE.glob("*.md"):
+        t, own = _parse(p), GUIDE / language / p.name
+        if own.exists():
+            t = replace(_parse(own), slug=t.slug, order=t.order, language=language)
+        elif language != "en":
+            t = replace(t, title=tr(t.title), summary=tr(t.summary))
+        out.append(t)
+    return tuple(sorted(out, key=lambda t: (t.order, t.title)))
+
+
 def topics() -> tuple:
-    return tuple(sorted((_parse(p) for p in GUIDE.glob("*.md")), key=lambda t: (t.order, t.title)))
+    return _topics(language())
 
 
 def topic(slug: str):

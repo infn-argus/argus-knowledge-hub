@@ -1698,6 +1698,8 @@ export interface HelpTopic {
   summary: string;
   keywords: string[];
   body: string;
+  /** The language it is written in: English for a page not translated yet. */
+  language?: string;
 }
 export interface HelpHit {
   topic: string;

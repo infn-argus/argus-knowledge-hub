@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { tr } from "../i18n";
 
 /** A string attribute marked `indexed`: a key, not prose.
  *
@@ -39,7 +40,7 @@ export function IndexedStringInput({
         className={className}
         disabled={disabled}
         value={value}
-        placeholder={loading ? "Loading…" : suggestions.length ? "Type or pick…" : undefined}
+        placeholder={loading ? tr("Loading…") : suggestions.length ? tr("Type or pick…") : undefined}
         onChange={(e) => {
           onChange(e.target.value);
           setOpen(true);

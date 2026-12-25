@@ -3,6 +3,7 @@ import { assetsApi } from "../api/client";
 import { SchemaAttribute } from "../api/types";
 import { isLive } from "../lib/liveRecords";
 import { FilterValue } from "./AttributeFilters";
+import { tr } from "../i18n";
 
 export function AttributeFilterInput({
   attribute,
@@ -20,17 +21,17 @@ export function AttributeFilterInput({
       <div className="flex items-center gap-1.5">
         <input
           type="number"
-          placeholder="min"
+          placeholder={tr("min")}
           value={value.min ?? ""}
           onChange={(e) =>
             onChange({ ...value, min: e.target.value === "" ? undefined : Number(e.target.value) })
           }
           className={`${base} w-20`}
         />
-        <span className="text-xs text-slate-400">&ndash;</span>
+        <span className="text-xs text-slate-400">–</span>
         <input
           type="number"
-          placeholder="max"
+          placeholder={tr("max")}
           value={value.max ?? ""}
           onChange={(e) =>
             onChange({ ...value, max: e.target.value === "" ? undefined : Number(e.target.value) })
@@ -48,8 +49,8 @@ export function AttributeFilterInput({
         onChange={(e) => onChange({ kind: "bool", value: e.target.value === "yes" })}
         className={base}
       >
-        <option value="yes">Yes</option>
-        <option value="no">No</option>
+        <option value="yes">{tr("Yes")}</option>
+        <option value="no">{tr("No")}</option>
       </select>
     );
   }
@@ -63,7 +64,7 @@ export function AttributeFilterInput({
           onChange={(e) => onChange({ ...value, from: e.target.value || undefined })}
           className={base}
         />
-        <span className="text-xs text-slate-400">&ndash;</span>
+        <span className="text-xs text-slate-400">–</span>
         <input
           type="date"
           value={value.to ?? ""}
@@ -98,7 +99,7 @@ export function AttributeFilterInput({
             </label>
           );
         })}
-        {options.length === 0 && <span className="text-xs text-slate-400">No choices configured.</span>}
+        {options.length === 0 && <span className="text-xs text-slate-400">{tr("No choices configured.")}</span>}
       </div>
     );
   }
@@ -112,7 +113,7 @@ export function AttributeFilterInput({
       type="text"
       value={value.kind === "text" ? value.value : ""}
       onChange={(e) => onChange({ kind: "text", value: e.target.value })}
-      placeholder="contains…"
+      placeholder={tr("contains…")}
       className={`${base} w-full`}
     />
   );

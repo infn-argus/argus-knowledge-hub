@@ -9,7 +9,7 @@ import { auditApi, equipmentApi } from "../../api/client";
 import type { AuditEntry, ValueHistory } from "../../api/ledgerTypes";
 import { errorText } from "./LedgerPanels";
 import { Empty } from "./ui";
-import { locale, tr, word } from "../../i18n";
+import { locale, msg, tr, word } from "../../i18n";
 
 const STATE_TONE: Record<string, string> = {
   Installed: "bg-emerald-50 text-emerald-700 ring-emerald-200",
@@ -161,11 +161,11 @@ export function PositionSpares({ uid }: { uid: string }) {
 }
 
 const ENTRY_LABEL: Record<AuditEntry["type"], string> = {
-  record: "record",
-  decision: "decision",
-  fact: "fact",
-  identity: "identity",
-  conflict: "review item",
+  record: msg("record"),
+  decision: msg("decision"),
+  fact: msg("fact"),
+  identity: msg("identity"),
+  conflict: msg("review item"),
 };
 
 export function AuditTrail({ uid }: { uid: string }) {
@@ -183,7 +183,7 @@ export function AuditTrail({ uid }: { uid: string }) {
         {shown.map((e, i) => (
           <li key={i} className="flex gap-2 text-xs">
             <span className="w-36 shrink-0 tabular-nums text-slate-400">{new Date(e.at).toLocaleString(locale())}</span>
-            <span className="w-20 shrink-0 text-slate-500">{ENTRY_LABEL[e.type]}</span>
+            <span className="w-20 shrink-0 text-slate-500">{tr(ENTRY_LABEL[e.type])}</span>
             <span className="min-w-0 truncate text-slate-800">
               {e.kind}
               {e.predicate ? ` · ${e.predicate}` : ""}

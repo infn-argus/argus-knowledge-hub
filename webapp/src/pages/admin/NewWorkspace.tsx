@@ -5,20 +5,21 @@ import { ApiError, sitesApi, workspacesApi } from "../../api/client";
 import { PackagePicker } from "../../components/PackagePicker";
 import { openInWorkspace } from "../../api/session";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
+import { builtIn, msg, tr } from "../../i18n";
 
 /** What a new workspace is for, in one click: the packages that make it. The full list stays below to adjust. */
 const STARTING_POINTS: { label: string; packages: string[]; hint: string }[] = [
-  { label: "IT services", packages: ["it"], hint: "Servers, network, storage, printers, software and licences; incidents, requests, problems and changes; runbooks, service descriptions, SLAs." },
-  { label: "Accelerator", packages: ["accelerator"], hint: "The machine, its equipment, control system and engineering records." },
-  { label: "Technical plant", packages: ["plant"], hint: "Electrical distribution, hydraulic networks and HVAC." },
-  { label: "Safety", packages: ["safety"], hint: "Fire protection, radiation protection, inspections and permits to work." },
-  { label: "Administration", packages: ["administration"], hint: "Procurement, contracts, purchase orders and invoices." },
-  { label: "Start empty", packages: [], hint: "Tickets and documents only; add packages later from the workspace's settings." },
+  { label: msg("IT services"), packages: ["it"], hint: msg("Servers, network, storage, printers, software and licences; incidents, requests, problems and changes; runbooks, service descriptions, SLAs.") },
+  { label: msg("Accelerator"), packages: ["accelerator"], hint: msg("The machine, its equipment, control system and engineering records.") },
+  { label: msg("Technical plant"), packages: ["plant"], hint: msg("Electrical distribution, hydraulic networks and HVAC.") },
+  { label: msg("Safety"), packages: ["safety"], hint: msg("Fire protection, radiation protection, inspections and permits to work.") },
+  { label: msg("Administration"), packages: ["administration"], hint: msg("Procurement, contracts, purchase orders and invoices.") },
+  { label: msg("Start empty"), packages: [], hint: msg("Tickets and documents only; add packages later from the workspace's settings.") },
 ];
 
 /** The id rule's case, as words: "lower" → lowercase, "keep" → the case as typed. */
 function caseRule(c: string): string {
-  return c === "keep" ? "case as typed" : `${c}case`;
+  return c === "keep" ? tr("case as typed") : c === "lower" ? tr("lowercase") : tr("uppercase");
 }
 
 /** Creating a workspace.
@@ -76,9 +77,9 @@ export function NewWorkspace() {
 
   return (
     <div className="max-w-lg">
-      <h1 className="text-2xl font-semibold text-slate-900">New workspace</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">{tr("New workspace")}</h1>
       <p className="mt-1 text-sm text-slate-500">
-        Admin only. You'll automatically get full rights on the new workspace.
+        {tr("Admin only. You'll automatically get full rights on the new workspace.")}
       </p>
 
       <form
@@ -89,11 +90,11 @@ export function NewWorkspace() {
         className="mt-6 space-y-5"
       >
         <div>
-          <label className="block text-sm font-medium text-slate-700">Name</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Name")}</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Divisione Acceleratori"
+            placeholder={tr("e.g. Divisione Acceleratori")}
             required
             autoFocus
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
@@ -102,14 +103,14 @@ export function NewWorkspace() {
 
         <div>
           <div className="flex items-baseline justify-between">
-            <label className="block text-sm font-medium text-slate-700">Workspace id</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Workspace id")}</label>
             {customId === null ? (
               <button
                 type="button"
                 onClick={() => setCustomId(id)}
                 className="text-xs text-slate-500 underline hover:text-slate-700"
               >
-                Set it myself
+                {tr("Set it myself")}
               </button>
             ) : (
               <button
@@ -117,14 +118,14 @@ export function NewWorkspace() {
                 onClick={() => setCustomId(null)}
                 className="text-xs text-slate-500 underline hover:text-slate-700"
               >
-                Use the name
+                {tr("Use the name")}
               </button>
             )}
           </div>
 
           {customId === null ? (
             <div className="mt-1 rounded border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm text-slate-700">
-              {trimmed ? id || "…" : <span className="text-slate-400">from the name</span>}
+              {trimmed ? id || "…" : <span className="text-slate-400">{tr("from the name")}</span>}
             </div>
           ) : (
             <input
@@ -136,12 +137,12 @@ export function NewWorkspace() {
           )}
 
           <p className="mt-1 text-xs text-slate-400">
-            Used in URLs and PAT tokens — it can't be changed later.
+            {tr("Used in URLs and PAT tokens — it can't be changed later.")}
             {suggestion.data?.taken && customId === null && (
               <>
                 {" "}
                 <span className="text-amber-700">
-                  “{suggestion.data.base}” is taken, so this one is numbered.
+                  {tr("“{base}” is taken, so this one is numbered.", { base: suggestion.data.base })}
                 </span>
               </>
             )}
@@ -150,8 +151,8 @@ export function NewWorkspace() {
                 {" "}
                 <Link className="underline" to="/admin/settings">
                   {rule.data.prefix
-                    ? `Rule: “${rule.data.prefix}” prefix, ${caseRule(rule.data.case)}, “${rule.data.separator}” between words.`
-                    : `Rule: ${caseRule(rule.data.case)}, “${rule.data.separator}” between words.`}
+                    ? tr("Rule: “{prefix}” prefix, {case}, “{separator}” between words.", { prefix: rule.data.prefix, case: caseRule(rule.data.case), separator: rule.data.separator })
+                    : tr("Rule: {case}, “{separator}” between words.", { case: caseRule(rule.data.case), separator: rule.data.separator })}
                 </Link>
               </>
             )}
@@ -159,15 +160,15 @@ export function NewWorkspace() {
         </div>
 
         <div>
-          <span className="block text-sm font-medium text-slate-700">What is it for?</span>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="What the workspace is for">
+          <span className="block text-sm font-medium text-slate-700">{tr("What is it for?")}</span>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={tr("What the workspace is for")}>
             {STARTING_POINTS.map((p) => (
               <button key={p.label} type="button" role="radio" aria-checked={start === p.label}
                       onClick={() => { setStart(p.label); setPackages(p.packages); }}
                       className={`rounded border px-3 py-2 text-left text-sm ${start === p.label
                         ? "border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500" : "border-slate-300 bg-white hover:bg-slate-50"}`}>
-                <span className="font-medium text-slate-900">{p.label}</span>
-                <span className="mt-0.5 block text-xs text-slate-500">{p.hint}</span>
+                <span className="font-medium text-slate-900">{tr(p.label)}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">{tr(p.hint)}</span>
               </button>
             ))}
           </div>
@@ -175,7 +176,7 @@ export function NewWorkspace() {
 
         <details className="rounded border border-slate-200 bg-white p-2">
           <summary className="cursor-pointer text-sm text-slate-700">
-            Packages{packages.length ? `: ${packages.join(", ")}` : ""} <span className="text-slate-400">— choose them yourself</span>
+            {packages.length ? tr("Packages: {names}", { names: packages.map(builtIn).join(", ") }) : tr("Packages")} <span className="text-slate-400">{tr("— choose them yourself")}</span>
           </summary>
           <div className="mt-2">
             <PackagePicker chosen={packages} onChange={setPackages} catalogue={catalogue} onCatalogue={setCatalogue} />
@@ -184,15 +185,14 @@ export function NewWorkspace() {
 
         {sites.length > 0 && (
           <div>
-            <label className="block text-sm font-medium text-slate-700" htmlFor="new-ws-site">Site</label>
+            <label className="block text-sm font-medium text-slate-700" htmlFor="new-ws-site">{tr("Site")}</label>
             <select id="new-ws-site" value={siteId} onChange={(e) => setSiteId(e.target.value)}
                     className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm">
-              <option value="">None for now</option>
+              <option value="">{tr("None for now")}</option>
               {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
             <p className="mt-1 text-xs text-slate-400">
-              The site it belongs to: its people share the site's places, and its team can offer services in the
-              site's help centre.
+              {tr("The site it belongs to: its people share the site's places, and its team can offer services in the site's help centre.")}
             </p>
           </div>
         )}
@@ -205,7 +205,7 @@ export function NewWorkspace() {
                     (createMutation.error.body as { detail?: string })?.detail ??
                     JSON.stringify(createMutation.error.body),
                 )
-              : "Failed to create workspace"}
+              : tr("Failed to create workspace")}
           </p>
         )}
 
@@ -214,7 +214,7 @@ export function NewWorkspace() {
           disabled={createMutation.isPending || !trimmed || !id}
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {createMutation.isPending ? "Creating…" : "Create workspace"}
+          {createMutation.isPending ? tr("Creating…") : tr("Create workspace")}
         </button>
       </form>
     </div>

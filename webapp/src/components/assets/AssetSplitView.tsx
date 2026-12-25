@@ -9,6 +9,7 @@ import { AssetPicture, AssetPreviewPicture } from "./AssetPicture";
 import { AssetDescription } from "./AssetDescription";
 import { AssetActivity } from "./AssetActivity";
 import { AssetPreviewActions } from "./AssetPreviewActions";
+import { builtIn, tr, word } from "../../i18n";
 
 function Summary({ asset, all }: { asset: Asset; all: Asset[] }) {
   const attrs = asset.attributes ?? {};
@@ -17,10 +18,10 @@ function Summary({ asset, all }: { asset: Asset; all: Asset[] }) {
     const target = all.find((a) => a.uid === raw);
     return target ? <Link className="text-indigo-700 hover:underline" to={`/assets/${target.uid}`}>{assetDisplayName(target)}</Link> : raw;
   };
-  const fields: [string, unknown][] = [["Record status", asset.record_status ?? "Active"], ["Status", attrs.status], ["Type", asset.type],
-    ["Location", attrs.location ?? attrs.area], ["Rack", attrs.rack], ["Model", attrs.model],
-    ["Serial", attrs.serial_number ?? attrs.serial], ["MAC", attrs.mac ?? attrs.mac_address], ["Hostname", attrs.hostname ?? attrs.fqdn],
-    ["Network address", attrs.ip ?? attrs.address], ["Source name", asset.name], ["Key", asset.key]];
+  const fields: [string, unknown][] = [[tr("Record status"), word(asset.record_status ?? "Active")], [tr("Status"), attrs.status], [tr("Type"), builtIn(asset.type)],
+    [tr("Location"), attrs.location ?? attrs.area], [tr("Rack"), attrs.rack], [tr("Model"), attrs.model],
+    [tr("Serial"), attrs.serial_number ?? attrs.serial], [tr("MAC"), attrs.mac ?? attrs.mac_address], [tr("Hostname"), attrs.hostname ?? attrs.fqdn],
+    [tr("Network address"), attrs.ip ?? attrs.address], [tr("Source name"), asset.name], [tr("Key"), asset.key]];
   return <div className="flex flex-col gap-5 p-4 sm:flex-row">
     <div className="min-w-0 flex-1">
       <AssetDescription value={attrs.description}/>
@@ -43,40 +44,40 @@ export function AssetSplitView({ rows, allAssets, scope, canModify, canComment =
   const [tab, setTab] = useState("details");
   const [activityStart, setActivityStart] = useState<"comments" | "history">("comments");
   const [activityKey, setActivityKey] = useState(0);
-  if (!asset) return <p className="rounded border border-slate-200 p-6 text-sm text-slate-500">No objects match.</p>;
+  if (!asset) return <p className="rounded border border-slate-200 p-6 text-sm text-slate-500">{tr("No objects match.")}</p>;
   const title = assetDisplayName(asset);
   const owned = !workspaceId || asset.workspace_id === workspaceId;
   const editable = canModify && owned;
   const commentable = canComment && owned;
-  const tabs = [{ id: "details", label: "Details" }, { id: "knowledge", label: "Documents" },
-    { id: "connections", label: "Connections" }, { id: "activity", label: "Comments & history" }, { id: "provenance", label: "Provenance" }] as const;
+  const tabs = [{ id: "details", label: tr("Details") }, { id: "knowledge", label: tr("Documents") },
+    { id: "connections", label: tr("Connections") }, { id: "activity", label: tr("Comments & history") }, { id: "provenance", label: tr("Provenance") }] as const;
   return <div className="grid items-start gap-3 xl:grid-cols-[minmax(200px,28%)_minmax(0,1fr)]">
-    <nav aria-label="Asset results" className="max-h-[65vh] overflow-y-auto rounded-lg border border-slate-200 bg-white xl:sticky xl:top-2">
+    <nav aria-label={tr("Asset results")} className="max-h-[65vh] overflow-y-auto rounded-lg border border-slate-200 bg-white xl:sticky xl:top-2">
       {rows.map((row) => <button key={row.uid} type="button" aria-current={row.uid === asset.uid ? "true" : undefined}
         onClick={() => setSelection({ scope, uid: row.uid })}
         className={`flex w-full items-center gap-3 border-b border-slate-100 px-3 py-3 text-left hover:bg-sky-50 ${row.uid === asset.uid ? "bg-sky-50 ring-1 ring-inset ring-sky-300" : ""}`}>
         <AssetPicture asset={row} typeIcon={icons.get(row.schema_uid)} /><span className="min-w-0">
           <span className="block break-words text-sm font-semibold text-slate-900">{assetDisplayName(row)}</span>
-          <span className="block truncate text-xs text-slate-500">{row.type} · {row.name}</span>
+          <span className="block truncate text-xs text-slate-500">{builtIn(row.type)} · {row.name}</span>
           <span className="block truncate font-mono text-[11px] text-slate-400">{row.key}</span>
         </span>
       </button>)}
     </nav>
-    <section aria-label="Asset preview" className="min-w-0 rounded-lg border border-slate-200 bg-white">
+    <section aria-label={tr("Asset preview")} className="min-w-0 rounded-lg border border-slate-200 bg-white">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4">
-        <div className="min-w-0"><p className="text-xs text-slate-500">{asset.type}</p>
+        <div className="min-w-0"><p className="text-xs text-slate-500">{builtIn(asset.type)}</p>
           <h2 className="break-words text-xl font-semibold text-slate-900">{title}</h2>
-          {assetNeedsName(asset) && <p className="mt-1 text-xs text-amber-800">This object has no original name. Check its source or add a local alias.</p>}
+          {assetNeedsName(asset) && <p className="mt-1 text-xs text-amber-800">{tr("This object has no original name. Check its source or add a local alias.")}</p>}
         </div>
         <div className="flex gap-2 text-xs">
-          <Link className="rounded border border-slate-300 px-3 py-2" to={`/assets/${asset.uid}`}>Full record</Link>
-          {editable && <Link className="rounded bg-slate-900 px-3 py-2 text-white" to={`/assets/${asset.uid}/edit`}>Edit</Link>}
+          <Link className="rounded border border-slate-300 px-3 py-2" to={`/assets/${asset.uid}`}>{tr("Full record")}</Link>
+          {editable && <Link className="rounded bg-slate-900 px-3 py-2 text-white" to={`/assets/${asset.uid}/edit`}>{tr("Edit")}</Link>}
         </div>
       </header>
       <AssetPreviewActions key={asset.uid} asset={asset} canModify={editable} canComment={commentable} onComment={()=>{
         setActivityStart("comments");setActivityKey((v)=>v+1);setTab("activity");
       }}/>
-      <div role="group" aria-label="Preview sections" className="flex flex-wrap gap-1 border-b border-slate-100 p-2">
+      <div role="group" aria-label={tr("Preview sections")} className="flex flex-wrap gap-1 border-b border-slate-100 p-2">
         {tabs.map((item) => <button key={item.id} type="button" aria-pressed={tab === item.id}
           className={`rounded px-3 py-2 text-sm ${tab === item.id ? "bg-indigo-50 font-medium text-indigo-800" : "text-slate-600 hover:bg-slate-50"}`}
           onClick={() => setTab(item.id)}>{item.label}</button>)}

@@ -7,6 +7,7 @@ import { assetDisplayName } from "../../lib/assetPresentation";
 import { AuthenticatedImage } from "../AuthenticatedImage";
 import { usePlanImage } from "../PlanView";
 import { RackElevation } from "../RackElevation";
+import { tr } from "../../i18n";
 
 /** In a list of results: the object's own picture, else its type's icon, else its first letter. */
 export function AssetPicture({ asset, typeIcon }: { asset: Asset; typeIcon?: string | null }) {
@@ -40,9 +41,9 @@ const PREVIEW_PX = 1024;
 function PlanPicture({ uid, name, place }: { uid: string; name: string; place: string }) {
   const img = usePlanImage(uid, PREVIEW_PX);
   if (img.isError) return null;
-  if (!img.data) return <div className="h-48 w-full animate-pulse rounded-md bg-slate-100" aria-label="Loading the floor plan" />;
-  return <Figure caption={<>Floor plan · <Link to={`/assets/${place}`} className="text-indigo-600 hover:underline">{name}</Link></>}>
-    <img src={img.data} alt={`Floor plan ${name}`} className="max-h-72 w-full rounded-md border border-slate-200 bg-white object-contain" />
+  if (!img.data) return <div className="h-48 w-full animate-pulse rounded-md bg-slate-100" aria-label={tr("Loading the floor plan")} />;
+  return <Figure caption={<>{tr("Floor plan")} · <Link to={`/assets/${place}`} className="text-indigo-600 hover:underline">{name}</Link></>}>
+    <img src={img.data} alt={tr("Floor plan {name}", { name })} className="max-h-72 w-full rounded-md border border-slate-200 bg-white object-contain" />
   </Figure>;
 }
 
@@ -50,14 +51,14 @@ function PlanPicture({ uid, name, place }: { uid: string; name: string; place: s
 function SpotPicture({ spot, name, place }: { spot: PlanSpot; name: string; place?: { uid: string; name: string } }) {
   const img = usePlanImage(spot.plan.uid, PREVIEW_PX);
   if (img.isError) return null;
-  if (!img.data) return <div className="h-48 w-full animate-pulse rounded-md bg-slate-100" aria-label="Loading the floor plan" />;
+  if (!img.data) return <div className="h-48 w-full animate-pulse rounded-md bg-slate-100" aria-label={tr("Loading the floor plan")} />;
   const left = (100 * spot.x) / spot.plan.width_px, top = (100 * spot.y) / spot.plan.height_px;
-  return <Figure caption={<>On the plan {spot.plan.name}{place && <> · <Link to={`/assets/${place.uid}`}
+  return <Figure caption={<>{tr("On the plan {name}", { name: spot.plan.name })}{place && <> · <Link to={`/assets/${place.uid}`}
                    className="text-indigo-600 hover:underline">{place.name}</Link></>}</>}>
     <div className="relative mx-auto w-fit max-w-full">
-      <img src={img.data} alt={`Floor plan ${spot.plan.name}`}
+      <img src={img.data} alt={tr("Floor plan {name}", { name: spot.plan.name })}
            className="block max-h-72 max-w-full rounded-md border border-slate-200 bg-white" />
-      <span role="img" aria-label={`${name} on the plan`} title={name}
+      <span role="img" aria-label={tr("{name} on the plan", { name })} title={name}
             style={{ left: `${left}%`, top: `${top}%` }}
             className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-indigo-600 shadow ring-2 ring-indigo-600/40" />
     </div>
@@ -94,7 +95,7 @@ export function AssetPreviewPicture({ asset }: { asset: Asset }) {
   if (plan) return <PlanPicture uid={plan.uid} name={plan.name} place={plan.place.uid} />;
   if (spot) return <SpotPicture spot={spot} name={name} place={where.data?.in[0]} />;
   if (rack.data && mounted) {
-    return <Figure caption={<>What is mounted · <Link to={`/racks/${asset.uid}`} className="text-indigo-600 hover:underline">open the rack</Link></>}>
+    return <Figure caption={<>{tr("What is mounted")} · <Link to={`/racks/${asset.uid}`} className="text-indigo-600 hover:underline">{tr("open the rack")}</Link></>}>
       <div className="max-h-96 overflow-auto rounded-md border border-slate-200 bg-white p-2">
         <RackElevation view={rack.data} problems={rack.data.problems}
           onSelect={(m) => m.asset && navigate(`/assets/${m.asset.uid}`)} />

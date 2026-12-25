@@ -7,7 +7,7 @@ import type { HubOverview } from "../api/hubTypes";
 import { DemoTour } from "../components/demo/DemoTour";
 import { StartHere } from "../components/hub/StartHere";
 import { Card, DocumentRow, Empty, KindBadge, StatTile, TicketRow, relativeTime } from "../components/hub/ui";
-import { locale, tr, trn, word } from "../i18n";
+import { builtIn, locale, tr, trn, word } from "../i18n";
 
 /**
  * The operations cockpit: what needs attention today, across equipment, the
@@ -138,7 +138,7 @@ function Hotspots({ o }: { o: HubOverview }) {
                   {a.name}
                 </Link>
                 <p className="truncate text-xs text-slate-500">
-                  <span className="font-mono">{a.key}</span> · {a.type}
+                  <span className="font-mono">{a.key}</span> · {builtIn(a.type)}
                   {a.system ? ` · ${a.system}` : ""}
                 </p>
               </div>
@@ -355,7 +355,7 @@ function OpenByState({ o }: { o: HubOverview }) {
 function RecentActivity({ o }: { o: HubOverview }) {
   const rows = [
     ...(o.assets?.recent ?? []).map((a) => ({
-      kind: "asset" as const, key: `a-${a.uid}`, label: a.name, sub: `${a.key} · ${a.type}`, to: `/assets/${a.uid}`, at: a.updated_at,
+      kind: "asset" as const, key: `a-${a.uid}`, label: a.name, sub: `${a.key} · ${builtIn(a.type)}`, to: `/assets/${a.uid}`, at: a.updated_at,
     })),
     ...(o.tickets?.recent ?? []).map((t) => ({
       kind: "ticket" as const, key: `t-${t.uid}`, label: t.title, sub: t.state, to: `/tickets/${t.uid}`, at: t.updated_at,

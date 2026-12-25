@@ -42,7 +42,7 @@ import { openInWorkspace } from "../../api/session";
 import { ExportMenu } from "../../components/ExportMenu";
 import { FollowButton } from "../../components/FollowButton";
 import { useShowKeys } from "../../api/displayPrefs";
-import { Tr, locale, tr, trn, word } from "../../i18n";
+import { builtIn, locale, tr, Tr, trn, word } from "../../i18n";
 
 /** The records a relation's target text names: the list's label exactly, else a key or a name exactly (any case),
  *  else the one whose label holds the text. Several or none: the person picks from the list. */
@@ -295,8 +295,8 @@ export function AssetDetail() {
               {showKeys && <>{a.key} · </>}
               {/* The type, once, opening its definition: "Ion Pump · schema: Ion Pump" said it twice. */}
               {mine || a.is_global ? <Link to={`/schemas/${a.schema_uid}`} className="hover:underline" title={tr("Open the type")}>
-                {schema.data?.name ?? a.type}
-              </Link> : a.type}
+                {builtIn(schema.data?.name ?? a.type)}
+              </Link> : builtIn(a.type)}
             </p>
           </div>
         </div>
@@ -361,7 +361,7 @@ export function AssetDetail() {
                 return (
                 <div key={attr.id ?? attr.name} className={long ? "space-y-1" : "flex justify-between gap-4"}>
                   <dt className="text-slate-500">
-                    {attr.name}
+                    {builtIn(attr.name)}
                     {inherited.has(attr.key ?? attr.name) && (
                       <span className="ml-1 text-[10px] uppercase tracking-wide text-slate-400">
                         {tr("inherited")}
@@ -753,12 +753,12 @@ export function RelationList({ title, relations, other, name, outbound, onRemove
         const shown = all ? rows : rows.slice(0, RELATIONS_SHOWN);
         return (
           <div key={kind} data-relation-kind={kind}>
-            {rows.length > 1 && <p className="mt-1 text-[11px] text-slate-500">{kind} ({rows.length})</p>}
+            {rows.length > 1 && <p className="mt-1 text-[11px] text-slate-500">{builtIn(kind)} ({rows.length})</p>}
             {shown.map((r) => (
               <div key={r.id} className="flex items-center justify-between">
                 <span>
-                  {outbound ? <>{r.relation_type} → <Link to={`/assets/${other(r)}`} className="hover:underline">{name(other(r))}</Link></>
-                    : <><Link to={`/assets/${other(r)}`} className="hover:underline">{name(other(r))}</Link> → {r.relation_type}</>}
+                  {outbound ? <>{builtIn(r.relation_type)} → <Link to={`/assets/${other(r)}`} className="hover:underline">{name(other(r))}</Link></>
+                    : <><Link to={`/assets/${other(r)}`} className="hover:underline">{name(other(r))}</Link> → {builtIn(r.relation_type)}</>}
                 </span>
                 {r.derivation && r.derivation !== "ledger" ? (
                   <span className="text-[11px] text-slate-400"

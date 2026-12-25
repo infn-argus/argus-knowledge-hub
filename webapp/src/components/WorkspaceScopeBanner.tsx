@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { workspacesApi } from "../api/client";
 import { useCurrentWorkspaceId } from "../api/useCurrentWorkspaceId";
+import { tr } from "../i18n";
 
 /** Which workspace an operation is about to change.
  *
@@ -24,7 +25,7 @@ export function WorkspaceScopeBanner({ action }: { action: string }) {
       <code className="rounded bg-sky-100 px-1.5 py-0.5 text-xs">{workspaceId}</code>
       {mine.data && mine.data.length > 1 && (
         <span className="text-xs text-sky-800">
-          — switch workspace in the sidebar if that is not the right one.
+          {tr("— switch workspace in the sidebar if that is not the right one.")}
         </span>
       )}
     </div>

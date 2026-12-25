@@ -2,11 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { rolesApi } from "../../api/client";
 import type { AccessRoute, PersonAccess, WhoHasAccess as Listing } from "../../api/types";
+import { msg, roleName, Tr, tr, trn, word } from "../../i18n";
 
 const RESOURCES: [keyof PersonAccess["rights"], string, number][] = [
-  ["objects", "Objects", 4],
-  ["tickets", "Tickets", 4],
-  ["documents", "Documents", 5],
+  ["objects", msg("Objects"), 4],
+  ["tickets", msg("Tickets"), 4],
+  ["documents", msg("Documents"), 5],
 ];
 
 const ROUTE_STYLE: Record<AccessRoute["source"], string> = {
@@ -20,12 +21,12 @@ const ROUTE_STYLE: Record<AccessRoute["source"], string> = {
 
 function routeText(r: AccessRoute): string {
   switch (r.source) {
-    case "instance_administrator": return "Installation administrator";
-    case "site_administrator": return `Site administrator of ${r.site ?? "the site"}`;
-    case "direct": return r.role ?? r.label;
-    case "group": return `${r.role} via ${r.group}`;
-    case "site": return `${r.role} site-wide at ${r.site}, via ${r.group}`;
-    case "legacy": return "Area permissions";
+    case "instance_administrator": return tr("Installation administrator");
+    case "site_administrator": return r.site ? tr("Site administrator of {site}", { site: r.site }) : tr("Site administrator");
+    case "direct": return roleName(r.role ?? r.label);
+    case "group": return tr("{role} via {group}", { role: roleName(r.role ?? ""), group: r.group ?? "" });
+    case "site": return tr("{role} site-wide at {site}, via {group}", { role: roleName(r.role ?? ""), site: r.site ?? "", group: r.group ?? "" });
+    case "legacy": return tr("Area permissions");
   }
 }
 
@@ -42,7 +43,7 @@ export function rightsText(rights: PersonAccess["rights"] | Listing["anyone_sign
   const parts = RESOURCES.flatMap(([key, label, all]) => {
     const actions = (rights as Record<string, string[] | undefined>)[key];
     if (!actions?.length) return [];
-    return [`${label}: ${actions.length >= all ? "all" : actions.join(", ")}`];
+    return [`${tr(label)}: ${actions.length >= all ? tr("all") : actions.map(word).join(", ")}`];
   });
   return parts.join(" · ") || "—";
 }
@@ -54,12 +55,12 @@ function Row({ p }: { p: PersonAccess }) {
       <td className="px-4 py-2">
         <div className="text-slate-900">{p.name || p.email}</div>
         {p.name && <div className="text-xs text-slate-500">{p.email}</div>}
-        {!p.signed_in && <div className="text-xs italic text-slate-400">not signed in yet</div>}
-        {!p.active && <div className="text-xs italic text-red-500">account deactivated</div>}
+        {!p.signed_in && <div className="text-xs italic text-slate-400">{tr("not signed in yet")}</div>}
+        {!p.active && <div className="text-xs italic text-red-500">{tr("account deactivated")}</div>}
       </td>
       <td className="px-4 py-2 text-xs text-slate-600">
         {rightsText(p.rights)}
-        {manages && <div className="mt-0.5 font-medium text-slate-800">manages access</div>}
+        {manages && <div className="mt-0.5 font-medium text-slate-800">{tr("manages access")}</div>}
       </td>
       <td className="px-4 py-2">
         <div className="flex flex-wrap gap-1">
@@ -79,7 +80,7 @@ export function WhoHasAccess({ workspaceId }: { workspaceId: string }) {
     queryFn: () => rolesApi.whoHasAccess(workspaceId),
     retry: false,
   });
-  if (listing.isLoading) return <p className="mt-6 text-sm text-slate-500">Working out who has access…</p>;
+  if (listing.isLoading) return <p className="mt-6 text-sm text-slate-500">{tr("Working out who has access…")}</p>;
   if (!listing.data) return null;
   const data = listing.data;
   const needle = filter.trim().toLowerCase();
@@ -91,22 +92,22 @@ export function WhoHasAccess({ workspaceId }: { workspaceId: string }) {
   const anyone = rightsText(data.anyone_signed_in);
 
   return (
-    <section className="mt-6 rounded-lg border border-slate-200 bg-white" aria-label="Who has access">
+    <section className="mt-6 rounded-lg border border-slate-200 bg-white" aria-label={tr("Who has access")}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
         <div>
-          <h2 className="font-medium text-slate-900">Who has access</h2>
+          <h2 className="font-medium text-slate-900">{tr("Who has access")}</h2>
           <p className="text-xs text-slate-500">
-            {data.counts.people} {data.counts.people === 1 ? "person" : "people"} can open {data.workspace_name}
-            {" · "}{data.counts.manage_access} can manage access. Every route counts: roles here, groups,
-            site-wide roles, area permissions, administering the site or the installation.
+            {trn(data.counts.people, "{n} person can open {name}", "{n} people can open {name}", { name: data.workspace_name })}
+            {" · "}{trn(data.counts.manage_access, "{n} can manage access.", "{n} can manage access.")}{" "}
+            {tr("Every route counts: roles here, groups, site-wide roles, area permissions, administering the site or the installation.")}
           </p>
         </div>
         {data.people.length > 8 && (
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Find a person…"
-            aria-label="Find a person"
+            placeholder={tr("Find a person…")}
+            aria-label={tr("Find a person")}
             className="w-56 rounded border border-slate-300 px-2 py-1 text-sm"
           />
         )}
@@ -115,16 +116,16 @@ export function WhoHasAccess({ workspaceId }: { workspaceId: string }) {
         className={`px-4 py-2 text-sm ${data.counts.anyone_signed_in ? "bg-amber-50 text-amber-800" : "text-slate-600"}`}
       >
         {data.counts.anyone_signed_in
-          ? <>Anyone signed in to ARGUS, even if not listed: <strong>{anyone}</strong> (set on Area permissions).</>
-          : <>Nobody else: someone not listed here cannot open this workspace.</>}
+          ? <Tr text="Anyone signed in to ARGUS, even if not listed: <b>{rights}</b> (set on Area permissions)." values={{ rights: anyone }} tags={{ b: (c) => <strong>{c}</strong> }} />
+          : <>{tr("Nobody else: someone not listed here cannot open this workspace.")}</>}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-2 font-medium">Person</th>
-              <th className="px-4 py-2 font-medium">Can</th>
-              <th className="px-4 py-2 font-medium">Why</th>
+              <th className="px-4 py-2 font-medium">{tr("Person")}</th>
+              <th className="px-4 py-2 font-medium">{tr("Can")}</th>
+              <th className="px-4 py-2 font-medium">{tr("Why")}</th>
             </tr>
           </thead>
           <tbody>
@@ -137,9 +138,9 @@ export function WhoHasAccess({ workspaceId }: { workspaceId: string }) {
                     onClick={() => setShowAdmins((v) => !v)}
                     className="text-indigo-600 hover:underline"
                   >
-                    {showAdmins ? "Hide" : "Show"} {admins.length} installation administrator{admins.length === 1 ? "" : "s"}
-                  </button>{" "}
-                  — they can do everything in every workspace, with no grant here.
+                    {showAdmins ? trn(admins.length, "Hide {n} installation administrator", "Hide {n} installation administrators")
+                      : trn(admins.length, "Show {n} installation administrator", "Show {n} installation administrators")}
+                  </button>{" "}{tr("— they can do everything in every workspace, with no grant here.")}
                 </td>
               </tr>
             )}

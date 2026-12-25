@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { locale, tr } from "../i18n";
 
 export function formatCellValue(value: unknown): string {
   if (value == null) return "—";
@@ -8,7 +9,7 @@ export function formatCellValue(value: unknown): string {
 
 export function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(locale());
 }
 
 export interface ColumnDef<T> {
@@ -135,7 +136,7 @@ export function ColumnPickerButton<T>({
         onClick={() => setOpen((v) => !v)}
         className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
       >
-        Columns
+        {tr("Columns")}
       </button>
       {open && (
         <div className="absolute right-0 z-10 mt-1 w-56 rounded border border-slate-200 bg-white p-2 shadow-lg">

@@ -37,6 +37,7 @@ const FILES: Record<Exclude<Language, "en">, () => Promise<{ default: Dictionary
 
 let current: Language = "en";
 let texts: Dictionary = {};
+let names: Record<string, string> = {};
 
 export const isLanguage = (x: unknown): x is Language => LANGUAGES.some((l) => l.code === x);
 export const language = (): Language => current;
@@ -56,9 +57,11 @@ export function saveLanguage(l: Language): void {
 export async function loadLanguage(l: Language): Promise<void> {
   try {
     texts = l === "en" ? {} : (await FILES[l]()).default;
+    names = l === "it" ? (await import("./names.it.json")).default : {};
     current = l;
   } catch {
     texts = {};
+    names = {};
     current = "en";
   }
   document.documentElement.lang = LOCALE[current];
@@ -109,4 +112,21 @@ export function word(value: string): string {
   if (same !== said) return same;
   const low = said.toLowerCase(), t = tr(low);
   return t === low ? said : said[0] === low[0] ? t : t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** A name ARGUS's own packages give: of a type, a field, a choice, a relation (i18n/names.<language>.json). A name with
+ *  a unit or a note in brackets is translated without it: "Pumping speed (l/s)". One a workspace made stays as it is. */
+export function builtIn(name: string): string {
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(names, k);
+  if (has(name)) return names[name];
+  const m = name.match(/^(.+?)( \(.+\))$/);
+  if (m && has(m[1])) return names[m[1]] + m[2];
+  const plain = name.replace(/-/g, " ");
+  return has(plain) ? names[plain] : name;
+}
+
+/** The name of a role ARGUS ships. "Reporter" is also a field of a ticket, with another translation. */
+export function roleName(name: string): string {
+  const own = builtIn(`role: ${name}`);
+  return own.startsWith("role: ") ? builtIn(name) : own;
 }

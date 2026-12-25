@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { hubApi } from "../../api/client";
 import { KindBadge, Priority, TicketState, type Kind } from "./ui";
 import { useShowKeys } from "../../api/displayPrefs";
-import { msg, tr } from "../../i18n";
+import { builtIn, msg, tr } from "../../i18n";
 
 interface Item {
   id: string;
@@ -92,7 +92,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             id: `as-${a.uid}`,
             kind: "asset",
             title: a.name,
-            subtitle: showKeys ? `${a.key} · ${a.type}` : a.type,
+            subtitle: showKeys ? `${a.key} · ${builtIn(a.type)}` : builtIn(a.type),
             to: `/assets/${a.uid}`,
           })),
         });

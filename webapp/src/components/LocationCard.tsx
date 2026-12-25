@@ -9,7 +9,7 @@ import { ApiError, MAP_TILES, placesApi, type PlaceNeighbour, type PlacedFeature
 import { FitTo, GeoShape, drawnGeometry, fmtArea, fmtLength, parseGeometry, pointsOf, type LatLng } from "../lib/geo";
 import { FullPage, FullPageActions, useFullPage } from "./FullPage";
 import { useMapHome } from "../lib/mapHome";
-import { Tr, locale, msg, tr, trn, word } from "../i18n";
+import { builtIn, Tr, locale, msg, tr, trn, word } from "../i18n";
 
 const DRAFT_TITLE = { position: msg("Set its position"), route: msg("Draw its route"), outline: msg("Draw its outline") } as const;
 
@@ -115,7 +115,7 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
         <span className="flex items-baseline gap-3 text-xs text-slate-500">
           {(l.location || l.route || l.outline) && !l.hidden && (
             <Link to={`/map?focus=${encodeURIComponent(uid)}`} className="text-indigo-700 hover:underline">{tr("On the site map")}</Link>)}
-          {l.map_layer && <span>{tr("map layer: {map_layer}", { map_layer: l.map_layer })}</span>}
+          {l.map_layer && <span>{tr("map layer: {map_layer}", { map_layer: builtIn(l.map_layer) })}</span>}
         </span>
       </div>
       {l.hidden ? (

@@ -1,4 +1,5 @@
 import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
+import { msg } from "../i18n";
 import { setting } from "../lib/runtimeConfig";
 
 /**
@@ -14,7 +15,8 @@ const authority = setting("oidcAuthority", import.meta.env.VITE_OIDC_AUTHORITY);
 const clientId = setting("oidcClientId", import.meta.env.VITE_OIDC_CLIENT_ID);
 const tokenEndpoint = setting("oidcTokenEndpoint", import.meta.env.VITE_OIDC_TOKEN_ENDPOINT);
 
-export const infnLoginLabel = setting("oidcLabel", import.meta.env.VITE_OIDC_LABEL) || "INFN login";
+/** Shown with tr(): this is read before the language is loaded. */
+export const infnLoginLabel = setting("oidcLabel", import.meta.env.VITE_OIDC_LABEL) || msg("INFN login");
 /** Off unless a provider is configured, so a build with none simply doesn't show the button. */
 export const infnLoginEnabled = Boolean(authority && clientId);
 

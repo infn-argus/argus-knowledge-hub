@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { helpApi } from "../../api/client";
 import { MarkdownView } from "../../components/MarkdownView";
+import { language, Tr, tr } from "../../i18n";
 
 /** The user guide: how to do things in ARGUS, step by step. The same Markdown Ask ARGUS reads (its
  * `search_help` and `read_help` tools), so what the page says and what the assistant says agree. */
@@ -52,7 +53,7 @@ export function HelpPage() {
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Search the guide…"
+            placeholder={tr("Search the guide…")}
             className="w-full rounded border border-slate-300 px-3 py-1.5 text-sm"
           />
         </form>
@@ -70,7 +71,7 @@ export function HelpPage() {
               </Link>
             </li>
           ))}
-          {index.isError && <li className="px-2 text-xs text-rose-600">The guide could not be loaded.</li>}
+          {index.isError && <li className="px-2 text-xs text-rose-600">{tr("The guide could not be loaded.")}</li>}
         </ul>
       </aside>
 
@@ -81,14 +82,14 @@ export function HelpPage() {
               <div className="flex items-baseline justify-between">
                 <h1 className="text-lg font-semibold text-slate-900">“{query}”</h1>
                 <button type="button" onClick={() => setParams({})} className="text-xs text-slate-500 underline">
-                  Clear
+                  {tr("Clear")}
                 </button>
               </div>
-              {results.isLoading && <p className="mt-3 text-sm text-slate-400">Searching…</p>}
+              {results.isLoading && <p className="mt-3 text-sm text-slate-400">{tr("Searching…")}</p>}
               {results.data?.length === 0 && (
                 <p className="mt-3 text-sm text-slate-500">
-                  Nothing in the guide matches. Try other words, or{" "}
-                  <Link className="underline" to={`/ask?draft=${encodeURIComponent(query)}`}>ask ARGUS</Link>.
+                  <Tr text="Nothing in the guide matches. Try other words, or <a>ask ARGUS</a>."
+                      tags={{ a: (c) => <Link className="underline" to={`/ask?draft=${encodeURIComponent(query)}`}>{c}</Link> }} />
                 </p>
               )}
               <ul className="mt-4 space-y-3">
@@ -111,17 +112,22 @@ export function HelpPage() {
 
           {!query && topic.data && (
             <article>
+              {(topic.data.language ?? "en") !== language() && (
+                <p className="mb-3 rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500">
+                  {tr("This page is not translated yet: it is in English.")}
+                </p>
+              )}
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h1 className="text-2xl font-semibold text-slate-900">{topic.data.title}</h1>
                   <p className="mt-1 text-sm text-slate-500">{topic.data.summary}</p>
                 </div>
                 <Link
-                  to={`/ask?draft=${encodeURIComponent(`Walk me through "${topic.data.title}" step by step.`)}`}
+                  to={`/ask?draft=${encodeURIComponent(tr("Walk me through “{title}” step by step.", { title: topic.data.title }))}`}
                   className="shrink-0 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
-                  title="Ask ARGUS answers from this guide and your workspace"
+                  title={tr("Ask ARGUS answers from this guide and your workspace")}
                 >
-                  Ask ARGUS to walk me through this
+                  {tr("Ask ARGUS to walk me through this")}
                 </Link>
               </div>
               <div className="mt-6 rounded-lg border border-slate-200 bg-white p-6">
@@ -129,7 +135,7 @@ export function HelpPage() {
               </div>
             </article>
           )}
-          {!query && topic.isError && <p className="text-sm text-rose-600">No such help topic.</p>}
+          {!query && topic.isError && <p className="text-sm text-rose-600">{tr("No such help topic.")}</p>}
         </div>
       </section>
     </div>

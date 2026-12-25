@@ -19,6 +19,7 @@ from typing import Optional
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.i18n import built_in, tr
 from app.intake import secrets
 from app.models.asset import Asset
 from app.models.schema import Schema
@@ -120,12 +121,12 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
     from app.services.visibility import asset_visible_in, visible_assets_clause
     checks: list[dict] = []
     questions = {
-        "schema_uid": "What is it? For example an ion pump, a power supply, or a place in the machine.",
-        "name": "What do people call it?",
-        "key": "Does it carry an identifier, such as a label? Otherwise leave the key blank and one is made.",
-        "attributes.serial": "What is its serial number? It is usually on the nameplate.",
-        "attributes.manufacturer": "Who made it?",
-        "attributes.equipment_class": "What kind of equipment is it, in a word or two?",
+        "schema_uid": tr("What is it? For example an ion pump, a power supply, or a place in the machine."),
+        "name": tr("What do people call it?"),
+        "key": tr("Does it carry an identifier, such as a label? Otherwise leave the key blank and one is made."),
+        "attributes.serial": tr("What is its serial number? It is usually on the nameplate."),
+        "attributes.manufacturer": tr("Who made it?"),
+        "attributes.equipment_class": tr("What kind of equipment is it, in a word or two?"),
     }
     name, key = (draft.get("name") or "").strip(), (draft.get("key") or "").strip()
     own = draft.get("uid")                       # editing: the record is not its own duplicate
@@ -136,45 +137,46 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
 
     # 1. What it is.
     if schema is None:
-        checks.append(_check(ERROR, "Choose what this is.", "schema_uid"))
+        checks.append(_check(ERROR, tr("Choose what this is."), "schema_uid"))
     elif not _usable(schema, workspace_id):
-        checks.append(_check(ERROR, "This type cannot be used in this workspace.", "schema_uid"))
+        checks.append(_check(ERROR, tr("This type cannot be used in this workspace."), "schema_uid"))
         schema = None
     elif not schema.is_concrete:
         kinds = _concrete_kinds(db, schema, workspace_id)
-        checks.append(_check(ERROR, f"{schema.name} is a category. Choose one of its kinds"
-                             + (f": {', '.join(k['name'] for k in kinds)}." if kinds else "."),
+        checks.append(_check(ERROR, tr("{type} is a category. Choose one of its kinds: {kinds}.", type=built_in(schema.name),
+                                kinds=", ".join(built_in(k["name"]) for k in kinds)) if kinds
+                             else tr("{type} is a category. Choose one of its kinds.", type=built_in(schema.name)),
                              "schema_uid", fix={"field": "schema_uid", "options": kinds} if kinds else None))
     else:
         steps["type"] = True
         kind = nature(db, schema)
         explain = {
-            "equipment": f"{schema.name}: a physical unit, the box with a serial number. Where it is "
-                         "installed is recorded separately, as an Installation at a Position, so the "
-                         "unit keeps its history when it moves.",
-            "position": f"{schema.name}: a place or function in the machine. It stays when the "
-                        "equipment filling it is swapped.",
-            "control": f"{schema.name}: a control-system record, not a physical unit.",
+            "equipment": tr("{type}: a physical unit, the box with a serial number. Where it is installed is recorded "
+                            "separately, as an Installation at a Position, so the unit keeps its history when it moves.",
+                            type=built_in(schema.name)),
+            "position": tr("{type}: a place or function in the machine. It stays when the equipment filling it is swapped.",
+                           type=built_in(schema.name)),
+            "control": tr("{type}: a control-system record, not a physical unit.", type=built_in(schema.name)),
         }.get(kind)
         if explain:
             checks.append(_check(INFO, explain, "schema_uid", id="nature"))
 
     # 2. Name and key.
     if not name:
-        checks.append(_check(ERROR, "Give it a name.", "name"))
+        checks.append(_check(ERROR, tr("Give it a name."), "name"))
     if not key:
         from app.services import asset_keys
-        checks.append(_check(INFO, f"It will get the key {asset_keys.preview(db, workspace_id, schema)} when saved, "
-                             "unless you type one, such as the label on it.", "key", id="generated-key"))
+        checks.append(_check(INFO, tr("It will get the key {key} when saved, unless you type one, such as the label on it.",
+                                   key=asset_keys.preview(db, workspace_id, schema)), "key", id="generated-key"))
     else:
         taken = db.scalar(select(Asset).where(Asset.key == key))
         if taken is not None and taken.uid != own:
             if asset_visible_in(taken, workspace_id, grants):
-                checks.append(_check(ERROR, f"The key {key} already belongs to {taken.name}. Is this the same "
-                                     "thing? Open it instead of creating a second record.", "key",
+                checks.append(_check(ERROR, tr("The key {key} already belongs to {name}. Is this the same thing? Open it "
+                                               "instead of creating a second record.", key=key, name=taken.name), "key",
                                      links=[_link(taken)]))
             else:
-                checks.append(_check(ERROR, f"The key {key} is already taken.", "key"))
+                checks.append(_check(ERROR, tr("The key {key} is already taken.", key=key), "key"))
     if name and not any(c["field"] in ("name", "key") and c.get("level") != INFO for c in checks):
         steps["identity"] = True
 
@@ -185,9 +187,9 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
                 channel = db.scalar(select(Asset).where(Asset.key == value, Asset.type.in_(
                     ("Control Device", "IOC")), visible_assets_clause(workspace_id, grants)))
                 checks.append(_check(
-                    WARNING, f"“{value}” looks like a control-channel name. A channel names a place in the "
-                    "machine (a Position), not the unit installed there. Give the unit its own name or "
-                    "label, and record where it is installed separately.", label, id=f"channel-{label}",
+                    WARNING, tr("“{value}” looks like a control-channel name. A channel names a place in the machine (a "
+                                "Position), not the unit installed there. Give the unit its own name or label, and record "
+                                "where it is installed separately.", value=value), label, id=f"channel-{label}",
                     links=[_link(channel)] if channel else None))
                 break
 
@@ -197,8 +199,8 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
         cls = attrs.get("equipment_class")
         if not cls or cls == ec.UNCLASSIFIED:
             options = [c.name for c in ec.vocabulary(db) if c.status == "active" and c.name != ec.UNCLASSIFIED]
-            checks.append(_check(WARNING, "Say what kind of equipment it is. Unclassified equipment is hard "
-                                 "to find and counts against the catalogue.", "attributes.equipment_class",
+            checks.append(_check(WARNING, tr("Say what kind of equipment it is. Unclassified equipment is hard to find and "
+                                             "counts against the catalogue."), "attributes.equipment_class",
                                  fix={"field": "attributes.equipment_class", "options": options[:20]} if options else None))
 
     # 4. Required and invalid attributes.
@@ -208,8 +210,8 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
             k = attr.get("key") or attr.get("name")
             if attr.get("required") and attrs.get(k) in (None, "", []):
                 required_missing.append(k)
-                questions.setdefault(f"attributes.{k}", f"What is its {attr.get('name') or k}?")
-                checks.append(_check(ERROR, f"{attr.get('name') or k} is required.", f"attributes.{k}"))
+                questions.setdefault(f"attributes.{k}", tr("What is its {field}?", field=built_in(attr.get("name") or k)))
+                checks.append(_check(ERROR, tr("{field} is required.", field=built_in(attr.get("name") or k)), f"attributes.{k}"))
         for msg in check_attributes(db, schema, {k: v for k, v in attrs.items() if v not in (None, "")},
                                     workspace_id, Asset, exclude_uid=own, skip_unique=False):
             if not msg.endswith("is required"):
@@ -221,17 +223,17 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
         steps["identifiers"] = False
         mac = attrs.get("mac")
         if isinstance(mac, str) and mac.strip() and mac != mac.strip().lower().replace("-", ":"):
-            checks.append(_check(INFO, "MAC addresses are stored lower case with colons.", "attributes.mac",
+            checks.append(_check(INFO, tr("MAC addresses are stored lower case with colons."), "attributes.mac",
                                  fix={"field": "attributes.mac", "value": mac.strip().lower().replace("-", ":")}))
         for field in ("serial", "inventory_number"):
             v = attrs.get(field)
             if isinstance(v, str) and v != v.strip():
-                checks.append(_check(INFO, "Leading or trailing spaces removed.", f"attributes.{field}",
+                checks.append(_check(INFO, tr("Leading or trailing spaces removed."), f"attributes.{field}",
                                      fix={"field": f"attributes.{field}", "value": v.strip()}))
         ids = strong_identifiers(attrs, schema.name if schema is not None else None)
         if attrs.get("serial") and not attrs.get("manufacturer"):
-            checks.append(_check(WARNING, "A serial number identifies a unit only together with its "
-                                 "manufacturer. Add the manufacturer.", "attributes.manufacturer"))
+            checks.append(_check(WARNING, tr("A serial number identifies a unit only together with its manufacturer. "
+                                             "Add the manufacturer."), "attributes.manufacturer"))
         if attrs.get("serial") and not attrs.get("manufacturer") and isinstance(attrs["serial"], str):
             # Not yet an identifier, but the same number on another record of this workspace is worth a look
             # before the manufacturer is filled in.
@@ -239,30 +241,30 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
                 Asset.workspace_id == workspace_id, Asset.attributes["serial"].astext == attrs["serial"].strip(),
                 Asset.record_status != "Retired").limit(4)) if h.uid != own]
             if same:
-                checks.append(_check(WARNING, f"{same[0].name} has the same serial number. If it is the same unit, "
-                                     "open it; a unit has one record.", "attributes.serial",
+                checks.append(_check(WARNING, tr("{name} has the same serial number. If it is the same unit, open it; a unit "
+                                                 "has one record.", name=same[0].name), "attributes.serial",
                                      links=[_link(h) for h in same[:3]], id="serial-seen"))
         if not ids and not attrs.get("serial"):
-            checks.append(_check(WARNING, "No serial number or inventory number yet. Without one, this unit "
-                                 "cannot be told apart from others of the same model. Add it if the unit has "
-                                 "a label.", "attributes.serial", id="identifiers"))
+            checks.append(_check(WARNING, tr("No serial number or inventory number yet. Without one, this unit cannot be told "
+                                             "apart from others of the same model. Add it if the unit has a label."), "attributes.serial", id="identifiers"))
         strict = authoritative(db, workspace_id, "objects")
         for ident, value in ids:
             holders = _holders(db, ident, value, exclude=own)
             if not holders:
                 continue
             seen = [h for h in holders if asset_visible_in(h, workspace_id, grants)]
-            label = ident.replace("_", " ")
+            label = built_in(ident.replace("_", " ").capitalize())
+            label = label[0].lower() + label[1:]
             shown = value.split("|")[-1]
             if seen:
                 checks.append(_check(ERROR if strict else WARNING,
-                                     f"{seen[0].name} already has {label} {shown}. If it is the same unit, open "
-                                     "it; a unit has one record." + ("" if strict else " Saving anyway opens a "
-                                     "duplicate review."), f"attributes.{ident}", links=[_link(h) for h in seen[:3]],
+                                     tr("{name} already has {label} {value}. If it is the same unit, open it; a unit has "
+                                        "one record.", name=seen[0].name, label=label, value=shown)
+                                     + ("" if strict else " " + tr("Saving anyway opens a duplicate review.")), f"attributes.{ident}", links=[_link(h) for h in seen[:3]],
                                      id=f"ident-{ident}"))
             else:
-                checks.append(_check(ERROR if strict else WARNING, f"The {label} {shown} is already recorded "
-                                     "on a record you cannot see. Ask its owner before creating another.",
+                checks.append(_check(ERROR if strict else WARNING, tr("The {label} {value} is already recorded on a record you cannot see. Ask its "
+                                        "owner before creating another.", label=label, value=shown),
                                      f"attributes.{ident}", id=f"ident-{ident}"))
         steps["identifiers"] = bool(ids) and not any(c["id"].startswith("ident-") for c in checks)
 
@@ -276,11 +278,12 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
         similar = _similar(rows, name, "name", threshold=0.75)
         if similar:
             steps["duplicates"] = False
-            checks.append(_check(WARNING, "Similar records already exist. Check it is not one of these.",
+            checks.append(_check(WARNING, tr("Similar records already exist. Check it is not one of these."),
                                  "name", links=[_link(a) for a in similar], id="similar"))
 
-    order = [("type", "What it is"), ("identity", "Name and key"), ("identifiers", "Serial or inventory number"),
-             ("details", "Required details"), ("duplicates", "Not already recorded")]
+    order = [("type", tr("What it is")), ("identity", tr("Name and key")),
+             ("identifiers", tr("Serial or inventory number")),
+             ("details", tr("Required details")), ("duplicates", tr("Not already recorded"))]
     step_list = [{"id": i, "label": label, "done": steps[i]} for i, label in order if steps[i] is not None]
     out = _result("asset", checks, step_list, questions)
     # A network port is offered for equipment that is on a network (services/network_companions).

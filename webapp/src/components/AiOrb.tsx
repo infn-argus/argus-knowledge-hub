@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { msg, tr } from "../i18n";
 
 /** The AI at work, shown the same way everywhere (GuidedEntry, Ask, the rack builder, document rework…): a
  * pulsing orb whose colour and motion say what it is doing, the words for it, and — after a few seconds — how long
@@ -17,13 +18,13 @@ export type AiOrbState = "starting" | "reading" | "looking" | "thinking" | "writ
 const WORKING: AiOrbState[] = ["starting", "reading", "looking", "thinking", "writing"];
 
 const DEFAULT_LABEL: Record<AiOrbState, string> = {
-  starting: "Starting",
-  reading: "Reading",
-  looking: "Looking it up",
-  thinking: "Thinking",
-  writing: "Writing",
-  done: "Done",
-  error: "It did not work",
+  starting: msg("Starting"),
+  reading: msg("Reading"),
+  looking: msg("Looking it up"),
+  thinking: msg("Thinking"),
+  writing: msg("Writing"),
+  done: msg("Done"),
+  error: msg("It did not work"),
 };
 
 function useElapsed(running: boolean): number {
@@ -77,11 +78,11 @@ export function AiOrb({
       </span>
       <span className="min-w-0">
         <span className={state === "error" ? "text-red-700" : ""}>
-          {label ?? DEFAULT_LABEL[state]}
+          {label ?? tr(DEFAULT_LABEL[state])}
           {working ? "…" : ""}
         </span>
         {working && elapsed >= 3 && <span className="ml-1 tabular-nums text-slate-400">{clock(elapsed)}</span>}
-        {slow && <span className="block text-amber-700">Still working — the model is slow, not stuck.</span>}
+        {slow && <span className="block text-amber-700">{tr("Still working — the model is slow, not stuck.")}</span>}
         {hint && <span className="block text-slate-400">{hint}</span>}
       </span>
     </div>

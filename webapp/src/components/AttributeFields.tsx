@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import type { SchemaAttribute } from "../api/types";
 import { AttributeInput } from "./AttributeInput";
+import { builtIn, msg, tr } from "../i18n";
 
 const GROUP_NAMES: Record<string, string> = {
-  PBS: "Product breakdown (PBS)",
-  recorded: "As recorded — on the label, or by the import",
-  Hardware: "Hardware — as its source states it",
+  PBS: msg("Product breakdown (PBS)"),
+  recorded: msg("As recorded — on the label, or by the import"),
+  Hardware: msg("Hardware — as its source states it"),
 };
 
 export const empty = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
@@ -56,11 +57,11 @@ function Field({ attr, value, onChange }: { attr: SchemaAttribute; value: unknow
   return (
     <div>
       <label className="block text-xs font-medium text-slate-500">
-        {attr.name}
+        {builtIn(attr.name)}
         {attr.unit && !attr.name.includes(attr.unit) && <span className="font-normal text-slate-400"> ({attr.unit})</span>}
         {attr.required && <span className="text-red-500"> *</span>}
       </label>
-      {attr.description && <p className="text-[11px] text-slate-400">{attr.description}</p>}
+      {attr.description && <p className="text-[11px] text-slate-400">{builtIn(attr.description)}</p>}
       <div className="mt-1">
         <AttributeInput attribute={attr} value={value} onChange={onChange} />
       </div>
@@ -93,9 +94,9 @@ export function AttributeFields({ attrs, values, onChange }: {
         return (
           <Group key={`${b.group}-${i}`} open={open}
                  summary={<>
-                   {GROUP_NAMES[b.group] ?? b.group}
+                   {GROUP_NAMES[b.group] ? tr(GROUP_NAMES[b.group]) : b.group}
                    <span className="ml-1 font-normal text-slate-400">
-                     {filled > 0 ? `${filled} of ${b.attrs.length} filled` : `${b.attrs.length} fields, empty`}
+                     {filled > 0 ? tr("{filled} of {n} filled", { filled, n: b.attrs.length }) : tr("{n} fields, empty", { n: b.attrs.length })}
                    </span>
                  </>}>
             {fields}
