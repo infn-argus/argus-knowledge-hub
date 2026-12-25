@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tokensApi, workspacesApi } from "../../api/client";
 import { PERSONAL_PRESETS, TokenForm, TokenTable } from "../../components/ApiTokens";
+import { LanguageChoice } from "../../components/LanguageChoice";
 import { NotificationSettings } from "./Notifications";
 
 /** Who you are to ARGUS: the account, this sign-in, groups, what each workspace lets you do, your notifications
@@ -26,6 +27,8 @@ export function AccountPage() {
         <p className="mt-1 text-sm text-slate-500">Who you are to ARGUS, what you may do where, and the tokens that
           let scripts call the API as you.</p>
       </div>
+
+      {p && <LanguageChoice account={p.auth_type === "oidc"} />}
 
       {u && (
         <section className="grid gap-4 md:grid-cols-2">

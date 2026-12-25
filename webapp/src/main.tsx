@@ -8,6 +8,7 @@ import { adoptWorkspaceFromUrl, setEmbeddedSession } from "./api/session";
 import { Plan3DEmbed, toApp } from "./pages/map/Plan3DEmbed";
 import { ToastHost, showToast } from "./components/Toast";
 import { DialogHost } from "./lib/dialogs";
+import { loadLanguage, savedLanguage } from "./i18n";
 import "./index.css";
 
 function handleError(error: unknown, meta?: Record<string, unknown>) {
@@ -40,7 +41,8 @@ if (window.location.pathname.startsWith("/embed/")) {
 } else {
 adoptWorkspaceFromUrl();
 
-root.render(
+// The language first: every text is read in it, so nothing is shown in another one for a moment.
+void loadLanguage(savedLanguage()).then(() => root.render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
@@ -50,5 +52,5 @@ root.render(
       <DialogHost />
     </QueryClientProvider>
   </React.StrictMode>,
-);
+));
 }

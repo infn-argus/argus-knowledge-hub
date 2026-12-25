@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { AuthenticatedImage } from "./AuthenticatedImage";
+import { tr } from "../i18n";
 
 /** A picture with the controls to change it: an object's avatar, a type's
  * icon. Empty, it shows the initial over a tinted square so a list of objects
@@ -71,7 +72,7 @@ export function ImageSlot({
           onClick={() => inputRef.current?.click()}
           className="text-xs text-indigo-600 hover:text-indigo-800 disabled:text-slate-400"
         >
-          {busy ? "Uploading…" : attachmentUid ? "Replace" : "Upload"}
+          {busy ? tr("Uploading…") : attachmentUid ? tr("Replace") : tr("Upload")}
         </button>
         {attachmentUid && (
           <button
@@ -80,7 +81,7 @@ export function ImageSlot({
             onClick={onClear}
             className="text-xs text-red-500 hover:text-red-700 disabled:text-slate-400"
           >
-            Remove
+            {tr("Remove")}
           </button>
         )}
         {extra}

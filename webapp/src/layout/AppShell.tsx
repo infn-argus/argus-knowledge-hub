@@ -13,6 +13,9 @@ import { has, useCapabilities } from "../api/useCapabilities";
 import type { WorkspaceCapabilities } from "../api/client";
 import { useBrowseViewLinks } from "../components/browse/useBrowseViewLinks";
 import { preferredAreaHref } from "../lib/browseViews";
+import { useAccountLanguage } from "../components/LanguageChoice";
+import { LANGUAGES, language, tr } from "../i18n";
+
 
 /**
  * One application, three kinds of record, one stable sidebar: the major areas, always in the same place. What
@@ -34,33 +37,33 @@ interface Area {
 export function areas(features: WorkspaceCapabilities["features"] | null, reviewCount: number): Area[] {
   const equipment = has(features, "equipment");
   const all: Area[] = [
-    { to: "/", label: "Cockpit", icon: "⌂", end: true },
+    { to: "/", label: tr("Cockpit"), icon: "⌂", end: true },
     {
-      to: "/assets/search", label: equipment ? "Assets" : "Records", icon: "▣",
+      to: "/assets/search", label: equipment ? tr("Assets") : tr("Records"), icon: "▣",
       also: (p, s) => /^\/(assets|labels|bulk-changes|migration\/catalogue|control-bindings|catalogue)/.test(p) ||
         (p.startsWith("/search/advanced") && s.includes("entity=assets")) ||
         (p.startsWith("/schemas") && !/applies_to=(tickets|documents)/.test(s)),
     },
     {
-      to: "/tickets", label: "Tickets", icon: "◆",
+      to: "/tickets", label: tr("Tickets"), icon: "◆",
       also: (p, s) => p.startsWith("/tickets") || (p.startsWith("/search/advanced") && s.includes("entity=tickets")) ||
         (p.startsWith("/schemas") && s.includes("applies_to=tickets")),
     },
     {
-      to: "/documents", label: "Documents", icon: "▤",
+      to: "/documents", label: tr("Documents"), icon: "▤",
       also: (p, s) => p.startsWith("/documents") || (p.startsWith("/search/advanced") && s.includes("entity=documents")) ||
         (p.startsWith("/schemas") && s.includes("applies_to=documents")),
     },
     {
       // The help centre opens full screen, outside this shell.
-      to: "/support", label: "Services & Support", icon: "☏",
+      to: "/support", label: tr("Services & Support"), icon: "☏",
     },
-    { to: "/activities", label: "Activities", icon: "↻" },
-    { to: "/map", label: "Map", icon: "⌖", needs: "map" },
-    { to: "/graph", label: "Knowledge graph", icon: "⌗" },
-    { to: "/beam-model", label: "Beam model", icon: "◎", needs: "beam_model", also: (p) => p.startsWith("/beam-model") },
-    { to: "/ask", label: "Ask ARGUS", icon: "?" },
-    { to: "/review", label: "Review queue", icon: "✓", badge: reviewCount },
+    { to: "/activities", label: tr("Activities"), icon: "↻" },
+    { to: "/map", label: tr("Map"), icon: "⌖", needs: "map" },
+    { to: "/graph", label: tr("Knowledge graph"), icon: "⌗" },
+    { to: "/beam-model", label: tr("Beam model"), icon: "◎", needs: "beam_model", also: (p) => p.startsWith("/beam-model") },
+    { to: "/ask", label: tr("Ask ARGUS"), icon: "?" },
+    { to: "/review", label: tr("Review queue"), icon: "✓", badge: reviewCount },
   ];
   return all.filter((a) => !a.needs || has(features, a.needs));
 }
@@ -76,7 +79,7 @@ export function SideNav({ items, onNavigate }: { items: Area[]; onNavigate?: () 
   const views = useBrowseViewLinks();
   const mapAvailable = items.some((area) => area.to === "/map");
   return (
-    <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+    <nav aria-label={tr("Main")} className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
       <ul className="space-y-0.5">
         {items.map((a) => {
           const own = a.end ? location.pathname === a.to : location.pathname.startsWith(a.to);
@@ -92,10 +95,10 @@ export function SideNav({ items, onNavigate }: { items: Area[]; onNavigate?: () 
                 }`}
               >
                 <span aria-hidden className={`w-4 text-center ${current ? "text-slate-300" : "text-slate-400"}`}>{a.icon}</span>
-                <span className="min-w-0 flex-1 truncate">{a.label}</span>
+                <span className="min-w-0 flex-1 leading-tight">{a.label}</span>
                 {!!a.badge && a.badge > 0 && (
                   <span className="rounded-full bg-red-100 px-1.5 text-[11px] font-medium tabular-nums text-red-800"
-                        aria-label={`${a.badge} waiting`}>
+                        aria-label={tr("{badge} waiting", { badge: a.badge })}>
                     {a.badge}
                   </span>
                 )}
@@ -124,13 +127,13 @@ function NewMenu() {
   }, [open]);
   const equipment = has(features, "equipment");
   const items = [
-    { to: "/tickets/new", label: "Ticket", hint: "Report an issue or request work", dot: "bg-amber-500" },
+    { to: "/tickets/new", label: tr("Ticket"), hint: tr("Report an issue or request work"), dot: "bg-amber-500" },
     equipment
-      ? { to: "/assets/new", label: "Asset", hint: "Register equipment or a position", dot: "bg-indigo-500" }
-      : { to: "/assets/new", label: "Record", hint: "An agreement, a party, a case", dot: "bg-indigo-500" },
-    { to: "/documents/new", label: "Document", hint: "Procedure, manual, report", dot: "bg-emerald-500" },
+      ? { to: "/assets/new", label: tr("Asset"), hint: tr("Register equipment or a position"), dot: "bg-indigo-500" }
+      : { to: "/assets/new", label: tr("Record"), hint: tr("An agreement, a party, a case"), dot: "bg-indigo-500" },
+    { to: "/documents/new", label: tr("Document"), hint: tr("Procedure, manual, report"), dot: "bg-emerald-500" },
     ...(has(features, "beam_model")
-      ? [{ to: "/beam-model/new", label: "Beam model", hint: "Upload machine models, or write one", dot: "bg-violet-500" }]
+      ? [{ to: "/beam-model/new", label: tr("Beam model"), hint: tr("Upload machine models, or write one"), dot: "bg-violet-500" }]
       : []),
   ];
   return (
@@ -141,7 +144,7 @@ function NewMenu() {
         className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
         aria-expanded={open}
       >
-        + New
+        {tr("+ New")}
       </button>
       {open && (
         <div
@@ -246,6 +249,7 @@ function HeaderMenu({
 
 export function AppShell() {
   const me = useQuery({ queryKey: ["me"], queryFn: workspacesApi.me });
+  useAccountLanguage(me.data?.language);
   const managedGroups = useQuery({ queryKey: ["groups", "mine"], queryFn: directoryApi.myGroups,
     enabled: me.data?.auth_type === "oidc" });
   const location = useLocation();
@@ -290,30 +294,31 @@ export function AppShell() {
     ? [
         // What the workspace's records are made of. Who may do what, imports and integrations are under
         // Administration, once: the two menus used to repeat five pages, one of them under two names.
-        { to: `/workspaces/${currentWorkspaceId}/packages`, label: "Packages", hint: "Types, kinds and workflows" },
-        { to: "/catalogue/types", label: "Type catalogue", hint: "Object, ticket and document types" },
-        { to: "/catalogue/models", label: "Product catalogue", hint: "Shared vendors and product models" },
-        { to: "/global-values", label: "Global values", hint: "Shared lists: states, priorities…" },
-        { to: "/tickets/workflows", label: "Ticket workflows" },
-        ...(has(features, "equipment") ? [{ to: "/catalogue/equipment-classes", label: "Equipment classes" }] : []),
-        { to: `/workspaces/${currentWorkspaceId}/keys`, label: "Keys", hint: "How records are numbered" },
-        ...(adminLink ? [{ to: adminLink, label: "Administration", hint: "Access and groups, imports, integrations, AI" }] : []),
+        { to: `/workspaces/${currentWorkspaceId}/packages`, label: tr("Packages"), hint: tr("Types, kinds and workflows") },
+        { to: "/catalogue/types", label: tr("Type catalogue"), hint: tr("Object, ticket and document types") },
+        { to: "/catalogue/models", label: tr("Product catalogue"), hint: tr("Shared vendors and product models") },
+        { to: "/global-values", label: tr("Global values"), hint: tr("Shared lists: states, priorities…") },
+        { to: "/tickets/workflows", label: tr("Ticket workflows") },
+        ...(has(features, "equipment") ? [{ to: "/catalogue/equipment-classes", label: tr("Equipment classes") }] : []),
+        { to: `/workspaces/${currentWorkspaceId}/keys`, label: tr("Keys"), hint: tr("How records are numbered") },
+        ...(adminLink ? [{ to: adminLink, label: tr("Administration"), hint: tr("Access and groups, imports, integrations, AI") }] : []),
       ]
     : adminLink
-      ? [{ to: adminLink, label: "Administration" }]
+      ? [{ to: adminLink, label: tr("Administration") }]
       : [];
   // A display preference, with the account's other choices: as a bare checkbox in the header it said nothing.
   const showKeys = useShowKeys();
   const accountItems = [
-    { to: "/account", label: "My account" },
-    { action: () => setShowKeys(!showKeys), label: showKeys ? "Hide keys beside names" : "Show keys beside names",
-      hint: "Record keys and document codes (LINAC-…-IP-0001, PROC-0001) in lists and on pages" },
-    { to: "/about", label: "About ARGUS" },
-    { action: () => void signOut(), label: "Sign out" },
+    { to: "/account", label: tr("My account") },
+    { to: "/account#language", label: tr("Language"), hint: LANGUAGES.find((l) => l.code === language())?.name },
+    { action: () => setShowKeys(!showKeys), label: showKeys ? tr("Hide keys beside names") : tr("Show keys beside names"),
+      hint: tr("Record keys and document codes (LINAC-…-IP-0001, PROC-0001) in lists and on pages") },
+    { to: "/about", label: tr("About ARGUS") },
+    { action: () => void signOut(), label: tr("Sign out") },
   ];
 
   const brand = (
-    <Link to="/" className="flex min-w-0 items-baseline gap-2 px-4 py-2.5" title="Operations cockpit">
+    <Link to="/" className="flex min-w-0 items-baseline gap-2 px-4 py-2.5" title={tr("Operations cockpit")}>
       <span className="text-sm font-bold tracking-wide text-slate-900">ARGUS</span>
       <span className="truncate text-sm text-slate-600">Knowledge Hub</span>
     </Link>
@@ -330,11 +335,11 @@ export function AppShell() {
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/40" aria-hidden onClick={() => setDrawer(false)} />
-          <div ref={drawerRef} id="main-drawer" role="dialog" aria-modal="true" aria-label="Navigation"
+          <div ref={drawerRef} id="main-drawer" role="dialog" aria-modal="true" aria-label={tr("Navigation")}
                className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-200 pr-2">
               {brand}
-              <button type="button" onClick={() => setDrawer(false)} aria-label="Close navigation"
+              <button type="button" onClick={() => setDrawer(false)} aria-label={tr("Close navigation")}
                       className="rounded px-2 py-1 text-lg text-slate-500 hover:bg-slate-100">×</button>
             </div>
             <WorkspaceSwitcher />
@@ -345,7 +350,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 sm:px-4 lg:px-6">
-          <button ref={menuButton} type="button" onClick={() => setDrawer(true)} aria-label="Open navigation"
+          <button ref={menuButton} type="button" onClick={() => setDrawer(true)} aria-label={tr("Open navigation")}
                   aria-expanded={drawer} aria-controls="main-drawer"
                   className="rounded-md px-2 py-1.5 text-lg text-slate-700 hover:bg-slate-100 lg:hidden">
             ☰
@@ -354,10 +359,10 @@ export function AppShell() {
             type="button"
             onClick={openPalette}
             className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-left text-sm text-slate-500 hover:border-slate-300 hover:bg-white sm:max-w-xl"
-            aria-label="Search everything"
+            aria-label={tr("Search everything")}
           >
             <span aria-hidden>⌕</span>
-            <span className="flex-1 truncate">Search assets, tickets and documents…</span>
+            <span className="flex-1 truncate">{tr("Search assets, tickets and documents…")}</span>
             <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 text-[10px] text-slate-500 sm:inline">
               {isMac ? "⌘" : "Ctrl"} K
             </kbd>
@@ -366,33 +371,33 @@ export function AppShell() {
             <NotificationBell />
             <Link
               to="/help"
-              title="Help"
-              aria-label="Help"
+              title={tr("Help")}
+              aria-label={tr("Help")}
               className="hidden rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 sm:block"
             >
-              ⓘ <span className="hidden xl:inline">Help</span>
+              ⓘ <span className="hidden xl:inline">{tr("Help")}</span>
             </Link>
             <HeaderMenu
               label={
                 <>
-                  <span aria-hidden>⚙</span> <span className="hidden xl:inline">Workspace settings</span>
-                  <span className="sr-only xl:hidden">Workspace settings</span>
+                  <span aria-hidden>⚙</span> <span className="hidden xl:inline">{tr("Workspace settings")}</span>
+                  <span className="sr-only xl:hidden">{tr("Workspace settings")}</span>
                 </>
               }
-              title="This workspace's settings and administration"
+              title={tr("This workspace's settings and administration")}
               items={settingsItems}
             />
             <NewMenu />
             <HeaderMenu
               label={
                 <span className="flex max-w-[10rem] items-center gap-1 text-xs" title={me.data?.email ?? undefined}>
-                  <span className="hidden truncate md:inline">{me.data ? me.data.name || me.data.email : "Account"}</span>
+                  <span className="hidden truncate md:inline">{me.data ? me.data.name || me.data.email : tr("Account")}</span>
                   <span className="md:hidden" aria-hidden>👤</span>
-                  <span className="sr-only md:hidden">Account</span>
+                  <span className="sr-only md:hidden">{tr("Account")}</span>
                   <span aria-hidden>▾</span>
                 </span>
               }
-              title="Your account"
+              title={tr("Your account")}
               items={accountItems}
             />
           </div>

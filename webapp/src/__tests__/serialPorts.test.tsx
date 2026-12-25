@@ -38,9 +38,9 @@ describe("a unit's ports read from a file", () => {
     await userEvent.click(screen.getByRole("button", { name: "Propose from the text" }));
     expect(await screen.findByText("VITARA+flame")).toBeInTheDocument();
     expect(screen.getByText("57600 · 8N1 · XON/XOFF")).toBeInTheDocument();
-    expect(screen.getByText(/1 value\(s\) proposed on its ports/)).toBeInTheDocument();
+    expect(screen.getByText(/1 value proposed on its ports/)).toBeInTheDocument();
     expect(screen.getByText("(now 19200)")).toBeInTheDocument();
-    expect(screen.queryByText(/0 value\(s\) proposed\./)).toBeNull();
+    expect(screen.queryByText(/0 values proposed\./)).toBeNull();
     await userEvent.click(screen.getByRole("checkbox", { name: "Add Port 2" }));
     await userEvent.click(screen.getByRole("button", { name: "Add 2 to this unit" }));
     expect(add).toHaveBeenCalledWith("moxa", {

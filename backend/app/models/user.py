@@ -44,4 +44,6 @@ class User(Base):
     # stays, so what they did keeps their name.
     removed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     removed_by: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    # The interface language they chose ("it", "zh"; schemas/workspace.py, LANGUAGES); None: none chosen, English.
+    language: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     synced_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

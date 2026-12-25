@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { tr } from "../i18n";
 
 /** Chrome and Edge decode barcodes natively; Safari and Firefox don't, and
  * pulling a decoder into the main bundle for a feature most sessions never
@@ -63,12 +64,12 @@ export function LabelScanner({
 
     async function start() {
       if (!window.isSecureContext) {
-        setError("The camera needs a secure connection (https or localhost).");
+        setError(tr("The camera needs a secure connection (https or localhost)."));
         setStarting(false);
         return;
       }
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError("This browser doesn't expose a camera to web pages.");
+        setError(tr("This browser doesn't expose a camera to web pages."));
         setStarting(false);
         return;
       }
@@ -81,7 +82,7 @@ export function LabelScanner({
           audio: false,
         });
       } catch {
-        setError("No camera available, or permission was declined.");
+        setError(tr("No camera available, or permission was declined."));
         setStarting(false);
         return;
       }
@@ -132,7 +133,7 @@ export function LabelScanner({
         });
         stopFallback = () => controls.stop();
       } catch {
-        setError("Could not start the barcode decoder in this browser.");
+        setError(tr("Could not start the barcode decoder in this browser."));
       }
     }
 
@@ -161,7 +162,7 @@ export function LabelScanner({
           <button
             onClick={onClose}
             className="text-sm text-slate-500 hover:text-slate-900"
-            aria-label="Close scanner"
+            aria-label={tr("Close scanner")}
           >
             ✕
           </button>
@@ -173,7 +174,7 @@ export function LabelScanner({
             className="h-64 w-full object-cover"
             muted
             playsInline
-            aria-label="Camera preview"
+            aria-label={tr("Camera preview")}
           />
           {/* A frame to aim with — the decoder reads the whole image, this is
               only there to tell people where to point. */}
@@ -182,7 +183,7 @@ export function LabelScanner({
           </div>
           {starting && !error && (
             <p className="absolute inset-0 flex items-center justify-center text-xs text-white">
-              Starting the camera…
+              {tr("Starting the camera…")}
             </p>
           )}
         </div>
@@ -191,7 +192,7 @@ export function LabelScanner({
           <p className="mt-3 text-xs text-red-600">{error}</p>
         ) : (
           <p className="mt-3 text-xs text-slate-500">
-            Point the camera at a QR code or barcode. Press Esc to close.
+            {tr("Point the camera at a QR code or barcode. Press Esc to close.")}
           </p>
         )}
       </div>

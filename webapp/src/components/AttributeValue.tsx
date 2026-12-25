@@ -4,12 +4,13 @@ import { directoryApi } from "../api/client";
 import { Asset, MemberDirectoryEntry, SchemaAttribute } from "../api/types";
 import { findOption } from "../lib/schemaAttributes";
 import { MarkdownView } from "./MarkdownView";
+import { locale, tr } from "../i18n";
 
 function GroupValue({ value }: { value: string }) {
   const groups = useQuery({ queryKey: ["directory-groups"], queryFn: () => directoryApi.groups() });
   const group = groups.data?.find((g) => g.uid === value);
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700" title="Group">
+    <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-slate-700" title={tr("Group")}>
       {group?.name ?? (groups.isLoading ? "…" : value)}
     </span>
   );
@@ -59,7 +60,7 @@ function SingleAttributeValue({
     }
     return (
       <span
-        title="Unresolved reference"
+        title={tr("Unresolved reference")}
         className="inline-flex items-center gap-1 rounded bg-red-50 px-2 py-0.5 text-red-700"
       >
         {String(value)}
@@ -100,7 +101,7 @@ function SingleAttributeValue({
     }
     return (
       <span
-        title="This user is no longer a member of the workspace"
+        title={tr("This user is no longer a member of the workspace")}
         className="inline-flex items-center gap-1 rounded bg-red-50 px-2 py-0.5 text-red-700"
       >
         {String(value)}
@@ -122,7 +123,7 @@ function SingleAttributeValue({
           truthy ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"
         }`}
       >
-        {truthy ? "Yes" : "No"}
+        {truthy ? tr("Yes") : tr("No")}
       </span>
     );
   }
@@ -136,7 +137,7 @@ function SingleAttributeValue({
     if (!isNaN(d.getTime())) {
       return (
         <span>
-          {attribute.type === "date" ? d.toLocaleDateString() : d.toLocaleString()}
+          {attribute.type === "date" ? d.toLocaleDateString(locale()) : d.toLocaleString(locale())}
         </span>
       );
     }

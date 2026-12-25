@@ -8,6 +8,7 @@ import { ApiError, assetsApi, ledgerApi } from "../../api/client";
 import type { FactContributor, InstallationView, TemporalValue } from "../../api/ledgerTypes";
 import { AssetPicker } from "../AssetPicker";
 import { Empty } from "./ui";
+import { locale, tr, word } from "../../i18n";
 
 export const INSTALLABLE = new Set([
   "Equipment Position", "Motion Axis", "Mirror", "Dipole", "Quadrupole", "Sextupole", "Corrector",
@@ -18,25 +19,25 @@ export const NOT_EQUIPMENT = new Set([...INSTALLABLE, "Installation", "IOC", "Co
   "Equipment Port", "Procurement Record", "Building", "Area", "Rack"]);
 
 export function formatTemporal(v: TemporalValue | null | undefined, role: "from" | "until"): string {
-  if (!v) return role === "until" ? "now" : "not scheduled";
+  if (!v) return role === "until" ? tr("now") : tr("not scheduled");
   const d = (iso?: string) => (iso ? new Date(iso) : null);
   switch (v.kind) {
     case "open":
-      return "now";
+      return tr("now");
     case "unscheduled":
-      return "not scheduled";
+      return tr("not scheduled");
     case "before_records":
-      return `before records (by ${d(v.bound)?.toLocaleDateString()})`;
+      return tr("before records (by {date})", { date: d(v.bound)?.toLocaleDateString(locale()) });
     case "unknown_past":
-      return `ended, date unknown (by ${d(v.bound)?.toLocaleDateString()})`;
+      return tr("ended, date unknown (by {date})", { date: d(v.bound)?.toLocaleDateString(locale()) });
     case "range":
-      return `between ${d(v.earliest)?.toLocaleDateString()} and ${d(v.latest)?.toLocaleDateString()}`;
+      return tr("between {from} and {to}", { from: d(v.earliest)?.toLocaleDateString(locale()), to: d(v.latest)?.toLocaleDateString(locale()) });
     default: {
       const at = d(v.nominal)!;
       if (v.precision === "year") return String(at.getUTCFullYear());
-      if (v.precision === "month") return at.toLocaleDateString(undefined, { year: "numeric", month: "short", timeZone: "UTC" });
-      if (v.precision === "day") return at.toLocaleDateString(undefined, { timeZone: "UTC" });
-      return at.toLocaleString();
+      if (v.precision === "month") return at.toLocaleDateString(locale(), { year: "numeric", month: "short", timeZone: "UTC" });
+      if (v.precision === "day") return at.toLocaleDateString(locale(), { timeZone: "UTC" });
+      return at.toLocaleString(locale());
     }
   }
 }
@@ -54,7 +55,7 @@ export function errorText(e: unknown): string {
     if (typeof d === "string") return d;
     if (d && typeof d === "object" && d.error) return d.error;
   }
-  return "The request failed.";
+  return tr("The request failed.");
 }
 
 export function InstallationHistory({ uid, type }: { uid: string; type: string }) {
@@ -75,21 +76,21 @@ export function InstallationHistory({ uid, type }: { uid: string; type: string }
     <div className="space-y-3 pt-2">
       <p className="text-xs text-slate-500">
         {isPosition
-          ? "Which unit occupied this position, and when. A unit is in one place at a time; dates carry their precision."
-          : "Where this unit has been installed, and when."}
+          ? tr("Which unit occupied this position, and when. A unit is in one place at a time; dates carry their precision.")
+          : tr("Where this unit has been installed, and when.")}
       </p>
       {history.isLoading ? (
-        <Empty>Loading…</Empty>
+        <Empty>{tr("Loading…")}</Empty>
       ) : rows.length === 0 ? (
-        <Empty>{isPosition ? "No installation recorded at this position." : "This unit has never been installed."}</Empty>
+        <Empty>{isPosition ? tr("No installation recorded at this position.") : tr("This unit has never been installed.")}</Empty>
       ) : (
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
-              <th className="py-1.5 font-medium">{isPosition ? "Unit" : "Position"}</th>
-              <th className="py-1.5 font-medium">From</th>
-              <th className="py-1.5 font-medium">Until</th>
-              <th className="py-1.5 font-medium">Status</th>
+              <th className="py-1.5 font-medium">{isPosition ? tr("Unit") : tr("Position")}</th>
+              <th className="py-1.5 font-medium">{tr("From")}</th>
+              <th className="py-1.5 font-medium">{tr("Until")}</th>
+              <th className="py-1.5 font-medium">{tr("Status")}</th>
               <th />
             </tr>
           </thead>
@@ -115,12 +116,12 @@ export function InstallationHistory({ uid, type }: { uid: string; type: string }
                   </td>
                   <td className="py-2">
                     <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${STATUS_STYLE[r.status] ?? ""}`}>
-                      {r.status}
+                      {word(r.status)}
                     </span>
                     {r.status === "Confirmed" && (
                       <span className="ml-1.5 text-[11px] text-slate-500">
-                        {r.temporal_state}
-                        {r.temporal_certainty === "possible" ? " (uncertain)" : ""}
+                        {word(r.temporal_state)}
+                        {r.temporal_certainty === "possible" ? tr(" (uncertain)") : ""}
                       </span>
                     )}
                   </td>
@@ -131,13 +132,13 @@ export function InstallationHistory({ uid, type }: { uid: string; type: string }
                           onClick={() => confirm.mutate(r.uid)}
                           className="rounded bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700"
                         >
-                          Confirm
+                          {tr("Confirm")}
                         </button>
                         <button
                           onClick={() => reject.mutate(r.uid)}
                           className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50"
                         >
-                          Reject
+                          {tr("Reject")}
                         </button>
                       </span>
                     )}
@@ -178,23 +179,23 @@ function SwapForm({ positionUid, onDone }: { positionUid: string; onDone: () => 
         onClick={() => setOpen(true)}
         className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
       >
-        Replace unit…
+        {tr("Replace unit…")}
       </button>
     );
   const equipment = (assets.data ?? []).filter((a) => !NOT_EQUIPMENT.has(a.type));
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <p className="text-sm font-medium text-slate-900">Replace the unit at this position</p>
+      <p className="text-sm font-medium text-slate-900">{tr("Replace the unit at this position")}</p>
       <p className="mt-0.5 text-xs text-slate-500">
-        Ends the current installation and starts the new one at the same instant, in one step.
+        {tr("Ends the current installation and starts the new one at the same instant, in one step.")}
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
         <label className="text-xs text-slate-600">
-          New unit
-          <AssetPicker options={equipment} value={unit} onChange={setUnit} placeholder="Search equipment…" />
+          {tr("New unit")}
+          <AssetPicker options={equipment} value={unit} onChange={setUnit} placeholder={tr("Search equipment…")} />
         </label>
         <label className="text-xs text-slate-600">
-          When
+          {tr("When")}
           <div className="mt-1 flex gap-2">
             <input
               type="datetime-local"
@@ -203,17 +204,17 @@ function SwapForm({ positionUid, onDone }: { positionUid: string; onDone: () => 
               className="flex-1 rounded border border-slate-300 px-2 py-1 text-sm"
             />
             <select value={precision} onChange={(e) => setPrecision(e.target.value)} className="rounded border border-slate-300 px-2 text-sm">
-              <option value="instant">exact</option>
-              <option value="day">that day</option>
-              <option value="month">that month</option>
+              <option value="instant">{tr("exact")}</option>
+              <option value="day">{tr("that day")}</option>
+              <option value="month">{tr("that month")}</option>
             </select>
           </div>
         </label>
         <label className="text-xs text-slate-600">
-          Reason the old unit came out
+          {tr("Reason the old unit came out")}
           <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 block w-full rounded border border-slate-300 px-2 py-1 text-sm">
             {["Failure", "Maintenance", "Upgrade", "Relocation", "Decommissioning", "Unknown"].map((r) => (
-              <option key={r}>{r}</option>
+              <option key={r} value={r}>{word(r)}</option>
             ))}
           </select>
         </label>
@@ -225,10 +226,10 @@ function SwapForm({ positionUid, onDone }: { positionUid: string; onDone: () => 
           onClick={() => swap.mutate()}
           className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          Record the swap
+          {tr("Record the swap")}
         </button>
         <button onClick={() => setOpen(false)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs">
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </div>
@@ -259,22 +260,21 @@ function show(value: unknown): string {
 }
 
 function describe(c: FactContributor): string {
-  if (c.kind === "decision") return `${c.decision} by ${c.actor}${c.reason ? ` — ${c.reason}` : ""}`;
-  const how = c.method === "inferred" ? `inferred by ${c.rule_id}` : c.method === "resolved" ? `resolved by ${c.rule_id}` : c.method;
+  if (c.kind === "decision") return tr("{decision} by {actor}", { decision: word(c.decision ?? ""), actor: c.actor }) + (c.reason ? ` — ${c.reason}` : "");
+  const how = c.method === "inferred" ? tr("inferred by {rule}", { rule: c.rule_id }) : c.method === "resolved" ? tr("resolved by {rule}", { rule: c.rule_id }) : c.method;
   return `${how} · ${c.source_kind ?? ""} ${c.stream ?? ""}${c.revision ? ` @ ${c.revision.slice(0, 12)}` : ""}`;
 }
 
 export function ProvenancePanel({ uid }: { uid: string }) {
   const facts = useQuery({ queryKey: ["ledger-facts", uid], queryFn: () => ledgerApi.facts(uid) });
-  if (facts.isLoading) return <Empty>Loading…</Empty>;
+  if (facts.isLoading) return <Empty>{tr("Loading…")}</Empty>;
   const rows = facts.data?.facts ?? [];
   if (rows.length === 0)
-    return <Empty>No source has stated anything about this record through the ledger yet.</Empty>;
+    return <Empty>{tr("No source has stated anything about this record through the ledger yet.")}</Empty>;
   return (
     <div className="space-y-3 pt-2">
       <p className="text-xs text-slate-500">
-        Every value with the sources and decisions behind it. The effective one is marked ●; a person's confirmation
-        outranks any source until someone explicitly replaces it.
+        {tr("Every value with the sources and decisions behind it. The effective one is marked ●; a person's confirmation outranks any source until someone explicitly replaces it.")}
       </p>
       <ul className="divide-y divide-slate-100">
         {rows.map((f) => (
@@ -289,12 +289,12 @@ export function ProvenancePanel({ uid }: { uid: string }) {
                   <span className={c.effective ? "text-emerald-600" : "text-slate-300"}>●</span>
                   <span className="min-w-[8rem] font-mono text-slate-800">
                     {c.kind === "claim" && c.polarity === "absent"
-                      ? "absent"
+                      ? tr("absent")
                       : f.predicate === "exists"
                         ? existsLabel(c.value)
                         : show(c.value)}
                   </span>
-                  <span className={`min-w-[5.5rem] ${CONTRIBUTOR_STYLE[c.status] ?? "text-slate-500"}`}>{c.status}</span>
+                  <span className={`min-w-[5.5rem] ${CONTRIBUTOR_STYLE[c.status] ?? "text-slate-500"}`}>{word(c.status)}</span>
                   <span className="truncate text-slate-500" title={c.evidence ? JSON.stringify(c.evidence) : undefined}>
                     {describe(c)}
                   </span>
@@ -311,7 +311,7 @@ export function ProvenancePanel({ uid }: { uid: string }) {
 function existsLabel(value: unknown): string {
   if (typeof value === "string") return value;
   const type = (value as { type?: string } | null)?.type;
-  return type ? `exists (${type})` : "exists";
+  return type ? tr("exists ({type})", { type }) : tr("exists");
 }
 
 function safeParse(s: string): unknown {

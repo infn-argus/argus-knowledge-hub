@@ -564,6 +564,8 @@ export interface Me {
   user_id: string | null;
   email: string | null;
   name: string | null;
+  /** The interface language they chose (i18n/index.tsx); null: none yet. */
+  language?: string | null;
   is_admin: boolean;
   /** May maintain the installation's catalogue: an administrator, or its workspace's Curator or Owner. */
   catalogue_maintainer?: boolean;

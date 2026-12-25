@@ -108,12 +108,22 @@ class SiteRef(BaseModel):
     name: str
 
 
+# The languages the interface has (webapp/src/i18n)
+Language = Literal["en", "it", "fr", "de", "es", "zh"]
+
+
+class LanguageIn(BaseModel):
+    language: Language
+
+
 class MeOut(BaseModel):
     auth_type: Literal["pat", "oidc"]
     workspace_id: Optional[str] = None
     user_id: Optional[str] = None
     email: Optional[str] = None
     name: Optional[str] = None
+    # The interface language they chose; None when none was
+    language: Optional[str] = None
     is_admin: bool = False
     # May maintain the installation's catalogue (an administrator, or its workspace's Curator or Owner)
     catalogue_maintainer: bool = False

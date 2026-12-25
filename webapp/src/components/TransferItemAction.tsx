@@ -8,6 +8,7 @@ import { TransferReport } from "./TransferReport";
 import { useCurrentWorkspaceId } from "../api/useCurrentWorkspaceId";
 import type { TransferMode } from "../api/types";
 import { WorkspaceTargetPicker } from "./WorkspaceTargetPicker";
+import { tr } from "../i18n";
 
 type ItemKind = "asset" | "document" | "issue" | "type";
 
@@ -66,7 +67,7 @@ export function TransferItemAction({
       setOpen(false);
       if (workspaceId) navigate(`/workspaces/${workspaceId}/transfers/${job.uid}`);
     },
-    onError: (err) => notify(err instanceof Error ? err.message : "Could not start the transfer."),
+    onError: (err) => notify(err instanceof Error ? err.message : tr("Could not start the transfer."), "error"),
   });
 
   return (
@@ -78,7 +79,7 @@ export function TransferItemAction({
           buttonClassName ?? "rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
         }
       >
-        Copy/Move…
+        {tr("Copy/Move…")}
       </button>
       {open && (
         <div className={`absolute right-0 z-10 mt-2 rounded-lg border border-slate-200 bg-white p-3 shadow-lg ${
@@ -89,10 +90,10 @@ export function TransferItemAction({
               onChange={(e) => setMode(e.target.value as TransferMode)}
               className="rounded border border-slate-300 px-2 py-1 text-sm"
             >
-              <option value="copy">Copy</option>
-              <option value="move">Move</option>
+              <option value="copy">{tr("Copy")}</option>
+              <option value="move">{tr("Move")}</option>
             </select>
-            <span className="text-sm text-slate-400">to</span>
+            <span className="text-sm text-slate-400">{tr("to")}</span>
           </div>
           <div className="mt-2">
             <WorkspaceTargetPicker excludeWorkspaceId={workspaceId} value={target} onChange={setTarget} />
@@ -105,7 +106,7 @@ export function TransferItemAction({
                   checked={includeInstances}
                   onChange={(e) => setIncludeInstances(e.target.checked)}
                 />
-                Include its objects/documents/tickets
+                {tr("Include its objects/documents/tickets")}
               </label>
               {hasChildren && (
                 <label className="flex items-center gap-2 text-xs text-slate-600">
@@ -114,16 +115,16 @@ export function TransferItemAction({
                     checked={includeDescendantTypes}
                     onChange={(e) => setIncludeDescendantTypes(e.target.checked)}
                   />
-                  Include its child type(s)
+                  {tr("Include its child type(s)")}
                 </label>
               )}
               {mode === "copy" && (
                 <label
                   className="flex items-center gap-2 text-xs text-slate-600"
-                  title="If a type with the same name already exists at the same level in the target, merge into it instead of refusing."
+                  title={tr("If a type with the same name already exists at the same level in the target, merge into it instead of refusing.")}
                 >
                   <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />
-                  Force overwrite
+                  {tr("Force overwrite")}
                 </label>
               )}
             </div>
@@ -136,7 +137,7 @@ export function TransferItemAction({
               onClick={() => setOpen(false)}
               className="text-sm text-slate-500 hover:underline"
             >
-              Cancel
+              {tr("Cancel")}
             </button>
             {kind === "asset" && (
               <button
@@ -145,17 +146,17 @@ export function TransferItemAction({
                 disabled={!target || preview.isPending}
                 className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50 disabled:opacity-50"
               >
-                {preview.isPending ? "Checking…" : "Preview"}
+                {preview.isPending ? tr("Checking…") : tr("Preview")}
               </button>
             )}
             <button
               type="button"
               onClick={() => transfer.mutate()}
               disabled={!target || !previewed || transfer.isPending}
-              title={previewed ? undefined : "Preview the transfer first"}
+              title={previewed ? undefined : tr("Preview the transfer first")}
               className="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-800 disabled:opacity-50"
             >
-              {transfer.isPending ? "Starting…" : mode === "copy" ? "Copy" : "Move"}
+              {transfer.isPending ? tr("Starting…") : mode === "copy" ? tr("Copy") : tr("Move")}
             </button>
           </div>
         </div>

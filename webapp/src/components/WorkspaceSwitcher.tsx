@@ -11,6 +11,7 @@ import {
 } from "../api/session";
 import { MyWorkspace } from "../api/types";
 import { AddWorkspaceForm } from "./AddWorkspaceForm";
+import { tr } from "../i18n";
 
 export function WorkspaceSwitcher() {
   const [open, setOpen] = useState(false);
@@ -71,7 +72,7 @@ export function WorkspaceSwitcher() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label={`Workspace: ${label}. Change workspace`}
+        aria-label={tr("Workspace: {label}. Change workspace", { label })}
         title={label}
         className="flex w-full items-center justify-between gap-1 rounded px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
       >
@@ -84,7 +85,7 @@ export function WorkspaceSwitcher() {
           {active?.authType === "oidc" && shown.length > 1 && (
             <>
               <p className="px-3 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                Workspaces
+                {tr("Workspaces")}
               </p>
               {shown.map((ws) => (
                 <button
@@ -98,7 +99,7 @@ export function WorkspaceSwitcher() {
                   }`}
                 >
                   {ws.name}
-                  {ws.role === "catalogue" && <span className="ml-1 text-xs text-slate-400">· catalogue</span>}
+                  {ws.role === "catalogue" && <span className="ml-1 text-xs text-slate-400">{tr("· catalogue")}</span>}
                 </button>
               ))}
               <div className="my-1 border-t border-slate-100" />
@@ -106,7 +107,7 @@ export function WorkspaceSwitcher() {
           )}
 
           <p className="px-3 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-            Signed in as
+            {tr("Signed in as")}
           </p>
           {profiles.map((p) => (
             <div
@@ -125,7 +126,7 @@ export function WorkspaceSwitcher() {
               {profiles.length > 1 && (
                 <button
                   onClick={async () => {
-                    if (await ask(`Remove "${p.name}"?`)) {
+                    if (await ask(tr("Remove \"{name}\"?", { name: p.name }), { danger: true })) {
                       removeProfile(p.id);
                       window.location.reload();
                     }
@@ -144,7 +145,7 @@ export function WorkspaceSwitcher() {
             }}
             className="mt-1 w-full border-t border-slate-100 px-3 py-1.5 text-left text-sm text-indigo-600 hover:bg-slate-50"
           >
-            + Add a PAT workspace
+            {tr("+ Add a PAT workspace")}
           </button>
         </div>
       )}
@@ -158,7 +159,7 @@ export function WorkspaceSwitcher() {
             className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="mb-4 text-sm font-semibold text-slate-900">Add workspace</h2>
+            <h2 className="mb-4 text-sm font-semibold text-slate-900">{tr("Add workspace")}</h2>
             <AddWorkspaceForm
               existingCount={profiles.length}
               onAdded={() => window.location.reload()}

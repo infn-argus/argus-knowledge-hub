@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { hubApi } from "../../api/client";
 import { KindBadge, Priority, TicketState, type Kind } from "./ui";
 import { useShowKeys } from "../../api/displayPrefs";
+import { msg, tr } from "../../i18n";
 
 interface Item {
   id: string;
@@ -17,12 +18,12 @@ interface Item {
 }
 
 const ACTIONS: Item[] = [
-  { id: "a-ticket", kind: "action", title: "Report an issue", subtitle: "Open a new ticket", to: "/tickets/new" },
-  { id: "a-asset", kind: "action", title: "Register an asset", subtitle: "Create a new object", to: "/assets/new" },
-  { id: "a-doc", kind: "action", title: "Write a document", subtitle: "Procedure, manual, report…", to: "/documents/new" },
-  { id: "a-board", kind: "action", title: "Service board", subtitle: "Tickets by state", to: "/tickets/board" },
-  { id: "a-graph", kind: "action", title: "Knowledge graph", subtitle: "Impact and root cause", to: "/graph" },
-  { id: "a-ask", kind: "action", title: "Ask ARGUS", subtitle: "Question the knowledge base", to: "/ask" },
+  { id: "a-ticket", kind: "action", title: msg("Report an issue"), subtitle: msg("Open a new ticket"), to: "/tickets/new" },
+  { id: "a-asset", kind: "action", title: msg("Register an asset"), subtitle: msg("Create a new object"), to: "/assets/new" },
+  { id: "a-doc", kind: "action", title: msg("Write a document"), subtitle: msg("Procedure, manual, report…"), to: "/documents/new" },
+  { id: "a-board", kind: "action", title: msg("Service board"), subtitle: msg("Tickets by state"), to: "/tickets/board" },
+  { id: "a-graph", kind: "action", title: msg("Knowledge graph"), subtitle: msg("Impact and root cause"), to: "/graph" },
+  { id: "a-ask", kind: "action", title: msg("Ask ARGUS"), subtitle: msg("Question the knowledge base"), to: "/ask" },
 ];
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -86,7 +87,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     if (debounced.length >= 2 && r) {
       if (r.assets.length)
         out.push({
-          label: "Assets",
+          label: tr("Assets"),
           items: r.assets.map((a) => ({
             id: `as-${a.uid}`,
             kind: "asset",
@@ -97,7 +98,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         });
       if (r.tickets.length)
         out.push({
-          label: "Tickets",
+          label: tr("Tickets"),
           items: r.tickets.map((t) => ({
             id: `tk-${t.uid}`,
             kind: "ticket",
@@ -114,7 +115,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         });
       if (r.documents.length)
         out.push({
-          label: "Documents",
+          label: tr("Documents"),
           items: r.documents.map((d) => ({
             id: `dc-${d.uid}`,
             kind: "document",
@@ -126,22 +127,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }
     if (debounced.trim().length >= 2)
       out.push({
-        label: "History",
+        label: tr("History"),
         items: [
           {
             id: "lookup",
             kind: "action",
-            title: `Look up “${debounced.trim()}” as an old Jira or Insight key`,
-            subtitle: "Goes to the ARGUS record it became, or to the archive",
+            title: tr("Look up “{debounced}” as an old Jira or Insight key", { debounced: debounced.trim() }),
+            subtitle: tr("Goes to the ARGUS record it became, or to the archive"),
             to: `/lookup/${debounced.trim()}`,
           } as Item,
         ],
       });
     const q = query.trim().toLowerCase();
-    const actions = ACTIONS.filter(
+    const actions = ACTIONS.map((a) => ({ ...a, title: tr(a.title), subtitle: a.subtitle && tr(a.subtitle) })).filter(
       (a) => !q || a.title.toLowerCase().includes(q) || (a.subtitle ?? "").toLowerCase().includes(q),
     );
-    if (actions.length) out.push({ label: q ? "Actions" : "Quick actions", items: actions });
+    if (actions.length) out.push({ label: q ? tr("Actions") : tr("Quick actions"), items: actions });
     return out;
   }, [showKeys, results.data, debounced, query]);
 
@@ -192,7 +193,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     >
       <div
         role="dialog"
-        aria-label="Search ARGUS"
+        aria-label={tr("Search ARGUS")}
         className="w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
@@ -206,17 +207,17 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search assets, tickets and documents — name, key, serial, IP, code…"
+            placeholder={tr("Search assets, tickets and documents — name, key, serial, IP, code…")}
             className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
-            aria-label="Search"
+            aria-label={tr("Search")}
           />
-          {results.isFetching && <span className="text-xs text-slate-400">searching…</span>}
+          {results.isFetching && <span className="text-xs text-slate-400">{tr("searching…")}</span>}
           <kbd className="rounded border border-slate-200 px-1.5 text-[10px] text-slate-400">Esc</kbd>
         </div>
         <div className="max-h-[60vh] overflow-y-auto py-2">
           {debounced.length >= 2 && results.data && results.data.assets.length + results.data.tickets.length + results.data.documents.length === 0 && (
             <p className="px-4 py-3 text-sm text-slate-500">
-              Nothing matches “{debounced}” in assets, tickets or documents.
+              {tr("Nothing matches “{debounced}” in assets, tickets or documents.", { debounced })}
             </p>
           )}
           {groups.map((g) => (
@@ -241,7 +242,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                         {item.kind === "action" ? (
                           <span className="w-[72px] text-center text-xs text-slate-400">→</span>
                         ) : (
-                          <KindBadge kind={item.kind} className="w-[72px] justify-center" />
+                          <KindBadge kind={item.kind} className="min-w-[72px] shrink-0 justify-center" />
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm text-slate-900">{item.title}</span>
@@ -261,12 +262,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         <div className="flex items-center gap-4 border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] text-slate-500">
           <span>
             <kbd className="rounded border border-slate-200 bg-white px-1">↑</kbd>{" "}
-            <kbd className="rounded border border-slate-200 bg-white px-1">↓</kbd> to move
+            <kbd className="rounded border border-slate-200 bg-white px-1">↓</kbd>{" "}{tr("to move")}
           </span>
           <span>
-            <kbd className="rounded border border-slate-200 bg-white px-1">Enter</kbd> to open
+            <kbd className="rounded border border-slate-200 bg-white px-1">Enter</kbd>{" "}{tr("to open")}
           </span>
-          <span className="ml-auto">One search across the asset, service and knowledge records</span>
+          <span className="ml-auto">{tr("One search across the asset, service and knowledge records")}</span>
         </div>
       </div>
     </div>
