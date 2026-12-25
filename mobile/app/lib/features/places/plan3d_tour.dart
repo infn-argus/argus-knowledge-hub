@@ -6,17 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../app/tour_keeping.dart';
 import '../../scene/tour.dart';
 import '../ask/voice.dart';
 
 /// The tours of the workspace, to choose one to follow.
-class ToursSheet extends StatelessWidget {
+class ToursSheet extends ConsumerWidget {
   const ToursSheet({super.key, required this.tours});
 
   final List<Tour> tours;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context, WidgetRef ref) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text('Tours', style: Theme.of(context).textTheme.titleMedium)),
           for (final t in tours)
@@ -31,6 +32,7 @@ class ToursSheet extends StatelessWidget {
                   t.stops.length == 1 ? '1 stop' : '${t.stops.length} stops',
                   if (!t.published) 'draft',
                   if (t.leftOut > 0) '${t.leftOut} on plans you may not see',
+                  if (t.stops.isNotEmpty && ref.watch(plansOnPhoneProvider(plansOf(t).join(' '))).value == true) 'on this phone',
                 ].join(' · '),
               ].join('\n')),
               onTap: () => Navigator.of(context).pop(t),
@@ -155,6 +157,7 @@ class _TourPanelState extends ConsumerState<TourPanel> {
                 child: Text('${t.name} · ${widget.at + 1} of ${t.stops.length}${t.published ? '' : ' · draft'}',
                     style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
+              if (ref.watch(tourKeeperProvider)[t.uid] case final kept?) _Kept(kept),
               IconButton(key: const Key('plan3d-tour-leave'), tooltip: 'Leave the tour', icon: const Icon(Icons.close), onPressed: widget.leave),
             ]),
             Semantics(
@@ -193,6 +196,36 @@ class _TourPanelState extends ConsumerState<TourPanel> {
                 TextButton(key: const Key('plan3d-tour-open'), onPressed: () => context.push('/asset/$uid'), child: const Text('Open')),
             ]),
           ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Whether the tour can be followed without a network; touched, it says so in words.
+class _Kept extends StatelessWidget {
+  const _Kept(this.kept);
+
+  final TourKept kept;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:plans, kept: n, :busy) = kept;
+    final colours = Theme.of(context).colorScheme;
+    return Tooltip(
+      key: const Key('plan3d-tour-kept'),
+      triggerMode: TooltipTriggerMode.tap,
+      message: busy
+          ? 'Keeping its plans on this phone: $n of $plans'
+          : n == plans
+              ? 'On this phone: it can be followed without a network'
+              : '$n of its $plans plans ${n == 1 ? 'is' : 'are'} on this phone: the others need a network',
+      child: SizedBox.square(
+        dimension: 40,
+        child: Center(
+          child: busy
+              ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(value: n / plans, strokeWidth: 2.5, backgroundColor: colours.surfaceContainerHighest))
+              : Icon(n == plans ? Icons.offline_pin_outlined : Icons.cloud_off_outlined, size: 20, color: n == plans ? colours.primary : colours.outline),
         ),
       ),
     );

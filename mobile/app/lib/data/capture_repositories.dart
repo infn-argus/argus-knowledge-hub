@@ -17,6 +17,7 @@ import '../domain/models.dart'
         NearbyHit, PlaceShape, PlacedPoint, PlanInfo, PlanPin, PlanRef,
         QueryHit, QueryResult, RecordKind;
 import 'api_service.dart';
+import 'caching_client.dart';
 
 Map<String, Object?> _map(Object? o) => o is Map ? o.map((k, v) => MapEntry(k.toString(), v)) : const {};
 List<Object?> _list(Object? o) => o is List ? o : const [];
@@ -601,6 +602,37 @@ class LocationRepository {
   Future<SceneDocument> scene3d(String uid) async {
     final body = await _api.json((c) => c.invokeAPI('/v1/plans/$uid/scene3d', 'GET', [], null, {}, {}, null));
     return SceneDocument(_map(body));
+  }
+
+  /// Reads all a plan is drawn from, so that it is kept on this phone; nothing is made of it. [models]: those read
+  /// already, which other plans may share. [over]: asked between one part and the next, whether to leave off.
+  Future<void> keepPlan(String uid, {required Set<String> models, required bool Function() over}) async {
+    final scene = latin1.decode(await _api.getBytes('/v1/plans/$uid/scene3d'));
+    final parts = [
+      () => planImage(uid),
+      () => _api.getBytes('/v1/plans/$uid/ways/kept'),
+      for (final m in RegExp('sha256:([0-9a-f]{64})').allMatches(scene)) if (models.add(m[1]!)) () => geometryBlob(m[1]!),
+    ];
+    for (final part in parts) {
+      if (over()) return;
+      try {
+        await part();
+      } on Problem catch (p) {
+        // Without one of these the plan is still worth seeing.
+        if (p.code == ProblemCode.offline) rethrow;
+      }
+    }
+  }
+
+  /// How many of these plans can be seen in 3D without a network.
+  Future<int> plansKept(Iterable<String> uids) async {
+    final copies = _api.httpClient;
+    if (copies is! CachingClient) return 0;
+    var n = 0;
+    for (final uid in uids) {
+      if (await copies.holds(Uri.parse('${_api.base}/v1/plans/$uid/scene3d')) && await copies.holds(Uri.parse('${_api.base}/v1/plans/$uid/image'))) n++;
+    }
+    return n;
   }
 
   /// The workspace's tours of its plans in 3D: the published ones, and the drafts of who may change them.
