@@ -15,6 +15,7 @@ import { errorText, INSTALLABLE, InstallationHistory, NOT_EQUIPMENT, ProvenanceP
 import { Card, DocumentRow, Empty, StatTile, Tabs, TicketRow, VIA_META } from "./ui";
 
 import { AssetDocumentLinker } from "../assets/AssetDocumentLinker";
+import { Tr, tr, trn } from "../../i18n";
 
 type AssetTab = "service" | "knowledge" | "connections" | "installations" | "equipment" | "provenance";
 const ASSET_TABS: AssetTab[] = ["service", "knowledge", "connections", "installations", "equipment", "provenance"];
@@ -45,47 +46,48 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
     .filter((g) => g.docs.length);
 
   return (
-    <section className="mt-6" aria-label="Asset 360°">
+    <section className="mt-6" aria-label={tr("Asset 360°")}>
       {c.merged && <MergedBanner merged={c.merged} assetUid={assetUid} />}
       {(c.processing || c.restricted) && (
         <div className="mb-2 flex flex-wrap gap-2">
           {c.processing && (
             <span className="rounded bg-sky-50 px-2 py-0.5 text-xs text-sky-800 ring-1 ring-inset ring-sky-200">
-              Deriving — links, counts and the graph are catching up with the latest edit
+              {tr("Deriving — links, counts and the graph are catching up with the latest edit")}
             </span>
           )}
           {c.restricted && (
             <span className="rounded bg-red-50 px-2 py-0.5 text-xs text-red-800 ring-1 ring-inset ring-red-200">
-              Restricted: {c.restricted.replace(/_/g, " ")} — hidden from anyone without that grant
+              {tr("Restricted: {restricted} — hidden from anyone without that grant", { restricted: c.restricted.replace(/_/g, " ") })}
             </span>
           )}
         </div>
       )}
       {c.type_path.length > 1 && (
         <p className="mb-2 text-xs text-slate-500">
-          Type: {c.type_path.join(" › ")}
+          {tr("Type: {type_path}", { type_path: c.type_path.join(" › ") })}
         </p>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatTile
-          label="Open tickets"
+          label={tr("Open tickets")}
           value={c.access.tickets ? c.stats.open_tickets : "—"}
           tone={c.stats.open_tickets ? "amber" : "slate"}
-          hint={c.access.tickets ? `${c.stats.tickets} in total${c.stats.external_tickets ? `, ${c.stats.external_tickets} in Jira archive` : ""}` : "No access to tickets"}
+          hint={c.access.tickets ? c.stats.external_tickets
+            ? tr("{n} in total, {archived} in Jira archive", { n: c.stats.tickets, archived: c.stats.external_tickets }) : tr("{n} in total", { n: c.stats.tickets }) : tr("No access to tickets")}
         />
         <StatTile
-          label="Applicable documents"
+          label={tr("Applicable documents")}
           value={c.access.documents ? c.stats.documents : "—"}
           tone="emerald"
-          hint={c.access.documents ? "This asset, its product and its type" : "No access to documents"}
+          hint={c.access.documents ? tr("This asset, its product and its type") : tr("No access to documents")}
         />
         <StatTile
-          label="Reviews overdue"
+          label={tr("Reviews overdue")}
           value={c.access.documents ? c.stats.documents_overdue : "—"}
           tone={c.stats.documents_overdue ? "red" : "slate"}
-          hint="Among its documents"
+          hint={tr("Among its documents")}
         />
-        <StatTile label="Connections" value={c.stats.relations} tone="indigo" hint="Relations in the graph" />
+        <StatTile label={tr("Connections")} value={c.stats.relations} tone="indigo" hint={tr("Relations in the graph")} />
       </div>
 
       <div className="mt-4 rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -94,24 +96,24 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
             value={tab}
             onChange={setTab}
             tabs={[
-              { key: "service", label: "Service", count: c.stats.open_tickets, alert: c.stats.open_tickets > 0 },
-              { key: "knowledge", label: "Documents", count: c.stats.documents, alert: c.stats.documents_overdue > 0 },
-              { key: "connections", label: "Connections", count: c.stats.relations },
+              { key: "service", label: tr("Service"), count: c.stats.open_tickets, alert: c.stats.open_tickets > 0 },
+              { key: "knowledge", label: tr("Documents"), count: c.stats.documents, alert: c.stats.documents_overdue > 0 },
+              { key: "connections", label: tr("Connections"), count: c.stats.relations },
               {
                 key: "installations",
                 label:
                   c.asset.type === "Access Point"
-                    ? "Address history"
+                    ? tr("Address history")
                     : c.asset.type === "Bus Segment"
-                      ? "Port"
+                      ? tr("Port")
                       : INSTALLABLE.has(c.asset.type)
-                        ? "Installed units"
-                        : "Installations",
+                        ? tr("Installed units")
+                        : tr("Installations"),
               },
               ...(NOT_EQUIPMENT.has(c.asset.type)
                 ? []
-                : [{ key: "equipment" as AssetTab, label: "Lifecycle & custody" }]),
-              { key: "provenance", label: "Provenance" },
+                : [{ key: "equipment" as AssetTab, label: tr("Lifecycle & custody") }]),
+              { key: "provenance", label: tr("Provenance") },
             ]}
           />
           <div className="flex gap-2 pb-2">
@@ -119,13 +121,13 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
               to={`/tickets/new?asset_uid=${encodeURIComponent(assetUid)}`}
               className="rounded-md bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700"
             >
-              Report an issue
+              {tr("Report an issue")}
             </Link>
             <Link
               to={`/documents/new?relate_asset=${encodeURIComponent(assetUid)}`}
               className="rounded-md border border-emerald-300 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
             >
-              Write a document
+              {tr("Write a document")}
             </Link>
           </div>
         </div>
@@ -133,9 +135,9 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
         <div className="px-4 pb-3">
           {tab === "service" &&
             (!c.access.tickets ? (
-              <Empty>You do not have access to tickets in this workspace.</Empty>
+              <Empty>{tr("You do not have access to tickets in this workspace.")}</Empty>
             ) : c.tickets.length === 0 && c.external_tickets.length === 0 ? (
-              <Empty>No ticket has been raised on this asset.</Empty>
+              <Empty>{tr("No ticket has been raised on this asset.")}</Empty>
             ) : (
               <>
                 <ul className="divide-y divide-slate-100">
@@ -146,7 +148,7 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
                 {c.external_tickets.length > 0 && (
                   <div className="mt-3 border-t border-slate-100 pt-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                      Jira archive (read-only)
+                      {tr("Jira archive (read-only)")}
                     </p>
                     <ul className="mt-1 divide-y divide-slate-50">
                       {c.external_tickets.map((t) => (
@@ -174,18 +176,17 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
 
           {tab === "knowledge" &&
             (!c.access.documents ? (
-              <Empty>You do not have access to documents in this workspace.</Empty>
+              <Empty>{tr("You do not have access to documents in this workspace.")}</Empty>
             ) : byVia.length === 0 ? (
               <Empty>
-                No procedure, manual or report applies to this asset yet. Documents linked to its type or product model
-                appear here automatically.
+                {tr("No procedure, manual or report applies to this asset yet. Documents linked to its type or product model appear here automatically.")}
               </Empty>
             ) : (
               <div className="space-y-3 pt-1">
                 {byVia.map((g) => (
                   <div key={g.via}>
                     <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                      {VIA_META[g.via].explain}
+                      {tr(VIA_META[g.via].explain)}
                     </p>
                     <ul className="divide-y divide-slate-100">
                       {g.docs.map((d) => (
@@ -225,7 +226,7 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
 
           {tab === "connections" &&
             (c.relations.items.length === 0 ? (
-              <Empty>No relations to other assets.</Empty>
+              <Empty>{tr("No relations to other assets.")}</Empty>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {c.relations.items.map((n) => (
@@ -244,9 +245,9 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
                 ))}
                 {c.relations.total > c.relations.items.length && (
                   <li className="py-2 text-xs text-slate-500">
-                    {c.relations.total - c.relations.items.length} more —{" "}
+                    {tr("{n} more —", { n: c.relations.total - c.relations.items.length })}{" "}
                     <Link to="/graph" className="underline">
-                      open in the knowledge graph
+                      {tr("open in the knowledge graph")}
                     </Link>
                   </li>
                 )}
@@ -264,11 +265,10 @@ export function TicketContextPanel({ ticketUid }: { ticketUid: string }) {
   const c = ctx.data;
   return (
     <div className="space-y-4">
-      <Card title="Equipment">
+      <Card title={tr("Equipment")}>
         {c.assets.length === 0 ? (
           <Empty>
-            This ticket is not linked to any equipment. Linking it makes the procedures for that equipment appear here,
-            and the ticket appear on the equipment.
+            {tr("This ticket is not linked to any equipment. Linking it makes the procedures for that equipment appear here, and the ticket appear on the equipment.")}
           </Empty>
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -288,11 +288,10 @@ export function TicketContextPanel({ ticketUid }: { ticketUid: string }) {
         <TicketAttribution ticketUid={ticketUid} />
       </Card>
       {c.access.documents && c.assets.length > 0 && (
-        <Card title="Relevant knowledge" action={<span className="text-xs text-slate-400">for this equipment</span>}>
+        <Card title={tr("Relevant knowledge")} action={<span className="text-xs text-slate-400">{tr("for this equipment")}</span>}>
           {c.suggested_documents.length === 0 ? (
             <Empty>
-              No procedure or manual is linked to this equipment, its product or its type. A document linked to
-              the ticket itself is listed with what the ticket is about.
+              {tr("No procedure or manual is linked to this equipment, its product or its type. A document linked to the ticket itself is listed with what the ticket is about.")}
             </Empty>
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -302,7 +301,7 @@ export function TicketContextPanel({ ticketUid }: { ticketUid: string }) {
                   doc={d}
                   extra={
                     d.for_assets && d.for_assets.length > 0 && c.assets.length > 1 ? (
-                      <span>for {d.for_assets.map((a) => a.name).join(", ")}</span>
+                      <span>{tr("for {value}", { value: d.for_assets.map((a) => a.name).join(", ") })}</span>
                     ) : undefined
                   }
                 />
@@ -312,7 +311,7 @@ export function TicketContextPanel({ ticketUid }: { ticketUid: string }) {
         </Card>
       )}
       {c.concurrent_tickets.length > 0 && (
-        <Card title="Also open on this equipment">
+        <Card title={tr("Also open on this equipment")}>
           <ul className="divide-y divide-slate-100">
             {c.concurrent_tickets.map((t) => (
               <TicketRow key={t.uid} ticket={t} />
@@ -341,22 +340,21 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
   const named = canLink ? c.named ?? [] : [];
   return (
     <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <Card title="Applies to">
+      <Card title={tr("Applies to")}>
         {named.length > 0 && (
           <div className="mb-2 rounded border border-indigo-100 bg-indigo-50/60 p-2" data-testid="named-in-text">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">Named in the text</p>
-            <p className="text-[11px] text-slate-500">Found in the inventory by key, tag or name. Nothing is linked until you
-              say so.</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">{tr("Named in the text")}</p>
+            <p className="text-[11px] text-slate-500">{tr("Found in the inventory by key, tag or name. Nothing is linked until you say so.")}</p>
             <ul className="mt-1 space-y-1 text-sm">
               {named.map((a) => (
                 <li key={a.uid} className="flex items-center justify-between gap-2">
                   <span>
                     <Link to={`/assets/${a.uid}`} className="font-medium text-slate-900 hover:underline">{a.name}</Link>
-                    <span className="ml-2 text-xs text-slate-500">{a.type} · by {a.matched_on}</span>
+                    <span className="ml-2 text-xs text-slate-500">{tr("{type} · by {matched_on}", { type: a.type, matched_on: a.matched_on })}</span>
                   </span>
                   <button type="button" onClick={() => link.mutate(a.uid)} disabled={link.isPending}
                           className="rounded border border-indigo-300 bg-white px-2 py-0.5 text-xs text-indigo-700 hover:bg-indigo-50">
-                    Link
+                    {tr("Link")}
                   </button>
                 </li>
               ))}
@@ -365,25 +363,24 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
         )}
         {nothing ? (
           <Empty>
-            Not linked to any asset or type yet. Link it to an object type or a product model and it appears on every
-            matching asset.
+            {tr("Not linked to any asset or type yet. Link it to an object type or a product model and it appears on every matching asset.")}
           </Empty>
         ) : (
           <div className="space-y-2 py-1 text-sm">
             {c.types.map((t) => (
               <p key={t.uid} className="flex items-center justify-between">
                 <span>
-                  <span className="mr-2 rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700">Type</span>
+                  <span className="mr-2 rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700">{tr("Type")}</span>
                   <Link to={`/schemas/${t.uid}`} className="font-medium text-slate-900 hover:underline">
                     {t.name}
                   </Link>
                 </span>
-                <span className="text-xs text-slate-500">{t.assets} asset{t.assets === 1 ? "" : "s"}</span>
+                <span className="text-xs text-slate-500">{trn(t.assets, "{n} asset", "{n} assets")}</span>
               </p>
             ))}
             {c.assets.map((a) => (
               <p key={a.uid}>
-                <span className="mr-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">Asset</span>
+                <span className="mr-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">{tr("Asset")}</span>
                 <Link to={`/assets/${a.uid}`} className="font-medium text-slate-900 hover:underline">
                   {a.name}
                 </Link>
@@ -393,7 +390,7 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
             {c.instances.length > 0 && (
               <div className="pt-1">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                  Units of that product ({c.instances.length})
+                  {tr("Units of that product ({n})", { n: c.instances.length })}
                 </p>
                 <p className="mt-1 flex flex-wrap gap-1.5">
                   {c.instances.map((a) => (
@@ -411,11 +408,11 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
           </div>
         )}
       </Card>
-      <Card title="Open tickets where it applies">
+      <Card title={tr("Open tickets where it applies")}>
         {!c.access.tickets ? (
-          <Empty>You do not have access to tickets in this workspace.</Empty>
+          <Empty>{tr("You do not have access to tickets in this workspace.")}</Empty>
         ) : c.open_tickets.length === 0 ? (
-          <Empty>Nothing is open on the equipment this document covers.</Empty>
+          <Empty>{tr("Nothing is open on the equipment this document covers.")}</Empty>
         ) : (
           <ul className="divide-y divide-slate-100">
             {c.open_tickets.map((t) => (
@@ -437,19 +434,13 @@ function MergedBanner({ merged, assetUid }: { merged: NonNullable<AssetContext["
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
       <span>
-        Merged into{" "}
-        {merged.into ? (
-          <Link to={`/assets/${merged.into.uid}`} className="font-medium underline">
-            {merged.into.name}
-          </Link>
-        ) : (
-          "another record"
-        )}
-        . This record is kept as a tombstone; its references resolve to the survivor.
+        <Tr text="Merged into <a>{name}</a>. This record is kept as a tombstone; its references resolve to the survivor."
+            values={{ name: merged.into?.name ?? tr("another record") }}
+            tags={{ a: (x) => (merged.into ? <Link to={`/assets/${merged.into.uid}`} className="font-medium underline">{x}</Link> : x) }} />
       </span>
       {merged.decision_id && (
         <button onClick={() => undo.mutate()} className="rounded border border-amber-300 bg-white px-3 py-1 text-xs">
-          Undo the merge
+          {tr("Undo the merge")}
         </button>
       )}
       {undo.isError && <span className="w-full text-xs text-red-700">{errorText(undo.error)}</span>}

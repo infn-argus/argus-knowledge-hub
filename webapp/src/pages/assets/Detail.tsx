@@ -42,6 +42,7 @@ import { openInWorkspace } from "../../api/session";
 import { ExportMenu } from "../../components/ExportMenu";
 import { FollowButton } from "../../components/FollowButton";
 import { useShowKeys } from "../../api/displayPrefs";
+import { Tr, locale, tr, trn, word } from "../../i18n";
 
 /** The records a relation's target text names: the list's label exactly, else a key or a name exactly (any case),
  *  else the one whose label holds the text. Several or none: the person picks from the list. */
@@ -158,7 +159,7 @@ export function AssetDetail() {
       queryClient.invalidateQueries({ queryKey: ["assets"] });
       navigate("/assets/search");
     },
-    onError: () => notify("Delete failed."),
+    onError: () => notify(tr("Delete failed."), "error"),
   });
 
   const uploadMutation = useMutation({
@@ -228,7 +229,7 @@ export function AssetDetail() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["asset-labels", uid] }),
   });
 
-  if (asset.isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (asset.isLoading) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
   if (!asset.data) return <NotHere uid={uid!} />;
 
   const a = asset.data;
@@ -248,7 +249,7 @@ export function AssetDetail() {
       {showGraph && <RelationGraph assetUid={a.uid} onClose={() => setShowGraph(false)} />}
       {scanning && (
         <LabelScanner
-          title="Scan a code for this object"
+          title={tr("Scan a code for this object")}
           onClose={() => setScanning(false)}
           onScan={(value) => {
             // Filling the field rather than saving straight away: the type
@@ -278,22 +279,22 @@ export function AssetDetail() {
               {assetDisplayName(a)}
               {a.is_global && (
                 <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700">
-                  Global
+                  {tr("Global")}
                 </span>
               )}
               <OwnerBadge workspaceId={a.workspace_id} />
               {(a.record_status === "Retired" || a.record_status === "Merged") && (
                 <span className="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-700"
-                      title="No longer in use: its history and links stay, but search, lists and Ask do not offer it.">
-                  {a.record_status}
+                      title={tr("No longer in use: its history and links stay, but search, lists and Ask do not offer it.")}>
+                  {word(a.record_status)}
                 </span>
               )}
             </h1>
-            {assetDisplayName(a) !== a.name && <p className="text-xs text-slate-500">Source name: {a.name}</p>}
+            {assetDisplayName(a) !== a.name && <p className="text-xs text-slate-500">{tr("Source name: {name}", { name: a.name })}</p>}
             <p className="break-all text-sm text-slate-500 sm:break-normal">
               {showKeys && <>{a.key} · </>}
               {/* The type, once, opening its definition: "Ion Pump · schema: Ion Pump" said it twice. */}
-              {mine || a.is_global ? <Link to={`/schemas/${a.schema_uid}`} className="hover:underline" title="Open the type">
+              {mine || a.is_global ? <Link to={`/schemas/${a.schema_uid}`} className="hover:underline" title={tr("Open the type")}>
                 {schema.data?.name ?? a.type}
               </Link> : a.type}
             </p>
@@ -305,7 +306,7 @@ export function AssetDetail() {
             to={`/assets/${a.uid}/edit`}
             className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
           >
-            Edit
+            {tr("Edit")}
           </Link>}
           <ExportMenu kind="asset" uid={a.uid}
                       className="rounded border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50" />
@@ -317,18 +318,18 @@ export function AssetDetail() {
               try {
                 const d = await assetsApi.dependents(a.uid);
                 const parts = [
-                  d.tickets ? `${d.tickets} ticket${d.tickets === 1 ? "" : "s"} (${d.open_tickets} open) will lose their object` : "",
-                  d.documents ? `${d.documents} document link${d.documents === 1 ? "" : "s"} will be removed` : "",
-                  d.relations ? `${d.relations} relation${d.relations === 1 ? "" : "s"} will go with it` : "",
+                  d.tickets ? trn(d.tickets, "{n} ticket ({open} open) will lose their object", "{n} tickets ({open} open) will lose their object", { open: d.open_tickets }) : "",
+                  d.documents ? trn(d.documents, "{n} document link will be removed", "{n} document links will be removed") : "",
+                  d.relations ? trn(d.relations, "{n} relation will go with it", "{n} relations will go with it") : "",
                 ].filter(Boolean);
                 if (parts.length) hangs = `\n\n${parts.join("; ")}.`;
               } catch { /* the question is still asked, without the counts */ }
-              if (await ask(`Delete object "${a.name}"? This cannot be undone.${hangs}`)) deleteMutation.mutate();
+              if (await ask(tr("Delete object \"{name}\"? This cannot be undone.", { name: a.name }) + hangs, { danger: true })) deleteMutation.mutate();
             }}
             disabled={deleteMutation.isPending}
             className="rounded border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
           >
-            Delete
+            {tr("Delete")}
           </button>}
         </div>
       </div>
@@ -338,8 +339,8 @@ export function AssetDetail() {
       {/* Closed until wanted: open, it pushed the record's own attributes below the fold. */}
       {mine && <details className="group mt-6 rounded-lg border border-slate-200 bg-white" data-testid="complete-from-file">
         <summary className="cursor-pointer list-none px-4 py-3 text-sm">
-          <span className="font-medium text-slate-900">Complete from a file</span>
-          <span className="ml-2 text-slate-500">a datasheet, a nameplate photo or a note</span>
+          <span className="font-medium text-slate-900">{tr("Complete from a file")}</span>
+          <span className="ml-2 text-slate-500">{tr("a datasheet, a nameplate photo or a note")}</span>
           <span className="float-right text-slate-400 group-open:rotate-90">›</span>
         </summary>
         <div className="border-t border-slate-100 p-2">
@@ -348,12 +349,12 @@ export function AssetDetail() {
       </details>}
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <SectionCard title="Attributes">
+        <SectionCard title={tr("Attributes")}>
           {attrDefs.length === 0 ? (
-            <p className="text-sm text-slate-400">{schema.isLoading || theirType.isLoading ? "Loading…" : "This schema has no attributes defined."}</p>
+            <p className="text-sm text-slate-400">{schema.isLoading || theirType.isLoading ? tr("Loading…") : tr("This schema has no attributes defined.")}</p>
           ) : (
             <>
-            {filledDefs.length === 0 && <p className="text-sm text-slate-400">No field filled in yet.</p>}
+            {filledDefs.length === 0 && <p className="text-sm text-slate-400">{tr("No field filled in yet.")}</p>}
             <dl className="space-y-1.5 text-sm">
               {(showEmpty ? attrDefs : filledDefs).map((attr) => {
                 const long = attr.type === "text" || attr.key === "components";
@@ -363,7 +364,7 @@ export function AssetDetail() {
                     {attr.name}
                     {inherited.has(attr.key ?? attr.name) && (
                       <span className="ml-1 text-[10px] uppercase tracking-wide text-slate-400">
-                        inherited
+                        {tr("inherited")}
                       </span>
                     )}
                   </dt>
@@ -386,7 +387,7 @@ export function AssetDetail() {
             {filledDefs.length < attrDefs.length && (
               <button type="button" onClick={() => setShowEmpty((v) => !v)}
                       className="mt-3 text-xs text-indigo-600 hover:text-indigo-800">
-                {showEmpty ? "Hide the empty fields" : `Show ${attrDefs.length - filledDefs.length} empty fields`}
+                {showEmpty ? tr("Hide the empty fields") : tr("Show {n} empty fields", { n: attrDefs.length - filledDefs.length })}
               </button>
             )}
             </>
@@ -394,40 +395,40 @@ export function AssetDetail() {
         </SectionCard>
 
         <SectionCard
-          title="Relations"
+          title={tr("Relations")}
           action={
             (outbound.length > 0 || inbound.length > 0) && (
               <button
                 onClick={() => setShowGraph(true)}
                 className="text-xs text-indigo-600 hover:text-indigo-800"
               >
-                View graph
+                {tr("View graph")}
               </button>
             )
           }
         >
           <div className="space-y-3 text-sm">
-            <RelationList title="Outbound" relations={outbound}
+            <RelationList title={tr("Outbound")} relations={outbound}
                           other={(r) => r.to_asset_uid} name={assetName} outbound
                           onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />
-            <RelationList title="Inbound" relations={inbound}
+            <RelationList title={tr("Inbound")} relations={inbound}
                           other={(r) => r.from_asset_uid} name={assetName} outbound={false}
                           onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />
           </div>
           {mine && <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!relationType.trim()) { setRelationProblem("Say which relation (e.g. part of, powers, located in)."); return; }
+              if (!relationType.trim()) { setRelationProblem(tr("Say which relation (e.g. part of, powers, located in).")); return; }
               const found = relationTarget ? [relationTarget] : resolveTarget(relationTargetText, (allAssets.data ?? []).filter((x) => x.uid !== a.uid));
               if (found.length === 1) { setRelationProblem(null); addRelationMutation.mutate(found[0]); return; }
               setRelationProblem(found.length === 0
-                ? `No record is called “${relationTargetText.trim()}”: type part of its name or key and pick it from the list.`
-                : `${found.length} records match “${relationTargetText.trim()}”: pick one from the list.`);
+                ? tr("No record is called “{relationTargetText}”: type part of its name or key and pick it from the list.", { relationTargetText: relationTargetText.trim() })
+                : tr("{n} records match “{relationTargetText}”: pick one from the list.", { n: found.length, relationTargetText: relationTargetText.trim() }));
             }}
             className="mt-3 flex gap-2"
           >
             <input
-              list="relation-targets" placeholder="Target: type its name or key…"
+              list="relation-targets" placeholder={tr("Target: type its name or key…")}
               value={relationTargetText}
               onChange={(e) => {
                 setRelationTargetText(e.target.value);
@@ -444,7 +445,7 @@ export function AssetDetail() {
               value={relationType}
               onChange={(e) => setRelationType(e.target.value)}
               list="relation-types"
-              placeholder="relation…"
+              placeholder={tr("relation…")}
               title={knownRelations.data?.relations[relationType]?.note || undefined}
               className="w-36 rounded border border-slate-300 px-2 py-1 text-xs"
             />
@@ -455,26 +456,25 @@ export function AssetDetail() {
               type="submit"
               className="rounded bg-slate-900 px-3 py-1 text-xs text-white hover:bg-slate-800"
             >
-              Add
+              {tr("Add")}
             </button>
           </form>}
           {relationProblem && <p role="alert" className="mt-1 text-[11px] text-rose-700">{relationProblem}</p>}
           {knownRelations.data && relationType.trim() && !knownRelations.data.relations[relationType.trim()] && (
             <p className="mt-1 text-[11px] text-amber-700">
-              “{relationType.trim()}” is not a relation ARGUS knows the meaning of: it is kept as a plain link and does
-              not count in impact or root-cause analysis. Pick one from the list for that.
+              {tr("“{relationType}” is not a relation ARGUS knows the meaning of: it is kept as a plain link and does not count in impact or root-cause analysis. Pick one from the list for that.", { relationType: relationType.trim() })}
             </p>
           )}
         </SectionCard>
 
         <SectionCard
-          title="Attachments"
+          title={tr("Attachments")}
           action={
             mine && <button
               onClick={() => fileInputRef.current?.click()}
               className="text-xs text-slate-600 hover:text-slate-900"
             >
-              + Upload
+              {tr("+ Upload")}
             </button>
           }
         >
@@ -509,7 +509,7 @@ export function AssetDetail() {
                   <span className="min-w-0 flex-1 truncate">
                     {att.filename}{" "}
                     <span className="text-xs text-slate-400">
-                      ({att.file_size ? `${Math.round(att.file_size / 1024)} KB` : "?"})
+                      ({att.file_size ? tr("{size} KB", { size: Math.round(att.file_size / 1024) }) : "?"})
                     </span>
                   </span>
                   <span className="flex shrink-0 gap-3">
@@ -518,32 +518,32 @@ export function AssetDetail() {
                         onClick={() => setAvatarMutation.mutate(att.uid)}
                         className="text-xs text-slate-600 hover:text-slate-900"
                       >
-                        Set as avatar
+                        {tr("Set as avatar")}
                       </button>
                     )}
                     <button
                       onClick={() => downloadAttachment(att.uid, att.filename)}
                       className="text-xs text-indigo-600 hover:text-indigo-800"
                     >
-                      Download
+                      {tr("Download")}
                     </button>
                     {mine && <button
                       onClick={() => deleteAttachmentMutation.mutate(att.uid)}
                       className="text-xs text-red-500 hover:text-red-700"
                     >
-                      Delete
+                      {tr("Delete")}
                     </button>}
                   </span>
                 </li>
               );
             })}
             {visibleAttachments.length === 0 && (
-              <p className="text-slate-400">No attachments.</p>
+              <p className="text-slate-400">{tr("No attachments.")}</p>
             )}
           </ul>
         </SectionCard>
 
-        {mine && <SectionCard title="Labels">
+        {mine && <SectionCard title={tr("Labels")}>
           <ul className="space-y-3 text-sm">
             {labels.data?.map((l) => (
               <li key={l.uid} className="flex items-start gap-3">
@@ -552,12 +552,12 @@ export function AssetDetail() {
                 )}
                 <div className="min-w-0 flex-1">
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-                    {l.type}
+                    {word(l.type)}
                   </span>{" "}
                   <span className="break-all">{l.value}</span>
                   <div className="mt-0.5 text-xs text-slate-400">
-                    issued by {l.issuer}
-                    {l.verified && <span className="ml-1 text-green-600">· verified</span>}
+                    {tr("issued by {issuer}", { issuer: word(l.issuer) })}
+                    {l.verified && <span className="ml-1 text-green-600">{tr("· verified")}</span>}
                   </div>
                 </div>
                 <span className="flex shrink-0 flex-col items-end gap-1">
@@ -565,22 +565,22 @@ export function AssetDetail() {
                     onClick={() => printLabel(l, { name: a.name, key: a.key })}
                     className="text-xs text-indigo-600 hover:text-indigo-800"
                   >
-                    Print
+                    {tr("Print")}
                   </button>
                   <button
                     onClick={() => deleteLabelMutation.mutate(l.uid)}
                     className="text-xs text-red-500 hover:text-red-700"
                   >
-                    Remove
+                    {tr("Remove")}
                   </button>
                 </span>
               </li>
             ))}
-            {labels.data?.length === 0 && <p className="text-slate-400">No labels yet.</p>}
+            {labels.data?.length === 0 && <p className="text-slate-400">{tr("No labels yet.")}</p>}
           </ul>
           {addLabelMutation.isError && (
             <p className="mt-2 text-xs text-red-600">
-              {(addLabelMutation.error as ApiError)?.detail ?? "Could not add this label."}
+              {(addLabelMutation.error as ApiError)?.detail ?? tr("Could not add this label.")}
             </p>
           )}
           <form
@@ -588,43 +588,43 @@ export function AssetDetail() {
               e.preventDefault();
               if (labelValue.trim()) addLabelMutation.mutate();
             }}
-            className="mt-3 flex gap-2"
+            className="mt-3 flex flex-wrap gap-2"
           >
             <select
-              aria-label="Label kind"
+              aria-label={tr("Label kind")}
               value={labelType}
               onChange={(e) => setLabelType(e.target.value)}
               className="rounded border border-slate-300 px-2 py-1 text-xs"
             >
               {LABEL_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t}
+                  {word(t)}
                 </option>
               ))}
             </select>
             <input
               value={labelValue}
               onChange={(e) => setLabelValue(e.target.value)}
-              placeholder="Value"
-              className="flex-1 rounded border border-slate-300 px-2 py-1 text-xs"
+              placeholder={tr("Value")}
+              className="min-w-0 flex-1 basis-32 rounded border border-slate-300 px-2 py-1 text-xs"
             />
             <button
               type="button"
               onClick={() => setScanning(true)}
               className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
-              title="Scan a code with the camera"
+              title={tr("Scan a code with the camera")}
             >
-              Scan
+              {tr("Scan")}
             </button>
             <select
-              aria-label="Who issued the label"
+              aria-label={tr("Who issued the label")}
               value={labelIssuer}
               onChange={(e) => setLabelIssuer(e.target.value)}
               className="rounded border border-slate-300 px-2 py-1 text-xs"
             >
               {LABEL_ISSUERS.map((i) => (
                 <option key={i} value={i}>
-                  {i}
+                  {word(i)}
                 </option>
               ))}
             </select>
@@ -632,7 +632,7 @@ export function AssetDetail() {
               type="submit"
               className="rounded bg-slate-900 px-3 py-1 text-xs text-white hover:bg-slate-800"
             >
-              Add
+              {tr("Add")}
             </button>
           </form>
         </SectionCard>}
@@ -643,37 +643,37 @@ export function AssetDetail() {
         <RackCard uid={a.uid} type={a.type} />
         <AssetSharing uid={a.uid} canModify={canShare} />
 
-        <SectionCard title="Related by meaning">
+        <SectionCard title={tr("Related by meaning")}>
           <SemanticRelated kind="asset" uid={a.uid} />
         </SectionCard>
 
-        {mine && <SectionCard title="History">
+        {mine && <SectionCard title={tr("History")}>
           <ul className="space-y-2 text-sm">
             {history.data?.map((h) => (
               <li key={h.uid} className="border-l-2 border-slate-200 pl-2">
                 <p className="text-slate-900">
-                  {h.type} — <span className="text-slate-500">{who(h.author)}</span>
+                  {word(h.type)} — <span className="text-slate-500">{who(h.author)}</span>
                 </p>
                 <p className="text-xs text-slate-400">
-                  {new Date(h.timestamp).toLocaleString()}
+                  {new Date(h.timestamp).toLocaleString(locale())}
                 </p>
               </li>
             ))}
-            {history.data?.length === 0 && <p className="text-slate-400">No history yet.</p>}
+            {history.data?.length === 0 && <p className="text-slate-400">{tr("No history yet.")}</p>}
           </ul>
         </SectionCard>}
 
-        {mine && <SectionCard title="Comments">
+        {mine && <SectionCard title={tr("Comments")}>
           <ul className="space-y-2 text-sm">
             {comments.data?.map((c) => (
               <li key={c.uid}>
                 <p className="text-slate-900">{c.text}</p>
                 <p className="text-xs text-slate-400">
-                  {who(c.author)} · {new Date(c.created).toLocaleString()}
+                  {who(c.author)} · {new Date(c.created).toLocaleString(locale())}
                 </p>
               </li>
             ))}
-            {comments.data?.length === 0 && <p className="text-slate-400">No comments yet.</p>}
+            {comments.data?.length === 0 && <p className="text-slate-400">{tr("No comments yet.")}</p>}
           </ul>
           <form
             onSubmit={(e) => {
@@ -686,20 +686,20 @@ export function AssetDetail() {
               value={commentAuthor}
               onChange={(e) => setCommentAuthor(e.target.value)}
               className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
-              placeholder="Your name"
+              placeholder={tr("Your name")}
             />
             <textarea
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               rows={2}
               className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
-              placeholder="Add a comment…"
+              placeholder={tr("Add a comment…")}
             />
             <button
               type="submit"
               className="rounded bg-slate-900 px-3 py-1 text-xs text-white hover:bg-slate-800"
             >
-              Comment
+              {tr("Comment")}
             </button>
           </form>
         </SectionCard>}
@@ -715,17 +715,17 @@ function NotHere({ uid }: { uid: string }) {
   const here = useCurrentWorkspaceId();
   const where = useQuery({ queryKey: ["asset-where", uid], queryFn: () => linksApi.resolve(`/asset/${uid}`), retry: false });
   const ws = where.data?.workspace_id;
-  if (where.isLoading) return <p className="text-sm text-slate-500">Looking for it…</p>;
+  if (where.isLoading) return <p className="text-sm text-slate-500">{tr("Looking for it…")}</p>;
   if (ws && ws !== here) {
     return (
       <div className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">
-        <p><b>{where.data?.name ?? uid}</b> is in the workspace <b>{ws}</b>, not in this one.</p>
+        <p><Tr text="<b>{name}</b> is in the workspace <b>{ws}</b>, not in this one." values={{ name: where.data?.name ?? uid, ws }} tags={{ b: (c) => <b>{c}</b> }} /></p>
         <button type="button" onClick={() => openInWorkspace(ws, `/assets/${uid}`, here)}
-                className="mt-2 rounded bg-amber-700 px-3 py-1 text-white hover:bg-amber-800">Open it there</button>
+                className="mt-2 rounded bg-amber-700 px-3 py-1 text-white hover:bg-amber-800">{tr("Open it there")}</button>
       </div>
     );
   }
-  return <p className="text-sm text-red-600">Asset not found.</p>;
+  return <p className="text-sm text-red-600">{tr("Asset not found.")}</p>;
 }
 
 /** How many of one kind of relation are shown before "show all": a place with forty records in it, or a switch with
@@ -747,7 +747,7 @@ export function RelationList({ title, relations, other, name, outbound, onRemove
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
         {title} {relations.length > 0 && `(${relations.length})`}
       </p>
-      {relations.length === 0 && <p className="text-slate-400">None</p>}
+      {relations.length === 0 && <p className="text-slate-400">{tr("None")}</p>}
       {[...kinds.entries()].map(([kind, rows]) => {
         const all = open[kind] || rows.length <= RELATIONS_SHOWN + 1;
         const shown = all ? rows : rows.slice(0, RELATIONS_SHOWN);
@@ -762,20 +762,20 @@ export function RelationList({ title, relations, other, name, outbound, onRemove
                 </span>
                 {r.derivation && r.derivation !== "ledger" ? (
                   <span className="text-[11px] text-slate-400"
-                        title="Follows from other facts (a location, an installation, a port): change those, not this">derived</span>
+                        title={tr("Follows from other facts (a location, an installation, a port): change those, not this")}>{tr("derived")}</span>
                 ) : onRemove && (
-                  <button onClick={() => onRemove(r.id)} className="text-xs text-red-500 hover:text-red-700">Remove</button>
+                  <button onClick={() => onRemove(r.id)} className="text-xs text-red-500 hover:text-red-700">{tr("Remove")}</button>
                 )}
               </div>
             ))}
             {rows.length > shown.length && (
               <button type="button" onClick={() => setOpen({ ...open, [kind]: true })} className="text-xs text-indigo-600 hover:underline">
-                show all {rows.length} “{kind}”
+                {tr("show all {n} “{kind}”", { n: rows.length, kind })}
               </button>
             )}
             {open[kind] && rows.length > RELATIONS_SHOWN + 1 && (
               <button type="button" onClick={() => setOpen({ ...open, [kind]: false })} className="ml-2 text-xs text-slate-500 hover:underline">
-                show fewer
+                {tr("show fewer")}
               </button>
             )}
           </div>

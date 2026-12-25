@@ -9,8 +9,9 @@ import { ApiError, MAP_TILES, placesApi, type PlaceNeighbour, type PlacedFeature
 import { FitTo, GeoShape, drawnGeometry, fmtArea, fmtLength, parseGeometry, pointsOf, type LatLng } from "../lib/geo";
 import { FullPage, FullPageActions, useFullPage } from "./FullPage";
 import { useMapHome } from "../lib/mapHome";
+import { Tr, locale, msg, tr, trn, word } from "../i18n";
 
-const DRAFT_TITLE = { position: "Set its position", route: "Draw its route", outline: "Draw its outline" } as const;
+const DRAFT_TITLE = { position: msg("Set its position"), route: msg("Draw its route"), outline: msg("Draw its outline") } as const;
 
 /** The map beside its controls: side by side on the page, the map filling a full-page window. */
 function LocationLayout({ children }: { children: React.ReactNode }) {
@@ -29,7 +30,7 @@ function problem(e: unknown): string {
     if (d && typeof d === "object" && "error" in d) return String((d as { error: string }).error);
     if (typeof d === "string") return d;
   }
-  return "It could not be saved.";
+  return tr("It could not be saved.");
 }
 
 function Picker({ onPick }: { onPick: (lat: number, lon: number) => void }) {
@@ -46,9 +47,9 @@ const STYLE = {
   outline: { color: "#059669" },
 };
 const SOURCE = (f: PlacedFeature) =>
-  (f.source === "field" ? "from the field" : f.source === "import" ? "imported" : "set by hand")
-  + (f.confirmed_by ? ` by ${f.confirmed_by}` : "") + (f.reviewer ? `, accepted by ${f.reviewer}` : "")
-  + (f.confirmed_at ? ` · ${new Date(f.confirmed_at).toLocaleDateString()}` : "");
+  (f.source === "field" ? tr("from the field") : f.source === "import" ? tr("imported") : tr("set by hand"))
+  + (f.confirmed_by ? tr(" by {name}", { name: f.confirmed_by }) : "") + (f.reviewer ? tr(", accepted by {name}", { name: f.reviewer }) : "")
+  + (f.confirmed_at ? ` · ${new Date(f.confirmed_at).toLocaleDateString(locale())}` : "");
 
 /** Where a record is: its position (a point), its route (a line: a cable, a pipe) and its outline (an area: a
  *  building, hall, room or zone — with heights, a volume), on a small map; setting them (typed, clicked or drawn
@@ -110,24 +111,24 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold text-slate-900">Location</h2>
+        <h2 className="text-sm font-semibold text-slate-900">{tr("Location")}</h2>
         <span className="flex items-baseline gap-3 text-xs text-slate-500">
           {(l.location || l.route || l.outline) && !l.hidden && (
-            <Link to={`/map?focus=${encodeURIComponent(uid)}`} className="text-indigo-700 hover:underline">On the site map</Link>)}
-          {l.map_layer && <span>map layer: {l.map_layer}</span>}
+            <Link to={`/map?focus=${encodeURIComponent(uid)}`} className="text-indigo-700 hover:underline">{tr("On the site map")}</Link>)}
+          {l.map_layer && <span>{tr("map layer: {map_layer}", { map_layer: l.map_layer })}</span>}
         </span>
       </div>
       {l.hidden ? (
-        <p className="mt-2 text-sm text-slate-500">Its location is restricted.</p>
+        <p className="mt-2 text-sm text-slate-500">{tr("Its location is restricted.")}</p>
       ) : (
-        <FullPage open={!!draft || viewing} title={draft ? DRAFT_TITLE[draft.kind] : "Location"}
+        <FullPage open={!!draft || viewing} title={draft ? tr(DRAFT_TITLE[draft.kind]) : tr("Location")}
                   onClose={() => { setDraft(null); setViewing(false); }}>
         <LocationLayout>
           <MapBox>
             {!draft && !viewing && (
-              <button type="button" onClick={() => setViewing(true)} aria-label="Full page"
+              <button type="button" onClick={() => setViewing(true)} aria-label={tr("Full page")}
                       className="absolute right-2 top-2 z-[1000] rounded border border-slate-300 bg-white/90 px-2 py-0.5 text-xs hover:bg-white">
-                Full page
+                {tr("Full page")}
               </button>
             )}
             <MapContainer center={[41.8217, 12.6726]} zoom={15} className="h-full w-full">
@@ -163,7 +164,7 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
           </MapBox>
           <div className="space-y-3 text-sm">
             <div>
-              <p className="text-xs font-semibold uppercase text-slate-500">Position</p>
+              <p className="text-xs font-semibold uppercase text-slate-500">{tr("Position")}</p>
               {here ? (
                 <p>
                   <span className="font-mono">{here.latitude?.toFixed(6)}, {here.longitude?.toFixed(6)}</span>
@@ -176,26 +177,30 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
                   {derived.accuracy_m != null && <span className="text-slate-500"> ±{Math.round(derived.accuracy_m)} m</span>}
                   <span className="block text-xs text-slate-500">
                     {derived.from === "plan"
-                      ? <>from its point on the plan {derived.plan?.name}{derived.via && <> (where its <Link className="text-indigo-700 hover:underline" to={`/assets/${derived.via.uid}`}>{derived.via.name}</Link> is)</>}</>
-                      : <>where <Link className="text-indigo-700 hover:underline" to={`/assets/${derived.via!.uid}`}>{derived.via!.name}</Link> is</>}
-                    {" "}— not a position of its own
+                      ? derived.via
+                        ? <Tr text="from its point on the plan {plan} (where its <a>{name}</a> is) — not a position of its own"
+                              values={{ plan: derived.plan?.name, name: derived.via.name }}
+                              tags={{ a: (c) => <Link className="text-indigo-700 hover:underline" to={`/assets/${derived.via!.uid}`}>{c}</Link> }} />
+                        : tr("from its point on the plan {plan} — not a position of its own", { plan: derived.plan?.name })
+                      : <Tr text="where <a>{name}</a> is — not a position of its own" values={{ name: derived.via!.name }}
+                            tags={{ a: (c) => <Link className="text-indigo-700 hover:underline" to={`/assets/${derived.via!.uid}`}>{c}</Link> }} />}
                   </span>
                 </p>
-              ) : <p className="text-slate-500">None yet.</p>}
+              ) : <p className="text-slate-500">{tr("None yet.")}</p>}
             </div>
             {l.route && (
               <div>
-                <p className="text-xs font-semibold uppercase text-slate-500">Route</p>
-                <p>{fmtLength(l.route.length_m)} long <span className="block text-xs text-slate-500">{SOURCE(l.route)}</span></p>
+                <p className="text-xs font-semibold uppercase text-slate-500">{tr("Route")}</p>
+                <p>{tr("{length} long", { length: fmtLength(l.route.length_m) })} <span className="block text-xs text-slate-500">{SOURCE(l.route)}</span></p>
               </div>
             )}
             {l.outline && (
               <div>
-                <p className="text-xs font-semibold uppercase text-slate-500">Outline</p>
+                <p className="text-xs font-semibold uppercase text-slate-500">{tr("Outline")}</p>
                 <p>
                   {fmtArea(l.outline.area_m2)}
                   {l.outline.base_m != null && l.outline.top_m != null &&
-                    ` · from ${l.outline.base_m} m to ${l.outline.top_m} m (${(l.outline.top_m - l.outline.base_m).toFixed(1)} m high)`}
+                    tr(" · from {base_m} m to {top_m} m ({value} m high)", { base_m: l.outline.base_m, top_m: l.outline.top_m, value: (l.outline.top_m - l.outline.base_m).toFixed(1) })}
                   <span className="block text-xs text-slate-500">{SOURCE(l.outline)}</span>
                 </p>
               </div>
@@ -206,36 +211,36 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
                                                                  lat: here?.latitude != null ? String(here.latitude) : derived ? String(derived.latitude) : "",
                                                                  lon: here?.longitude != null ? String(here.longitude) : derived ? String(derived.longitude) : "", acc: "" })}
                         className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">
-                  {here ? "Move it" : "Set its position"}
+                  {here ? tr("Move it") : tr("Set its position")}
                 </button>
                 <button type="button" onClick={() => startShape("route")}
                         className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">
-                  {l.route ? "Redraw its route" : "Draw its route"}
+                  {l.route ? tr("Redraw its route") : tr("Draw its route")}
                 </button>
                 <button type="button" onClick={() => startShape("outline")}
                         className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">
-                  {l.outline ? "Redraw its outline" : "Draw its outline"}
+                  {l.outline ? tr("Redraw its outline") : tr("Draw its outline")}
                 </button>
-                {l.route && <button type="button" onClick={async () => await ask("Remove its route?") && remove.mutate("route")}
-                                    className="text-xs text-red-600 underline">remove route</button>}
-                {l.outline && <button type="button" onClick={async () => await ask("Remove its outline?") && remove.mutate("outline")}
-                                      className="text-xs text-red-600 underline">remove outline</button>}
+                {l.route && <button type="button" onClick={async () => await ask(tr("Remove its route?"), { danger: true }) && remove.mutate("route")}
+                                    className="text-xs text-red-600 underline">{tr("remove route")}</button>}
+                {l.outline && <button type="button" onClick={async () => await ask(tr("Remove its outline?"), { danger: true }) && remove.mutate("outline")}
+                                      className="text-xs text-red-600 underline">{tr("remove outline")}</button>}
               </div>
             )}
             {draft?.kind === "position" && (
               <form id="location-position" className="space-y-1" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-                <p className="text-xs text-slate-500">Click the map, or type WGS 84 coordinates.</p>
+                <p className="text-xs text-slate-500">{tr("Click the map, or type WGS 84 coordinates.")}</p>
                 <div className="flex gap-1">
-                  <input placeholder="latitude" value={draft.lat} onChange={(e) => setDraft({ ...draft, lat: e.target.value })}
+                  <input placeholder={tr("latitude")} value={draft.lat} onChange={(e) => setDraft({ ...draft, lat: e.target.value })}
                          className="w-28 rounded border border-slate-300 px-2 py-1 font-mono text-xs" />
-                  <input placeholder="longitude" value={draft.lon} onChange={(e) => setDraft({ ...draft, lon: e.target.value })}
+                  <input placeholder={tr("longitude")} value={draft.lon} onChange={(e) => setDraft({ ...draft, lon: e.target.value })}
                          className="w-28 rounded border border-slate-300 px-2 py-1 font-mono text-xs" />
                   <input placeholder="± m" value={draft.acc} onChange={(e) => setDraft({ ...draft, acc: e.target.value })}
                          className="w-16 rounded border border-slate-300 px-2 py-1 text-xs" />
                 </div>
                 <FullPageActions>
-                  <button type="submit" form="location-position" disabled={save.isPending} className="rounded bg-slate-900 px-3 py-1 text-xs text-white">Save</button>
-                  <button type="button" onClick={() => setDraft(null)} className="text-xs text-slate-500 underline">cancel</button>
+                  <button type="submit" form="location-position" disabled={save.isPending} className="rounded bg-slate-900 px-3 py-1 text-xs text-white">{tr("Save")}</button>
+                  <button type="button" onClick={() => setDraft(null)} className="text-xs text-slate-500 underline">{tr("cancel")}</button>
                 </FullPageActions>
               </form>
             )}
@@ -243,66 +248,66 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
               <form id="location-shape" className="space-y-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
                 <p className="text-xs text-slate-500">
                   {shapeDraft.kind === "route"
-                    ? "Click the map along the route, point by point."
-                    : "Click the map at each corner; the outline closes by itself."}{" "}
-                  {shapeDraft.points.length} point{shapeDraft.points.length === 1 ? "" : "s"}.
+                    ? tr("Click the map along the route, point by point.")
+                    : tr("Click the map at each corner; the outline closes by itself.")}{" "}
+                  {trn(shapeDraft.points.length, "{n} point.", "{n} points.")}
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs">
                   <button type="button" disabled={!shapeDraft.points.length}
                           onClick={() => setDraft({ ...shapeDraft, points: shapeDraft.points.slice(0, -1) })}
-                          className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40">undo last point</button>
+                          className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40">{tr("undo last point")}</button>
                   <button type="button" disabled={!shapeDraft.points.length} onClick={() => setDraft({ ...shapeDraft, points: [] })}
-                          className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40">start again</button>
+                          className="rounded border border-slate-300 px-2 py-0.5 disabled:opacity-40">{tr("start again")}</button>
                 </div>
                 {shapeDraft.kind === "outline" && (
                   <div className="flex flex-wrap items-center gap-1 text-xs">
-                    <span className="text-slate-600">Heights (optional, a volume):</span>
-                    <input placeholder="bottom m" value={shapeDraft.base} onChange={(e) => setDraft({ ...shapeDraft, base: e.target.value })}
+                    <span className="text-slate-600">{tr("Heights (optional, a volume):")}</span>
+                    <input placeholder={tr("bottom m")} value={shapeDraft.base} onChange={(e) => setDraft({ ...shapeDraft, base: e.target.value })}
                            className="w-20 rounded border border-slate-300 px-2 py-1" />
-                    <input placeholder="top m" value={shapeDraft.top} onChange={(e) => setDraft({ ...shapeDraft, top: e.target.value })}
+                    <input placeholder={tr("top m")} value={shapeDraft.top} onChange={(e) => setDraft({ ...shapeDraft, top: e.target.value })}
                            className="w-20 rounded border border-slate-300 px-2 py-1" />
                   </div>
                 )}
                 <details className="text-xs">
-                  <summary className="cursor-pointer text-slate-600">…or paste GeoJSON (a survey, a GIS export)</summary>
+                  <summary className="cursor-pointer text-slate-600">{tr("…or paste GeoJSON (a survey, a GIS export)")}</summary>
                   <textarea value={shapeDraft.pasted} onChange={(e) => setDraft({ ...shapeDraft, pasted: e.target.value })} rows={4}
                             placeholder={shapeDraft.kind === "route" ? '{"type": "LineString", "coordinates": [[12.672, 41.821], …]}'
                                                                      : '{"type": "Polygon", "coordinates": [[[12.672, 41.821], …]]}'}
                             className="mt-1 w-full rounded border border-slate-300 px-2 py-1 font-mono" />
-                  <span className="text-slate-500">WGS 84 longitude, latitude. It is used instead of what is drawn.</span>
+                  <span className="text-slate-500">{tr("WGS 84 longitude, latitude. It is used instead of what is drawn.")}</span>
                 </details>
                 <FullPageActions>
                   <button type="submit" form="location-shape" disabled={save.isPending || (!shapeDraft.pasted.trim() && shapeDraft.points.length < minimum)}
-                          className="rounded bg-slate-900 px-3 py-1 text-xs text-white disabled:opacity-40">Save</button>
-                  <button type="button" onClick={() => setDraft(null)} className="text-xs text-slate-500 underline">cancel</button>
+                          className="rounded bg-slate-900 px-3 py-1 text-xs text-white disabled:opacity-40">{tr("Save")}</button>
+                  <button type="button" onClick={() => setDraft(null)} className="text-xs text-slate-500 underline">{tr("cancel")}</button>
                 </FullPageActions>
               </form>
             )}
             {save.isError && <p className="text-xs text-red-600">{save.error instanceof Error && !(save.error instanceof ApiError) ? save.error.message : problem(save.error)}</p>}
             {pending.map((o) => (
               <div key={o.id} className="rounded border border-amber-200 bg-amber-50 p-2 text-xs">
-                Seen at <span className="font-mono">{o.latitude.toFixed(6)}, {o.longitude.toFixed(6)}</span>
-                {o.accuracy_m != null && ` ±${Math.round(o.accuracy_m)} m`}{o.observed_by && ` by ${o.observed_by}`}
-                {o.distance_m != null ? ` — ${Math.round(o.distance_m)} m from its location` : " — it had none"}
+                {tr("Seen at")} <span className="font-mono">{o.latitude.toFixed(6)}, {o.longitude.toFixed(6)}</span>
+                {o.accuracy_m != null && ` ±${Math.round(o.accuracy_m)} m`}{o.observed_by && tr(" by {name}", { name: o.observed_by })}
+                {o.distance_m != null ? tr(" — {n} m from its location", { n: Math.round(o.distance_m) }) : tr(" — it had none")}
                 {editable && (
                   <span className="ml-2">
-                    <button type="button" onClick={() => decide.mutate({ id: o.id, accept: true })} className="text-emerald-700 underline">accept</button>{" "}
-                    <button type="button" onClick={() => decide.mutate({ id: o.id, accept: false })} className="text-red-700 underline">reject</button>
+                    <button type="button" onClick={() => decide.mutate({ id: o.id, accept: true })} className="text-emerald-700 underline">{tr("accept")}</button>{" "}
+                    <button type="button" onClick={() => decide.mutate({ id: o.id, accept: false })} className="text-red-700 underline">{tr("reject")}</button>
                   </span>
                 )}
               </div>
             ))}
             {l.history.some((h) => h.state !== "confirmed") && (
               <details className="text-xs text-slate-500">
-                <summary>Earlier ({l.history.filter((h) => h.state !== "confirmed").length})</summary>
+                <summary>{tr("Earlier ({n})", { n: l.history.filter((h) => h.state !== "confirmed").length })}</summary>
                 <ul className="mt-1 space-y-0.5">
                   {l.history.filter((h) => h.state !== "confirmed").map((h) => (
                     <li key={h.uid}>
                       {h.role === "position"
                         ? <span className="font-mono">{h.latitude?.toFixed(6)}, {h.longitude?.toFixed(6)}</span>
-                        : <span>{h.role}</span>} · {h.state} · {h.source}
-                      {h.valid_from && ` · ${new Date(h.valid_from).toLocaleDateString()}`}
-                      {h.valid_until && `–${new Date(h.valid_until).toLocaleDateString()}`}
+                        : <span>{word(h.role)}</span>} · {word(h.state)} · {h.source}
+                      {h.valid_from && ` · ${new Date(h.valid_from).toLocaleDateString(locale())}`}
+                      {h.valid_until && `–${new Date(h.valid_until).toLocaleDateString(locale())}`}
                     </li>
                   ))}
                 </ul>
@@ -319,7 +324,7 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
 
 function Neighbours({ title, items, distance }: { title: string; items: PlaceNeighbour[]; distance?: boolean }) {
   if (!items.length) return null;
-  const note = (n: PlaceNeighbour) => [n.role !== "position" ? n.role : "", distance && n.distance_m != null ? `${n.distance_m.toFixed(1)} m` : "",
+  const note = (n: PlaceNeighbour) => [n.role !== "position" ? word(n.role) : "", distance && n.distance_m != null ? `${n.distance_m.toFixed(1)} m` : "",
                                        n.base_m != null && n.top_m != null ? `${n.base_m}–${n.top_m} m` : ""].filter(Boolean).join(" · ");
   const listed = items.map((n) => ({ uid: n.uid, name: n.name, type: n.type, note: note(n) || undefined }));
   return (
@@ -338,10 +343,10 @@ function PlaceRelations({ ctx }: { ctx: { inside: PlaceNeighbour[]; crossing: Pl
   if (!ctx.inside.length && !ctx.crossing.length && !ctx.along.length && !ctx.within.length) return null;
   return (
     <div className="mt-4 grid gap-3 border-t border-slate-100 pt-3 md:grid-cols-2">
-      <Neighbours title="It is in" items={ctx.within} />
-      <Neighbours title="Inside it" items={ctx.inside} />
-      <Neighbours title="Crossing it" items={ctx.crossing} />
-      <Neighbours title={`Along its route (within ${ctx.along_m} m)`} items={ctx.along} distance />
+      <Neighbours title={tr("It is in")} items={ctx.within} />
+      <Neighbours title={tr("Inside it")} items={ctx.inside} />
+      <Neighbours title={tr("Crossing it")} items={ctx.crossing} />
+      <Neighbours title={tr("Along its route (within {along_m} m)", { along_m: ctx.along_m })} items={ctx.along} distance />
     </div>
   );
 }

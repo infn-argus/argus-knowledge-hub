@@ -763,6 +763,8 @@ export const helpApi = {
 
 export const workspacesApi = {
   me: () => request<Me>("/v1/me"),
+  /** The language of the interface, kept with the account. */
+  setLanguage: (language: string) => request<void>("/v1/me/language", { method: "PUT", body: json({ language }) }),
   listMine: () => request<MyWorkspace[]>("/v1/me/workspaces"),
   /** `id` omitted: the server derives it from the name by the
    * installation's rule, so a stale form cannot make one that breaks it. */

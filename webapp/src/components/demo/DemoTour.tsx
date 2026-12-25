@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { bundlesApi } from "../../api/client";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
+import { tr } from "../../i18n";
 
 const HIDE = "argus.demo-tour.hidden.";
 
@@ -19,7 +20,7 @@ export function DemoStrip() {
   if (!tour) return null;
   return (
     <div role="note" className="border-b border-amber-200 bg-amber-50 px-6 py-1 text-xs text-amber-900">
-      <b>Synthetic demo</b> — {tour.notice ?? "everything in this workspace is fictional."}
+      <b>{tr("Synthetic demo")}</b> — {tour.notice ?? tr("everything in this workspace is fictional.")}
     </div>
   );
 }
@@ -39,26 +40,26 @@ export function DemoTour() {
     return (
       <button type="button" onClick={() => toggle(false)}
               className="rounded border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-800 hover:bg-sky-100">
-        Start exploring {tour.title}
+        {tr("Start exploring {title}", { title: tour.title })}
       </button>
     );
   }
   return (
-    <section aria-label="Start exploring" className="rounded-lg border border-sky-200 bg-sky-50 p-4">
+    <section aria-label={tr("Start exploring")} className="rounded-lg border border-sky-200 bg-sky-50 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
-            Start exploring: {tour.title}
-            <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 align-middle text-[11px] font-medium text-amber-900">synthetic</span>
+            {tr("Start exploring: {title}", { title: tour.title })}
+            <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 align-middle text-[11px] font-medium text-amber-900">{tr("synthetic")}</span>
           </h2>
           {tour.description && <p className="mt-1 max-w-4xl text-sm text-slate-600">{tour.description}</p>}
         </div>
-        <button type="button" onClick={() => toggle(true)} className="text-xs text-slate-500 hover:text-slate-800">Hide</button>
+        <button type="button" onClick={() => toggle(true)} className="text-xs text-slate-500 hover:text-slate-800">{tr("Hide")}</button>
       </div>
       <ol className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {tour.steps.map((s, i) => (
           <li key={i} className="rounded border border-sky-100 bg-white p-3">
-            <div className="text-xs font-medium text-sky-700">Step {i + 1}</div>
+            <div className="text-xs font-medium text-sky-700">{tr("Step {i}", { i: i + 1 })}</div>
             {s.link ? <Link to={s.link} className="font-medium text-slate-900 hover:underline">{s.title}</Link>
               : <span className="font-medium text-slate-900">{s.title}</span>}
             <p className="mt-1 text-xs text-slate-600">{s.text}</p>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { exportApi, type ExportKind } from "../api/client";
+import { tr } from "../i18n";
 
 /** Export ▾ — the record as a Markdown file, as a PDF, or on paper.
  *
@@ -44,25 +45,25 @@ export function ExportMenu({
   const download = (save: typeof exportApi.downloadMarkdown) => {
     setError(null);
     setOpen(false);
-    save(kind, uid, revisionUid).catch(() => setError("Could not export."));
+    save(kind, uid, revisionUid).catch(() => setError(tr("Could not export.")));
   };
 
   const item = "block w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50";
   return (
     <div ref={box} className="relative inline-block">
       <button type="button" onClick={() => setOpen((v) => !v)} className={className} aria-haspopup="menu">
-        Export ▾
+        {tr("Export ▾")}
       </button>
       {open && (
         <div role="menu" className="absolute right-0 z-20 mt-1 w-44 rounded border border-slate-200 bg-white py-1 shadow-lg">
           <button type="button" role="menuitem" onClick={() => download(exportApi.downloadMarkdown)} className={item}>
-            Markdown (.md)
+            {tr("Markdown (.md)")}
           </button>
           <button type="button" role="menuitem" onClick={() => download(exportApi.downloadPdf)} className={item}>
-            PDF
+            {tr("PDF")}
           </button>
           <button type="button" role="menuitem" onClick={printView} className={item}>
-            Print
+            {tr("Print")}
           </button>
         </div>
       )}

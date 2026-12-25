@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { HubStartStep } from "../../api/hubTypes";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
+import { msg, tr } from "../../i18n";
 
 type Action = { label: string; to: string };
 type Copy = { title: string; why: string | ((s: HubStartStep) => string); actions: (s: HubStartStep, ws: string) => Action[] };
@@ -10,49 +11,50 @@ type Copy = { title: string; why: string | ((s: HubStartStep) => string); action
  *  written about it and what happens to it — so that each new record has something to link to. */
 const COPY: Record<HubStartStep["key"], Copy> = {
   places: {
-    title: "Add the places",
-    why: "Buildings, halls, rooms and racks first: equipment is then placed in them, and shows on the map.",
-    actions: (s) => [{ label: "Add a building", to: s.type_uid ? `/assets/new?schema_uid=${encodeURIComponent(s.type_uid)}` : "/assets/new" }],
+    title: msg("Add the places"),
+    why: msg("Buildings, halls, rooms and racks first: equipment is then placed in them, and shows on the map."),
+    actions: (s) => [{ label: tr("Add a building"), to: s.type_uid ? `/assets/new?schema_uid=${encodeURIComponent(s.type_uid)}` : "/assets/new" }],
   },
   equipment: {
-    title: "Add your equipment",
-    why: "One unit by hand — describe it in your own words, or from a nameplate photo or a datasheet — or a whole inventory from a spreadsheet.",
-    actions: () => [{ label: "Add equipment", to: "/assets/new" }, { label: "Import a spreadsheet", to: "/assets/import" }],
+    title: msg("Add your equipment"),
+    why: msg("One unit by hand — describe it in your own words, or from a nameplate photo or a datasheet — or a whole inventory from a spreadsheet."),
+    actions: () => [{ label: tr("Add equipment"), to: "/assets/new" }, { label: tr("Import a spreadsheet"), to: "/assets/import" }],
   },
   records: {
-    title: "Add a first record",
-    why: "One by hand, or a whole list from a spreadsheet.",
-    actions: () => [{ label: "Add a record", to: "/assets/new" }, { label: "Import a spreadsheet", to: "/assets/import" }],
+    title: msg("Add a first record"),
+    why: msg("One by hand, or a whole list from a spreadsheet."),
+    actions: () => [{ label: tr("Add a record"), to: "/assets/new" }, { label: tr("Import a spreadsheet"), to: "/assets/import" }],
   },
   people: {
-    title: "Invite your colleagues",
-    why: "By e-mail, each with a role: who only reads, who works on tickets, who approves documents.",
-    actions: (_s, ws) => [{ label: "Invite people", to: `/workspaces/${encodeURIComponent(ws)}/access` }],
+    title: msg("Invite your colleagues"),
+    why: msg("By e-mail, each with a role: who only reads, who works on tickets, who approves documents."),
+    actions: (_s, ws) => [{ label: tr("Invite people"), to: `/workspaces/${encodeURIComponent(ws)}/access` }],
   },
   document: {
-    title: "Write a first document",
-    why: "A procedure or a note: paste your own text or a file, and ARGUS shapes it with a template and links it to the equipment it names.",
-    actions: () => [{ label: "New document", to: "/documents/new" }],
+    title: msg("Write a first document"),
+    why: msg("A procedure or a note: paste your own text or a file, and ARGUS shapes it with a template and links it to the equipment it names."),
+    actions: () => [{ label: tr("New document"), to: "/documents/new" }],
   },
   ticket: {
-    title: "Open a first ticket",
-    why: "An incident, a request or a maintenance task, linked to the equipment it is about.",
-    actions: () => [{ label: "New ticket", to: "/tickets/new" }],
+    title: msg("Open a first ticket"),
+    why: msg("An incident, a request or a maintenance task, linked to the equipment it is about."),
+    actions: () => [{ label: tr("New ticket"), to: "/tickets/new" }],
   },
   service: {
-    title: "Offer a service",
+    title: msg("Offer a service"),
     why: (s) => !s.site_id
-      ? "People ask a team for help from their site's help centre; this workspace is at no site yet. "
-        + (s.is_admin ? "Put it at its site first." : "An administrator puts it at its site.")
+      ? s.is_admin
+        ? tr("People ask a team for help from their site's help centre; this workspace is at no site yet. Put it at its site first.")
+        : tr("People ask a team for help from their site's help centre; this workspace is at no site yet. An administrator puts it at its site.")
       : s.may_manage
-        ? "Let people at the site ask this team for help from its help centre: each request becomes a ticket here, in your team's queue."
-        : "Let people ask this team for help from the site's help centre. The site's administrators add the service: ask them.",
+        ? tr("Let people at the site ask this team for help from its help centre: each request becomes a ticket here, in your team's queue.")
+        : tr("Let people ask this team for help from the site's help centre. The site's administrators add the service: ask them."),
     actions: (s, ws) => !s.site_id
-      ? (s.is_admin ? [{ label: "Put it at a site", to: "/admin/workspaces" }] : [{ label: "How it works", to: "/help/help-centre" }])
+      ? (s.is_admin ? [{ label: tr("Put it at a site"), to: "/admin/workspaces" }] : [{ label: tr("How it works"), to: "/help/help-centre" }])
       : s.may_manage
-        ? [{ label: "Create a service", to: `/sites/${encodeURIComponent(s.site_id)}/service-desk?new=1&provider=${encodeURIComponent(ws)}` },
-           { label: "How it works", to: "/help/help-centre" }]
-        : [{ label: "How it works", to: "/help/help-centre" }],
+        ? [{ label: tr("Create a service"), to: `/sites/${encodeURIComponent(s.site_id)}/service-desk?new=1&provider=${encodeURIComponent(ws)}` },
+           { label: tr("How it works"), to: "/help/help-centre" }]
+        : [{ label: tr("How it works"), to: "/help/help-centre" }],
   },
 };
 
@@ -79,15 +81,15 @@ export function StartHere({ steps }: { steps: HubStartStep[] }) {
     <section aria-labelledby="start-here" className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 id="start-here" className="text-base font-semibold text-slate-900">Start here</h2>
+          <h2 id="start-here" className="text-base font-semibold text-slate-900">{tr("Start here")}</h2>
           <p className="mt-0.5 text-sm text-slate-600">
-            A new workspace fills best in this order: each step gives the next something to link to.{" "}
-            <Link to="/help/getting-started" className="text-indigo-700 hover:underline">Read the guide</Link>
+            {tr("A new workspace fills best in this order: each step gives the next something to link to.")}{" "}
+            <Link to="/help/getting-started" className="text-indigo-700 hover:underline">{tr("Read the guide")}</Link>
           </p>
         </div>
         <div className="flex items-center gap-3 text-sm">
-          <span className="text-slate-600">{done} of {steps.length} done</span>
-          <button onClick={hide} className="text-slate-500 hover:text-slate-800 hover:underline">Hide</button>
+          <span className="text-slate-600">{tr("{done} of {n} done", { done, n: steps.length })}</span>
+          <button onClick={hide} className="text-slate-500 hover:text-slate-800 hover:underline">{tr("Hide")}</button>
         </div>
       </div>
       <ol className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -101,12 +103,12 @@ export function StartHere({ steps }: { steps: HubStartStep[] }) {
                   {s.done ? "✓" : i + 1}
                 </span>
                 <h3 className={`text-sm font-medium ${s.done ? "text-slate-500" : "text-slate-900"}`}>
-                  {c.title}{s.done && <span className="sr-only"> (done)</span>}
+                  {tr(c.title)}{s.done && <span className="sr-only">{tr("(done)")}</span>}
                 </h3>
               </div>
-              <p className="mt-1.5 text-xs text-slate-600">{typeof c.why === "function" ? c.why(s) : c.why}</p>
+              <p className="mt-1.5 text-xs text-slate-600">{typeof c.why === "function" ? c.why(s) : tr(c.why)}</p>
               {s.done ? (
-                <p className="mt-2 text-xs font-medium text-emerald-700">Done{s.count > 1 ? ` — ${s.count}` : ""}</p>
+                <p className="mt-2 text-xs font-medium text-emerald-700">{tr("Done")}{s.count > 1 ? ` — ${s.count}` : ""}</p>
               ) : (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {c.actions(s, ws).map((a, j) => (

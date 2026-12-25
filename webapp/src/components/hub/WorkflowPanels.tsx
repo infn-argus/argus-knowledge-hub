@@ -9,6 +9,7 @@ import { openInWorkspace } from "../../api/session";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { errorText } from "./LedgerPanels";
 import { Card } from "./ui";
+import { locale, tr } from "../../i18n";
 
 const CATEGORY_TONE: Record<string, string> = {
   open: "bg-slate-100 text-slate-700",
@@ -45,13 +46,13 @@ export function TicketWorkflowCard({ ticketUid }: { ticketUid: string }) {
   const m = moves.data;
   const current = m.states.find((s) => s.key === m.state);
   return (
-    <Card title="Workflow" action={<span className="text-xs text-slate-400">{m.workflow.name}</span>}>
+    <Card title={tr("Workflow")} action={<span className="text-xs text-slate-400">{m.workflow.name}</span>}>
       <p className="py-1 text-sm">
         <span className={`rounded px-2 py-0.5 text-xs font-medium ${CATEGORY_TONE[current?.category ?? "open"]}`}>
           {m.state_name}
         </span>
         {current?.sla_hours && (
-          <span className="ml-2 text-xs text-slate-500">escalates after {current.sla_hours} h in this state</span>
+          <span className="ml-2 text-xs text-slate-500">{tr("escalates after {sla_hours} h in this state", { sla_hours: current.sla_hours })}</span>
         )}
       </p>
       <div className="mt-1 flex flex-wrap gap-2">
@@ -60,32 +61,32 @@ export function TicketWorkflowCard({ ticketUid }: { ticketUid: string }) {
             key={t.to}
             onClick={() => (t.requires.length ? setPending(t) : move.mutate(t))}
             className="rounded border border-slate-300 px-2.5 py-1 text-xs hover:bg-slate-50"
-            title={t.requires.length ? `Needs ${t.requires.join(", ")}` : undefined}
+            title={t.requires.length ? tr("Needs {requires}", { requires: t.requires.join(", ") }) : undefined}
           >
             {t.name}
             {t.name !== t.to_name ? ` → ${t.to_name}` : ""}
           </button>
         ))}
-        {m.transitions.length === 0 && <span className="text-xs text-slate-500">No move is possible from here.</span>}
+        {m.transitions.length === 0 && <span className="text-xs text-slate-500">{tr("No move is possible from here.")}</span>}
       </div>
       {pending && (
         <div className="mt-2 space-y-2 rounded border border-slate-200 bg-slate-50 p-2 text-xs">
-          <p className="font-medium text-slate-800">{pending.name} needs:</p>
+          <p className="font-medium text-slate-800">{tr("{name} needs:", { name: pending.name })}</p>
           {pending.requires.includes("assignee") && (
-            <input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="Assignee" className="w-full rounded border border-slate-300 px-2 py-1" />
+            <input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder={tr("Assignee")} className="w-full rounded border border-slate-300 px-2 py-1" />
           )}
           {pending.requires.includes("resolution") && (
-            <input value={resolution} onChange={(e) => setResolution(e.target.value)} placeholder="Resolution (Fixed, Won't fix, …)" className="w-full rounded border border-slate-300 px-2 py-1" />
+            <input value={resolution} onChange={(e) => setResolution(e.target.value)} placeholder={tr("Resolution (Fixed, Won't fix, …)")} className="w-full rounded border border-slate-300 px-2 py-1" />
           )}
           {pending.requires.includes("comment") && (
-            <textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comment" rows={2} className="w-full rounded border border-slate-300 px-2 py-1" />
+            <textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr("Comment")} rows={2} className="w-full rounded border border-slate-300 px-2 py-1" />
           )}
           <div className="flex gap-2">
             <button onClick={() => move.mutate(pending)} className="rounded bg-slate-900 px-3 py-1 font-medium text-white">
               {pending.name}
             </button>
             <button onClick={() => setPending(null)} className="rounded border border-slate-300 px-3 py-1">
-              Cancel
+              {tr("Cancel")}
             </button>
           </div>
         </div>
@@ -109,21 +110,21 @@ export function WatchersCard({ ticketUid }: { ticketUid: string }) {
   const add = useMutation({ mutationFn: (u?: string) => workflowApi.watch(ticketUid, u), onSuccess: () => { setWho(""); refresh(); } });
   const remove = useMutation({ mutationFn: (u: string) => workflowApi.unwatch(ticketUid, u), onSuccess: refresh });
   return (
-    <Card title="Watchers" action={<span className="text-xs text-slate-400">told about every change</span>}>
+    <Card title={tr("Watchers")} action={<span className="text-xs text-slate-400">{tr("told about every change")}</span>}>
       <ul className="flex flex-wrap gap-1.5 py-1">
         {(watchers.data ?? []).map((w) => (
           <li key={w} className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
             {nameOf(w)}
-            <button onClick={() => remove.mutate(w)} className="text-slate-400 hover:text-red-600" aria-label={`Remove ${w}`}>
+            <button onClick={() => remove.mutate(w)} className="text-slate-400 hover:text-red-600" aria-label={tr("Remove {w}", { w })}>
               ×
             </button>
           </li>
         ))}
       </ul>
       <div className="mt-1 flex gap-2">
-        <input value={who} onChange={(e) => setWho(e.target.value)} placeholder="Add someone (e-mail)" className="flex-1 rounded border border-slate-300 px-2 py-1 text-xs" />
+        <input value={who} onChange={(e) => setWho(e.target.value)} placeholder={tr("Add someone (e-mail)")} className="flex-1 rounded border border-slate-300 px-2 py-1 text-xs" />
         <button onClick={() => add.mutate(who || undefined)} className="rounded border border-slate-300 px-2 py-1 text-xs">
-          {who ? "Add" : "Watch"}
+          {who ? tr("Add") : tr("Watch")}
         </button>
       </div>
       {(add.isError || remove.isError) && <p className="mt-1 text-xs text-red-600">{errorText(add.error ?? remove.error)}</p>}
@@ -160,7 +161,7 @@ export function NotificationBell() {
   const unread = items.data.filter((n) => !n.read).length;
   return (
     <div className="relative" ref={box}>
-      <button onClick={() => setOpen(!open)} className="relative rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label="Notifications">
+      <button onClick={() => setOpen(!open)} className="relative rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label={tr("Notifications")}>
         🔔
         {unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-600 px-1 text-[10px] font-medium text-white">{unread}</span>
@@ -169,15 +170,15 @@ export function NotificationBell() {
       {open && (
         <div className="absolute right-0 z-40 mt-1 w-96 rounded-lg border border-slate-200 bg-white shadow-lg">
           <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
-            <span className="text-sm font-semibold text-slate-900">Notifications</span>
+            <span className="text-sm font-semibold text-slate-900">{tr("Notifications")}</span>
             {unread > 0 && (
               <button onClick={() => readAll.mutate()} className="text-xs text-indigo-700 hover:underline">
-                Mark all read
+                {tr("Mark all read")}
               </button>
             )}
           </div>
           <ul className="max-h-96 divide-y divide-slate-50 overflow-y-auto">
-            {items.data.length === 0 && <li className="px-3 py-4 text-sm text-slate-500">Nothing yet.</li>}
+            {items.data.length === 0 && <li className="px-3 py-4 text-sm text-slate-500">{tr("Nothing yet.")}</li>}
             {items.data.map((n) => (
               <li key={n.id} className={`px-3 py-2 text-sm ${n.read ? "text-slate-500" : "text-slate-900"}`}>
                 {notificationPath(n) ? (
@@ -196,7 +197,7 @@ export function NotificationBell() {
                 )}
                 <span className="block text-[11px] text-slate-400">
                   {n.workspace_name && n.workspace_id !== currentWorkspaceId ? `${n.workspace_name} · ` : ""}
-                  {new Date(n.created_at).toLocaleString()}
+                  {new Date(n.created_at).toLocaleString(locale())}
                   {n.actor ? ` · ${n.actor}` : ""}
                 </span>
               </li>

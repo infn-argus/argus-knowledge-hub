@@ -9,6 +9,7 @@ import { auditApi, equipmentApi } from "../../api/client";
 import type { AuditEntry, ValueHistory } from "../../api/ledgerTypes";
 import { errorText } from "./LedgerPanels";
 import { Empty } from "./ui";
+import { locale, tr, word } from "../../i18n";
 
 const STATE_TONE: Record<string, string> = {
   Installed: "bg-emerald-50 text-emerald-700 ring-emerald-200",
@@ -19,7 +20,7 @@ const STATE_TONE: Record<string, string> = {
 };
 
 function when(iso: string | null | undefined) {
-  return iso ? new Date(iso).toLocaleString() : "now";
+  return iso ? new Date(iso).toLocaleString(locale()) : tr("now");
 }
 
 function show(v: unknown): string {
@@ -39,7 +40,7 @@ function History({ title, data }: { title: string; data: ValueHistory }) {
             <li key={i} className="text-sm">
               <span className={i === 0 ? "font-medium text-slate-900" : "text-slate-600"}>{show(h.value)}</span>
               <span className="ml-2 text-[11px] text-slate-500">
-                {when(h.at)} → {h.until ? when(h.until) : "now"} · {h.via === "decision" ? h.by : `${h.via} (${h.by})`}
+                {when(h.at)} → {h.until ? when(h.until) : tr("now")} · {h.via === "decision" ? h.by : `${h.via} (${h.by})`}
                 {h.reason ? ` · ${h.reason}` : ""}
               </span>
             </li>
@@ -67,8 +68,8 @@ export function EquipmentPanel({ uid }: { uid: string }) {
       refresh();
     },
   });
-  if (state.isLoading) return <Empty>Loading…</Empty>;
-  if (!state.data) return <Empty>Not available.</Empty>;
+  if (state.isLoading) return <Empty>{tr("Loading…")}</Empty>;
+  if (!state.data) return <Empty>{tr("Not available.")}</Empty>;
   const e = state.data;
   const current = e.lifecycle.state;
   const error = move.error ?? custody.error;
@@ -76,35 +77,35 @@ export function EquipmentPanel({ uid }: { uid: string }) {
     <div className="grid grid-cols-1 gap-5 pt-2 md:grid-cols-2">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-slate-600">Lifecycle</span>
+          <span className="text-sm text-slate-600">{tr("Lifecycle")}</span>
           <span className={`rounded px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${STATE_TONE[current ?? ""] ?? "bg-slate-50 text-slate-600 ring-slate-200"}`}>
-            {current ?? "not set"}
+            {current ? word(current) : tr("not set")}
           </span>
           {e.designated_spare && (
-            <span className="rounded bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700 ring-1 ring-inset ring-indigo-200">designated spare</span>
+            <span className="rounded bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700 ring-1 ring-inset ring-indigo-200">{tr("designated spare")}</span>
           )}
         </div>
         {e.lifecycle.installation && (
-          <p className="text-xs text-slate-500">Installed follows from its current installation; swap or end it to change.</p>
+          <p className="text-xs text-slate-500">{tr("Installed follows from its current installation; swap or end it to change.")}</p>
         )}
         <div className="flex flex-wrap gap-2">
           {e.lifecycle.allowed.map((s) => (
             <button key={s} onClick={() => move.mutate(s)} className="rounded border border-slate-300 px-2.5 py-1 text-xs hover:bg-slate-50">
-              → {s}
+              → {word(s)}
             </button>
           ))}
         </div>
         <input
           value={reason}
           onChange={(ev) => setReason(ev.target.value)}
-          placeholder="Reason (kept with the decision)"
+          placeholder={tr("Reason (kept with the decision)")}
           className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
         />
         <div className="flex gap-2">
           <input
             value={custodian}
             onChange={(ev) => setCustodian(ev.target.value)}
-            placeholder="New custodian (e-mail or name)"
+            placeholder={tr("New custodian (e-mail or name)")}
             className="flex-1 rounded border border-slate-300 px-2 py-1 text-xs"
           />
           <button
@@ -112,15 +113,15 @@ export function EquipmentPanel({ uid }: { uid: string }) {
             onClick={() => custody.mutate()}
             className="rounded bg-slate-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
           >
-            Hand over
+            {tr("Hand over")}
           </button>
         </div>
         {error && <p className="text-sm text-red-600">{errorText(error)}</p>}
-        <History title="Lifecycle history" data={e.lifecycle_history} />
+        <History title={tr("Lifecycle history")} data={e.lifecycle_history} />
       </div>
       <div className="space-y-4">
-        <History title="Custody" data={e.custody} />
-        <History title="Location" data={e.location} />
+        <History title={tr("Custody")} data={e.custody} />
+        <History title={tr("Location")} data={e.location} />
       </div>
     </div>
   );
@@ -133,13 +134,13 @@ export function PositionSpares({ uid }: { uid: string }) {
   return (
     <div className="rounded-lg border border-slate-200 p-3">
       <p className="text-sm font-medium text-slate-900">
-        Spares that fit{" "}
+        {tr("Spares that fit")}{" "}
         <span className="text-xs font-normal text-slate-500">
-          ({basis.product_model ? `product model ${basis.product_model}` : `type ${basis.type}`})
+          ({basis.product_model ? tr("product model {product_model}", { product_model: basis.product_model }) : tr("type {type}", { type: basis.type })})
         </span>
       </p>
       {spares.length === 0 ? (
-        <p className="mt-1 text-sm text-slate-500">No designated spare in the workspaces you can read.</p>
+        <p className="mt-1 text-sm text-slate-500">{tr("No designated spare in the workspaces you can read.")}</p>
       ) : (
         <ul className="mt-1 divide-y divide-slate-100">
           {spares.map((s) => (
@@ -148,8 +149,8 @@ export function PositionSpares({ uid }: { uid: string }) {
                 {s.name}
               </Link>
               <span className="shrink-0 text-xs text-slate-500">
-                {s.location ?? "location unknown"} ·{" "}
-                {s.available ? <span className="text-emerald-700">available</span> : <span>{s.why_not}</span>}
+                {s.location ?? tr("location unknown")} ·{" "}
+                {s.available ? <span className="text-emerald-700">{tr("available")}</span> : <span>{s.why_not}</span>}
               </span>
             </li>
           ))}
@@ -176,12 +177,12 @@ export function AuditTrail({ uid }: { uid: string }) {
   return (
     <div className="mt-4 border-t border-slate-100 pt-3">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-        Audit trail — append-only, newest first
+        {tr("Audit trail — append-only, newest first")}
       </p>
       <ul className="mt-1 space-y-0.5">
         {shown.map((e, i) => (
           <li key={i} className="flex gap-2 text-xs">
-            <span className="w-36 shrink-0 tabular-nums text-slate-400">{new Date(e.at).toLocaleString()}</span>
+            <span className="w-36 shrink-0 tabular-nums text-slate-400">{new Date(e.at).toLocaleString(locale())}</span>
             <span className="w-20 shrink-0 text-slate-500">{ENTRY_LABEL[e.type]}</span>
             <span className="min-w-0 truncate text-slate-800">
               {e.kind}
@@ -196,7 +197,7 @@ export function AuditTrail({ uid }: { uid: string }) {
       </ul>
       {rows.length > 15 && (
         <button onClick={() => setAll(!all)} className="mt-1 text-xs text-indigo-700 hover:underline">
-          {all ? "Show fewer" : `Show all ${rows.length}`}
+          {all ? tr("Show fewer") : tr("Show all {n}", { n: rows.length })}
         </button>
       )}
     </div>

@@ -9882,6 +9882,27 @@
         "title": "LLMConfigOut",
         "type": "object"
       },
+      "LanguageIn": {
+        "properties": {
+          "language": {
+            "enum": [
+              "en",
+              "it",
+              "fr",
+              "de",
+              "es",
+              "zh"
+            ],
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "title": "LanguageIn",
+        "type": "object"
+      },
       "LatestRevisionOut": {
         "description": "A document's newest revision, whatever its state: where the document stands in its review\n(the documents board). The published one is current_revision_uid.",
         "properties": {
@@ -10502,6 +10523,17 @@
             "default": false,
             "title": "Is Admin",
             "type": "boolean"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           },
           "name": {
             "anyOf": [
@@ -63049,6 +63081,80 @@
           }
         ],
         "summary": "Get Me",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/v1/me/language": {
+      "put": {
+        "description": "The language of the interface, kept with the account so that every browser of theirs has it.",
+        "operationId": "set_my_language_v1_me_language_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set My Language",
         "tags": [
           "workspaces"
         ]

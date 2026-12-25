@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { tr } from "../i18n";
 
 const Full = createContext<{ slot: HTMLElement | null } | null>(null);
 
@@ -39,7 +40,7 @@ export function FullPage({ open, title, onClose, children }: {
         <div className="flex items-center gap-3">
           <div ref={setSlot} data-full-page-actions="" className="flex items-center gap-2 text-xs" />
           <button type="button" onClick={onClose} className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">
-            Close <span className="text-slate-400">Esc</span>
+            {tr("Close")} <span className="text-slate-400">{tr("Esc")}</span>
           </button>
         </div>
       </div>

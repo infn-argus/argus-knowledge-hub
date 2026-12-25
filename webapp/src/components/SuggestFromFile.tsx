@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { aiApi, ApiError, intakeApi, type ProposeResult } from "../api/client";
 import { portBody, ProposedPorts, type PortChoice } from "./ProposedPorts";
 import { AiWorking } from "./AiOrb";
+import { tr, trn } from "../i18n";
 
 /** What a datasheet, a nameplate photo or a note says about this asset,
  * as proposals for its owner (asset-model-revision §23.11). Nothing on the
@@ -45,16 +46,15 @@ export function SuggestFromFile({ assetUid }: { assetUid: string }) {
   const accept = (status.data.has_vision ? "image/*," : "") + ".pdf,.docx,.xlsx,.xlsm,.eml,.txt,.md,.csv";
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold text-slate-800">Complete from a file</h2>
+      <h2 className="text-sm font-semibold text-slate-800">{tr("Complete from a file")}</h2>
       <p className="mt-0.5 text-xs text-slate-500">
-        A datasheet, a nameplate photo or a note. What differs from this record is proposed for review; nothing
-        changes until someone confirms it.
+        {tr("A datasheet, a nameplate photo or a note. What differs from this record is proposed for review; nothing changes until someone confirms it.")}
       </p>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={2}
-        placeholder="Or write what you know, e.g. “the nameplate says model VacIon Plus 75, inventory LNF-7”"
+        placeholder={tr("Or write what you know, e.g. “the nameplate says model VacIon Plus 75, inventory LNF-7”")}
         className="mt-2 w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
       />
       <div className="mt-2 flex gap-2">
@@ -64,7 +64,7 @@ export function SuggestFromFile({ assetUid }: { assetUid: string }) {
           onClick={() => input.current?.click()}
           className="rounded border border-slate-300 px-3 py-1.5 text-xs disabled:opacity-40"
         >
-          {propose.isPending ? "Reading…" : "Choose a file"}
+          {propose.isPending ? tr("Reading…") : tr("Choose a file")}
         </button>
         <button
           type="button"
@@ -72,7 +72,7 @@ export function SuggestFromFile({ assetUid }: { assetUid: string }) {
           onClick={() => propose.mutate(undefined)}
           className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
         >
-          Propose from the text
+          {tr("Propose from the text")}
         </button>
         <input
           ref={input}
@@ -86,8 +86,8 @@ export function SuggestFromFile({ assetUid }: { assetUid: string }) {
           }}
         />
       </div>
-      <AiWorking active={propose.isPending} state="reading" label="Reading what you gave" className="mt-2"
-                 hint="a photo or a long file can take a minute" />
+      <AiWorking active={propose.isPending} state="reading" label={tr("Reading what you gave")} className="mt-2"
+                 hint={tr("a photo or a long file can take a minute")} />
       {propose.isError && (
         <p className="mt-2 text-xs text-red-600">
           {(propose.error instanceof ApiError && propose.error.detail) || (propose.error as Error).message}
@@ -96,37 +96,37 @@ export function SuggestFromFile({ assetUid }: { assetUid: string }) {
       {r && (
         <div className="mt-3 text-xs">
           {r.proposed.length === 0 && !portChanges.length && !ports.length && !addresses.length ? (
-            <p className="text-slate-600">{r.message ?? "Nothing new: what it says is already on the record."}</p>
+            <p className="text-slate-600">{r.message ?? tr("Nothing new: what it says is already on the record.")}</p>
           ) : r.proposed.length > 0 && (
             <>
               <p className="text-slate-700">
-                {r.proposed.length} value(s) proposed.{" "}
+                {trn(r.proposed.length, "{n} value proposed.", "{n} values proposed.")}{" "}
                 <Link to="/review" className="text-indigo-700 hover:underline">
-                  Review them
+                  {tr("Review them")}
                 </Link>
               </p>
               <ul className="mt-1 space-y-0.5 text-slate-600">
                 {r.proposed.map((p) => (
                   <li key={p.field}>
                     {p.field.replace(/^attributes\./, "")}: <span className="font-medium">{p.label ?? String(p.value)}</span>
-                    {p.current ? <span className="text-slate-400"> (now {String(p.current)})</span> : null}
+                    {p.current ? <span className="text-slate-400">{tr("(now {current})", { current: String(p.current) })}</span> : null}
                   </li>
                 ))}
               </ul>
             </>
           )}
-          {r.unchanged.length > 0 && <p className="mt-1 text-slate-400">{r.unchanged.length} already matched the record.</p>}
+          {r.unchanged.length > 0 && <p className="mt-1 text-slate-400">{tr("{n} already matched the record.", { n: r.unchanged.length })}</p>}
           {portChanges.length > 0 && (
             <div className="mt-2">
               <p className="text-slate-700">
-                {portChanges.length} value(s) proposed on its ports.{" "}
-                <Link to="/review" className="text-indigo-700 hover:underline">Review them</Link>
+                {trn(portChanges.length, "{n} value proposed on its ports.", "{n} values proposed on its ports.")}{" "}
+                <Link to="/review" className="text-indigo-700 hover:underline">{tr("Review them")}</Link>
               </p>
               <ul className="mt-1 space-y-0.5 text-slate-600">
                 {portChanges.map((c) => (
                   <li key={`${c.port.uid}-${c.field}`}>
                     {c.port.label ?? c.port.key} · {c.field}: <span className="font-medium">{String(c.value)}</span>
-                    {c.current != null && c.current !== "" ? <span className="text-slate-400"> (now {String(c.current)})</span> : null}
+                    {c.current != null && c.current !== "" ? <span className="text-slate-400">{tr("(now {current})", { current: String(c.current) })}</span> : null}
                   </li>
                 ))}
               </ul>
@@ -134,25 +134,24 @@ export function SuggestFromFile({ assetUid }: { assetUid: string }) {
           )}
           {(ports.length > 0 || addresses.length > 0) && (
             <div className="mt-3 space-y-2">
-              <ProposedPorts title="Ports it does not have yet" ports={ports}
+              <ProposedPorts title={tr("Ports it does not have yet")} ports={ports}
                              onToggle={(i, on) => setPorts((all) => all.map((p, j) => (j === i ? { ...p, on } : p)))} />
               {addresses.map((a, i) => (
                 <label key={`${a.ip}-${a.hostname}`} className="flex items-center gap-2 text-slate-700">
                   <input type="checkbox" checked={a.on}
                          onChange={(e) => setAddresses((all) => all.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
-                  Add its address <span className="font-mono">{[a.ip, a.hostname].filter(Boolean).join(" · ")}</span>
+                  {tr("Add its address")} <span className="font-mono">{[a.ip, a.hostname].filter(Boolean).join(" · ")}</span>
                 </label>
               ))}
               <button type="button" disabled={!chosen || add.isPending} onClick={() => add.mutate()}
                       className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40">
-                {add.isPending ? "Adding…" : `Add ${chosen} to this unit`}
+                {add.isPending ? tr("Adding…") : tr("Add {chosen} to this unit", { chosen })}
               </button>
             </div>
           )}
           {add.isSuccess && (
             <p className="mt-2 text-green-800">
-              Added {add.data.ports.length + add.data.addresses.length}:{" "}
-              {[...add.data.ports, ...add.data.addresses].map((x) => x.key).join(", ")}
+              {tr("Added {n}: {value}", { n: add.data.ports.length + add.data.addresses.length, value: [...add.data.ports, ...add.data.addresses].map((x) => x.key).join(", ") })}
             </p>
           )}
           {add.isError && (

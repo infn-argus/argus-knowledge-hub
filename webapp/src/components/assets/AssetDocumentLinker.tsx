@@ -5,6 +5,7 @@ import { documentsApi } from "../../api/client";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { useRights } from "../../lib/permissions";
 import { RecordPicker } from "../RecordPicker";
+import { tr } from "../../i18n";
 
 /** Uses existing document relations: a document's UID, never its title or an IP. */
 export function AssetDocumentLinker({ assetUid, linked = [] }: { assetUid: string; linked?: string[] }) {
@@ -34,18 +35,18 @@ export function AssetDocumentLinker({ assetUid, linked = [] }: { assetUid: strin
   if (!rights.can_modify_documents) return null;
   return <div className="space-y-2 border-t border-slate-100 pt-3">
     <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}
-      className="rounded border border-indigo-200 px-3 py-1.5 text-sm text-indigo-700">Link existing document</button>
+      className="rounded border border-indigo-200 px-3 py-1.5 text-sm text-indigo-700">{tr("Link existing document")}</button>
     {open && <div className="space-y-2">
-      <p className="text-xs text-slate-500">Choose a document owned by this workspace. The same document can describe several assets.</p>
-      {docs.isLoading && <p role="status">Loading documents…</p>}
-      {docs.isError && <p role="alert" className="text-sm text-red-700">Documents could not be loaded.</p>}
+      <p className="text-xs text-slate-500">{tr("Choose a document owned by this workspace. The same document can describe several assets.")}</p>
+      {docs.isLoading && <p role="status">{tr("Loading documents…")}</p>}
+      {docs.isError && <p role="alert" className="text-sm text-red-700">{tr("Documents could not be loaded.")}</p>}
       <RecordPicker key={assetUid} disabled={link.isPending || docs.isLoading || docs.isError}
-        placeholder="Search existing documents…"
+        placeholder={tr("Search existing documents…")}
         options={(docs.data ?? []).filter((d) => d.workspace_id === ws && !d.retired_at && !linked.includes(d.uid))
           .map((d) => ({ uid: d.uid, label: d.title, sub: d.code }))}
         onPick={(uid) => link.mutate(uid)} />
-      {link.isSuccess && <p role="status" className="text-sm text-emerald-700">Document linked. <Link className="underline" to={`/documents/${link.data}`}>Open document</Link></p>}
-      {link.isError && <p role="alert" className="text-sm text-red-700">Could not link the document: {(link.error as Error).message}</p>}
+      {link.isSuccess && <p role="status" className="text-sm text-emerald-700">{tr("Document linked.")} <Link className="underline" to={`/documents/${link.data}`}>{tr("Open document")}</Link></p>}
+      {link.isError && <p role="alert" className="text-sm text-red-700">{tr("Could not link the document: {message}", { message: (link.error as Error).message })}</p>}
     </div>}
   </div>;
 }

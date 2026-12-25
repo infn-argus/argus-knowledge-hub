@@ -1,6 +1,7 @@
 import JsBarcode from "jsbarcode";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
+import { tr } from "../i18n";
 
 /** Label types that have a visual representation. A serial number or an RFID
  * tag is just a value — there's nothing to draw for it. */
@@ -55,7 +56,7 @@ export function LabelCode({
 
   if (!isScannableType(type)) return null;
   if (failed) {
-    return <span className="text-xs text-slate-400">not encodable</span>;
+    return <span className="text-xs text-slate-400">{tr("not encodable")}</span>;
   }
   if (!src) return <div style={{ width: size, height: size }} />;
   return (

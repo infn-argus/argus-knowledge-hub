@@ -5,6 +5,7 @@ import { graphApi } from "../api/client";
 import { GraphCanvas, IN, OUT } from "./graph/GraphCanvas";
 import { edgeKey, nodeId, STEP, type GEdge, type GNode } from "./graph/model";
 import { useBranches } from "./graph/useBranches";
+import { tr } from "../i18n";
 
 /* An asset's relations as a directed graph that grows on demand: what points at a node to its left, what it
    points at to its right. Double-clicking a node opens its branches on the same rule, and folds them again;
@@ -54,25 +55,25 @@ export function RelationGraph({ assetUid, onClose }: { assetUid: string; onClose
       <div className="flex h-full max-h-[90vh] w-full max-w-7xl flex-col rounded-lg bg-white shadow-xl"
            onClick={(e) => e.stopPropagation()}>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-4 py-2">
-          <h2 className="text-sm font-semibold text-slate-900">Relations of {graph.rootId ? name(graph.rootId) : ""}</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{tr("Relations of {name}", { name: graph.rootId ? name(graph.rootId) : "" })}</h2>
           <DirectionLegend />
           <label className="flex items-center gap-1 text-xs text-slate-600">
-            <input type="checkbox" checked={showIn} onChange={(e) => setShowIn(e.target.checked)} /> inbound
+            <input type="checkbox" checked={showIn} onChange={(e) => setShowIn(e.target.checked)} />{" "}{tr("inbound")}
           </label>
           <label className="flex items-center gap-1 text-xs text-slate-600">
-            <input type="checkbox" checked={showOut} onChange={(e) => setShowOut(e.target.checked)} /> outbound
+            <input type="checkbox" checked={showOut} onChange={(e) => setShowOut(e.target.checked)} />{" "}{tr("outbound")}
           </label>
-          <label className="flex items-center gap-1 text-xs text-teal-700" title="From the knowledge index: records whose written knowledge is about the same thing">
-            <input type="checkbox" checked={byMeaning} onChange={(e) => setByMeaning(e.target.checked)} /> related by meaning
+          <label className="flex items-center gap-1 text-xs text-teal-700" title={tr("From the knowledge index: records whose written knowledge is about the same thing")}>
+            <input type="checkbox" checked={byMeaning} onChange={(e) => setByMeaning(e.target.checked)} /> {tr("related by meaning")}
             {byMeaning && semantic.isFetching && " …"}
           </label>
-          <span className="text-xs text-slate-400">Click to select · double-click to open or fold · drag to pan · scroll to zoom</span>
+          <span className="text-xs text-slate-400">{tr("Click to select · double-click to open or fold · drag to pan · scroll to zoom")}</span>
           {/* This view is the object's relations; its tickets and documents are in the knowledge graph. */}
           <button onClick={() => { onClose(); navigate(`/graph?kind=asset&uid=${encodeURIComponent(assetUid)}&label=${encodeURIComponent(name(nodeId("asset", assetUid)))}`); }}
                   className="ml-auto rounded px-2 py-1 text-sm text-indigo-600 hover:bg-indigo-50">
-            With tickets and documents →
+            {tr("With tickets and documents →")}
           </button>
-          <button onClick={onClose} className="rounded px-2 py-1 text-sm text-slate-500 hover:bg-slate-100">Close</button>
+          <button onClick={onClose} className="rounded px-2 py-1 text-sm text-slate-500 hover:bg-slate-100">{tr("Close")}</button>
         </div>
         {graph.error && <p className="px-4 py-2 text-sm text-red-600">{graph.error}</p>}
         <div className="flex min-h-0 flex-1">
@@ -82,30 +83,30 @@ export function RelationGraph({ assetUid, onClose }: { assetUid: string; onClose
           </div>
           {sel && (
             <aside className="w-72 shrink-0 overflow-y-auto border-l border-slate-200 p-3 text-sm">
-              <div className="font-semibold text-slate-900">{sel.restricted ? "Restricted" : sel.label}</div>
-              <div className="text-xs text-slate-500">{sel.bundle ? `grouped by “${sel.sub}”` : sel.sub}</div>
+              <div className="font-semibold text-slate-900">{sel.restricted ? tr("Restricted") : sel.label}</div>
+              <div className="text-xs text-slate-500">{sel.bundle ? tr("grouped by “{sub}”", { sub: sel.sub }) : sel.sub}</div>
               {sel.bundle ? (
                 <button onClick={() => graph.toggle(sel)} className="mt-2 rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">
-                  Show all {sel.bundle.members.length}
+                  {tr("Show all {n}", { n: sel.bundle.members.length })}
                 </button>
               ) : !sel.restricted && (
                 <div className="mt-2 flex flex-wrap gap-1">
                   <button onClick={() => { onClose(); navigate(`/assets/${sel.uid}`); }}
-                          className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">Open</button>
+                          className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">{tr("Open")}</button>
                   <button onClick={() => graph.toggle(sel)}
                           className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">
-                    {graph.open.has(sel.id) ? "Fold branches" : "Open branches"}
+                    {graph.open.has(sel.id) ? tr("Fold branches") : tr("Open branches")}
                   </button>
                   {sel.id !== graph.rootId && (
                     <button onClick={() => { setSelected(null); setRootUid(sel.uid); }}
-                            className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">Centre here</button>
+                            className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">{tr("Centre here")}</button>
                   )}
                 </div>
               )}
-              <RelationList title="Inbound" color={IN} edges={selIn} side="in" name={name} onPick={setSelected} />
-              <RelationList title="Outbound" color={OUT} edges={selOut} side="out" name={name} onPick={setSelected} />
+              <RelationList title={tr("Inbound")} color={IN} edges={selIn} side="in" name={name} onPick={setSelected} />
+              <RelationList title={tr("Outbound")} color={OUT} edges={selOut} side="out" name={name} onPick={setSelected} />
               {!graph.open.has(sel.id) && !sel.bundle && (
-                <p className="mt-3 text-xs text-slate-400">Only the relations already drawn are listed: open its branches to see all.</p>
+                <p className="mt-3 text-xs text-slate-400">{tr("Only the relations already drawn are listed: open its branches to see all.")}</p>
               )}
             </aside>
           )}
@@ -118,8 +119,8 @@ export function RelationGraph({ assetUid, onClose }: { assetUid: string; onClose
 export function DirectionLegend() {
   return (
     <span className="flex items-center gap-3 text-xs text-slate-600">
-      <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-5" style={{ background: IN }} /> inbound (points at the selected)</span>
-      <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-5" style={{ background: OUT }} /> outbound (the selected points at)</span>
+      <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-5" style={{ background: IN }} /> {tr("inbound (points at the selected)")}</span>
+      <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-5" style={{ background: OUT }} /> {tr("outbound (the selected points at)")}</span>
     </span>
   );
 }
@@ -134,7 +135,7 @@ export function RelationList({
     <div className="mt-3">
       <div className="text-xs font-semibold uppercase tracking-wide" style={{ color }}>{title} ({edges.length})</div>
       {edges.length === 0 ? (
-        <div className="text-xs text-slate-400">none shown</div>
+        <div className="text-xs text-slate-400">{tr("none shown")}</div>
       ) : (
         <ul className="mt-1 space-y-0.5">
           {edges.map((e) => {
@@ -143,9 +144,9 @@ export function RelationList({
               <li key={edgeKey(e)} className="text-xs">
                 <button onClick={() => onPick(other)} className="text-left hover:underline">
                   {side === "in" ? (
-                    <><span className="text-slate-900">{name(other)}</span> <span className="text-slate-500">{e.relation} →</span> this</>
+                    <><span className="text-slate-900">{name(other)}</span> <span className="text-slate-500">{e.relation} →</span> {tr("this")}</>
                   ) : (
-                    <>this <span className="text-slate-500">{e.relation} →</span> <span className="text-slate-900">{name(other)}</span></>
+                    <>{tr("this")} <span className="text-slate-500">{e.relation} →</span> <span className="text-slate-900">{name(other)}</span></>
                   )}
                 </button>
               </li>

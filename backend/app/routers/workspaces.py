@@ -27,6 +27,7 @@ from app.services.workspace_ids import rule as id_rule, save_rule, slugify, uniq
 from app.schemas.workspace import (
     CleanupOptions,
     DefaultAccess,
+    LanguageIn,
     MemberCandidateOut,
     MemberDirectoryOut,
     MembershipOut,
@@ -111,10 +112,20 @@ def get_me(identity: Identity = Depends(get_identity), db: Session = Depends(get
         sites = sites.join(SiteAdministrator, SiteAdministrator.site_id == Workspace.id).where(
             SiteAdministrator.user_id == user.id)
     return MeOut(
-        auth_type="oidc", user_id=user.id, email=user.email, name=user.name, is_admin=user.is_admin,
-        catalogue_maintainer=may_maintain(db, user),
+        auth_type="oidc", user_id=user.id, email=user.email, name=user.name,
+        language=db.scalar(select(User.language).where(User.id == user.id)), is_admin=user.is_admin, catalogue_maintainer=may_maintain(db, user),
         administered_sites=[{"id": i, "name": n} for i, n in db.execute(sites)],
     )
+
+
+@router.put("/me/language", status_code=204)
+def set_my_language(body: LanguageIn, identity: Identity = Depends(get_identity), db: Session = Depends(get_db)):
+    """The language of the interface, kept with the account so that every browser of theirs has it."""
+    if isinstance(identity, PatIdentity):
+        raise HTTPException(status_code=403, detail="A token has no account to keep a language with")
+    # Read here: a personal token acts as a copy of its person, and what is written on the copy is lost.
+    db.get(User, identity.user.id).language = body.language
+    db.commit()
 
 
 @router.get("/me/workspaces", response_model=list[MyWorkspaceOut])

@@ -4,13 +4,14 @@
 import { Link } from "react-router-dom";
 import type { HubDocument, HubTicket, KnowledgeVia } from "../../api/hubTypes";
 import { useShowKeys } from "../../api/displayPrefs";
+import { locale, msg, tr, word } from "../../i18n";
 
 export type Kind = "asset" | "ticket" | "document";
 
 export const KIND_META: Record<Kind, { label: string; badge: string; dot: string; icon: string }> = {
-  asset: { label: "Asset", badge: "bg-indigo-50 text-indigo-700 ring-indigo-200", dot: "bg-indigo-500", icon: "▣" },
-  ticket: { label: "Ticket", badge: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500", icon: "◆" },
-  document: { label: "Document", badge: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500", icon: "▤" },
+  asset: { label: msg("Asset"), badge: "bg-indigo-50 text-indigo-700 ring-indigo-200", dot: "bg-indigo-500", icon: "▣" },
+  ticket: { label: msg("Ticket"), badge: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500", icon: "◆" },
+  document: { label: msg("Document"), badge: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500", icon: "▤" },
 };
 
 export function KindBadge({ kind, className = "" }: { kind: Kind; className?: string }) {
@@ -20,7 +21,7 @@ export function KindBadge({ kind, className = "" }: { kind: Kind; className?: st
       className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${m.badge} ${className}`}
     >
       <span aria-hidden>{m.icon}</span>
-      {m.label}
+      {tr(m.label)}
     </span>
   );
 }
@@ -40,7 +41,7 @@ export function TicketState({ ticket }: { ticket: Pick<HubTicket, "state" | "ope
     (ticket.open ? "bg-sky-50 text-sky-700 ring-sky-200" : "bg-slate-100 text-slate-500 ring-slate-200");
   return (
     <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${style}`}>
-      {(ticket.state || "new").replace(/_/g, " ")}
+      {word(ticket.state || "new")}
     </span>
   );
 }
@@ -57,26 +58,26 @@ const PRIORITY_DOT: Record<string, string> = {
 export function Priority({ value }: { value?: string | null }) {
   if (!value) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500" title={`Priority: ${value}`}>
+    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500" title={tr("Priority: {value}", { value: word(value) })}>
       <span className={`h-2 w-2 rounded-full ${PRIORITY_DOT[value.toLowerCase()] ?? "bg-slate-300"}`} />
-      {value}
+      {word(value)}
     </span>
   );
 }
 
 export const VIA_META: Record<KnowledgeVia, { label: string; style: string; explain: string }> = {
-  asset: { label: "This asset", style: "bg-emerald-50 text-emerald-700", explain: "Written about this object" },
-  product: { label: "Product model", style: "bg-teal-50 text-teal-700", explain: "Applies to every unit of the product" },
-  type: { label: "Type", style: "bg-cyan-50 text-cyan-700", explain: "Applies to every object of this type" },
-  service: { label: "Responsible service", style: "bg-slate-100 text-slate-600", explain: "Names this object as responsible service" },
+  asset: { label: msg("This asset"), style: "bg-emerald-50 text-emerald-700", explain: msg("Written about this object") },
+  product: { label: msg("Product model"), style: "bg-teal-50 text-teal-700", explain: msg("Applies to every unit of the product") },
+  type: { label: msg("Type"), style: "bg-cyan-50 text-cyan-700", explain: msg("Applies to every object of this type") },
+  service: { label: msg("Responsible service"), style: "bg-slate-100 text-slate-600", explain: msg("Names this object as responsible service") },
 };
 
 export function ViaBadge({ doc }: { doc: Pick<HubDocument, "via" | "via_label"> }) {
   if (!doc.via) return null;
   const m = VIA_META[doc.via];
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${m.style}`} title={m.explain}>
-      {m.label}
+    <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${m.style}`} title={tr(m.explain)}>
+      {tr(m.label)}
       {doc.via === "type" || doc.via === "product" ? (doc.via_label ? `: ${doc.via_label}` : "") : ""}
     </span>
   );
@@ -93,10 +94,10 @@ export function DocumentRow({ doc, extra }: { doc: HubDocument; extra?: React.Re
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
           {showKeys && <span className="font-mono">{doc.code}</span>}
           <ViaBadge doc={doc} />
-          {doc.state && <span className="rounded bg-slate-100 px-1.5 py-0.5">{doc.state.replace(/_/g, " ")}</span>}
+          {doc.state && <span className="rounded bg-slate-100 px-1.5 py-0.5">{word(doc.state)}</span>}
           {doc.review_overdue && (
-            <span className="rounded bg-red-50 px-1.5 py-0.5 font-medium text-red-700" title={`Review due ${doc.next_review_due}`}>
-              review overdue
+            <span className="rounded bg-red-50 px-1.5 py-0.5 font-medium text-red-700" title={tr("Review due {next_review_due}", { next_review_due: doc.next_review_due })}>
+              {tr("review overdue")}
             </span>
           )}
           {extra}
@@ -230,11 +231,11 @@ export function Tabs<T extends string>({
 export function relativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const mins = Math.round(diffMs / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return tr("just now");
+  if (mins < 60) return tr("{n}m ago", { n: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return tr("{n}h ago", { n: hours });
   const days = Math.round(hours / 24);
-  if (days < 60) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString();
+  if (days < 60) return tr("{n}d ago", { n: days });
+  return new Date(iso).toLocaleDateString(locale());
 }

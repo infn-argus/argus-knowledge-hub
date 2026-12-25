@@ -39,7 +39,7 @@ describe("a device with no point of its own on a plan", () => {
 
     expect(await screen.findByText(/Not placed itself, but it is in/)).toHaveTextContent("Rack R-A01");
     // The place by its name, as a person calls it (it said ELI-ARE-0002 for the ROOF area).
-    expect(screen.getByText(/No point of its own on a plan: shown where its rack/)).toHaveTextContent("Rack R-A01");
+    expect(screen.getByText(/No point of its own on a plan: shown where/)).toHaveTextContent("Rack R-A01");
     expect(screen.getByTestId("plan")).toHaveTextContent("here, in Rack R-A01@60,100!");
     // Seen in 3D too: the plan's scene with the device chosen, else its rack.
     expect(screen.getByRole("link", { name: "See it in 3D" }))

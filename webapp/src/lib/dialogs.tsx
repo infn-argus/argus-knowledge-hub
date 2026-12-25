@@ -3,13 +3,15 @@
  * page, cannot be styled or tested, and look like they come from somewhere else.
  *
  *   notify("Saved.")                         a notice that goes away by itself (an error stays until dismissed)
- *   if (await ask("Delete it?")) …           a yes/no question
+ *   if (await ask("Delete it?")) …           a yes/no question; a translated one says itself that it destroys:
+ *                                            ask(tr("Delete it?"), { danger: true })
  *   const why = await askText("Why?")        a question with an answer; null when cancelled
  *   if (await askTyped("Delete it?", name)) … a dangerous action, confirmed twice: yes, then the name typed
  *
  * <DialogHost /> is mounted once, at the root.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { tr } from "../i18n";
 
 type Notice = { id: number; text: string; kind: "info" | "error" };
 type Question = { id: number; text: string; input: boolean; initial: string; danger: boolean; mustType?: string;
@@ -62,8 +64,8 @@ function answer(value: string | boolean | null) {
 /** A destructive question is asked in red: it deletes, removes, revokes or cannot be undone. */
 const DANGER = /delete|remove|revoke|retire|cannot be undone|permanently|take .* (out|away|off)/i;
 
-export function ask(text: string): Promise<boolean> {
-  return new Promise((resolve) => put({ text, input: false, initial: "", danger: DANGER.test(text),
+export function ask(text: string, opts?: { danger?: boolean }): Promise<boolean> {
+  return new Promise((resolve) => put({ text, input: false, initial: "", danger: opts?.danger ?? DANGER.test(text),
                                         resolve: (v) => resolve(v === true) }));
 }
 
@@ -74,11 +76,11 @@ export function askText(text: string, initial = ""): Promise<string | null> {
 
 /** A dangerous action (docs/dangerous-actions.md), asked twice: the question, then `name` typed exactly. The
  *  server checks the name again, so it is sent with the request (`confirmHeader`). */
-export async function askTyped(text: string, name: string, what = "the workspace's name",
+export async function askTyped(text: string, name: string, what = tr("the workspace's name"),
                                same: (a: string, b: string) => boolean = (a, b) => a.trim() === b.trim()): Promise<boolean> {
-  if (!await ask(text)) return false;
+  if (!await ask(text, { danger: true })) return false;
   const typed = await new Promise<string | null>((resolve) => put({
-    text: `To confirm, type ${what}:\n${name}`, input: true, initial: "", danger: true, mustType: name,
+    text: `${tr("To confirm, type {what}:", { what })}\n${name}`, input: true, initial: "", danger: true, mustType: name,
     mustTypeLabel: what.charAt(0).toUpperCase() + what.slice(1), same,
     resolve: (v) => resolve(typeof v === "string" ? v : null) }));
   return typed !== null && same(typed, name);
@@ -106,7 +108,7 @@ export function DialogHost() {
             <p className="whitespace-pre-wrap break-words text-sm text-slate-800">{q.text}</p>
             {q.input && (
               <textarea ref={field} value={text} onChange={(e) => setText(e.target.value)} rows={2}
-                        aria-label={q.mustType !== undefined ? q.mustTypeLabel ?? "The workspace's name" : undefined}
+                        aria-label={q.mustType !== undefined ? q.mustTypeLabel ?? tr("The workspace's name") : undefined}
                         onKeyDown={(e) => {
                           if (e.key !== "Enter" || e.shiftKey) return;
                           e.preventDefault();
@@ -116,11 +118,11 @@ export function DialogHost() {
             )}
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" onClick={() => answer(q.input ? null : false)}
-                      className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Cancel</button>
+                      className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">{tr("Cancel")}</button>
               <button type="button" ref={yes} onClick={() => answer(q.input ? text : true)}
                       disabled={q.mustType !== undefined && !matchesTyped(q, text)}
                       className={`rounded px-3 py-1.5 text-sm text-white disabled:opacity-40 ${q.danger ? "bg-red-600 hover:bg-red-700" : "bg-slate-900 hover:bg-slate-800"}`}>
-                {q.mustType !== undefined ? "I understand, do it" : q.input ? "OK" : q.danger ? "Yes, go ahead" : "OK"}
+                {q.mustType !== undefined ? tr("I understand, do it") : q.input ? tr("OK") : q.danger ? tr("Yes, go ahead") : tr("OK")}
               </button>
             </div>
           </div>
@@ -132,7 +134,7 @@ export function DialogHost() {
                className={`pointer-events-auto flex items-start gap-2 rounded border px-3 py-2 text-sm shadow ${
                  n.kind === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-slate-200 bg-white text-slate-800"}`}>
             <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{n.text}</span>
-            <button type="button" onClick={() => dismiss(n.id)} aria-label="Dismiss" className="text-slate-400 hover:text-slate-700">×</button>
+            <button type="button" onClick={() => dismiss(n.id)} aria-label={tr("Dismiss")} className="text-slate-400 hover:text-slate-700">×</button>
           </div>
         ))}
       </div>
