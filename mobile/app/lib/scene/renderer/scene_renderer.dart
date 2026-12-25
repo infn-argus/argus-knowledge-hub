@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vector_math/vector_math.dart' as vm show Matrix4;
 
 import '../camera.dart';
 import '../shapes.dart';
@@ -26,6 +27,9 @@ abstract class SceneRenderer {
 
   /// What is selected stands out in [colour]; null: nothing is.
   void select(String? uid, int colour);
+
+  /// Draws a record, with all it holds, moved from where the scene has it; null: back there.
+  void carry(String uid, vm.Matrix4? by);
 
   /// The record at a point of the view, a room or a zone only when nothing else is there.
   String? pick(Offset at, Size view, OrbitCamera camera);

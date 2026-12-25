@@ -47,9 +47,12 @@ class ShapeBatch {
 
 /// Line segments of one colour in one layer: pairs of points.
 class ShapeLines {
-  ShapeLines(this.rgb, this.layer);
+  ShapeLines(this.rgb, this.layer, [this.entity]);
   final int rgb;
   final String layer;
+
+  /// The entity they are of, when it can be moved; otherwise they are of many.
+  final String? entity;
   final List<double> points = [];
 }
 
@@ -124,8 +127,18 @@ class SceneShapes {
       return top.layer != null && layers.contains(top.layer) ? top.layer! : 'devices';
     }
 
+    // On its own, or in something that can be moved.
+    bool movable(SceneEntity e) {
+      SceneEntity? x = e;
+      for (var n = 0; n < 8 && x != null && x.parent != x.id; n++) {
+        if (x.movable) return true;
+        x = byId[x.parent];
+      }
+      return false;
+    }
+
     final batches = <(Object, String, bool, bool, bool, bool, bool), ShapeBatch>{};
-    final lines = <(int, String), ShapeLines>{};
+    final lines = <(int, String, String?), ShapeLines>{};
     final models = <String, ShapeModel>{};
     for (final e in doc.entities) {
       final geometry = doc.geometries[e.geometry[representation] ?? e.geometry.values.firstOrNull];
@@ -145,7 +158,8 @@ class SceneShapes {
       }
 
       void line(ScenePart p, List<Vector3> pts, int rgb, {bool closed = false}) {
-        final l = lines.putIfAbsent((rgb, layer), () => ShapeLines(rgb, layer));
+        final whose = movable(e) ? e.id : null;
+        final l = lines.putIfAbsent((rgb, layer, whose), () => ShapeLines(rgb, layer, whose));
         for (var k = 0; k + 1 < pts.length + (closed ? 1 : 0); k++) {
           final a = m.transformed3(pts[k]), b = m.transformed3(pts[(k + 1) % pts.length]);
           l.points.addAll([a.x, a.y, a.z, b.x, b.y, b.z]);

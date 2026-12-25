@@ -516,10 +516,12 @@ class LocationRepository {
     return IndoorInfo(
         placeUid: place['uid']?.toString(),
         placeName: place['name']?.toString(),
+        levelUid: _map(p['level'])['uid']?.toString(),
         levelName: _map(p['level'])['name']?.toString(),
         plan: _planRef(p['plan']),
         x: _d(p['x']),
         y: _d(p['y']),
+        rotation: _d(p['rotation']),
         chain: [for (final c in _list(r['in']).map(_map)) '${c['name']}'],
         chainUids: [for (final c in _list(r['in']).map(_map)) '${c['uid']}'],
         contents: _list(r['contents']).length);
@@ -618,10 +620,12 @@ class LocationRepository {
   Future<Uint8List> geometryBlob(String sha256) => _api.getBytes('/v1/geometry/blobs/$sha256');
 
   /// Place the record at a point of a plan (in [placeUid], or the place it is in now, or the plan's place). A plan
-  /// placed on the map gives it its position too.
-  Future<void> placeOnPlan(String uid, {required String planUid, required double x, required double y, String? placeUid}) =>
+  /// placed on the map gives it its position too. [rotation]: the way it faces, degrees clockwise from the plan's up;
+  /// left out, nobody has said.
+  Future<void> placeOnPlan(String uid, {required String planUid, required double x, required double y, String? placeUid,
+          String? levelUid, double? rotation}) =>
       _api.json((c) => c.invokeAPI('/v1/assets/$uid/indoors', 'PUT', [],
-          {'plan_uid': planUid, 'x': x, 'y': y, 'place_uid': ?placeUid}, {}, {}, 'application/json'));
+          {'plan_uid': planUid, 'x': x, 'y': y, 'place_uid': ?placeUid, 'level_uid': ?levelUid, 'rotation': ?rotation}, {}, {}, 'application/json'));
 
   /// The records with a location in an area of the map — their positions, routes and outlines — that the person
   /// may see (the same rules as a list).

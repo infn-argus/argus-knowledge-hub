@@ -9,11 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
+import 'package:vector_math/vector_math.dart' as vm show Matrix4;
 
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../scene/camera.dart';
 import '../../scene/document.dart';
+import '../../scene/moving.dart';
 import '../../scene/renderer/scene_renderer.dart';
 import '../../scene/route.dart';
 import '../../scene/shapes.dart';
@@ -21,13 +23,14 @@ import '../../scene/tour.dart';
 import '../../scene/ways.dart';
 import '../../widgets/common.dart';
 import 'plan3d_marks.dart';
+import 'plan3d_move.dart';
 import 'plan3d_sheets.dart';
 import 'plan3d_tour.dart';
 
 /// A plan in 3D drawn by the app itself (docs/3d-architecture.md, P4; Settings → New 3D view). One finger turns the
-/// view, two move and zoom it, a tap says what a thing is and opens it; on foot or in flight a finger looks around and a
-/// thumb stick goes. A [tour] is followed from stop to stop, also over other plans. [focus] is selected and gone to when it opens
-/// ([inUid], the room or rack it is in, when it has no point of its own). [cannot] is told when this device cannot
+/// view, two move and zoom it, a tap says what a thing is and opens it, or takes it up to be put elsewhere; on foot or
+/// in flight a finger looks around and a thumb stick goes. A [tour] is followed from stop to stop, also over other
+/// plans. [focus] is selected and gone to when it opens ([inUid], the room or rack it is in, when it has no point of its own). [cannot] is told when this device cannot
 /// draw it: the web's page is shown instead.
 class NativePlan3D extends ConsumerStatefulWidget {
   const NativePlan3D({super.key, required this.planUid, this.focus, this.inUid, this.from, this.to, this.stepFree = false,
@@ -107,6 +110,20 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
   Set<String>? _layers;
   String? _picked;
 
+  /// A record being moved, and what goes with it.
+  Moving? _moving;
+  ({Set<String> uids, vm.Matrix4 by})? _carried;
+
+  /// From the finger on the floor to what it drags.
+  Vector3? _grip;
+
+  /// Where records were saved since [_stoodSince] was read: it is drawn so when it is drawn again.
+  final _stood = <String, Stood>{};
+  SceneDocument? _stoodSince;
+
+  /// The document the engine has: what is moved is drawn from where that has it.
+  SceneDocument? _engineHas;
+
   /// Relations as lines: of what is selected, or all when nothing is.
   bool _lines = false;
   late String? _from = widget.from, _to = widget.to;
@@ -167,7 +184,9 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
     } catch (_) {
       // Without the drawing the things on the plan are still worth seeing.
     }
-    final shapes = SceneShapes.of(doc, representation: 'detailed');
+    if (!identical(doc, _stoodSince)) _stood.clear();
+    final now = _stood.entries.fold(doc, (d, s) => d.standing(s.key, s.value));
+    final shapes = SceneShapes.of(now, representation: 'detailed');
     try {
       await _renderer.start();
       if (_gone || !identical(_loading, doc)) return;
@@ -182,6 +201,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
     final first = _shapes == null, asked = [widget.focus, widget.inUid].where((u) => u != null && shapes.boxOf(u) != null).firstOrNull;
     setState(() {
       _shapes = shapes;
+      _engineHas = now;
       _layers ??= {for (final l in doc.layers) if (l.on && !_offAtFirst.contains(l.id)) l.id, 'devices'};
       if (first) _picked = asked;
       _drawn = true;
@@ -189,18 +209,19 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
     if (_camera case final c?) _renderer.look(c);
     _renderer.showLayers(_layers!);
     _light();
-    unawaited(_models(shapes));
+    if (_moving case final m?) _put3d(m);
+    unawaited(_models(shapes, doc));
     // For ways without a network, kept with the plan.
     unawaited(ref.read(locationRepositoryProvider).waysKept(widget.planUid).then<void>((_) {}, onError: (_) {}));
     if (first && _from != null && _to != null) unawaited(_findWay());
   }
 
   /// The uploaded models, one after the other; one that cannot be had stays a box of its size.
-  Future<void> _models(SceneShapes shapes) async {
+  Future<void> _models(SceneShapes shapes, SceneDocument doc) async {
     for (final m in shapes.models) {
       try {
         final file = await ref.read(locationRepositoryProvider).geometryBlob(m.sha256);
-        if (_gone || !identical(_shapes, shapes)) return;
+        if (_gone || !identical(_loading, doc)) return;
         await _renderer.addModel(m.sha256, file);
       } catch (_) {
         if (_gone) return;
@@ -462,8 +483,126 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
   }
 
   void _select(String? uid) {
+    // Another one chosen: the move of the one before is dropped.
+    if (_moving != null && _moving!.uid != uid) _leaveMove();
     setState(() => _picked = uid);
     _light();
+  }
+
+  /// Takes up the record selected, to put it elsewhere.
+  void _takeUp(String uid) {
+    final from = Standing.of(_shapes!.document, uid);
+    if (from == null) return;
+    // What was said of the move before would lie over the buttons of this one.
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    _halt();
+    _put3d(Moving(uid, from, from));
+  }
+
+  /// Draws a move where it is now.
+  void _put3d(Moving m) {
+    final doc = _shapes!.document, e = doc.byRecord[m.uid];
+    if (e == null) return;
+    final t = m.to.on(doc, e), yaw = m.to.yaw(e);
+    setState(() {
+      _moving = m;
+      _carried = (uids: _carried?.uids ?? doc.heldBy(m.uid).uids, by: carrying(e, t, yaw));
+    });
+    _draw(m.uid, t, yaw);
+  }
+
+  void _draw(String uid, Vector3 t, double yaw) {
+    final e = _engineHas?.byRecord[uid];
+    if (e != null) _renderer.carry(uid, e.t == t && e.yaw == yaw ? null : carrying(e, t, yaw));
+  }
+
+  void _leaveMove() {
+    final m = _moving, e = m == null ? null : _shapes!.document.byRecord[m.uid];
+    if (e == null) return;
+    _draw(m!.uid, e.t, e.yaw);
+    setState(() {
+      _moving = null;
+      _carried = null;
+    });
+  }
+
+  /// A touch while something is moved: it goes to that point of its floor.
+  void _touchedFloor(Offset at) {
+    final m = _moving!, doc = _shapes!.document;
+    if (m.saving) return;
+    final p = _camera!.onFloor(at, _size, doc.byRecord[m.uid]!.t.y);
+    if (p != null) _put3d(m.put(m.to.at(doc, p.x, p.z)));
+  }
+
+  /// Whether a finger put down there is on what is being moved, or so near that it is meant.
+  bool _grab(Offset at) {
+    final m = _moving;
+    if (m == null || m.saving) return false;
+    final doc = _shapes!.document, e = doc.byRecord[m.uid]!, here = m.to.on(doc, e), seen = _camera!.project(here, _size);
+    if ((seen == null || (seen - at).distance > 36) && !_carried!.uids.contains(_renderer.pick(at, _size, _camera!))) return false;
+    final p = _camera!.onFloor(at, _size, e.t.y);
+    _grip = p == null ? null : here - p;
+    return _grip != null;
+  }
+
+  void _drag(Offset at) {
+    final m = _moving, grip = _grip;
+    if (m == null || grip == null || m.saving) return;
+    final doc = _shapes!.document, p = _camera!.onFloor(at, _size, doc.byRecord[m.uid]!.t.y);
+    if (p != null) _put3d(m.put(m.to.at(doc, p.x + grip.x, p.z + grip.z)));
+  }
+
+  /// Saves it as its new place: it stays in its room and on its floor, only its point and the way it faces change.
+  Future<void> _saveMove() async {
+    final m = _moving!, e = _shapes!.document.byRecord[m.uid]!, places = ref.read(locationRepositoryProvider);
+    final read = ref.read(planScene3dProvider(widget.planUid)).value;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _moving = Moving(m.uid, m.from, m.to, saving: true));
+    var placeUid = e.placement?.placeUid, levelUid = e.placement?.levelUid;
+    try {
+      if (e.placement == null) {
+        final now = await places.indoors(m.uid);
+        (placeUid, levelUid) = (now.placeUid, now.levelUid);
+      }
+      await places.placeOnPlan(m.uid, planUid: widget.planUid, x: m.to.savedX, y: m.to.savedY,
+          placeUid: placeUid, levelUid: levelUid, rotation: m.to.rotation);
+    } catch (p) {
+      if (!_gone) setState(() => _moving = Moving(m.uid, m.from, m.to, problem: p is Problem ? p.message : 'ARGUS did not answer.'));
+      return;
+    }
+    if (_gone) return;
+    ref.invalidate(planInfoProvider(widget.planUid));
+    ref.invalidate(indoorProvider(m.uid));
+    ref.invalidate(assetLocationProvider(m.uid));
+    messenger.showSnackBar(SnackBar(content: Text('${_shapes!.document.record(m.uid)?.title ?? 'It'} was moved.')));
+    // The plan is read again, so that the copy kept on the phone has it too; the server may stand it a little
+    // differently (in line with a beam, against a wall), and what it says is what is drawn.
+    final here = _settled(m.uid, (t: m.to.on(_shapes!.document, e), yaw: m.to.yaw(e),
+        placement: (placeUid: placeUid, levelUid: levelUid, x: m.to.savedX, y: m.to.savedY, rotation: m.to.rotation)), read);
+    try {
+      final said = (await places.scene3d(widget.planUid)).byRecord[m.uid];
+      // Meanwhile it may have been taken up again.
+      if (said == null || _gone || _moving != null || !identical(_stood[m.uid], here)) return;
+      if ((said.t - here.t).length > 0.001 || (said.yaw - here.yaw).abs() > 0.001) {
+        _settled(m.uid, (t: said.t, yaw: said.yaw, placement: said.placement), read);
+      }
+    } catch (_) {
+      // It was saved all the same.
+    }
+  }
+
+  /// What was moved stands there now, whatever [read], the document read before, says.
+  Stood _settled(String uid, Stood s, SceneDocument? read) {
+    if (!identical(read, _stoodSince)) _stood.clear();
+    _stoodSince = read;
+    _stood[uid] = s;
+    _draw(uid, s.t, s.yaw);
+    setState(() {
+      _shapes = SceneShapes.of(_shapes!.document.standing(uid, s), representation: 'detailed');
+      _moving = null;
+      _carried = null;
+    });
+    return s;
   }
 
   /// Chosen by its name: shown even where its layer was off, and gone to.
@@ -608,17 +747,23 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
       unawaited(Future.microtask(() => _gone ? null : _follow()));
     }
     final stop = tour?.stops[_at];
-    return Scaffold(
+    return PopScope(
+      // Going back while something is moved leaves the move first.
+      canPop: _moving == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _moving?.saving == false) _leaveMove();
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(doc?.name ?? '3D'), actions: [
         if (shapes != null) ...[
-          if (tours.isNotEmpty && tour == null)
+          if (tours.isNotEmpty && tour == null && _moving == null)
             IconButton(
               key: const Key('plan3d-tours'),
               tooltip: 'Tours',
               icon: const Icon(Icons.tour_outlined),
               onPressed: () => _tours(tours),
             ),
-          IconButton(
+          if (_moving == null) IconButton(
             key: const Key('plan3d-find'),
             tooltip: 'Find on this plan',
             icon: const Icon(Icons.search),
@@ -659,7 +804,9 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
                       content: Text(asked.hasError ? 'The tour could not be opened.' : 'This tour is not there, or is not for you to see.'),
                       actions: [TextButton(onPressed: _leaveTour, child: const Text('Close'))],
                     ),
-                  if (_route case final route?)
+                  if (_moving case final m?)
+                    _movePanel(shapes.document, m)
+                  else if (_route case final route?)
                     RoutePanel(
                       answer: route,
                       planUid: widget.planUid,
@@ -684,9 +831,23 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
                           : () => _goToThing(shapes.boxOf(_picked!)!),
                       wayThere: () => _wayTo(_picked!),
                       relations: () => _relations(_picked!),
+                      move: shapes.document.byRecord[_picked!]?.movable != true || !_drawn ? null : () => _takeUp(_picked!),
                       close: () => _select(null),
                     ),
                 ]),
+    ));
+  }
+
+  Widget _movePanel(SceneDocument doc, Moving m) {
+    final e = doc.byRecord[m.uid]!;
+    return MovePanel(
+      moving: m,
+      title: doc.record(m.uid)?.title ?? 'it',
+      metres: m.to.metresFrom(m.from, doc),
+      facing: m.to.facing(e),
+      turn: (by) => _put3d(m.put(m.to.turned(e, by))),
+      save: _saveMove,
+      cancel: _leaveMove,
     );
   }
 
@@ -728,7 +889,9 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
           look: _byHand,
           around: _mode == ViewMode.orbit,
           touched: _touched,
-          tapped: (at) => _select(_renderer.pick(at, box.biggest, _camera!)),
+          tapped: (at) => _moving != null ? _touchedFloor(at) : _select(_renderer.pick(at, box.biggest, _camera!)),
+          grab: _grab,
+          drag: _drag,
           child: Stack(children: [
             Positioned.fill(child: ColoredBox(color: const Color(0xffeef2f7), child: _drawn ? _renderer.view(context, failed: _cannot) : const Center(child: CircularProgressIndicator()))),
             Positioned.fill(
@@ -742,6 +905,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
                   relations: !_lines || _route != null ? const [] : _picked == null ? shapes.document.relations : shapes.document.relationsOf(_picked!),
                   way: _way2d(_route),
                   also: stop?.also ?? const [],
+                  carried: _carried,
                   style: Theme.of(context).textTheme.labelLarge!,
                 ),
               )),
@@ -801,7 +965,11 @@ class _ModeButton extends StatelessWidget {
 /// One finger turns, two move and zoom, a tap touches. Not [around]: on foot or in flight, a finger looks around.
 class _Gestures extends StatefulWidget {
   const _Gestures({required this.camera, required this.size, required this.look, required this.around, required this.touched,
-      required this.tapped, required this.child});
+      required this.tapped, required this.grab, required this.drag, required this.child});
+
+  /// Whether a finger put down there takes hold of something, which [drag] then takes along.
+  final bool Function(Offset) grab;
+  final void Function(Offset) drag;
 
   final OrbitCamera Function() camera;
   final Size size;
@@ -819,14 +987,23 @@ class _Gestures extends StatefulWidget {
 
 class _GesturesState extends State<_Gestures> {
   double _scale = 1;
+  Offset _down = Offset.zero;
+  bool _holding = false;
 
   @override
-  Widget build(BuildContext context) => Listener(onPointerDown: (_) => widget.touched(), child: GestureDetector(
+  Widget build(BuildContext context) => Listener(onPointerDown: (e) {
+        _down = e.localPosition;
+        widget.touched();
+      }, child: GestureDetector(
         key: const Key('plan3d-surface'),
         behavior: HitTestBehavior.opaque,
         onTapUp: (d) => widget.tapped(d.localPosition),
-        onScaleStart: (_) => _scale = 1,
+        onScaleStart: (d) {
+          _scale = 1;
+          _holding = d.pointerCount == 1 && widget.grab(_down);
+        },
         onScaleUpdate: (d) {
+          if (_holding && d.pointerCount == 1) return widget.drag(d.localFocalPoint);
           final c = widget.camera();
           if (!widget.around) return widget.look(c.lookedAround(d.focalPointDelta));
           if (d.pointerCount < 2) {
@@ -842,11 +1019,13 @@ class _GesturesState extends State<_Gestures> {
 
 /// What is selected: its name and type, and the ways on.
 class _About extends StatelessWidget {
-  const _About({required this.document, required this.uid, required this.goTo, required this.wayThere, required this.relations, required this.close});
+  const _About({required this.document, required this.uid, required this.goTo, required this.wayThere, required this.relations, required this.move, required this.close});
 
   final SceneDocument document;
   final String uid;
-  final VoidCallback? goTo;
+
+  /// [move]: null when this person may not, or not on this plan.
+  final VoidCallback? goTo, move;
   final VoidCallback wayThere, relations, close;
 
   @override
@@ -884,6 +1063,7 @@ class _About extends StatelessWidget {
               FilledButton(key: const Key('plan3d-open'), onPressed: () => context.push('/asset/$uid'), child: const Text('Open')),
               if (goTo != null) TextButton(key: const Key('plan3d-goto'), onPressed: goTo, child: const Text('Go to it')),
               TextButton(key: const Key('plan3d-way'), onPressed: wayThere, child: const Text('How do I get there?')),
+              if (move != null) TextButton(key: const Key('plan3d-move'), onPressed: move, child: const Text('Move it')),
               if (related > 0) TextButton(key: const Key('plan3d-relations'), onPressed: relations, child: Text('Relations ($related)')),
               if (rack != null)
                 TextButton(

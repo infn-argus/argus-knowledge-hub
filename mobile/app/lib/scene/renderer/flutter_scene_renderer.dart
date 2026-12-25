@@ -21,6 +21,16 @@ class _Drawn {
   final ShapeBatch batch;
 }
 
+/// What was drawn for one record and all it holds, and what takes it from where the scene has it to where it is shown.
+class _Carried {
+  _Carried(this.uids, {required this.parts, required this.models, required this.lines});
+  final Set<String> uids;
+  final List<(InstancedMesh, int, ShapePlace)> parts;
+  final List<(Node, ShapePlace)> models;
+  final List<Node> lines;
+  vm.Matrix4 by = vm.Matrix4.identity();
+}
+
 class FlutterSceneRenderer implements SceneRenderer {
   Scene? _scene;
   final _controller = SceneViewController();
@@ -30,6 +40,10 @@ class FlutterSceneRenderer implements SceneRenderer {
   final _models = <String, List<(Node, ShapePlace)>>{};
   final _modelOf = <Node, ShapePlace>{};
   final _layerOf = <Node, String>{};
+  final _linesOf = <String, List<Node>>{};
+
+  /// What is drawn away from where the scene has it.
+  final _carried = <String, _Carried>{};
   Set<String>? _shown;
   Node? _outline;
   SceneShapes? _shapes;
@@ -72,6 +86,7 @@ class FlutterSceneRenderer implements SceneRenderer {
     for (final l in shapes.lines) {
       final node = _lines(Float32List.fromList(l.points), l.rgb, 0.02);
       _layerOf[node] = l.layer;
+      if (l.entity case final e?) (_linesOf[e] ??= []).add(node);
       scene.add(node);
     }
     for (final m in shapes.models) {
@@ -154,8 +169,38 @@ class FlutterSceneRenderer implements SceneRenderer {
     final box = uid == null ? null : _shapes?.boxOf(uid);
     if (box != null) {
       _outline = _lines(_edgesOf(box), colour, math.max(0.02, box.size.length * 0.004));
+      for (final c in _carried.values) {
+        if (c.uids.contains(uid)) _outline!.localTransform = c.by;
+      }
       _scene?.add(_outline!);
     }
+    _redraw();
+  }
+
+  @override
+  void carry(String uid, vm.Matrix4? by) {
+    final shapes = _shapes;
+    if (shapes == null) return;
+    // Which parts are its own is looked up once: a finger dragging it asks for this at every frame.
+    final c = _carried[uid] ??= () {
+      final held = shapes.document.heldBy(uid);
+      return _Carried(held.uids,
+          parts: [for (final d in _drawn) for (final (k, p) in d.batch.places.indexed) if (held.ids.contains(p.entity)) (d.mesh, k, p)],
+          models: [for (final MapEntry(key: node, value: p) in _modelOf.entries) if (held.ids.contains(p.entity)) (node, p)],
+          lines: [for (final id in held.ids) ...?_linesOf[id]]);
+    }();
+    final to = c.by = by ?? vm.Matrix4.identity();
+    if (by == null) _carried.remove(uid);
+    for (final (mesh, k, p) in c.parts) {
+      mesh.setInstanceTransform(k, to.multiplied(p.at));
+    }
+    for (final (node, p) in c.models) {
+      node.localTransform = to.multiplied(p.at);
+    }
+    for (final node in c.lines) {
+      node.localTransform = to;
+    }
+    if (c.uids.contains(_selected)) _outline?.localTransform = to;
     _redraw();
   }
 
@@ -246,6 +291,8 @@ class FlutterSceneRenderer implements SceneRenderer {
     _models.clear();
     _modelOf.clear();
     _layerOf.clear();
+    _linesOf.clear();
+    _carried.clear();
   }
 
   @override

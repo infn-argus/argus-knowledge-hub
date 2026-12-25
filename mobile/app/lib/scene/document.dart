@@ -3,7 +3,7 @@
 /// Unknown fields are ignored (§5.7).
 library;
 
-import 'package:vector_math/vector_math.dart' show Vector3;
+import 'package:vector_math/vector_math.dart' show Matrix4, Quaternion, Vector3;
 
 Map<String, Object?> _map(Object? o) => o is Map ? o.cast<String, Object?>() : const {};
 List<Object?> _list(Object? o) => o is List ? o : const [];
@@ -92,6 +92,9 @@ class SceneGeometry {
   final SceneBounds? bounds;
 }
 
+/// Where a record was placed, as saved: its room and floor, its point on the plan, the way it faces.
+typedef ScenePlacement = ({String? placeUid, String? levelUid, double? x, double? y, double? rotation});
+
 class SceneEntity {
   SceneEntity(Map<String, Object?> m)
       : id = m['id'] as String? ?? '',
@@ -108,7 +111,28 @@ class SceneEntity {
         selectable = _map(m['flags'])['selectable'] != false,
         area = _map(m['flags'])['area'] == true,
         onPlan = m['on_plan'] as String?,
-        restricted = _map(m['state'])['restricted'] as String?;
+        restricted = _map(m['state'])['restricted'] as String?,
+        movable = _list(m['actions']).contains('move') && m['on_plan'] == null,
+        placement = _placed(m['placement']);
+
+  /// The same, standing at [t] and facing [yaw], as [placement] says when it was saved so.
+  SceneEntity.moved(SceneEntity e, this.t, this.yaw, [ScenePlacement? placement])
+      : id = e.id, kind = e.kind, parent = e.parent, record = e.record, layer = e.layer, uncertaintyM = e.uncertaintyM,
+        q = e.q == null ? null : _turned(e.q!, yaw - e.yaw), geometry = e.geometry, role = e.role, selectable = e.selectable,
+        area = e.area, onPlan = e.onPlan, restricted = e.restricted, movable = e.movable, placement = placement ?? e.placement;
+
+  static List<double> _turned(List<double> q, double by) {
+    if (q.length != 4) return q;
+    final r = Quaternion.axisAngle(Vector3(0, 1, 0), by) * Quaternion(q[0], q[1], q[2], q[3]);
+    return [r.x, r.y, r.z, r.w];
+  }
+
+  static ScenePlacement? _placed(Object? o) {
+    if (o is! Map) return null;
+    final m = _map(o);
+    double? n(String k) => m[k] is num ? (m[k]! as num).toDouble() : null;
+    return (placeUid: m['place_uid'] as String?, levelUid: m['level_uid'] as String?, x: n('x'), y: n('y'), rotation: n('rotation'));
+  }
 
   final String id, kind, parent;
   final SceneRecord? record;
@@ -131,6 +155,10 @@ class SceneEntity {
 
   /// Why a room or a zone is not entered freely.
   final String? restricted;
+
+  /// Whether this person may move it on this plan: the server says. One placed on another plan is moved on that one.
+  final bool movable;
+  final ScenePlacement? placement;
 }
 
 class SceneTicket {
@@ -159,6 +187,7 @@ class SceneDocument {
         width = _num(_map(_map(m['frame'])['extent'])['w']),
         depth = _num(_map(_map(m['frame'])['extent'])['d']),
         scaleFrom = _map(_map(m['frame'])['scale'])['from'] as String?,
+        metresPerUnit = _num(_map(_map(m['frame'])['scale'])['metres_per_px']),
         layers = [
           for (final l in _list(m['layers']).map(_map))
             (id: l['id'] as String? ?? '', label: l['label'] as String? ?? '', on: l['on'] != false),
@@ -187,6 +216,38 @@ class SceneDocument {
     }
   }
 
+  /// The same with a record, and what it holds, moved.
+  SceneDocument._moved(SceneDocument d, SceneEntity e, SceneEntity to, Matrix4 by, Set<String> held)
+      : name = d.name, contract = d.contract, width = d.width, depth = d.depth, scaleFrom = d.scaleFrom,
+        metresPerUnit = d.metresPerUnit, layers = d.layers, geometries = d.geometries, records = d.records,
+        tickets = d.tickets, relations = d.relations, selected = d.selected,
+        entities = [for (final x in d.entities) identical(x, e) ? to : x],
+        anchors = {for (final a in d.anchors.entries) a.key: held.contains(a.key) ? by.transformed3(a.value) : a.value};
+
+  /// With what [e] is standing as [to] says; [by] takes it there from where it is.
+  SceneDocument moved(SceneEntity e, SceneEntity to, Matrix4 by) => SceneDocument._moved(this, e, to, by, heldBy(e.record!.uid).uids);
+
+  /// What moves with a record: the ids of its entity and of all it holds, and their records.
+  ({Set<String> ids, Set<String> uids}) heldBy(String uid) {
+    final e = byRecord[uid];
+    if (e == null) return (ids: const {}, uids: {uid});
+    final ids = {e.id}, uids = {uid};
+    for (var before = 0; before < ids.length;) {
+      before = ids.length;
+      for (final x in entities) {
+        if (ids.contains(x.parent)) ids.add(x.id);
+      }
+    }
+    for (final x in entities) {
+      if (!ids.contains(x.id)) continue;
+      if (x.record != null) uids.add(x.record!.uid);
+      for (final g in x.geometry.values) {
+        uids.addAll([for (final p in geometries[g]?.parts ?? const <ScenePart>[]) ?p.record]);
+      }
+    }
+    return (ids: ids, uids: uids);
+  }
+
   final String? name;
   final String contract;
 
@@ -195,6 +256,9 @@ class SceneDocument {
 
   /// `map` when the plan is placed on the map; otherwise its scale is not measured.
   final String? scaleFrom;
+
+  /// How many metres one unit of the plan's drawing is.
+  final double metresPerUnit;
   final List<({String id, String label, bool on})> layers;
   final Map<String, SceneGeometry> geometries;
   final List<SceneEntity> entities;
