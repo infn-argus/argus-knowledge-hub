@@ -108,4 +108,21 @@ describe("the 3D page", () => {
     expect(gone).toBeLessThan(4);
     size.forEach((x) => x.mockRestore());
   });
+
+  it("the view reset on foot turns about the middle of the plan: walking again starts there", async () => {
+    const size = [vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(900), vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600)];
+    const { w, d } = doc.frame.extent;
+    scene3d.mockResolvedValue(doc);
+    open();
+    const walk = await screen.findByRole("button", { name: "Walk" });
+    const down = () => waitFor(() => expect(drawn.camera!.position.y).toBeCloseTo(1.65, 2), { timeout: 4000 });
+    fireEvent.click(walk);
+    await down();
+    fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+    await waitFor(() => expect(drawn.camera!.position.y).toBeGreaterThan(20));
+    fireEvent.click(walk);
+    await down();
+    expect(Math.hypot(drawn.camera!.position.x - w / 2, drawn.camera!.position.z - (d / 2 + 5))).toBeLessThan(1);
+    size.forEach((x) => x.mockRestore());
+  });
 });

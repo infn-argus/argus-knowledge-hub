@@ -199,9 +199,14 @@ export default function Plan3DPage() {
     const base = doc.entities.find((e) => e.kind === "wall")?.pose.t[1] ?? 0;
     const floorY = base ? base + 0.01 : 0;
     const fw = model.widthPx * model.mpp, fd = model.heightPx * model.mpp;
+    // The view on its way from one place to another.
+    let glide: { t0: number; from: [THREE.Vector3, THREE.Vector3]; to: [THREE.Vector3, THREE.Vector3] } | null = null;
     // The whole floor in view, from the south and above, whatever the shape of the window: the distance at which
     // its width fits the horizontal field and its depth the vertical one, with a margin.
     const reset = () => {
+      walker.current = null;      // on foot no more: the centre set here stays
+      glide = null;
+      walking.current = null;
       setMode("orbit");
       const half = THREE.MathUtils.degToRad(camera.fov / 2);
       const across = (fw / 2) / (Math.tan(half) * camera.aspect);
@@ -280,7 +285,6 @@ export default function Plan3DPage() {
     const badges = badgesOf(scene, byUid, count, doc.styles.has_open_ticket?.colour);
     // Going to something: it becomes the centre the view turns around, seen from the same side, close enough to
     // fill the view.
-    let glide: { t0: number; from: [THREE.Vector3, THREE.Vector3]; to: [THREE.Vector3, THREE.Vector3] } | null = null;
     const view = (position: THREE.Vector3, target: THREE.Vector3) => {
       glide = { t0: performance.now(), from: [walker.current?.ahead() ?? controls.target.clone(), camera.position.clone()], to: [target, position] };
     };
@@ -447,7 +451,7 @@ export default function Plan3DPage() {
     const own = walkerOf(w.camera, w.canvas, w.floorY, mode);
     walker.current = own;
     return () => {
-      w.controls.target.copy(own.ahead());
+      if (walker.current === own) w.controls.target.copy(own.ahead());      // unless the view was reset
       w.controls.enabled = true;
       own.dispose();
       walker.current = null;
