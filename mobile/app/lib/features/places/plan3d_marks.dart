@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
+import 'package:vector_math/vector_math.dart' as vm show Matrix4;
 
 import '../../scene/camera.dart';
 import '../../scene/document.dart';
@@ -24,7 +25,7 @@ List<Vector3> relationArc(Vector3 a, Vector3 b, [int n = 24]) {
 /// name of what is selected.
 class Plan3DMarks extends CustomPainter {
   Plan3DMarks({required this.shapes, required this.camera, required this.picked, required this.layers, required this.relations,
-      required this.way, this.also = const [], required this.style});
+      required this.way, this.also = const [], this.carried, required this.style});
 
   final SceneShapes shapes;
   final OrbitCamera camera;
@@ -36,7 +37,13 @@ class Plan3DMarks extends CustomPainter {
   final List<(double, double)> way;
   /// Other records a stop of a tour points out.
   final List<String> also;
+
+  /// What is being moved: the records that go, and what takes them from where the scene has them.
+  final ({Set<String> uids, vm.Matrix4 by})? carried;
   final TextStyle style;
+
+  /// A point of a record, where it is drawn now.
+  Vector3 _now(String? uid, Vector3 p) => carried != null && carried!.uids.contains(uid) ? carried!.by.transformed3(p) : p;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -80,7 +87,7 @@ class Plan3DMarks extends CustomPainter {
     for (final r in relations) {
       final a = anchors[r.from], b = anchors[r.to];
       if (a == null || b == null) continue;
-      final curve = relationArc(a, b), colour = Color(0xff000000 | rgbOf(r.colour));
+      final curve = relationArc(_now(r.from, a), _now(r.to, b)), colour = Color(0xff000000 | rgbOf(r.colour));
       _line(canvas, size, curve, Paint()..color = colour..strokeWidth = 2.5..strokeCap = StrokeCap.round);
       final at = relations.length > labelled ? null : camera.project(curve[curve.length ~/ 2], size);
       if (at == null) continue;
@@ -100,7 +107,7 @@ class Plan3DMarks extends CustomPainter {
     for (final t in doc.tickets) {
       final uid = uidOf(t.at), box = uid == null || uid == picked ? null : shapes.boxOf(uid);
       if (box == null || !layers.contains(doc.byRecord[uid]?.layer ?? 'devices')) continue;
-      final at = camera.project(box.centre..y = box.max.y + 0.3, size);
+      final at = camera.project(_now(uid, box.centre..y = box.max.y + 0.3), size);
       if (at == null) continue;
       final k = marks.indexWhere((m) => (m.$1 - at).distance < 20);
       k < 0 ? marks.add((at, 1)) : marks[k] = (marks[k].$1, marks[k].$2 + 1);
@@ -114,7 +121,7 @@ class Plan3DMarks extends CustomPainter {
 
   void _also(Canvas canvas, Size size) {
     for (final uid in also) {
-      final box = uid == picked ? null : shapes.boxOf(uid), at = box == null ? null : camera.project(box.centre..y = box.max.y, size);
+      final box = uid == picked ? null : shapes.boxOf(uid), at = box == null ? null : camera.project(_now(uid, box.centre..y = box.max.y), size);
       if (at == null) continue;
       canvas
         ..drawCircle(at, 7, Paint()..color = Colors.white)
@@ -131,7 +138,7 @@ class Plan3DMarks extends CustomPainter {
   void _selected(Canvas canvas, Size size) {
     final box = picked == null ? null : shapes.boxOf(picked!), record = picked == null ? null : shapes.document.record(picked!);
     if (box == null || record == null) return;
-    final at = camera.project(box.centre..y = box.max.y, size);
+    final at = camera.project(_now(picked, box.centre..y = box.max.y), size);
     if (at == null) return;
     final text = _text(record.title, style.copyWith(color: Colors.white), size.width * 0.7);
     final where = Rect.fromCenter(center: at - Offset(0, text.height / 2 + 16), width: text.width + 16, height: text.height + 8);
@@ -148,5 +155,5 @@ class Plan3DMarks extends CustomPainter {
   @override
   bool shouldRepaint(Plan3DMarks old) =>
       old.camera != camera || old.picked != picked || old.shapes != shapes || old.layers != layers || old.style != style ||
-      old.relations != relations || old.way != way || old.also != also;
+      old.relations != relations || old.way != way || old.also != also || old.carried != carried;
 }

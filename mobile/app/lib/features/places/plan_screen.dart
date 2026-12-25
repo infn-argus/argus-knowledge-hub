@@ -96,7 +96,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       final now = await ref.read(indoorProvider(asset).future).catchError((_) => const IndoorInfo());
       await ref.read(locationRepositoryProvider).placeOnPlan(asset,
           planUid: plan.ref.uid, x: double.parse(at.dx.toStringAsFixed(1)), y: double.parse(at.dy.toStringAsFixed(1)),
-          placeUid: now.placeUid);
+          placeUid: now.placeUid,
+          // Moved on the same plan it stays on its floor, facing the way it did.
+          levelUid: now.plan?.uid == plan.ref.uid ? now.levelUid : null,
+          rotation: now.plan?.uid == plan.ref.uid ? now.rotation : null);
       ref.invalidate(planInfoProvider(widget.planUid));
       ref.invalidate(indoorProvider(asset));
       ref.invalidate(assetLocationProvider(asset));

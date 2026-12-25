@@ -23,7 +23,7 @@ Map<String, Object?> _indoors({bool onPlan = true}) => {
       'placement': {
         'uid': 'ip1', 'place': {'uid': 'room-12', 'key': 'ROOM-12', 'name': 'Room 12', 'type': 'Area'},
         'level': {'uid': 'l0', 'name': 'Ground floor', 'ordinal': 0},
-        'plan': onPlan ? _plan : null, 'x': onPlan ? 250 : null, 'y': onPlan ? 125 : null, 'state': 'confirmed'},
+        'plan': onPlan ? _plan : null, 'x': onPlan ? 250 : null, 'y': onPlan ? 125 : null, 'rotation': onPlan ? 90 : null, 'state': 'confirmed'},
       'in': [
         {'uid': 'room-12', 'key': 'ROOM-12', 'name': 'Room 12', 'type': 'Area'},
         {'uid': 'hall-b1', 'key': 'HALL-B1', 'name': 'Hall B1', 'type': 'Area'},
@@ -67,6 +67,7 @@ void main() {
     expect(put['x'] as num, greaterThan(250), reason: 'in the plan\'s own pixels, right of where it was');
     expect(put['y'] as num, greaterThan(125));
     expect(put['place_uid'], 'room-12', reason: 'it stays in its room');
+    expect((put['level_uid'], put['rotation']), ('l0', 90), reason: 'on its floor, facing the way it did');
   });
 
   testWidgets('a record of a type with no map position still says where it is, and finds what else is there',

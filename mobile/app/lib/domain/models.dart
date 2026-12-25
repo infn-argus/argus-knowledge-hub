@@ -623,19 +623,23 @@ class IndoorInfo {
   const IndoorInfo(
       {this.placeUid,
       this.placeName,
+      this.levelUid,
       this.levelName,
       this.plan,
       this.x,
       this.y,
+      this.rotation,
       this.chain = const [],
       this.chainUids = const [],
       this.contents = 0});
 
   final String? placeUid;
   final String? placeName;
+  final String? levelUid;
   final String? levelName;
   final PlanRef? plan;
   final double? x, y;
+  final double? rotation; // the way it faces on the plan, degrees clockwise from its up; null: not said
   final List<String> chain; // the places it is in, nearest first (its room, the hall, the building)
   final List<String> chainUids;
   final int contents; // for a place: how many records are placed in it

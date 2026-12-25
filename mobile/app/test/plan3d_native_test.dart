@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -20,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:vector_math/vector_math.dart' show Vector3;
+import 'package:vector_math/vector_math.dart' as vm show Matrix4;
 
 import 'fake_server.dart';
 import 'harness.dart';
@@ -40,11 +42,15 @@ class _Renderer implements SceneRenderer {
   bool disposed = false;
   int loads = 0, unloads = 0;
 
+  /// Where what was moved is drawn: what takes it there from where the scene has it.
+  final carried = <String, vm.Matrix4>{};
+
   @override
   Future<void> start() async => cannot ? throw StateError('no graphics') : null;
   @override
   Future<void> load(SceneShapes shapes, {ui.Image? floor}) async {
     loads++;
+    carried.clear();
     this.shapes = shapes;
     // As the engine does: it reads the picture while it is given.
     this.floor = floor == null || floor.debugDisposed ? null : (floor.width, floor.height);
@@ -55,6 +61,8 @@ class _Renderer implements SceneRenderer {
   void showLayers(Set<String> layers) => this.layers = layers;
   @override
   void select(String? uid, int colour) => selected = uid;
+  @override
+  void carry(String uid, vm.Matrix4? by) => by == null ? carried.remove(uid) : carried[uid] = by;
   @override
   String? pick(Offset at, Size view, OrbitCamera camera) => touched;
   @override
@@ -753,5 +761,200 @@ void main() {
     await later(tester);
     await later(tester);
     expect(find.text('Round · 1 of 1'), findsOneWidget);
+  });
+
+  group('moving a record', () {
+    const rack = 'ee2e8ade-2fd2-5e2d-9b20-0a3f83c6da2c', put = 'PUT /v1/assets/$rack/indoors';
+
+    /// The room with its first rack placed, and movable for this person; [x], [y] and [rotation] as saved.
+    Map<String, Object?> room({double x = 200, double y = 150, double? rotation, List<double>? drawn}) {
+      final m = (jsonDecode(jsonEncode(_room)) as Map).cast<String, Object?>();
+      final e = (m['entities']! as List).cast<Map>().firstWhere((e) => e['id'] == 'asset:$rack');
+      e['actions'] = ['open', 'move', 'turn'];
+      e['placement'] = {'uid': 'pl-1', 'place_uid': 'room-1', 'level_uid': 'floor-1', 'x': x, 'y': y, 'rotation': rotation};
+      e['pose'] = {'t': drawn ?? [x / 10, 0, y / 10], 'yaw': -(rotation ?? 0) * math.pi / 180};
+      return m;
+    }
+
+    final surface = find.byKey(const Key('plan3d-surface'));
+    Future<void> press(WidgetTester tester, String key) async {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pump();
+    }
+
+    Future<(Running, _Renderer)> take(WidgetTester tester, {Map<String, http.Response> routes = const {}, double? rotation}) async {
+      final (app, renderer) = await open(tester, query: '?focus=$rack', scene: _json(room(rotation: rotation)), routes: routes);
+      await tester.pump(const Duration(seconds: 1));
+      await press(tester, 'plan3d-move');
+      expect(find.byKey(const Key('plan3d-moving')), findsOneWidget);
+      return (app, renderer);
+    }
+
+    /// Where a point of the floor is on the screen.
+    Offset seen(WidgetTester tester, _Renderer r, double x, double z) {
+      final box = tester.getRect(surface);
+      return box.topLeft + r.camera!.project(Vector3(x, 0, z), box.size)!;
+    }
+
+    Map<String, Object?> saved(Running app) =>
+        (jsonDecode(app.server.requests.lastWhere((r) => r.method == 'PUT').body) as Map).cast<String, Object?>();
+
+    testWidgets('is offered only for what this person may move here', (tester) async {
+      final (_, renderer) = await open(tester, query: '?focus=$rack');
+      expect(find.byKey(const Key('plan3d-about')), findsOneWidget);
+      expect(find.byKey(const Key('plan3d-move')), findsNothing, reason: 'the server does not say it may be moved');
+      expect(renderer.selected, rack);
+    });
+
+    testWidgets("one placed on another plan is moved there, not here", (tester) async {
+      final scene = room();
+      (scene['entities']! as List).cast<Map>().firstWhere((e) => e['id'] == 'asset:$rack')['on_plan'] = 'Control room plan';
+      await open(tester, query: '?focus=$rack', scene: _json(scene));
+      expect(find.textContaining('Placed on the plan Control room plan'), findsOneWidget);
+      expect(find.byKey(const Key('plan3d-move')), findsNothing);
+    });
+
+    testWidgets('a touch on the floor puts it there; saved, it stays, in its room and on its floor', (tester) async {
+      final (app, renderer) = await take(tester, routes: {put: _json(<String, Object?>{})});
+      expect(tester.widget<FilledButton>(find.byKey(const Key('plan3d-move-save'))).onPressed, isNull, reason: 'nothing to save yet');
+      await tester.tapAt(seen(tester, renderer, 21, 15.5));
+      await tester.pump();
+      final at = renderer.carried[rack]!.transformed3(Vector3(20, 0, 15));
+      expect((at.x - 21).abs() + (at.z - 15.5).abs(), lessThan(0.02));
+      expect(find.textContaining('1.1 m from where it was'), findsOneWidget);
+      expect(renderer.selected, rack, reason: 'what is touched meanwhile is not selected');
+
+      app.server.routes['GET /v1/plans/p1/scene3d'] = _json(room(x: 210, y: 155));
+      await press(tester, 'plan3d-move-save');
+      await settle(tester);
+      final body = saved(app);
+      expect((body['plan_uid'], body['place_uid'], body['level_uid']), ('p1', 'room-1', 'floor-1'));
+      expect(body['x'], closeTo(210, 0.2));
+      expect(body['y'], closeTo(155, 0.2));
+      expect(body.containsKey('rotation'), isFalse, reason: 'nobody said which way it faces, and it was not turned');
+      expect(find.byKey(const Key('plan3d-moving')), findsNothing);
+      expect(find.textContaining('was moved'), findsOneWidget);
+      expect(renderer.loads, 1, reason: 'the view is not built again');
+      expect(renderer.carried[rack]!.transformed3(Vector3(20, 0, 15)).x, closeTo(21, 0.02));
+      expect(app.server.requests.where((r) => r.url.path.endsWith('/scene3d')).length, 2, reason: 'the copy on the phone has it too');
+
+      // Taken up again it starts from where it now is, and left it goes back there.
+      await press(tester, 'plan3d-move');
+      expect(find.textContaining('Where it was'), findsOneWidget);
+      await press(tester, 'plan3d-turn-quarter');
+      await press(tester, 'plan3d-move-cancel');
+      final back = renderer.carried[rack]!.transformed3(Vector3(20, 0, 14));
+      expect((back.x - 21).abs() + (back.z - 14.5).abs(), lessThan(0.03));
+    });
+
+    testWidgets('a finger on it drags it along, elsewhere it turns the view', (tester) async {
+      final (_, renderer) = await take(tester);
+      final before = renderer.camera!;
+      await tester.dragFrom(seen(tester, renderer, 20, 15) + const Offset(8, 0), const Offset(60, 0));
+      await tester.pump();
+      expect(renderer.camera!.turn, before.turn, reason: 'the view stays');
+      final at = renderer.carried[rack]!.transformed3(Vector3(20, 0, 15)), to = seen(tester, renderer, at.x, at.z);
+      expect(to.dx - seen(tester, renderer, 20, 15).dx, closeTo(60, 1.5), reason: 'as far as the finger, but for the perspective, whatever part of it was held');
+      final carried = renderer.carried[rack]!.clone();
+      await tester.dragFrom(tester.getRect(surface).topLeft + const Offset(30, 200), const Offset(60, 0));
+      await tester.pump();
+      expect(renderer.camera!.turn, isNot(before.turn));
+      expect(renderer.carried[rack], carried);
+    });
+
+    testWidgets('it does not leave the plan', (tester) async {
+      final (_, renderer) = await take(tester);
+      await press(tester, 'plan3d-whole');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tapAt(seen(tester, renderer, -4, 15));
+      await tester.pump();
+      expect(renderer.carried[rack]!.transformed3(Vector3(20, 0, 15)).x, closeTo(0, 1e-6));
+    });
+
+    testWidgets('it is turned clockwise from the way it faced, and saved so', (tester) async {
+      final (app, renderer) = await take(tester, routes: {put: _json(<String, Object?>{})}, rotation: 350);
+      await press(tester, 'plan3d-turn-right');
+      expect(find.textContaining('Facing 5°'), findsOneWidget);
+      // Facing up is towards -z; clockwise seen from above turns it towards +x.
+      await press(tester, 'plan3d-turn-quarter');
+      await press(tester, 'plan3d-turn-left');
+      expect(find.textContaining('Facing 80°'), findsOneWidget);
+      app.server.routes['GET /v1/plans/p1/scene3d'] = _json(room(rotation: 80));
+      await press(tester, 'plan3d-move-save');
+      await settle(tester);
+      expect(saved(app)['rotation'], 80);
+      expect((saved(app)['x'], saved(app)['y']), (200, 150), reason: 'turned, not moved');
+      final e = _doc.byRecord[rack]!, front = renderer.carried[rack]!.transformed3(Vector3(20 - math.sin(350 * math.pi / 180) * -1, 0, 15 - math.cos(350 * math.pi / 180)));
+      expect(e.t.x, 20);
+      expect((front.x - (20 + math.sin(80 * math.pi / 180))).abs() + (front.z - (15 - math.cos(80 * math.pi / 180))).abs(), lessThan(1e-3));
+    });
+
+    testWidgets('where the server stands it a little differently, that is what is drawn', (tester) async {
+      final (app, renderer) = await take(tester, routes: {put: _json(<String, Object?>{})});
+      await tester.tapAt(seen(tester, renderer, 21, 15.5));
+      await tester.pump();
+      app.server.routes['GET /v1/plans/p1/scene3d'] = _json(room(x: 210, y: 155, drawn: [21, 0, 15.9]));
+      await press(tester, 'plan3d-move-save');
+      await settle(tester);
+      expect(renderer.carried[rack]!.transformed3(Vector3(20, 0, 15)).z, closeTo(15.9, 1e-6));
+    });
+
+    testWidgets('not saved, the reason is said and nothing is lost', (tester) async {
+      final (app, renderer) = await take(tester, routes: {put: http.Response('{"detail":"Not permitted"}', 403)});
+      await tester.tapAt(seen(tester, renderer, 21, 15.5));
+      await tester.pump();
+      await press(tester, 'plan3d-move-save');
+      await settle(tester);
+      expect(find.byKey(const Key('plan3d-move-problem')), findsOneWidget);
+      expect(find.textContaining('1.1 m from where it was'), findsOneWidget);
+      app.server.offline = true;
+      await press(tester, 'plan3d-move-save');
+      await settle(tester);
+      expect(find.byKey(const Key('plan3d-move-problem')), findsOneWidget);
+      app.server.offline = false;
+      app.server.routes[put] = _json(<String, Object?>{});
+      await press(tester, 'plan3d-move-save');
+      await settle(tester);
+      expect(find.byKey(const Key('plan3d-moving')), findsNothing);
+    });
+
+    testWidgets('going back leaves the move, not the plan', (tester) async {
+      final (_, renderer) = await take(tester);
+      await tester.tapAt(seen(tester, renderer, 21, 15.5));
+      await tester.pump();
+      expect(renderer.carried, isNotEmpty);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byKey(const Key('plan3d-moving')), findsNothing);
+      expect(renderer.carried, isEmpty);
+      expect(find.byKey(const Key('plan3d-about')), findsOneWidget);
+    });
+
+    testWidgets('covered by another page, it is drawn on return where it was put and where it was saved', (tester) async {
+      final (app, renderer) = await take(tester, routes: {put: _json(<String, Object?>{})});
+      final router = ProviderScope.containerOf(tester.element(find.byType(ArgusFieldApp))).read(routerProvider);
+      Future<void> away() async {
+        unawaited(router.push('/settings'));
+        await settle(tester);
+        router.pop();
+        for (var k = 0; k < 10; k++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await tester.tapAt(seen(tester, renderer, 21, 15.5));
+      await tester.pump();
+      await away();
+      expect(renderer.loads, 2);
+      expect(renderer.carried[rack]!.transformed3(Vector3(20, 0, 15)).x, closeTo(21, 0.02), reason: 'still being moved');
+      app.server.routes['GET /v1/plans/p1/scene3d'] = _json(room(x: 210, y: 155));
+      await press(tester, 'plan3d-move-save');
+      await settle(tester);
+      await away();
+      expect(renderer.loads, 3);
+      expect(renderer.carried, isEmpty);
+      expect(renderer.shapes!.document.byRecord[rack]!.t.x, closeTo(21, 0.02));
+    });
   });
 }
