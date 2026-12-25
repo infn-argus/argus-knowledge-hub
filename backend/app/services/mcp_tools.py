@@ -484,7 +484,7 @@ def where_is(db: Session, workspace_id: str, uid_or_key: str, relative_to: Optio
     out = {"found": True, **_asset_summary(asset), "in": chain_of(asset), "floor_plan": on_plan(first)}
     shown = [asset.uid] if first else []
     others = []
-    for ref in [r.strip() for r in (relative_to or "").split(",") if r.strip()][:10]:
+    for ref in _names(relative_to)[:10]:
         other = _find_asset(db, workspace_id, ref)
         if other is None:
             others.append({"found": False, "looked_for": ref})
@@ -667,7 +667,7 @@ def graph_neighbours(db: Session, workspace_id: str, kind: str, uid: str,
         uid = db.scalar(select(Document.uid).where(_document_visible(workspace_id), Document.code == uid)) or uid
     graph = traverse(
         db, workspace_id, kind, uid, depth=max(1, min(depth, 4)),
-        kinds=[k.strip() for k in kinds.split(",")] if kinds else None,
+        kinds=_names(kinds) or None,
         max_nodes=max(1, min(max_nodes, 200)),
     )
     return {
@@ -692,8 +692,14 @@ def _line(path: list) -> str:
     return path[0]["provider"] + "".join(f" --{h['relation']}--> {h['dependent']}" for h in path)
 
 
+def _names(given) -> list[str]:
+    """Names separated by commas, or a list of them: models give either."""
+    parts = given if isinstance(given, (list, tuple)) else (given or "").split(",")
+    return [x for x in (str(p).strip() for p in parts) if x]
+
+
 def _layer_list(layers: Optional[str]) -> Optional[list]:
-    return [x.strip() for x in layers.split(",") if x.strip()] if layers else None
+    return _names(layers) or None
 
 
 def impact_analysis(db: Session, workspace_id: str, uid_or_key: str, layers: Optional[str] = None,
@@ -721,10 +727,9 @@ def root_cause_analysis(db: Session, workspace_id: str, symptoms: str, healthy: 
                         layers: Optional[str] = None, control_symptoms: Optional[str] = None,
                         max_depth: int = 6, top: int = 5) -> dict:
     """These are misbehaving: what would explain them?"""
-    listed = lambda text: [x.strip() for x in (text or "").split(",") if x.strip()]
-    kinds = {s: causal_model.CONTROL for s in listed(control_symptoms)}
+    kinds = {s: causal_model.CONTROL for s in _names(control_symptoms)}
     result = _root_causes(
-        db, workspace_id, listed(symptoms), healthy=listed(healthy), layers=_layer_list(layers),
+        db, workspace_id, _names(symptoms), healthy=_names(healthy), layers=_layer_list(layers),
         max_depth=max(1, min(max_depth, 8)), top=max(1, min(top, 15)), symptom_kind=kinds)
     return {
         "not_found": result["not_found"],

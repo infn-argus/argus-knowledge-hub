@@ -284,6 +284,23 @@ def test_reasoning_that_repeats_word_for_word_is_stopped_and_the_connection_clos
     assert stream.closed
 
 
+def test_a_streamed_answer_is_read_as_utf8_when_the_endpoint_names_no_charset(monkeypatch):
+    import io
+
+    import requests
+
+    from app.services.llm import converse_stream
+    text = "Klystrons K-1–K-3 — perché"
+    resp = requests.Response()
+    resp.status_code, resp.encoding = 200, "ISO-8859-1"      # what requests assumes for a text type without charset
+    resp.headers["content-type"] = "text/event-stream"
+    line = json.dumps({"choices": [{"delta": {"content": text}}]}, ensure_ascii=False)
+    resp.raw = io.BytesIO(f"data: {line}\n\ndata: [DONE]\n\n".encode())
+    replying(monkeypatch, resp)
+    last = list(converse_stream(endpoint(), [{"role": "user", "content": "q"}]))[-1]
+    assert last[1]["content"] == text
+
+
 def test_answers_that_only_look_repetitive_are_left_alone(monkeypatch):
     from app.services.llm import converse_stream
     rows = [f"| `btf:accumulator_pa/QUAA{i}` | QUAA{i} | quadrupole | sector {i % 4} | Active |\n" for i in range(400)]

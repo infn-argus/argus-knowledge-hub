@@ -42,6 +42,11 @@ describe("the help centre", () => {
     expect(screen.getAllByRole("link", { name: /My requests|open request/ }).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText("Search for help"), { target: { value: "vpn" } });
     expect(screen.getByText(/1 matching request type/)).toBeInTheDocument();
+    // A hyphenated word is found written either way: its parts alone are too short to be looked for.
+    for (const q of ["wi-fi", "wifi"]) {
+      fireEvent.change(screen.getByLabelText("Search for help"), { target: { value: q } });
+      expect(screen.getByRole("link", { name: /Wi-Fi or network problem/ })).toBeInTheDocument();
+    }
   });
 
   it("asked a question it has no article for, says where it looked, lets one choose where from, and offers Ask ARGUS", async () => {

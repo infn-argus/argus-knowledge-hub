@@ -427,6 +427,9 @@ def test_an_assistant_can_ask_what_explains_a_set_of_symptoms(world, token):
     assert first["key"] == world.key("AP1") and len(first["explains"]) == 2
     assert first["explains"][0]["path"].count("--") >= 4
     assert result["fewest_causes"][0]["unexplained"] == []
+    # Models also give a list where the text of comma-separated names is asked.
+    both = [world.key("D1"), world.key("D3")]
+    assert rpc_tool(token, "root_cause_analysis", {"symptoms": both, "control_symptoms": both}) == result
 
 
 def test_the_tools_are_listed(world, token):

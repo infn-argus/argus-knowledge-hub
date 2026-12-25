@@ -331,6 +331,7 @@ def _collect(endpoint: Endpoint, resp, started: float, model: str,
     reported: Optional[dict] = None
     thought = 0
     deadline = started + limit
+    resp.encoding = "utf-8"   # event streams are UTF-8; without a charset in the header requests would read Latin-1
     for line in resp.iter_lines(decode_unicode=True):
         if time.monotonic() > deadline:
             raise LLMOvertime(f"{served or model} was still reasoning after {limit} s ({thought} characters of it) "
@@ -572,6 +573,7 @@ def converse_stream(endpoint: Endpoint, messages: list[dict], tools: Optional[li
     calls: dict[int, dict] = {}
     reported: Optional[dict] = None
     thought_watch, content_watch = _RepeatWatch(), _RepeatWatch()
+    resp.encoding = "utf-8"   # event streams are UTF-8; without a charset in the header requests would read Latin-1
     try:
         for line in resp.iter_lines(decode_unicode=True):
             if time.monotonic() - started > limit:
