@@ -381,10 +381,18 @@ export function AppShell() {
             />
           </div>
         </header>
-        <main className="flex-1 overflow-auto p-3 sm:p-4 lg:p-6">
-          <div className="-mx-3 -mt-3 mb-3 sm:-mx-4 sm:-mt-4 sm:mb-4 lg:-mx-6 lg:-mt-6 lg:mb-6"><DemoStrip /></div>
-          <Outlet />
-        </main>
+        {/* The 3D view takes the whole of the page: no margins, nothing to scroll. */}
+        {/^\/plans\/[^/]+\/3d$/.test(location.pathname) ? (
+          <main className="flex min-h-0 flex-1 flex-col">
+            <DemoStrip />
+            <div className="min-h-0 flex-1"><Outlet /></div>
+          </main>
+        ) : (
+          <main className="flex-1 overflow-auto p-3 sm:p-4 lg:p-6">
+            <div className="-mx-3 -mt-3 mb-3 sm:-mx-4 sm:-mt-4 sm:mb-4 lg:-mx-6 lg:-mt-6 lg:mb-6"><DemoStrip /></div>
+            <Outlet />
+          </main>
+        )}
       </div>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

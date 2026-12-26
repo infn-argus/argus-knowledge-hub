@@ -20,10 +20,10 @@ vi.mock("three", async (original) => ({
 }));
 vi.mock("../components/PlanView", () => ({ usePlanImage: () => ({ data: undefined }) }));
 vi.mock("../lib/permissions", () => ({ useRights: () => ({ can_modify: true }) }));
-const scene3d = vi.hoisted(() => vi.fn());
+const { scene3d, plans } = vi.hoisted(() => ({ scene3d: vi.fn(), plans: vi.fn() }));
 vi.mock("../api/client", async (original) => {
   const m = await original<typeof import("../api/client")>();
-  return { ...m, indoorApi: { ...m.indoorApi, scene3d } };
+  return { ...m, indoorApi: { ...m.indoorApi, scene3d, plans } };
 });
 import Plan3DPage from "../pages/map/Plan3DPage";
 
@@ -38,7 +38,11 @@ const open = () => render(
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   scene3d.mockReset();
+  plans.mockReset().mockResolvedValue([]);
 });
+/** The list of what is drawn, opened. */
+const show = () => fireEvent.click(screen.getByRole("button", { name: "Show" }));
+const ticked = (name: string | RegExp) => (screen.getByRole("checkbox", { name }) as HTMLInputElement).checked;
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("the 3D page", () => {
@@ -46,13 +50,14 @@ describe("the 3D page", () => {
     scene3d.mockResolvedValue(doc);
     open();
     const box = await screen.findByLabelText("Find on this plan");
-    fireEvent.click(screen.getByRole("button", { name: "Racks and units" }));
-    expect(screen.getByRole("button", { name: "Racks and units" }).getAttribute("aria-pressed")).toBe("false");
+    show();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Racks and units" }));
+    expect(ticked("Racks and units")).toBe(false);
     fireEvent.change(box, { target: { value: rack.key ?? rack.name } });
     expect(within(screen.getByLabelText("Found")).getAllByRole("button")[0].textContent).toBe(rack.key || rack.name);
     fireEvent.keyDown(box, { key: "Enter" });
     expect(within(await screen.findByLabelText("Selected")).getByRole("link").getAttribute("href")).toBe(`/assets/${rack.uid}`);
-    expect(screen.getByRole("button", { name: "Racks and units" }).getAttribute("aria-pressed")).toBe("true");
+    expect(ticked("Racks and units")).toBe(true);
     fireEvent.change(box, { target: { value: "nothing is called this" } });
     expect(screen.getByRole("status").textContent).toBe("Nothing on this plan matches.");
   });
@@ -61,7 +66,8 @@ describe("the 3D page", () => {
     scene3d.mockResolvedValue({ ...doc, entities: doc.entities.map((e) => ({ ...e, pose: { ...e.pose, uncertainty: { ...e.pose.uncertainty, h_m: 2.04 } } })) });
     open();
     const box = await screen.findByLabelText("Find on this plan");
-    expect(screen.getByRole("button", { name: /Approximate positions/ })).toBeTruthy();
+    show();
+    expect(ticked(/Approximate positions/)).toBe(false);
     fireEvent.change(box, { target: { value: rack.key ?? rack.name } });
     fireEvent.keyDown(box, { key: "Enter" });
     expect(await screen.findByText(/known to about 2 m/)).toBeTruthy();
@@ -83,9 +89,10 @@ describe("the 3D page", () => {
       overlays: { ...doc.overlays, incidents: { items: [{ ...t, entity: unit.id, at: `asset:${rack.uid}` }] } } });
     open();
     const box = await screen.findByLabelText("Find on this plan");
-    expect(screen.getByRole("button", { name: "Open tickets 1" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Restricted areas 1" }));
-    expect(screen.getByRole("button", { name: "Zones" }).getAttribute("aria-pressed")).toBe("true");
+    show();
+    expect(ticked(/Open tickets/)).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Restricted areas/ }));
+    expect(ticked("Zones")).toBe(true);
     fireEvent.change(box, { target: { value: rack.key ?? rack.name } });
     fireEvent.keyDown(box, { key: "Enter" });
     const panel = within(await screen.findByLabelText("Selected"));
@@ -124,5 +131,24 @@ describe("the 3D page", () => {
     await down();
     expect(Math.hypot(drawn.camera!.position.x - w / 2, drawn.camera!.position.z - (d / 2 + 5))).toBeLessThan(1);
     size.forEach((x) => x.mockRestore());
+  });
+
+  it("Escape closes what lies on the drawing, the last opened first; the way back and the other floors are at the top", async () => {
+    const place = { uid: "b", key: "B", name: "Main building" }, floor = (uid: string, name: string) => ({ uid, name, on_map: true, place, level: { uid, name } });
+    plans.mockResolvedValue([floor("p", "Ground floor"), floor("q", "First floor"), { ...floor("z", "Elsewhere"), place: { ...place, uid: "c" } }]);
+    scene3d.mockResolvedValue(doc);
+    open();
+    const box = await screen.findByLabelText("Find on this plan");
+    expect(screen.getByRole("link", { name: "Back to the plan" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Other floors" }));
+    expect(within(screen.getByRole("list", { name: "Floors" })).getAllByRole("link").map((a) => a.textContent)).toEqual(["Ground floor", "First floor"]);
+    fireEvent.change(box, { target: { value: rack.key ?? rack.name } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await screen.findByLabelText("Selected");
+    show();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByLabelText("What to show")).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByLabelText("Selected")).toBeNull();
   });
 });

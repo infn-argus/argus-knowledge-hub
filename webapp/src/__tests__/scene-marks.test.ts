@@ -180,6 +180,27 @@ describe("what records say of themselves", () => {
     expect(root.getObjectByName(`badge:${racks[0]}`)).toBeUndefined();
   });
 
+  it("badges over one another are one, with their sum, and come apart from nearby", () => {
+    const { root, built } = drawn();
+    const badges = badgesOf(root, built.byUid, new Map(racks.map((r, k) => [r, k + 1])));
+    badges.follow(true);
+    const camera = new THREE.PerspectiveCamera(45, 1.5, 0.1, 5000);
+    const from = (far: number) => {
+      const c = new THREE.Box3().setFromObject(built.byUid.get(racks[0])!).getCenter(new THREE.Vector3());
+      camera.position.set(c.x, c.y + far, c.z + far);
+      camera.lookAt(c);
+      camera.updateMatrixWorld(true);
+      badges.group(camera, 900, 600);
+      return badges.sprites.filter((x) => x.visible);
+    };
+    const one = from(2000);
+    expect(one).toHaveLength(1);
+    expect(one[0].userData.together).toEqual(racks);
+    expect(from(3).length).toBeGreaterThan(1);
+    badges.follow(true);
+    expect(badges.sprites.every((x) => x.visible && !x.userData.together)).toBe(true);
+  });
+
   it("a unit's ticket is its own and its rack's", () => {
     const t = { uid: "t", key: "T-1", title: "x", state: "open", priority: null };
     const d = { ...doc, overlays: { ...doc.overlays, incidents: { items: [{ ...t, entity: unit.id, at: unit.parent }, { ...t, uid: "u", entity: unit.parent, at: unit.parent }] } },
