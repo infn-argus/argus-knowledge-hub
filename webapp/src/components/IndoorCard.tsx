@@ -60,9 +60,9 @@ export function IndoorCard({ uid, editable }: { uid: string; editable: boolean }
       .then((yes) => { if (yes) { setOffered(offer); setEditing(true); } });
   }, [params, view.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const refresh = () => {
-    for (const k of ["asset-indoors", "asset-levels", "asset-location", "asset-location-context", "asset-history"]) {
-      queryClient.invalidateQueries({ queryKey: [k] });
-    }
+    // Where a record is, is also its "Located in", a relation and one of its connections.
+    for (const k of [["asset-indoors"], ["asset-levels"], ["asset-location"], ["asset-location-context"], ["asset-history"],
+      ["relations"], ["hub-asset"], ["assets", uid]]) queryClient.invalidateQueries({ queryKey: k });
   };
   const remove = useMutation({ mutationFn: () => indoorApi.removeIndoors(uid), onSuccess: refresh });
   if (!view.data || loc.data?.hidden) return null;
