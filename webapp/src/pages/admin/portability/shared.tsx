@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { portabilityApi, problemText } from "../../../api/client";
 import type { ArchiveLabels, PortabilityError, PortabilityJob, PortabilityPolicy, UninspectedBlob }
   from "../../../api/portabilityTypes";
+import { locale, tr, word } from "../../../i18n";
 
 /** Pieces shared by the export and import pages (docs/export-import-design.md §17). */
 
@@ -13,7 +14,7 @@ export const IMPORT_STEPS = ["created", "fetching", "quarantined", "verifying", 
 const BAD = new Set(["failed", "invalid", "revoked", "expired", "discarded"]);
 
 export function human(state: string): string {
-  return state.replace(/_/g, " ").replace("publish git", "publish to Git");
+  return word(state).replace("publish git", "publish to Git");
 }
 
 export function StateBadge({ state }: { state: string }) {
@@ -28,12 +29,12 @@ const LABELS: [keyof ArchiveLabels, string, string][] = [
   ["complete", "complete", "partial"],
   ["incremental", "incremental", "checkpoint"],
   ["signed", "signed", "unsigned"],
-  ["encrypted", "encrypted", "not encrypted"],
-  ["git_published", "Git-published", "not in Git"],
-  ["artifact_complete", "artifact-complete", "artifacts not checked"],
-  ["verified", "verified", "not verified"],
-  ["restorable", "restorable", "not restorable"],
-  ["evidence_only", "evidence only", ""],
+  ["encrypted", "encrypted", tr("not encrypted")],
+  ["git_published", tr("Git-published"), tr("not in Git")],
+  ["artifact_complete", "artifact-complete", tr("artifacts not checked")],
+  ["verified", "verified", tr("not verified")],
+  ["restorable", "restorable", tr("not restorable")],
+  ["evidence_only", tr("evidence only"), ""],
 ];
 
 /** Every label a person must see about an archive, the absent ones too. */
@@ -54,11 +55,11 @@ export function Labels({ labels, compact }: { labels: ArchiveLabels; compact?: b
           </span>
         );
       })}
-      {labels.full && <span className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-800">full</span>}
-      {labels.selective && <span className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-800">selective</span>}
+      {labels.full && <span className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-800">{tr("full")}</span>}
+      {labels.selective && <span className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-800">{tr("selective")}</span>}
       {labels.uninspected_content && (
         <span className="rounded border border-amber-400 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-900"
-              title="Some files travelled without content inspection (opaque or unreadable)">uninspected content</span>
+              title={tr("Some files travelled without content inspection (opaque or unreadable)")}>{tr("uninspected content")}</span>
       )}
     </span>
   );
@@ -99,7 +100,7 @@ export function ErrorBox({ error }: { error: PortabilityError | string | null | 
           {findings.map((f, i) => (
             <li key={i}>
               {f.record ? <Link to={f.record.path} target="_blank" className="font-medium text-indigo-700 hover:underline">{f.record.label}</Link>
-                : <span className="font-mono">{f.where}</span>}: {f.kind}
+                : <span className="font-mono">{f.where}</span>}: {word(f.kind ?? "")}
               {f.record && <span className="ml-1 font-mono text-rose-600">{f.where}</span>}
             </li>
           ))}
@@ -155,8 +156,8 @@ export function ActionButton({ label, onClick, busy, disabled, confirm, danger, 
       <span className="flex items-center gap-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
         {confirm}
         <button type="button" className={`rounded px-2 py-1 text-white ${base}`}
-                onClick={() => { setAsking(false); onClick(); }}>Yes, {label.charAt(0).toLowerCase() + label.slice(1)}</button>
-        <button type="button" className="rounded px-2 py-1 text-slate-600 hover:bg-white" onClick={() => setAsking(false)}>Cancel</button>
+                onClick={() => { setAsking(false); onClick(); }}>{tr("Yes, {value}", { value: label.charAt(0).toLowerCase() + label.slice(1) })}</button>
+        <button type="button" className="rounded px-2 py-1 text-slate-600 hover:bg-white" onClick={() => setAsking(false)}>{tr("Cancel")}</button>
       </span>
     );
   }
@@ -177,7 +178,7 @@ export function bytes(n: number | null | undefined): string {
 }
 
 export function when(iso: string | null | undefined): string {
-  return iso ? new Date(iso).toLocaleString() : "—";
+  return iso ? new Date(iso).toLocaleString(locale()) : "—";
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
@@ -191,15 +192,14 @@ export function UninspectedList({ items, total }: { items: UninspectedBlob[]; to
   return (
     <div className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
       <div className="font-medium">
-        {total ?? items.length} file(s) not inspected: their content could not be read, so secrets or classified
-        material in them would not have been detected.
+        {tr("{total} file(s) not inspected: their content could not be read, so secrets or classified material in them would not have been detected.", { total: total ?? items.length })}
       </div>
       <ul className="mt-2 max-h-48 space-y-0.5 overflow-auto text-xs">
         {items.map((u) => (
           <li key={`${u.where}-${u.sha256}`} className="flex flex-wrap gap-2">
             <span className="font-mono">{u.where}</span>
-            <span>{u.status}{u.reason ? ` — ${u.reason}` : ""}</span>
-            <span className="text-amber-700">{u.by === "policy" ? "allowed by policy" : "approved by decision"}</span>
+            <span>{word(u.status ?? "")}{u.reason ? ` — ${u.reason}` : ""}</span>
+            <span className="text-amber-700">{u.by === "policy" ? tr("allowed by policy") : tr("approved by decision")}</span>
           </li>
         ))}
       </ul>
@@ -264,12 +264,12 @@ export function useJob(onDone: () => void, subject?: string) {
 }
 
 const STEP_WORDS: Record<string, string> = {
-  "fetch-git": "Fetching from Git into quarantine", verify: "Verifying the signature, checksums and every data file",
-  "dry-run": "Dry run: checking every row of the archive against this installation",
-  execute: "Loading into staging, then rebuilding and reconciling there",
-  resume: "Loading into staging, then rebuilding and reconciling there",
-  finalize: "Moving it into the real database, then rebuilding and reconciling", generate: "Generating the archive",
-  "publish-git": "Committing and pushing to Git", analyse: "Analysing content for export",
+  "fetch-git": tr("Fetching from Git into quarantine"), verify: tr("Verifying the signature, checksums and every data file"),
+  "dry-run": tr("Dry run: checking every row of the archive against this installation"),
+  execute: tr("Loading into staging, then rebuilding and reconciling there"),
+  resume: tr("Loading into staging, then rebuilding and reconciling there"),
+  finalize: tr("Moving it into the real database, then rebuilding and reconciling"), generate: tr("Generating the archive"),
+  "publish-git": tr("Committing and pushing to Git"), analyse: tr("Analysing content for export"),
 };
 
 /** A running job, as it goes: what it is doing, how far it has got, and for how long. */
@@ -285,7 +285,7 @@ export function JobProgress({ job, pollError = false }: { job: PortabilityJob; p
   return (
     <div role="status" aria-live="polite" className="w-full space-y-1 rounded border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-medium">{STEP_WORDS[job.action] ?? job.action}{job.state === "queued" ? " — queued" : "…"}</span>
+        <span className="font-medium">{job.state === "queued" ? tr("{value} — queued", { value: STEP_WORDS[job.action] ?? job.action }) : `${STEP_WORDS[job.action] ?? job.action}…`}</span>
         <span className="text-xs">{elapsed}</span>
       </div>
       {p && (
@@ -297,19 +297,19 @@ export function JobProgress({ job, pollError = false }: { job: PortabilityJob; p
                  style={p.percent != null ? { width: `${Math.max(0, Math.min(100, p.percent))}%` } : undefined} />
           </div>
           <div className="flex flex-wrap justify-between gap-2 text-xs">
-            <span>{p.stage.replace(/_/g, " ")}</span>
+            <span>{word(p.stage)}</span>
             {p.done != null && (
-              <span>{p.done.toLocaleString()}{p.total != null ? ` of ${p.total.toLocaleString()}` : " processed"}
+              <span>{p.total != null ? tr("{done} of {total}", { done: p.done.toLocaleString(locale()), total: p.total.toLocaleString(locale()) }) : tr("{done} processed", { done: p.done.toLocaleString(locale()) })}
                 {p.percent != null ? ` · ${p.percent}%` : ""}</span>
             )}
           </div>
         </>
       )}
-      {!p && <div role="progressbar" aria-label="Waiting for progress" className="h-2 w-full overflow-hidden rounded bg-indigo-100">
+      {!p && <div role="progressbar" aria-label={tr("Waiting for progress")} className="h-2 w-full overflow-hidden rounded bg-indigo-100">
         <div className="h-2 w-1/3 animate-pulse rounded bg-indigo-300" />
       </div>}
-      {pollError && <p className="text-xs text-amber-800">Connection interrupted. Retrying progress updates…</p>}
-      <p className="text-xs text-indigo-700">You can leave this page: the step goes on, and its result shows when you come back.</p>
+      {pollError && <p className="text-xs text-amber-800">{tr("Connection interrupted. Retrying progress updates…")}</p>}
+      <p className="text-xs text-indigo-700">{tr("You can leave this page: the step goes on, and its result shows when you come back.")}</p>
     </div>
   );
 }
@@ -324,16 +324,16 @@ export function JobsPanel({ subject, current }: { subject: string; current: Port
   }, [subject, current?.state, current?.id]);
   if (!jobs.length) return null;
   return (
-    <Section title="Jobs">
+    <Section title={tr("Jobs")}>
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-slate-500">
-          <tr><th className="py-1">Step</th><th>State</th><th>By</th><th>Started</th><th>Duration</th><th /></tr>
+          <tr><th className="py-1">{tr("Step")}</th><th>{tr("State")}</th><th>{tr("By")}</th><th>{tr("Started")}</th><th>{tr("Duration")}</th><th /></tr>
         </thead>
         <tbody>
           {jobs.map((j) => (
             <tr key={j.id} className="border-t border-slate-100 align-top">
               <td className="py-1">{human(j.action)}</td>
-              <td><span className={`rounded px-2 py-0.5 text-xs ${JOB_TONE[j.state]}`}>{j.state}</span></td>
+              <td><span className={`rounded px-2 py-0.5 text-xs ${JOB_TONE[j.state]}`}>{word(j.state ?? "")}</span></td>
               <td className="text-xs">{j.requested_by}</td>
               <td className="text-xs">{when(j.started_at ?? j.created_at)}</td>
               <td className="text-xs">{j.metrics?.seconds !== undefined ? `${j.metrics.seconds} s` : "—"}</td>
@@ -362,20 +362,19 @@ export function LegalHold({ kind, id, on, reason, purgedAt, onChange }: {
   };
   return (
     <div className="space-y-2 text-sm">
-      {purgedAt && <p className="text-slate-600">Local files deleted by retention on {when(purgedAt)}; the record and its
-        audit remain.</p>}
+      {purgedAt && <p className="text-slate-600">{tr("Local files deleted by retention on {purgedAt}; the record and its audit remain.", { purgedAt: when(purgedAt) })}</p>}
       {on ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">legal hold</span>
+          <span className="rounded bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">{tr("legal hold")}</span>
           <span className="text-slate-700">{reason}</span>
-          <ActionButton label="Release hold" busy={busy} onClick={() => act(false)}
-                        confirm="Automatic deletion will apply again." />
+          <ActionButton label={tr("Release hold")} busy={busy} onClick={() => act(false)}
+                        confirm={tr("Automatic deletion will apply again.")} />
         </div>
       ) : !purgedAt && (
         <div className="flex flex-wrap items-center gap-2">
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Reason (e.g. audit reference)"
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr("Reason (e.g. audit reference)")}
                  className="min-w-64 rounded border border-slate-300 px-2 py-1 text-sm" />
-          <ActionButton label="Place legal hold" busy={busy} disabled={!text.trim()} onClick={() => act(true)} />
+          <ActionButton label={tr("Place legal hold")} busy={busy} disabled={!text.trim()} onClick={() => act(true)} />
         </div>
       )}
       {err && <ErrorBox error={err} />}
@@ -389,12 +388,12 @@ export function PolicySummary({ policy }: { policy: PortabilityPolicy }) {
     <div className="space-y-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`rounded px-2 py-0.5 text-xs font-medium ${policy.profile === "strict"
-          ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{policy.profile} policy</span>
-        <span className="text-slate-600">retention {policy.retention_days} days · readers {policy.blob_readers.join(", ")}</span>
+          ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{tr("{profile} policy", { profile: policy.profile })}</span>
+        <span className="text-slate-600">{tr("retention {retention_days} days", { retention_days: policy.retention_days })}{" · "}{tr("readers {blob_readers}", { blob_readers: policy.blob_readers.join(", ") })}</span>
       </div>
       {policy.relaxations.length > 0 && (
         <div className="text-xs text-slate-600">
-          Relaxed compared with the strict policy:
+          {tr("Relaxed compared with the strict policy:")}
           <ul className="mt-1 flex flex-wrap gap-1">
             {policy.relaxations.map((r) => (
               <li key={r} className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] text-amber-900">{r}</li>
@@ -407,14 +406,14 @@ export function PolicySummary({ policy }: { policy: PortabilityPolicy }) {
 }
 
 /** Secondary information, folded away until asked for. */
-export function Details({ label = "Show details", children, className = "" }: { label?: string; children: React.ReactNode;
+export function Details({ label = tr("Show details"), children, className = "" }: { label?: string; children: React.ReactNode;
                                                                                  className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={className}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
               className="text-xs font-medium text-slate-600 hover:text-slate-900">
-        {open ? "▾ Hide details" : `▸ ${label}`}
+        {open ? tr("▾ Hide details") : `▸ ${label}`}
       </button>
       {open && <div className="mt-3 space-y-4">{children}</div>}
     </div>
@@ -424,7 +423,7 @@ export function Details({ label = "Show details", children, className = "" }: { 
 /** A failed item: red, and clicking it says what it means (explain.ts). */
 export function FailedItem({ label, selected, onSelect }: { label: React.ReactNode; selected: boolean; onSelect: () => void }) {
   return (
-    <button type="button" onClick={onSelect} aria-pressed={selected} title="What does this mean?"
+    <button type="button" onClick={onSelect} aria-pressed={selected} title={tr("What does this mean?")}
             className={`text-rose-700 underline decoration-dotted underline-offset-2 hover:text-rose-900 ${selected ? "font-semibold" : ""}`}>
       {label} <span aria-hidden>ⓘ</span>
     </button>
@@ -437,18 +436,18 @@ export function ExplanationPanel({ e, onClose, children }: {
     <div role="region" aria-label={e.title} className="mt-3 rounded border border-rose-200 bg-rose-50 p-3 text-xs text-slate-800">
       <div className="flex items-start justify-between gap-2">
         <div className="font-semibold text-rose-900">{e.title}</div>
-        <button type="button" onClick={onClose} className="text-slate-500 hover:text-slate-800" aria-label="Close">✕</button>
+        <button type="button" onClick={onClose} className="text-slate-500 hover:text-slate-800" aria-label={tr("Close")}>✕</button>
       </div>
       <p className="mt-1">{e.what}</p>
       {e.why && e.why.length > 0 && (
         <>
-          <div className="mt-2 font-semibold text-slate-700">Why it can happen</div>
+          <div className="mt-2 font-semibold text-slate-700">{tr("Why it can happen")}</div>
           <ul className="mt-0.5 list-disc pl-5">{e.why.map((w, k) => <li key={k}>{w}</li>)}</ul>
         </>
       )}
       {e.todo && e.todo.length > 0 && (
         <>
-          <div className="mt-2 font-semibold text-slate-700">What to do</div>
+          <div className="mt-2 font-semibold text-slate-700">{tr("What to do")}</div>
           <ul className="mt-0.5 list-disc pl-5">{e.todo.map((w, k) => <li key={k}>{w}</li>)}</ul>
         </>
       )}

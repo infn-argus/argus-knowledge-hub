@@ -10,6 +10,7 @@ import { ledgerApi, legacyMigrationApi, type SerialLineProposal } from "../../ap
 import type { MigrationAction, MigrationOutcome, MigrationRow } from "../../api/ledgerTypes";
 import { errorText } from "../../components/hub/LedgerPanels";
 import { Card, Empty } from "../../components/hub/ui";
+import { tr, word } from "../../i18n";
 
 const OUTCOME: Record<MigrationOutcome, { text: string; tone: string }> = {
   "M-BLOCK": { text: "blocked", tone: "bg-red-50 text-red-700" },
@@ -18,8 +19,8 @@ const OUTCOME: Record<MigrationOutcome, { text: string; tone: string }> = {
   "M-PHYS": { text: "position + equipment", tone: "bg-emerald-50 text-emerald-800" },
   "M-MIXED": { text: "mixed — review", tone: "bg-amber-50 text-amber-800" },
   "M-RETIRE": { text: "retire", tone: "bg-slate-100 text-slate-500" },
-  "M-EDGE": { text: "edge rewritten", tone: "bg-indigo-50 text-indigo-700" },
-  "M-EDGE-HOLD": { text: "edge — a person decides", tone: "bg-amber-50 text-amber-800" },
+  "M-EDGE": { text: tr("edge rewritten"), tone: "bg-indigo-50 text-indigo-700" },
+  "M-EDGE-HOLD": { text: tr("edge — a person decides"), tone: "bg-amber-50 text-amber-800" },
 };
 const CHOICES: MigrationOutcome[] = ["M-POS", "M-PHYS", "M-MIXED", "M-RETIRE", "M-BLOCK"];
 
@@ -28,21 +29,21 @@ function planned(a: MigrationAction): string {
     case "retype":
       return `position ${a.key}`;
     case "equipment":
-      return a.match ? "equipment: the inventory's record" : `equipment (${a.status}) in ${a.workspace}`;
+      return a.match ? tr("equipment: the inventory's record") : tr("equipment ({status}) in {workspace}", { status: a.status, workspace: a.workspace });
     case "installation":
       return `installation ${a.status}`;
     case "move_labels":
-      return `${a.labels?.length} identifier label(s) → equipment`;
+      return tr("{n} identifier label(s) → equipment", { n: a.labels?.length });
     case "move_attachments":
       return `${a.attachments?.length} photo(s) → equipment`;
     case "retire":
-      return "retired, not deleted";
+      return tr("retired, not deleted");
     case "edge_to_attribute":
-      return `${a.label ?? Object.keys(a.set ?? {}).join(", ")} (edge removed)`;
+      return tr("{label} (edge removed)", { label: a.label ?? Object.keys(a.set ?? {}).join(", ") });
     case "hold_edge":
-      return "kept for now";
+      return tr("kept for now");
     default:
-      return "kept as it is";
+      return tr("kept as it is");
   }
 }
 
@@ -60,18 +61,17 @@ export function LegacyMigrationCard() {
   const g = gate.data;
   return (
     <Card
-      title="Legacy records"
+      title={tr("Legacy records")}
       action={
         g && (
           <span className={`rounded px-2 py-0.5 text-xs ${g.ok ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
-            {g.ok ? "ready for cutover" : `${g.blocked.length} blocked · ${g.mixed_open.length} to review · ${g.unplanned} unplanned`}
+            {g.ok ? tr("ready for cutover") : tr("{n} blocked · {n2} to review · {unplanned} unplanned", { n: g.blocked.length, n2: g.mixed_open.length, unplanned: g.unplanned })}
           </span>
         )
       }
     >
       <p className="py-1 text-sm text-slate-600">
-        Records the old importer inferred become Positions, Equipment and Installations. Planning changes nothing; a domain
-        cannot be frozen for cutover until none is blocked, every mixed one is accepted, and none is left unplanned.
+        {tr("Records the old importer inferred become Positions, Equipment and Installations. Planning changes nothing; a domain cannot be frozen for cutover until none is blocked, every mixed one is accepted, and none is left unplanned.")}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {(plans.data ?? []).map((p) => (
@@ -80,15 +80,15 @@ export function LegacyMigrationCard() {
             onClick={() => setSelected(p.id)}
             className={`rounded border px-2 py-1 font-mono text-xs ${p.id === current ? "border-slate-900" : "border-slate-200"}`}
           >
-            {p.id.slice(0, 14)}… · {p.status}
+            {p.id.slice(0, 14)}… · {word(p.status ?? "")}
           </button>
         ))}
         <button onClick={() => create.mutate()} className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white">
-          Plan the migration
+          {tr("Plan the migration")}
         </button>
       </div>
       {create.isError && <p className="mt-2 text-sm text-red-600">{errorText(create.error)}</p>}
-      {current ? <PlanDetail id={current} onChange={refresh} /> : <Empty>No plan yet.</Empty>}
+      {current ? <PlanDetail id={current} onChange={refresh} /> : <Empty>{tr("No plan yet.")}</Empty>}
       <GoldenIncidents />
     </Card>
   );
@@ -110,14 +110,13 @@ function GoldenIncidents() {
   return (
     <div className="mt-4 border-t border-slate-100 pt-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-slate-900">Golden incidents (I-MIG-7)</h3>
+        <h3 className="text-sm font-semibold text-slate-900">{tr("Golden incidents (I-MIG-7)")}</h3>
         <button onClick={() => run.mutate()} className="rounded border border-slate-300 px-2 py-0.5 text-xs">
-          {run.isPending ? "Walking…" : "Run the walk"}
+          {run.isPending ? tr("Walking…") : tr("Run the walk")}
         </button>
       </div>
       <p className="text-xs text-slate-500">
-        Past incidents and the causes behind them. Their baseline is taken when a plan is first applied; the deep
-        verification fails if a cause is no longer found.
+        {tr("Past incidents and the causes behind them. Their baseline is taken when a plan is first applied; the deep verification fails if a cause is no longer found.")}
       </p>
       <ul className="mt-1 divide-y divide-slate-100 text-sm">
         {(list.data ?? []).map((g) => {
@@ -125,23 +124,23 @@ function GoldenIncidents() {
           return (
             <li key={g.id} className="flex items-center gap-2 py-1">
               <span className="flex-1 text-slate-800">{g.name}</span>
-              <span className="text-xs text-slate-500">{g.symptoms.length} symptom(s) · {g.expected_causes.length} cause(s)</span>
+              <span className="text-xs text-slate-500">{tr("{n} symptom(s)", { n: g.symptoms.length })}{" · "}{tr("{n} cause(s)", { n: g.expected_causes.length })}</span>
               {r && (
                 <span className={`text-xs ${r.found === r.expected ? "text-emerald-700" : "text-red-600"}`}>
-                  {r.found} of {r.expected} found
+                  {tr("{found} of {expected} found", { found: r.found, expected: r.expected })}
                 </span>
               )}
             </li>
           );
         })}
-        {list.data?.length === 0 && <li className="py-1 text-xs text-slate-500">None recorded for this workspace.</li>}
+        {list.data?.length === 0 && <li className="py-1 text-xs text-slate-500">{tr("None recorded for this workspace.")}</li>}
       </ul>
       <div className="mt-2 flex flex-wrap gap-1 text-xs">
-        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Incident (name, date)" className="rounded border border-slate-300 px-2 py-1" />
-        <input value={form.symptoms} onChange={(e) => setForm({ ...form, symptoms: e.target.value })} placeholder="Symptoms (keys, comma-separated)" className="flex-1 rounded border border-slate-300 px-2 py-1" />
-        <input value={form.causes} onChange={(e) => setForm({ ...form, causes: e.target.value })} placeholder="Known causes (keys)" className="flex-1 rounded border border-slate-300 px-2 py-1" />
+        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={tr("Incident (name, date)")} className="rounded border border-slate-300 px-2 py-1" />
+        <input value={form.symptoms} onChange={(e) => setForm({ ...form, symptoms: e.target.value })} placeholder={tr("Symptoms (keys, comma-separated)")} className="flex-1 rounded border border-slate-300 px-2 py-1" />
+        <input value={form.causes} onChange={(e) => setForm({ ...form, causes: e.target.value })} placeholder={tr("Known causes (keys)")} className="flex-1 rounded border border-slate-300 px-2 py-1" />
         <button disabled={!form.name || !form.symptoms || !form.causes} onClick={() => add.mutate()} className="rounded bg-slate-900 px-2 py-1 font-medium text-white disabled:opacity-40">
-          Record
+          {tr("Record")}
         </button>
       </div>
       {(add.isError || run.isError) && <p className="mt-1 text-xs text-red-600">{errorText(add.error ?? run.error)}</p>}
@@ -193,35 +192,35 @@ function PlanDetail({ id, onChange }: { id: string; onChange: () => void }) {
           </button>
         ))}
         <span className="ml-auto flex gap-2">
-          <button onClick={download} className="rounded border border-slate-300 px-2 py-1">Report (CSV)</button>
+          <button onClick={download} className="rounded border border-slate-300 px-2 py-1">{tr("Report (CSV)")}</button>
           {open && (
             <button onClick={() => apply.mutate()} disabled={apply.isPending} className="rounded bg-slate-900 px-2 py-1 font-medium text-white">
-              {apply.isPending ? "Applying…" : "Apply"}
+              {apply.isPending ? tr("Applying…") : tr("Apply")}
             </button>
           )}
           {open && p.applied_at && (
-            <button onClick={async () => await ask("Undo every applied item of this plan?") && rollback.mutate()}
+            <button onClick={async () => await ask(tr("Undo every applied item of this plan?")) && rollback.mutate()}
                     className="rounded border border-red-200 px-2 py-1 text-red-700">
-              Roll back
+              {tr("Roll back")}
             </button>
           )}
           {open && p.applied_at && (
             <button onClick={() => verify.mutate()} disabled={verify.isPending} className="rounded border border-slate-300 px-2 py-1"
-                    title="Data invariants (I-MIG-4); registry report before and after (I-MIG-5); rebuild from the ledger and compare (I-MIG-6)">
-              {verify.isPending ? "Verifying…" : "Deep verify"}
+                    title={tr("Data invariants (I-MIG-4); registry report before and after (I-MIG-5); rebuild from the ledger and compare (I-MIG-6)")}>
+              {verify.isPending ? tr("Verifying…") : tr("Deep verify")}
             </button>
           )}
           {p.status === "verified" && deep?.ok && (
             <button
               onClick={async () => {
-                if (!await ask("After finalizing, the plan can no longer be rolled back.")) return;
+                if (!await ask(tr("After finalizing, the plan can no longer be rolled back."))) return;
                 if (deep?.["I-MIG-7"]?.ok === null) {
-                  const waiver = await askText("No golden incidents were checked (I-MIG-7). Why can the plan be finalized without them?");
+                  const waiver = await askText(tr("No golden incidents were checked (I-MIG-7). Why can the plan be finalized without them?"));
                   if (waiver) finalize.mutate(waiver);
                 } else finalize.mutate(undefined);
               }}
                     className="rounded border border-slate-300 px-2 py-1">
-              Finalize
+              {tr("Finalize")}
             </button>
           )}
         </span>
@@ -235,29 +234,28 @@ function PlanDetail({ id, onChange }: { id: string; onChange: () => void }) {
             <>
               {deep["I-MIG-4"] && (
                 <span className={`mr-3 ${deep["I-MIG-4"].ok ? "text-emerald-700" : "text-red-600"}`}>
-                  {deep["I-MIG-4"].ok ? "✓ I-MIG-4 (data invariants)" : `✗ I-MIG-4 (${deep["I-MIG-4"].failing.join(", ")})`}
+                  {deep["I-MIG-4"].ok ? tr("✓ I-MIG-4 (data invariants)") : tr("✗ I-MIG-4 ({failing})", { failing: deep["I-MIG-4"].failing.join(", ") })}
                 </span>
               )}
               <span className={`mr-3 ${deep["I-MIG-5"].ok ? "text-emerald-700" : "text-red-600"}`}
-                    title={deep["I-MIG-5"].grew && Object.keys(deep["I-MIG-5"].grew).length ? `grew: ${Object.keys(deep["I-MIG-5"].grew).join(", ")}` : undefined}>
-                {deep["I-MIG-5"].ok ? "✓" : "✗"} I-MIG-5 (registry {deep["I-MIG-5"].before ?? "?"} → {deep["I-MIG-5"].after ?? "?"})
+                    title={deep["I-MIG-5"].grew && Object.keys(deep["I-MIG-5"].grew).length ? tr("grew: {value}", { value: Object.keys(deep["I-MIG-5"].grew).join(", ") }) : undefined}>
+                {deep["I-MIG-5"].ok ? tr("✓ I-MIG-5 (registry {before} → {after})", { before: deep["I-MIG-5"].before ?? "?", after: deep["I-MIG-5"].after ?? "?" }) : tr("✗ I-MIG-5 (registry {before} → {after})", { before: deep["I-MIG-5"].before ?? "?", after: deep["I-MIG-5"].after ?? "?" })}
               </span>
               <span className={`mr-3 ${deep["I-MIG-6"].ok ? "text-emerald-700" : "text-red-600"}`}>
-                {deep["I-MIG-6"].ok ? "✓" : "✗"} I-MIG-6 (rebuild: {deep["I-MIG-6"].differences.length} of {deep["I-MIG-6"].records} differ)
+                {deep["I-MIG-6"].ok ? tr("✓ I-MIG-6 (rebuild: {n} of {records} differ)", { n: deep["I-MIG-6"].differences.length, records: deep["I-MIG-6"].records }) : tr("✗ I-MIG-6 (rebuild: {n} of {records} differ)", { n: deep["I-MIG-6"].differences.length, records: deep["I-MIG-6"].records })}
               </span>
               {deep["I-MIG-7"] && (
                 <span className={`mr-3 ${deep["I-MIG-7"].ok ? "text-emerald-700" : deep["I-MIG-7"].ok === null ? "text-amber-700" : "text-red-600"}`}
                       title={deep["I-MIG-7"].reason ?? (deep["I-MIG-7"].lost ?? []).map((l) => `${l.incident}: lost ${l.cause}`).join("; ")}>
-                  {deep["I-MIG-7"].ok ? "✓" : deep["I-MIG-7"].ok === null ? "–" : "✗"} I-MIG-7 (golden incidents
-                  {deep["I-MIG-7"].ok === null ? ": none recorded" : `: ${deep["I-MIG-7"].before} → ${deep["I-MIG-7"].after} causes found`})
+                  {deep["I-MIG-7"].ok ? deep["I-MIG-7"].ok === null ? tr("✓ I-MIG-7 (golden incidents: none recorded)") : tr("✓ I-MIG-7 (golden incidents: {before} → {after} causes found)", { before: deep["I-MIG-7"].before, after: deep["I-MIG-7"].after }) : deep["I-MIG-7"].ok === null ? tr("– I-MIG-7 (golden incidents: none recorded)") : tr("✗ I-MIG-7 (golden incidents: {before} → {after} causes found)", { before: deep["I-MIG-7"].before, after: deep["I-MIG-7"].after })}
                 </span>
               )}
             </>
           ) : (
-            <span className="mr-3 text-slate-500">I-MIG-4, I-MIG-5, I-MIG-6: deep verification not run</span>
+            <span className="mr-3 text-slate-500">{tr("I-MIG-4, I-MIG-5, I-MIG-6: deep verification not run")}</span>
           )}
           {p.invariants.not_automated.length > 0 && (
-            <span className="text-slate-400">checked by people: {p.invariants.not_automated.map((x) => x.split(" ")[0]).join(", ")}</span>
+            <span className="text-slate-400">{tr("checked by people: {value}", { value: p.invariants.not_automated.map((x) => x.split(" ")[0]).join(", ") })}</span>
           )}
         </p>
       )}
@@ -266,10 +264,10 @@ function PlanDetail({ id, onChange }: { id: string; onChange: () => void }) {
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-white text-left text-xs text-slate-400">
             <tr>
-              <th className="py-1 font-normal">Record</th>
-              <th className="font-normal">Outcome</th>
-              <th className="font-normal">Becomes</th>
-              <th className="font-normal">Status</th>
+              <th className="py-1 font-normal">{tr("Record")}</th>
+              <th className="font-normal">{tr("Outcome")}</th>
+              <th className="font-normal">{tr("Becomes")}</th>
+              <th className="font-normal">{tr("Status")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 align-top">
@@ -278,7 +276,7 @@ function PlanDetail({ id, onChange }: { id: string; onChange: () => void }) {
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <Empty>No inferred record is waiting for migration.</Empty>}
+        {rows.length === 0 && <Empty>{tr("No inferred record is waiting for migration.")}</Empty>}
       </div>
     </div>
   );
@@ -297,18 +295,18 @@ function Row({ r, open, onOverride }: { r: MigrationRow; open: boolean; onOverri
         ))}
       </td>
       <td className="pr-3">
-        <span className={`rounded px-1.5 py-0.5 text-xs ${o.tone}`} title={`confidence ${r.confidence}`}>{o.text}</span>
-        {r.override && <span className="block text-[11px] text-slate-500" title={r.override.reason}>overridden by {r.override.by}</span>}
+        <span className={`rounded px-1.5 py-0.5 text-xs ${o.tone}`} title={tr("confidence {confidence}", { confidence: r.confidence })}>{o.text}</span>
+        {r.override && <span className="block text-[11px] text-slate-500" title={r.override.reason}>{tr("overridden by {by}", { by: r.override.by })}</span>}
         {open && r.status !== "applied" && r.outcome !== "M-FUNC" && !r.outcome.startsWith("M-EDGE") && (
           <select
             value=""
             onChange={async (e) => {
-              const reason = e.target.value && await askText(`Why ${e.target.value}?`);
+              const reason = e.target.value && await askText(tr("Why {value}?", { value: e.target.value }));
               if (reason) onOverride(e.target.value, reason);
             }}
             className="mt-1 block rounded border border-slate-200 text-[11px]"
           >
-            <option value="">Override…</option>
+            <option value="">{tr("Override…")}</option>
             {CHOICES.filter((c) => c !== r.outcome).map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
@@ -322,10 +320,10 @@ function Row({ r, open, onOverride }: { r: MigrationRow; open: boolean; onOverri
       </td>
       <td className="text-xs">
         {r.outcome === "M-EDGE-HOLD" && r.status === "applied" ? (
-          <span className="text-amber-700">held for a person</span>
+          <span className="text-amber-700">{tr("held for a person")}</span>
         ) : (
           <span className={r.status === "applied" ? "text-emerald-700" : r.status === "failed" || r.status === "stale" ? "text-red-600" : "text-slate-500"}>
-            {r.status}
+            {word(r.status ?? "")}
           </span>
         )}
         {r.reason && <span className="block text-[11px] text-slate-500">{r.reason}</span>}
@@ -348,27 +346,26 @@ export function LedgerOnlyCard() {
   if (!status.data) return null;
   const s = status.data;
   const toggle = async (enabled: boolean) => {
-    const reason = await askText(enabled ? "Why switch this workspace to ledger-only?" : "Why switch ledger-only off?");
+    const reason = await askText(enabled ? tr("Why switch this workspace to ledger-only?") : tr("Why switch ledger-only off?"));
     if (reason) set.mutate({ enabled, reason });
   };
   return (
     <Card
-      title="Ledger-only writes (§13 S5)"
+      title={tr("Ledger-only writes (§13 S5)")}
       action={
         <span className={`rounded px-2 py-0.5 text-xs ${s.enabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-          {s.enabled ? "on" : "off"}
+          {s.enabled ? tr("on") : tr("off")}
         </span>
       }
     >
       <p className="py-1 text-sm text-slate-600">
         {s.enabled
-          ? "Record attributes, names, types, status and relations change only through the fact ledger: every change is attributed to its author, and the database refuses anything written around it. Deleting a record retires it."
-          : "When on, record facts and relations change only through the fact ledger, and the database refuses anything written around it."}
+          ? tr("Record attributes, names, types, status and relations change only through the fact ledger: every change is attributed to its author, and the database refuses anything written around it. Deleting a record retires it.")
+          : tr("When on, record facts and relations change only through the fact ledger, and the database refuses anything written around it.")}
       </p>
       {!s.enabled && !s.legacy.ok && (
         <p className="text-xs text-amber-700">
-          Migrate the legacy records first: {s.legacy.blocked.length} blocked, {s.legacy.mixed_open.length} to review,{" "}
-          {s.legacy.unplanned} unplanned.
+          {tr("Migrate the legacy records first: {n} blocked, {n2} to review, {unplanned} unplanned.", { n: s.legacy.blocked.length, n2: s.legacy.mixed_open.length, unplanned: s.legacy.unplanned })}
         </p>
       )}
       <button
@@ -376,7 +373,7 @@ export function LedgerOnlyCard() {
         disabled={!s.enabled && !s.legacy.ok}
         className="mt-2 rounded-md border border-slate-300 px-3 py-1 text-xs disabled:opacity-40"
       >
-        {s.enabled ? "Switch off" : "Switch on"}
+        {s.enabled ? tr("Switch off") : tr("Switch on")}
       </button>
       {set.isError && <p className="mt-1 text-xs text-red-600">{errorText(set.error)}</p>}
     </Card>
@@ -398,29 +395,28 @@ export function RegistryCard() {
   const open = r.violations.filter((v) => !v.explained_by);
   return (
     <Card
-      title="Relation registry (§6, §13 S7)"
+      title={tr("Relation registry (§6, §13 S7)")}
       action={<span className={`rounded px-2 py-0.5 text-xs ${enforce ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{String(r.mode)}</span>}
     >
       <p className="py-1 text-sm text-slate-600">
-        {r.total} violation(s), {r.unexplained} neither fixed nor accepted.{" "}
-        {enforce ? "Enforced: a new edge that breaks the registry is refused." : "Warn mode: violations are reported, not refused."}
+        {enforce ? tr("{total} violation(s), {unexplained} neither fixed nor accepted. Enforced: a new edge that breaks the registry is refused.", { total: r.total, unexplained: r.unexplained }) : tr("{total} violation(s), {unexplained} neither fixed nor accepted. Warn mode: violations are reported, not refused.", { total: r.total, unexplained: r.unexplained })}
       </p>
       <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto text-sm">
         {open.slice(0, 50).map((v) => (
           <li key={v.id} className="flex items-center gap-2 py-1">
             <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">{v.rule}</span>
             <span className="flex-1 text-slate-700">{v.message}</span>
-            <button onClick={async () => { const why = await askText("Why is this edge right although the registry would not allow it?"); if (why) accept.mutate({ id: v.id, reason: why }); }}
-                    className="text-xs text-indigo-700 hover:underline">Accept as exception</button>
+            <button onClick={async () => { const why = await askText(tr("Why is this edge right although the registry would not allow it?")); if (why) accept.mutate({ id: v.id, reason: why }); }}
+                    className="text-xs text-indigo-700 hover:underline">{tr("Accept as exception")}</button>
           </li>
         ))}
       </ul>
       <button
-        onClick={async () => { const why = await askText(enforce ? "Why go back to warn mode?" : "Why enforce the registry here?"); if (why) mode.mutate({ mode: enforce ? "warn" : "enforce", reason: why }); }}
+        onClick={async () => { const why = await askText(enforce ? tr("Why go back to warn mode?") : tr("Why enforce the registry here?")); if (why) mode.mutate({ mode: enforce ? "warn" : "enforce", reason: why }); }}
         disabled={!enforce && r.unexplained > 0}
         className="mt-2 rounded-md border border-slate-300 px-3 py-1 text-xs disabled:opacity-40"
       >
-        {enforce ? "Back to warn mode" : "Enforce"}
+        {enforce ? tr("Back to warn mode") : tr("Enforce")}
       </button>
       {(accept.isError || mode.isError) && <p className="mt-1 text-xs text-red-600">{errorText(accept.error ?? mode.error)}</p>}
     </Card>
@@ -440,8 +436,8 @@ export function SerialLinesCard() {
     mutationFn: (v: { uid: string; key: string; reason: string; access_point_uid?: string; accept_golden_loss?: string }) =>
       ledgerApi.convertSerialLine(v.uid, { reason: v.reason, access_point_uid: v.access_point_uid, accept_golden_loss: v.accept_golden_loss }),
     onSuccess: (r, v) => {
-      setDone(`${v.key}: ${r.paths.length} path(s), ${r.removed.length} old edge(s) removed` +
-              (r.golden.ok === null ? ", no golden incidents to check" : r.golden.ok ? ", golden incidents unchanged" : ", a golden cause accepted as lost"));
+      setDone(tr("{key}: {n} path(s), {n2} old edge(s) removed", { key: v.key, n: r.paths.length, n2: r.removed.length }) +
+              (r.golden.ok === null ? tr(", no golden incidents to check") : r.golden.ok ? tr(", golden incidents unchanged") : tr(", a golden cause accepted as lost")));
       queryClient.invalidateQueries();              // types, counts and the registry all change
     },
   });
@@ -449,24 +445,24 @@ export function SerialLinesCard() {
   const lines = q.data.lines;
 
   async function run(p: SerialLineProposal, ap?: string) {
-    const reason = await askText(`Why convert ${p.line.key}?`);
+    const reason = await askText(tr("Why convert {key}?", { key: p.line.key }));
     if (!reason) return;
     convert.mutate({ uid: p.line.uid, key: p.line.key, reason, access_point_uid: ap }, {
       onError: async (e) => {
         const text = errorText(e);
         if (!text.includes("lose a cause")) return;
-        const accept = await askText(`${text}\n\nConvert anyway? Say why the walk may lose it.`);
+        const accept = await askText(tr("{text}\n\nConvert anyway? Say why the walk may lose it.", { text }));
         if (accept) convert.mutate({ uid: p.line.uid, key: p.line.key, reason, access_point_uid: ap, accept_golden_loss: accept });
       },
     });
   }
 
   return (
-    <Card title="Serial lines">
+    <Card title={tr("Serial lines")}>
       <p className="py-1 text-sm text-slate-600">
         {lines.length === 0
-          ? "No Serial Line is left: every one is a Bus Segment behind a Communication Path."
-          : `${lines.length} line(s) from the old importer. Converting one retypes it in place as a Bus Segment, draws a path from each IOC to the Access Point, and removes its old edges.`}
+          ? tr("No Serial Line is left: every one is a Bus Segment behind a Communication Path.")
+          : tr("{n} line(s) from the old importer. Converting one retypes it in place as a Bus Segment, draws a path from each IOC to the Access Point, and removes its old edges.", { n: lines.length })}
       </p>
       <ul className="divide-y divide-slate-100 text-sm">
         {lines.map((p) => <SerialLineRow key={p.line.uid} p={p} busy={convert.isPending} onConvert={(ap) => run(p, ap)} />)}
@@ -479,26 +475,26 @@ export function SerialLinesCard() {
 
 function SerialLineRow({ p, busy, onConvert }: { p: SerialLineProposal; busy: boolean; onConvert: (ap?: string) => void }) {
   const [ap, setAp] = useState(p.access_point?.uid ?? "");
-  const blocking = p.questions.filter((x) => !x.includes("Access Points") || !ap);
+  const blocking = p.questions.filter((x) => !x.includes(tr("Access Points")) || !ap);
   return (
     <li className="py-2">
       <div className="flex items-center gap-2">
         <Link to={`/assets/${p.line.uid}`} className="font-medium text-indigo-700 hover:underline">{p.line.key}</Link>
-        {p.required_port && <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">port {p.required_port.tcp_port} (advisory)</span>}
+        {p.required_port && <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">{tr("port {tcp_port} (advisory)", { tcp_port: p.required_port.tcp_port })}</span>}
         <span className="flex-1" />
         {p.access_points.length > 1 && (
           <select value={ap} onChange={(e) => setAp(e.target.value)} className="rounded border border-slate-300 px-1 py-0.5 text-xs">
-            <option value="">Access Point…</option>
+            <option value="">{tr("Access Point…")}</option>
             {p.access_points.map((a) => <option key={a.uid} value={a.uid}>{a.key}</option>)}
           </select>
         )}
         <button onClick={() => onConvert(ap || undefined)} disabled={busy || blocking.length > 0}
-                className="rounded-md border border-slate-300 px-3 py-1 text-xs disabled:opacity-40">Convert</button>
+                className="rounded-md border border-slate-300 px-3 py-1 text-xs disabled:opacity-40">{tr("Convert")}</button>
       </div>
       <p className="mt-0.5 text-xs text-slate-600">
-        enters at {p.access_point?.key ?? (p.access_points.length ? "one of " + p.access_points.map((a) => a.key).join(", ") : "—")}
-        {p.converter && <> · implemented by {p.converter.key}{p.implements_access_point ? " (already set)" : ""}</>}
-        {" · "}{p.paths.map((g) => `${g.ioc.key} → ${g.devices.length} device(s)`).join("; ") || "no path"}
+        {tr("enters at {key}", { key: p.access_point?.key ?? (p.access_points.length ? tr("one of") + " " + p.access_points.map((a) => a.key).join(", ") : "—") })}
+        {p.converter && <>{" · "}{tr("implemented by {key}", { key: p.converter.key })}{p.implements_access_point ? " " + tr("(already set)") : ""}</>}
+        {" · "}{p.paths.map((g) => `${g.ioc.key} → ${g.devices.length} device(s)`).join("; ") || tr("no path")}
       </p>
       {p.questions.map((x) => <p key={x} className="text-xs text-amber-700">{x}</p>)}
     </li>

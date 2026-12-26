@@ -3,7 +3,7 @@ import { assetsApi } from "../api/client";
 import { SchemaAttribute } from "../api/types";
 import { isLive } from "../lib/liveRecords";
 import { FilterValue } from "./AttributeFilters";
-import { tr } from "../i18n";
+import { builtIn, tr } from "../i18n";
 
 export function AttributeFilterInput({
   attribute,
@@ -95,7 +95,7 @@ export function AttributeFilterInput({
                   })
                 }
               />
-              {opt.value}
+              {builtIn(opt.value)}
             </label>
           );
         })}
@@ -148,7 +148,7 @@ function ReferenceFilterSelect({
     >
       {targets.data?.filter((a) => isLive(a) || value.values.includes(a.uid)).map((a) => (
         <option key={a.uid} value={a.uid}>
-          {a.name} ({a.key})
+          {builtIn(a.name)} ({a.key})
         </option>
       ))}
     </select>

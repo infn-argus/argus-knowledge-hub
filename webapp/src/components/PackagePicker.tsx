@@ -62,7 +62,7 @@ export function PackagePicker({
                    onChange={(e) => onChange(e.target.checked ? [...chosen, p.id] : chosen.filter((x) => x !== p.id))} />
             <span>
               <span className="font-medium text-slate-900">{builtIn(p.name)}</span> <span className="text-slate-400">{p.version}</span>
-              <span className="block text-xs text-slate-500">{p.description}</span>
+              <span className="block text-xs text-slate-500">{builtIn(p.description ?? "")}</span>
             </span>
           </label>
         ))}

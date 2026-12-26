@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from "react";
 import { MemoryRouter, Route, Routes, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { tr } from "../../i18n";
 
 const Plan3DPage = lazy(() => import("./Plan3DPage"));
 
@@ -27,7 +28,7 @@ function ToApp({ close, rack }: { close?: boolean; rack?: boolean }) {
 export function Plan3DEmbed({ path }: { path: string }) {
   return (
     <MemoryRouter initialEntries={[path]}>
-      <Suspense fallback={<p className="p-4 text-sm text-slate-500">Loading the 3D view…</p>}>
+      <Suspense fallback={<p className="p-4 text-sm text-slate-500">{tr("Loading the 3D view…")}</p>}>
         <Routes>
           <Route path="/plans/:uid/3d" element={<Plan3DPage />} />
           <Route path="/assets/:uid" element={<ToApp />} />

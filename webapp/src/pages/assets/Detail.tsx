@@ -42,7 +42,7 @@ import { openInWorkspace } from "../../api/session";
 import { ExportMenu } from "../../components/ExportMenu";
 import { FollowButton } from "../../components/FollowButton";
 import { useShowKeys } from "../../api/displayPrefs";
-import { builtIn, locale, tr, Tr, trn, word } from "../../i18n";
+import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
 
 /** The records a relation's target text names: the list's label exactly, else a key or a name exactly (any case),
  *  else the one whose label holds the text. Several or none: the person picks from the list. */
@@ -770,7 +770,7 @@ export function RelationList({ title, relations, other, name, outbound, onRemove
             ))}
             {rows.length > shown.length && (
               <button type="button" onClick={() => setOpen({ ...open, [kind]: true })} className="text-xs text-indigo-600 hover:underline">
-                {tr("show all {n} “{kind}”", { n: rows.length, kind })}
+                {tr("show all {n} “{kind}”", { n: rows.length, kind: builtIn(kind) })}
               </button>
             )}
             {open[kind] && rows.length > RELATIONS_SHOWN + 1 && (

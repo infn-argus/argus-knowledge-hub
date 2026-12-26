@@ -1,5 +1,5 @@
+import { msg, tr, word } from "../i18n";
 
-import { msg, tr } from "../i18n";
 
 const KINDS: Record<string, string> = {
   interfaces: msg("Interfaces"), console_ports: msg("Console ports"), console_server_ports: msg("Serial ports"),
@@ -29,7 +29,7 @@ export function ModelComponents({ value }: { value: unknown }) {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="text-slate-500">
-                  <tr>{cols.map((k) => <th key={k} className="px-2 py-1 font-medium">{k.replace(/_/g, " ")}</th>)}</tr>
+                  <tr>{cols.map((k) => <th key={k} className="px-2 py-1 font-medium">{word(k)}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
                   {items.map((i, n) => (

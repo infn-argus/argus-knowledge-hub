@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { attachmentsApi } from "../api/client";
 import type { Attachment } from "../api/types";
+import { tr } from "../i18n";
 
 /** A CAD drawing, in the browser.
  *
@@ -61,8 +62,7 @@ export function DrawingViewer({
           <div className="min-w-0">
             <h2 className="truncate text-sm font-semibold text-slate-900">{filename}</h2>
             <p className="text-xs text-slate-500">
-              Drag to pan, scroll to zoom. A converted preview — download the original to work
-              on it.
+              {tr("Drag to pan, scroll to zoom. A converted preview — download the original to work on it.")}
             </p>
           </div>
 
@@ -91,13 +91,13 @@ export function DrawingViewer({
               onClick={() => setView({ x: 0, y: 0, scale: 1 })}
               className="rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-100"
             >
-              Reset
+              {tr("Reset")}
             </button>
             <button
               onClick={onClose}
               className="rounded px-2 py-1 text-sm text-slate-500 hover:bg-slate-100"
             >
-              Close
+              {tr("Close")}
             </button>
           </div>
         </div>
@@ -123,13 +123,12 @@ export function DrawingViewer({
         >
           {status === "loading" && (
             <p className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">
-              Opening the drawing…
+              {tr("Opening the drawing…")}
             </p>
           )}
           {status === "failed" && (
             <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-slate-500">
-              This sheet could not be loaded. The file itself is unaffected — download it and
-              open it in CAD.
+              {tr("This sheet could not be loaded. The file itself is unaffected — download it and open it in CAD.")}
             </p>
           )}
           {svg && (

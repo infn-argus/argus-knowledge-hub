@@ -4,14 +4,15 @@ import {
   catalogueCollectionsApi, type CatalogueProposalDraft, type CatalogueProposalIn, type CatalogueSourcePin,
 } from "../../api/client";
 import { problem } from "./catalogueText";
+import { Tr, locale, tr } from "../../i18n";
 
 const input = "w-full rounded border border-slate-300 px-2 py-1 text-sm";
 const button = "rounded border border-slate-300 px-2 py-1 text-xs font-medium hover:bg-slate-50 disabled:opacity-50";
 const primary = "rounded bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50";
 
 const STATE: Record<string, string> = {
-  open: "pull request open", merged: "merged: waiting for a release", closed: "closed without merging",
-  installed: "installed: linked to its entry",
+  open: tr("pull request open"), merged: tr("merged: waiting for a release"), closed: tr("closed without merging"),
+  installed: tr("installed: linked to its entry"),
 };
 
 /** A source pinned to a release: the newer releases of its repository, pinned from here after the server checks
@@ -35,26 +36,23 @@ export function SourceReleases({ source }: { source: CatalogueSourcePin }) {
     <div className="ml-4 mt-1 text-xs text-slate-600">
       {moved && (
         <p>
-          Pinned here to <span className="font-mono">{source.ref}</span>
-          {source.pinned_by && <> by {source.pinned_by}</>}
-          {source.pinned_at && <> on {new Date(source.pinned_at).toLocaleDateString()}</>}; ARGUS ships{" "}
-          <span className="font-mono">{source.shipped_ref}</span>.{" "}
+          {source.pinned_by ? source.pinned_at ? <Tr text={"Pinned here to <s/> by {pinned_by} on {value}; ARGUS ships <s2/>."} values={{ pinned_by: source.pinned_by, value: new Date(source.pinned_at).toLocaleDateString(locale()) }} tags={{ s: () => <span className="font-mono">{source.ref}</span>, s2: () => <span className="font-mono">{source.shipped_ref}</span> }} /> : <Tr text={"Pinned here to <s/> by {pinned_by}; ARGUS ships <s2/>."} values={{ pinned_by: source.pinned_by }} tags={{ s: () => <span className="font-mono">{source.ref}</span>, s2: () => <span className="font-mono">{source.shipped_ref}</span> }} /> : source.pinned_at ? <Tr text={"Pinned here to <s/> on {value}; ARGUS ships <s2/>."} values={{ value: new Date(source.pinned_at).toLocaleDateString(locale()) }} tags={{ s: () => <span className="font-mono">{source.ref}</span>, s2: () => <span className="font-mono">{source.shipped_ref}</span> }} /> : <Tr text="Pinned here to <s/>; ARGUS ships <s2/>." tags={{ s: () => <span className="font-mono">{source.ref}</span>, s2: () => <span className="font-mono">{source.shipped_ref}</span> }} />}{" "}
           <button type="button" className="text-sky-800 underline disabled:opacity-50" disabled={unpin.isPending}
-                  onClick={() => unpin.mutate()}>Back to {source.shipped_ref}</button>
+                  onClick={() => unpin.mutate()}>{tr("Back to {shipped_ref}", { shipped_ref: source.shipped_ref })}</button>
         </p>
       )}
       {!open ? (
-        <button type="button" className="text-sky-800 underline" onClick={() => setOpen(true)}>Check for newer releases</button>
-      ) : releases.isLoading ? <span>Asking the repository…</span>
+        <button type="button" className="text-sky-800 underline" onClick={() => setOpen(true)}>{tr("Check for newer releases")}</button>
+      ) : releases.isLoading ? <span>{tr("Asking the repository…")}</span>
         : releases.isError ? <span className="text-red-700">{problem(releases.error)}</span>
-        : newer.length === 0 ? <span>No newer release.</span> : (
+        : newer.length === 0 ? <span>{tr("No newer release.")}</span> : (
         <ul className="mt-1 space-y-1">
           {newer.map((r) => (
             <li key={r.tag} className="flex items-center gap-2">
               <span className="font-mono">{r.tag}</span>
               <span className="font-mono text-slate-400">{r.commit.slice(0, 12)}</span>
               <button type="button" className={button} disabled={pin.isPending} onClick={() => pin.mutate(r.tag)}>
-                {pin.isPending && pin.variables === r.tag ? "Checking…" : `Check and pin ${r.tag}`}
+                {pin.isPending && pin.variables === r.tag ? tr("Checking…") : tr("Check and pin {tag}", { tag: r.tag })}
               </button>
             </li>
           ))}
@@ -62,7 +60,7 @@ export function SourceReleases({ source }: { source: CatalogueSourcePin }) {
       )}
       {pin.isSuccess && (
         <p role="status" className="mt-1 text-emerald-800">
-          {pin.data.ref} is pinned. Choose the collections with an upgrade below, preview, and install.
+          {tr("{ref} is pinned. Choose the collections with an upgrade below, preview, and install.", { ref: pin.data.ref })}
         </p>
       )}
       {(pin.isError || unpin.isError) && (
@@ -78,17 +76,16 @@ export function CatalogueProposals() {
   if (list.isError) return <p className="text-sm text-red-600">{problem(list.error)}</p>;
   const rows = list.data?.proposals ?? [];
   return (
-    <section aria-label="Proposed to Git">
-      <h2 className="mb-1 text-sm font-semibold text-slate-900">Proposed to Git</h2>
+    <section aria-label={tr("Proposed to Git")}>
+      <h2 className="mb-1 text-sm font-semibold text-slate-900">{tr("Proposed to Git")}</h2>
       {list.data && !list.data.enabled && (
         <p className="text-xs text-amber-800">
-          Proposing needs ARGUS_GITHUB_TOKEN with contents and pull requests on{" "}
-          <span className="font-mono">{list.data.repository ?? "the catalogue repository"}</span>.
+          <Tr text="Proposing needs ARGUS_GITHUB_TOKEN with contents and pull requests on <s/>." tags={{ s: () => <span className="font-mono">{list.data.repository ?? tr("the catalogue repository")}</span> }} />
         </p>
       )}
       {rows.length === 0 ? (
         <p className="text-sm text-slate-500">
-          None. A model made here is proposed from its page: <i>Propose for the catalogue</i>.
+          <Tr text="None. A model made here is proposed from its page: <i>Propose for the catalogue</i>." tags={{ i: (c) => <i>{c}</i> }} />
         </p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded border border-slate-200 bg-white text-sm">
@@ -98,13 +95,13 @@ export function CatalogueProposals() {
                 {p.record_name ?? p.record_uid}
               </a>
               <span className="font-mono text-xs">{p.catalogue_id}</span>
-              <span className="text-xs text-slate-500">in {p.collection_id}</span>
+              <span className="text-xs text-slate-500">{tr("in {collection_id}", { collection_id: p.collection_id })}</span>
               {p.url && <a href={p.url} target="_blank" rel="noreferrer" className="text-xs text-sky-800 underline">
                 #{p.number}</a>}
               <span className={`text-xs ${p.state === "closed" ? "text-red-700" : p.state === "installed" ? "text-emerald-800" : "text-slate-600"}`}>
                 {STATE[p.state] ?? p.state}
               </span>
-              <span className="text-xs text-slate-400">{p.proposed_by}, {new Date(p.proposed_at).toLocaleDateString()}</span>
+              <span className="text-xs text-slate-400">{p.proposed_by}, {new Date(p.proposed_at).toLocaleDateString(locale())}</span>
             </li>
           ))}
         </ul>
@@ -125,11 +122,11 @@ function initial(d: CatalogueProposalDraft): CatalogueProposalIn {
 }
 
 const FIELDS: { key: string; label: string; hint?: string }[] = [
-  { key: "model_code", label: "Model code", hint: "The manufacturer's designation, as on the label" },
-  { key: "name", label: "Name" },
-  { key: "part_number", label: "Part number" },
-  { key: "datasheet_url", label: "Datasheet" },
-  { key: "description", label: "Description", hint: "What the product is, in a sentence (no datasheet text)" },
+  { key: "model_code", label: tr("Model code"), hint: tr("The manufacturer's designation, as on the label") },
+  { key: "name", label: tr("Name") },
+  { key: "part_number", label: tr("Part number") },
+  { key: "datasheet_url", label: tr("Datasheet") },
+  { key: "description", label: tr("Description"), hint: tr("What the product is, in a sentence (no datasheet text)") },
 ];
 
 /** A model made here, proposed for the Git catalogue: the entry ARGUS reads from it, completed and checked, then
@@ -151,19 +148,16 @@ export function ProposeModel({ uid }: { uid: string }) {
   });
 
   if (!open) {
-    return <button type="button" className={button} onClick={() => setOpen(true)}>Propose for the catalogue…</button>;
+    return <button type="button" className={button} onClick={() => setOpen(true)}>{tr("Propose for the catalogue…")}</button>;
   }
   if (propose.isSuccess) {
     return (
       <p role="status" className="rounded border border-emerald-200 bg-emerald-50 p-2 text-sm text-emerald-900">
-        Proposed as <span className="font-mono">{propose.data.catalogue_id}</span>:{" "}
-        {propose.data.url ? <a href={propose.data.url} target="_blank" rel="noreferrer" className="underline">
-          pull request #{propose.data.number}</a> : "pull request opened"}. Once it is merged, its release is offered at the top of
-        Administration › Catalogue: <i>Review the update</i>, then <i>Install</i>. This record is then linked to its entry.
+        {propose.data.url ? <Tr text={"Proposed as <s/>: <a>pull request #{number}</a>. Once it is merged, its release is offered at the top of Administration › Catalogue: <i>Review the update</i>, then <i>Install</i>. This record is then linked to its entry."} values={{ number: propose.data.number }} tags={{ s: () => <span className="font-mono">{propose.data.catalogue_id}</span>, a: (c) => <a href={propose.data.url!} target="_blank" rel="noreferrer" className="underline">{c}</a>, i: (c) => <i>{c}</i> }} /> : <Tr text="Proposed as <s/>: pull request opened. Once it is merged, its release is offered at the top of Administration › Catalogue: <i>Review the update</i>, then <i>Install</i>. This record is then linked to its entry." tags={{ s: () => <span className="font-mono">{propose.data.catalogue_id}</span>, i: (c) => <i>{c}</i> }} />}
       </p>
     );
   }
-  if (draft.isLoading) return <p className="text-sm text-slate-500">Reading the record…</p>;
+  if (draft.isLoading) return <p className="text-sm text-slate-500">{tr("Reading the record…")}</p>;
   if (draft.isError || !draft.data) {
     return <p className="whitespace-pre-line text-sm text-red-600">{problem(draft.error)}</p>;
   }
@@ -176,31 +170,27 @@ export function ProposeModel({ uid }: { uid: string }) {
   return (
     <form className="space-y-3 rounded border border-slate-200 bg-white p-3 text-sm"
           onSubmit={(e) => { e.preventDefault(); preview.mutate(f); }}>
-      <h2 className="font-semibold text-slate-900">Propose for the catalogue</h2>
+      <h2 className="font-semibold text-slate-900">{tr("Propose for the catalogue")}</h2>
       <p className="text-xs text-slate-500">
-        A pull request on <span className="font-mono">{d.repository ?? "the catalogue repository"}</span>, checked
-        by the validator when it is opened and reviewed before it is released. Only what the source confirms goes in; the unit's serial, firmware and addresses stay on
-        the unit.
+        <Tr text="A pull request on <s/>, checked by the validator when it is opened and reviewed before it is released. Only what the source confirms goes in; the unit's serial, firmware and addresses stay on the unit." tags={{ s: () => <span className="font-mono">{d.repository ?? tr("the catalogue repository")}</span> }} />
       </p>
       {!d.enabled && (
-        <p className="text-xs text-amber-800">ARGUS has no GitHub credential for it yet: the files can be checked, not proposed.</p>
+        <p className="text-xs text-amber-800">{tr("ARGUS has no GitHub credential for it yet: the files can be checked, not proposed.")}</p>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="block">
-          <span className="text-xs text-slate-500">Catalogue id</span>
+          <span className="text-xs text-slate-500">{tr("Catalogue id")}</span>
           <input className={`${input} font-mono`} value={f.entry.id ?? ""} onChange={(e) => setEntry("id", e.target.value)} />
         </label>
         <label className="block">
-          <span className="text-xs text-slate-500">Device class</span>
+          <span className="text-xs text-slate-500">{tr("Device class")}</span>
           <select className={input} value={f.entry.device_class ?? ""} onChange={(e) => setEntry("device_class", e.target.value)}>
             <option value="">—</option>
             {d.device_classes.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           {d.device_class_written && (
             <span className="text-xs text-amber-800">
-              The record says “{d.device_class_written}”{d.entry.device_class
-                ? `: read as ${d.entry.device_class}. Change it if that is wrong.`
-                : ": choose the catalogue's class for it."}
+              {d.entry.device_class ? tr("The record says “{device_class_written}”: read as {device_class}. Change it if that is wrong.", { device_class_written: d.device_class_written, device_class: d.entry.device_class }) : tr("The record says “{device_class_written}”: choose the catalogue's class for it.", { device_class_written: d.device_class_written })}
             </span>
           )}
         </label>
@@ -214,21 +204,19 @@ export function ProposeModel({ uid }: { uid: string }) {
       </div>
 
       <fieldset className="space-y-1">
-        <legend className="text-xs font-semibold text-slate-700">Vendor</legend>
+        <legend className="text-xs font-semibold text-slate-700">{tr("Vendor")}</legend>
         {d.vendor.new ? (
           <div className="grid gap-2 sm:grid-cols-3">
             <p className="text-xs text-amber-800 sm:col-span-3">
-              The catalogue has no vendor {d.vendor.name}: it is proposed with the model. If it is a company the
-              catalogue has under another name, set that name on the record's vendor instead.
-              {d.vendor.library_name && <> The NetBox library knows it as {d.vendor.library_name}, under the id{" "}
-                <span className="font-mono">{d.vendor.id}</span>: the id stays, and that name is kept as a spelling.</>}
+              {tr("The catalogue has no vendor {name}: it is proposed with the model. If it is a company the catalogue has under another name, set that name on the record's vendor instead.", { name: d.vendor.name })}
+              {d.vendor.library_name && <><Tr text={"The NetBox library knows it as {library_name}, under the id <s/>: the id stays, and that name is kept as a spelling."} values={{ library_name: d.vendor.library_name }} tags={{ s: () => <span className="font-mono">{d.vendor.id}</span> }} /></>}
             </p>
             {(["id", "name", "website"] as const).map((k) => (
               <label key={k} className="block">
-                <span className="text-xs text-slate-500">{k === "id" ? "Vendor id" : k === "name" ? "Name" : "Website"}</span>
+                <span className="text-xs text-slate-500">{k === "id" ? tr("Vendor id") : k === "name" ? tr("Name") : tr("Website")}</span>
                 <input className={input} value={f.vendor[k] ?? ""}
                        readOnly={k === "id" && !!d.vendor.library_name}
-                       title={k === "id" && d.vendor.library_name ? "The NetBox library's id for this company: its models are under it" : undefined}
+                       title={k === "id" && d.vendor.library_name ? tr("The NetBox library's id for this company: its models are under it") : undefined}
                        onChange={(e) => {
                   const vendor = { ...f.vendor, [k]: e.target.value };
                   // The catalogue id is vendor/model: a new vendor id carries the model's id with it.
@@ -241,27 +229,27 @@ export function ProposeModel({ uid }: { uid: string }) {
               </label>
             ))}
             <label className="block sm:col-span-3">
-              <span className="text-xs text-slate-500">Other spellings, comma separated</span>
+              <span className="text-xs text-slate-500">{tr("Other spellings, comma separated")}</span>
               <input className={input} value={(f.vendor.aliases ?? []).join(", ")}
                      onChange={(e) => set({ vendor: { ...f.vendor, aliases: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) } })} />
             </label>
           </div>
         ) : (
           <p className="text-xs text-slate-600">
-            <span className="font-mono">{d.vendor.id}</span> ({d.vendor.name}), in the catalogue already.
+            <Tr text={"<s/> ({name}), in the catalogue already."} values={{ name: d.vendor.name }} tags={{ s: () => <span className="font-mono">{d.vendor.id}</span> }} />
           </p>
         )}
       </fieldset>
 
       <fieldset className="space-y-1">
-        <legend className="text-xs font-semibold text-slate-700">Collection</legend>
+        <legend className="text-xs font-semibold text-slate-700">{tr("Collection")}</legend>
         <label className="mr-3 text-xs">
           <input type="radio" checked={!newCollection} onChange={() => { setNewCollection(false); set({ collection: { id: d.collections[0]?.id ?? "" } }); }} />{" "}
-          an existing one
+          {tr("an existing one")}
         </label>
         <label className="text-xs">
           <input type="radio" checked={newCollection} onChange={() => { setNewCollection(true); set({ collection: { id: "", domain: "catalogue" } }); }} />{" "}
-          a new one
+          {tr("a new one")}
         </label>
         {!newCollection ? (
           <select className={input} value={f.collection.id} onChange={(e) => set({ collection: { id: e.target.value } })}>
@@ -269,14 +257,14 @@ export function ProposeModel({ uid }: { uid: string }) {
           </select>
         ) : (
           <div className="grid gap-2 sm:grid-cols-3">
-            <label className="block"><span className="text-xs text-slate-500">Id</span>
-              <input className={`${input} font-mono`} placeholder="test-measurement" value={f.collection.id}
+            <label className="block"><span className="text-xs text-slate-500">{tr("Id")}</span>
+              <input className={`${input} font-mono`} placeholder={tr("test-measurement")} value={f.collection.id}
                      onChange={(e) => set({ collection: { ...f.collection, id: e.target.value } })} /></label>
-            <label className="block"><span className="text-xs text-slate-500">Name</span>
-              <input className={input} placeholder="Test and measurement" value={f.collection.name ?? ""}
+            <label className="block"><span className="text-xs text-slate-500">{tr("Name")}</span>
+              <input className={input} placeholder={tr("Test and measurement")} value={f.collection.name ?? ""}
                      onChange={(e) => set({ collection: { ...f.collection, name: e.target.value } })} /></label>
-            <label className="block"><span className="text-xs text-slate-500">Offered to</span>
-              <input className={`${input} font-mono`} title="A package id, or catalogue for every workspace"
+            <label className="block"><span className="text-xs text-slate-500">{tr("Offered to")}</span>
+              <input className={`${input} font-mono`} title={tr("A package id, or catalogue for every workspace")}
                      value={f.collection.domain ?? ""}
                      onChange={(e) => set({ collection: { ...f.collection, domain: e.target.value } })} /></label>
           </div>
@@ -284,14 +272,14 @@ export function ProposeModel({ uid }: { uid: string }) {
       </fieldset>
 
       <fieldset className="space-y-1">
-        <legend className="text-xs font-semibold text-slate-700">Checked against</legend>
+        <legend className="text-xs font-semibold text-slate-700">{tr("Checked against")}</legend>
         <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
           <select className={input} value={f.source.kind} onChange={(e) => set({ source: { ...f.source, kind: e.target.value } })}>
             {d.source_kinds.map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
-          <input className={input} placeholder="The datasheet's link, or the document checked" value={f.source.ref}
+          <input className={input} placeholder={tr("The datasheet's link, or the document checked")} value={f.source.ref}
                  onChange={(e) => set({ source: { ...f.source, ref: e.target.value } })} />
-          <input className={`${input} sm:col-span-2`} placeholder="A note for the reviewer (optional)" value={f.source.note ?? ""}
+          <input className={`${input} sm:col-span-2`} placeholder={tr("A note for the reviewer (optional)")} value={f.source.note ?? ""}
                  onChange={(e) => set({ source: { ...f.source, note: e.target.value } })} />
         </div>
       </fieldset>
@@ -299,12 +287,12 @@ export function ProposeModel({ uid }: { uid: string }) {
       <div className="flex flex-wrap gap-2">
         <button type="button" className={primary} disabled={!ready || !d.enabled || propose.isPending}
                 onClick={() => propose.mutate(f)}>
-          {propose.isPending ? "Checking and opening…" : "Open the pull request"}
+          {propose.isPending ? tr("Checking and opening…") : tr("Open the pull request")}
         </button>
         <button type="submit" className={button} disabled={!ready || preview.isPending}>
-          {preview.isPending ? "Checking…" : "Show the files"}
+          {preview.isPending ? tr("Checking…") : tr("Show the files")}
         </button>
-        <button type="button" className={button} onClick={() => setOpen(false)}>Cancel</button>
+        <button type="button" className={button} onClick={() => setOpen(false)}>{tr("Cancel")}</button>
       </div>
       {(preview.isError || propose.isError) && (
         <p className="whitespace-pre-line text-sm text-red-600">{problem(preview.error ?? propose.error)}</p>
@@ -312,7 +300,7 @@ export function ProposeModel({ uid }: { uid: string }) {
       {preview.isSuccess && (
         <div className="space-y-2">
           <p className="text-xs text-emerald-800">
-            The validator accepts it. <b>{preview.data.title}</b>, against {preview.data.base}:
+            <Tr text={"The validator accepts it. <b/>, against {base}:"} values={{ base: preview.data.base }} tags={{ b: () => <b>{preview.data.title}</b> }} />
           </p>
           {Object.entries(preview.data.files).map(([path, text]) => (
             <details key={path} className="rounded border border-slate-200">

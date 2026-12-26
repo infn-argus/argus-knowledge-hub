@@ -23,6 +23,7 @@ import { DocumentTools, DocumentViewSwitch } from "../../components/DocumentView
 import { boardColumn } from "../../lib/documentBoard";
 import { useRights } from "../../lib/permissions";
 import { authorityLabel, confidentialityLabel } from "../../lib/documentLabels";
+import { builtIn, tr } from "../../i18n";
 
 const AUTHORITY_STYLES: Record<string, string> = {
   ufficiale: "bg-indigo-100 text-indigo-800",
@@ -31,14 +32,14 @@ const AUTHORITY_STYLES: Record<string, string> = {
 };
 
 const COLUMNS = [
-  { id: "title", label: "Title", required: true },
-  { id: "code", label: "Code" },
-  { id: "type", label: "Type", initial: true },
-  { id: "status", label: "Status", initial: true },
-  { id: "authority", label: "Authority" },
-  { id: "confidentiality", label: "Confidentiality" },
-  { id: "updated", label: "Updated", initial: true },
-  { id: "created", label: "Created" },
+  { id: "title", label: tr("Title"), required: true },
+  { id: "code", label: tr("Code") },
+  { id: "type", label: tr("Type"), initial: true },
+  { id: "status", label: tr("Status"), initial: true },
+  { id: "authority", label: tr("Authority") },
+  { id: "confidentiality", label: tr("Confidentiality") },
+  { id: "updated", label: tr("Updated"), initial: true },
+  { id: "created", label: tr("Created") },
 ];
 
 /** Documents: List here, Tree (/documents/tree) and Board (/documents/board) beside it — as Tickets and Assets. */
@@ -55,7 +56,7 @@ export function DocumentTree() {
   return <DocumentBrowser />;
 }
 
-const REVIEW_WORDS: Record<string, string> = { draft: "Draft", in_review: "In review", approved: "Approved" };
+const REVIEW_WORDS: Record<string, string> = { draft: tr("Draft"), in_review: tr("In review"), approved: tr("Approved") };
 
 function DocumentTable() {
   const showKeys = useShowKeys();
@@ -109,9 +110,9 @@ function DocumentTable() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] }); queryClient.invalidateQueries({ queryKey: ["document-navigation"] });
       selection.clear();
-      if (result!.not_found.length) notify(`Moved ${result!.moved}. ${result!.not_found.length} could not be found.`);
+      if (result!.not_found.length) notify(tr("Moved {moved}. {n} could not be found.", { moved: result!.moved, n: result!.not_found.length }), "error");
     },
-    onError: () => notify("Could not move those documents."),
+    onError: () => notify(tr("Could not move those documents."), "error"),
   });
 
   const { sorted, sort, toggle: sortBy } = useSort(
@@ -133,11 +134,11 @@ function DocumentTable() {
 
   return (
     <BrowsePage
-      title="Documents"
+      title={tr("Documents")}
       count={documents.data ? `(${matched.length}${matched.length !== documents.data.length ? ` of ${documents.data.length}` : ""})` : undefined}
       storageKey="documents"
       primary={rights.can_create_documents && (
-        <Link to="/documents/new" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">New document</Link>
+        <Link to="/documents/new" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">{tr("New document")}</Link>
       )}
       actions={<DocumentTools rights={rights} />}
       viewSwitch={<DocumentViewSwitch current="list" />}
@@ -147,15 +148,15 @@ function DocumentTable() {
                               onSelect={(uid) => { set({ type: uid }); setFieldFilters({}); }} />}
       toolbar={
         <>
-          <SearchBox value={q} onChange={(v) => set({ q: v })} label="Search documents" placeholder="Search by title or code…" />
-          <ToolbarSelect label="Status" value={status} onChange={(v) => set({ status: v })}>
-            <option value="">Any status</option>
-            <option value="published">Published</option>
-            <option value="unpublished">Not published</option>
-            <optgroup label="Newest revision">
-              <option value="draft">Draft</option>
-              <option value="in_review">In review</option>
-              <option value="approved">Approved</option>
+          <SearchBox value={q} onChange={(v) => set({ q: v })} label={tr("Search documents")} placeholder={tr("Search by title or code…")} />
+          <ToolbarSelect label={tr("Status")} value={status} onChange={(v) => set({ status: v })}>
+            <option value="">{tr("Any status")}</option>
+            <option value="published">{tr("Published")}</option>
+            <option value="unpublished">{tr("Not published")}</option>
+            <optgroup label={tr("Newest revision")}>
+              <option value="draft">{tr("Draft")}</option>
+              <option value="in_review">{tr("In review")}</option>
+              <option value="approved">{tr("Approved")}</option>
             </optgroup>
           </ToolbarSelect>
           <ColumnSettings columns={columns} />
@@ -165,7 +166,7 @@ function DocumentTable() {
       {schema && attrDefs.length > 0 && (
         <div>
           <button type="button" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen((v) => !v)} className="text-sm text-slate-600 hover:text-slate-900">
-            <span aria-hidden>{advancedOpen ? "▾" : "▸"}</span> Filter by {schema.name} fields
+            <span aria-hidden>{advancedOpen ? "▾" : "▸"}</span>{" "}{tr("Filter by {name} fields", { name: schema.name })}
             {activeFilterCount(fieldFilters) > 0 && (
               <span className="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] text-white">{activeFilterCount(fieldFilters)}</span>
             )}
@@ -176,13 +177,13 @@ function DocumentTable() {
                 const key = attr.key ?? attr.name;
                 return (
                   <div key={key} className="flex min-w-0 items-center gap-2">
-                    <span className="w-32 shrink-0 truncate text-xs font-medium text-slate-600" title={attr.name}>{attr.name}</span>
+                    <span className="w-32 shrink-0 truncate text-xs font-medium text-slate-600" title={builtIn(attr.name)}>{builtIn(attr.name)}</span>
                     <AttributeFilterInput attribute={attr} value={fieldFilters[key] ?? defaultFilterFor(attr)}
                                           onChange={(v) => setFieldFilters((p) => ({ ...p, [key]: v }))} />
                   </div>
                 );
               })}
-              {revisionsLoading && <p className="text-xs text-slate-500">Reading the documents' fields…</p>}
+              {revisionsLoading && <p className="text-xs text-slate-500">{tr("Reading the documents' fields…")}</p>}
             </div>
           )}
         </div>
@@ -191,44 +192,44 @@ function DocumentTable() {
       <BulkActionsBar
         selected={selection.selected}
         kind="document_uids"
-        label="documents"
+        label={tr("documents")}
         canTransfer={rights.can_create_documents}
         bulkDelete={rights.can_delete_documents ? documentsApi.bulkDelete : undefined}
         onStarted={() => { queryClient.invalidateQueries({ queryKey: ["documents"] }); queryClient.invalidateQueries({ queryKey: ["document-navigation"] }); selection.clear(); }}
         onClear={selection.clear}
         extra={rights.can_modify_documents && (
           <span className="flex flex-wrap items-center gap-2">
-            <label htmlFor="retype-target" className="text-slate-600">Change type to</label>
+            <label htmlFor="retype-target" className="text-slate-600">{tr("Change type to")}</label>
             <select id="retype-target" value={target} onChange={(e) => setTarget(e.target.value)}
                     className="max-w-[12rem] rounded border border-slate-300 bg-white px-2 py-1 text-sm">
-              <option value="">No type</option>
-              {documentSchemas.map((s) => <option key={s.uid} value={s.uid}>{s.name}</option>)}
+              <option value="">{tr("No type")}</option>
+              {documentSchemas.map((s) => <option key={s.uid} value={s.uid}>{builtIn(s.name)}</option>)}
             </select>
             <button type="button" onClick={() => retype.mutate()} disabled={retype.isPending}
                     className="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-800 disabled:opacity-50">
-              {retype.isPending ? "Changing…" : "Change type"}
+              {retype.isPending ? tr("Changing…") : tr("Change type")}
             </button>
           </span>
         )}
       />
 
-      {documents.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
-      {documents.isError && <p className="text-sm text-rose-700">The documents could not be loaded.</p>}
+      {documents.isLoading && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
+      {documents.isError && <p className="text-sm text-rose-700">{tr("The documents could not be loaded.")}</p>}
       {documents.data && (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full table-fixed text-sm">
-            <caption className="sr-only">Documents, sorted by {sort.key}</caption>
+            <caption className="sr-only">{tr("Documents, sorted by {key}", { key: sort.key })}</caption>
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
                 <th className="w-10 px-3 py-2"><SelectAll rows={paging.rows.map((d) => d.uid)} selection={selection} noun="documents" /></th>
-                <SortHeader label="Title" column="title" sort={sort} onSort={sortBy} className="px-3 py-2" />
-                {columns.show("code") && <SortHeader label="Code" column="code" sort={sort} onSort={sortBy} className="hidden w-36 px-3 py-2 lg:table-cell" />}
-                {columns.show("type") && <SortHeader label="Type" column="type" sort={sort} onSort={sortBy} className="hidden w-36 px-3 py-2 sm:table-cell" />}
-                {columns.show("status") && <SortHeader label="Status" column="status" sort={sort} onSort={sortBy} className="hidden w-40 px-3 py-2 md:table-cell" />}
-                {columns.show("authority") && <SortHeader label="Authority" column="authority" sort={sort} onSort={sortBy} className="hidden w-32 px-3 py-2 lg:table-cell" />}
-                {columns.show("confidentiality") && <SortHeader label="Confidentiality" column="confidentiality" sort={sort} onSort={sortBy} className="hidden w-36 px-3 py-2 xl:table-cell" />}
-                {columns.show("updated") && <SortHeader label="Updated" column="updated" sort={sort} onSort={sortBy} time className="hidden w-24 px-3 py-2 md:table-cell" />}
-                {columns.show("created") && <SortHeader label="Created" column="created" sort={sort} onSort={sortBy} time className="hidden w-28 px-3 py-2 xl:table-cell" />}
+                <SortHeader label={tr("Title")} column="title" sort={sort} onSort={sortBy} className="px-3 py-2" />
+                {columns.show("code") && <SortHeader label={tr("Code")} column="code" sort={sort} onSort={sortBy} className="hidden w-36 px-3 py-2 lg:table-cell" />}
+                {columns.show("type") && <SortHeader label={tr("Type")} column="type" sort={sort} onSort={sortBy} className="hidden w-36 px-3 py-2 sm:table-cell" />}
+                {columns.show("status") && <SortHeader label={tr("Status")} column="status" sort={sort} onSort={sortBy} className="hidden w-40 px-3 py-2 md:table-cell" />}
+                {columns.show("authority") && <SortHeader label={tr("Authority")} column="authority" sort={sort} onSort={sortBy} className="hidden w-32 px-3 py-2 lg:table-cell" />}
+                {columns.show("confidentiality") && <SortHeader label={tr("Confidentiality")} column="confidentiality" sort={sort} onSort={sortBy} className="hidden w-36 px-3 py-2 xl:table-cell" />}
+                {columns.show("updated") && <SortHeader label={tr("Updated")} column="updated" sort={sort} onSort={sortBy} time className="hidden w-24 px-3 py-2 md:table-cell" />}
+                {columns.show("created") && <SortHeader label={tr("Created")} column="created" sort={sort} onSort={sortBy} time className="hidden w-28 px-3 py-2 xl:table-cell" />}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -238,30 +239,30 @@ function DocumentTable() {
                   <tr key={d.uid} className={selection.selected.has(d.uid) ? "bg-sky-50" : "hover:bg-slate-50"}>
                     <td className="px-3 py-2">
                       <input type="checkbox" checked={selection.selected.has(d.uid)} onChange={() => selection.toggle(d.uid)}
-                             aria-label={`Select ${d.title}`} />
+                             aria-label={tr("Select {title}", { title: d.title })} />
                     </td>
                     <td className="px-3 py-2">
                       <span className="flex min-w-0 items-center gap-2">
                         <Link to={`/documents/${d.uid}`} className="min-w-0 truncate font-medium text-slate-900 hover:underline" title={d.title}>{d.title}</Link>
                         {d.is_global && (
                           <span className="shrink-0 rounded bg-sky-100 px-1.5 py-0.5 text-xs text-sky-800"
-                                title={d.workspace_id === workspaceId ? "Readable in every workspace" : `Shared from ${workspaceName(d.workspace_id)}; edited there`}>
-                            {d.workspace_id === workspaceId ? "shared" : `from ${workspaceName(d.workspace_id)}`}
+                                title={d.workspace_id === workspaceId ? tr("Readable in every workspace") : tr("Shared from {workspace_id}; edited there", { workspace_id: workspaceName(d.workspace_id) })}>
+                            {d.workspace_id === workspaceId ? tr("shared") : tr("from {workspace_id}", { workspace_id: workspaceName(d.workspace_id) })}
                           </span>
                         )}
                       </span>
                       {showKeys && !columns.show("code") && <Clip className="font-mono text-xs text-slate-400">{d.code}</Clip>}
-                      <Clip className="text-xs text-slate-500 sm:hidden">{`${type} · ${d.current_revision_uid ? "published" : "not published"}`}</Clip>
+                      <Clip className="text-xs text-slate-500 sm:hidden">{d.current_revision_uid ? tr("{type} · published", { type }) : tr("{type} · not published", { type })}</Clip>
                     </td>
                     {columns.show("code") && <td className="hidden px-3 py-2 font-mono text-xs text-slate-500 lg:table-cell"><Clip>{d.code}</Clip></td>}
                     {columns.show("type") && <td className="hidden px-3 py-2 text-slate-600 sm:table-cell"><span className="flex min-w-0 items-center gap-1.5"><DocumentTypeIcon iconUid={typeIcons.get(d.document_type_uid ?? "")} /><Clip>{type}</Clip></span></td>}
                     {columns.show("status") && (
                       <td className="hidden px-3 py-2 md:table-cell">
                         {d.current_revision_uid
-                          ? <span className="inline-flex items-center gap-1 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800"><span aria-hidden>✓</span>Published</span>
-                          : <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700"><span aria-hidden>○</span>Not published</span>}
+                          ? <span className="inline-flex items-center gap-1 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800"><span aria-hidden>✓</span>{tr("Published")}</span>
+                          : <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700"><span aria-hidden>○</span>{tr("Not published")}</span>}
                         {REVIEW_WORDS[boardColumn(d)] && (
-                          <span className="ml-1 text-xs text-amber-800" title="Its newest revision">v{d.latest_revision?.revision_number} {REVIEW_WORDS[boardColumn(d)].toLowerCase()}</span>
+                          <span className="ml-1 text-xs text-amber-800" title={tr("Its newest revision")}>v{d.latest_revision?.revision_number} {REVIEW_WORDS[boardColumn(d)].toLowerCase()}</span>
                         )}
                       </td>
                     )}
@@ -277,7 +278,7 @@ function DocumentTable() {
                 );
               })}
               {paging.rows.length === 0 && (
-                <tr><td colSpan={1 + columns.count} className="px-4 py-8 text-center text-slate-400">No documents match.</td></tr>
+                <tr><td colSpan={1 + columns.count} className="px-4 py-8 text-center text-slate-400">{tr("No documents match.")}</td></tr>
               )}
             </tbody>
           </table>

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ApiError, askEvalApi, type AskEvalAvailable, type AskEvalKind, type AskEvalRow, type AskEvalRun,
          type AskEvalSettings } from "../../api/client";
+import { Tr, tr, trn, word } from "../../i18n";
 
 const pct = (v?: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 const sec = (v?: number | null) => (v == null ? "—" : v.toFixed(1));
@@ -11,7 +12,7 @@ function problem(e: unknown): string {
     const d = (e.body as { detail?: unknown })?.detail;
     if (typeof d === "string") return d;
   }
-  return e instanceof Error ? e.message : "It did not work.";
+  return e instanceof Error ? e.message : tr("It did not work.");
 }
 
 /** The release table: one row per model, every number traceable to the cases below it. */
@@ -21,20 +22,20 @@ export function EvalTable({ rows }: { rows: AskEvalRow[] }) {
       <table className="min-w-full text-xs">
         <thead>
           <tr className="border-b border-slate-200 text-left text-slate-500">
-            {["Model", "Runs", "Pass", "Facts", "Evidence", "Citation support", "Abstention", "Critical", "Incomplete",
-              "p50 s", "p95 s", "Tokens/case"].map((h) => <th key={h} className="px-2 py-1 font-medium">{h}</th>)}
+            {[tr("Model"), tr("Runs"), tr("Pass"), tr("Facts"), tr("Evidence"), tr("Citation support"), tr("Abstention"), tr("Critical"), tr("Incomplete"),
+              "p50 s", "p95 s", tr("Tokens/case")].map((h) => <th key={h} className="px-2 py-1 font-medium">{h}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => r.status ? (
             <tr key={r.model} className="border-b border-slate-100">
               <td className="px-2 py-1 font-medium">{r.model}</td>
-              <td colSpan={11} className="px-2 py-1 text-amber-700"><b>{r.status}</b>{r.reason ? `: ${r.reason}` : ""}</td>
+              <td colSpan={11} className="px-2 py-1 text-amber-700"><b>{word(r.status ?? "")}</b>{r.reason ? `: ${r.reason}` : ""}</td>
             </tr>
           ) : (
             <tr key={r.model} className="border-b border-slate-100">
               <td className="px-2 py-1 font-medium">{r.model}{r.served_models?.length ? <span className="block text-[10px] text-slate-400">{r.served_models.join(", ")}</span> : null}</td>
-              <td className="px-2 py-1">{r.runs}{r.skipped ? ` (+${r.skipped} skipped)` : ""}</td>
+              <td className="px-2 py-1">{r.runs}{r.skipped ? " " + tr("(+{skipped} skipped)", { skipped: r.skipped }) : ""}</td>
               <td className="px-2 py-1">{pct(r.pass_rate)}</td>
               <td className="px-2 py-1">{pct(r.factual_pass_rate)}</td>
               <td className="px-2 py-1">{pct(r.evidence_retrieval)}</td>
@@ -55,8 +56,8 @@ export function EvalTable({ rows }: { rows: AskEvalRow[] }) {
 
 /** A vision run's table: how well each model reads the pictures, clean and degraded. */
 export function VisionTable({ rows }: { rows: AskEvalRow[] }) {
-  const heads = ["Model", "Runs", "Pass", "Clean", "Degraded", "Fields", "Text recall", "Required", "Abstention",
-                 "Invented", "Critical", "Incomplete", "p50 s", "p95 s"];
+  const heads = [tr("Model"), tr("Runs"), tr("Pass"), tr("Clean"), tr("Degraded"), tr("Fields"), tr("Text recall"), tr("Required"), tr("Abstention"),
+                 tr("Invented"), tr("Critical"), tr("Incomplete"), "p50 s", "p95 s"];
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full text-xs">
@@ -69,7 +70,7 @@ export function VisionTable({ rows }: { rows: AskEvalRow[] }) {
           {rows.map((r) => r.status ? (
             <tr key={r.model} className="border-b border-slate-100">
               <td className="px-2 py-1 font-medium">{r.model}</td>
-              <td colSpan={heads.length - 1} className="px-2 py-1 text-amber-700"><b>{r.status}</b>{r.reason ? `: ${r.reason}` : ""}</td>
+              <td colSpan={heads.length - 1} className="px-2 py-1 text-amber-700"><b>{word(r.status ?? "")}</b>{r.reason ? `: ${r.reason}` : ""}</td>
             </tr>
           ) : (
             <tr key={r.model} className="border-b border-slate-100">
@@ -99,8 +100,8 @@ export function VisionTable({ rows }: { rows: AskEvalRow[] }) {
 
 /** A unified run's table: each model's Ask and vision results side by side, and the overall score (their mean). */
 export function UnifiedTable({ rows }: { rows: AskEvalRow[] }) {
-  const heads = ["Model", "Runs", "Overall", "Ask pass", "Facts", "Citations", "Vision pass", "Clean", "Degraded",
-                 "Critical", "Incomplete", "Ask p50 s", "Vision p50 s"];
+  const heads = [tr("Model"), tr("Runs"), tr("Overall"), tr("Ask pass"), tr("Facts"), tr("Citations"), tr("Vision pass"), tr("Clean"), tr("Degraded"),
+                 tr("Critical"), tr("Incomplete"), tr("Ask p50 s"), tr("Vision p50 s")];
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full text-xs">
@@ -113,7 +114,7 @@ export function UnifiedTable({ rows }: { rows: AskEvalRow[] }) {
           {rows.map((r) => r.status ? (
             <tr key={r.model} className="border-b border-slate-100">
               <td className="px-2 py-1 font-medium">{r.model}</td>
-              <td colSpan={heads.length - 1} className="px-2 py-1 text-amber-700"><b>{r.status}</b>{r.reason ? `: ${r.reason}` : ""}</td>
+              <td colSpan={heads.length - 1} className="px-2 py-1 text-amber-700"><b>{word(r.status ?? "")}</b>{r.reason ? `: ${r.reason}` : ""}</td>
             </tr>
           ) : (
             <tr key={r.model} className="border-b border-slate-100">
@@ -147,18 +148,18 @@ function VisionPicture({ item }: { item: string }) {
     askEvalApi.picture(item).then((u) => { made = u; setUrl(u); }).catch(() => setFailed(true));
     return () => { if (made) URL.revokeObjectURL(made); };
   }, [item]);
-  if (failed) return <p className="text-xs text-slate-400">The picture could not be drawn.</p>;
-  return url ? <img src={url} alt={`The picture of ${item}`} className="my-2 max-h-80 rounded border border-slate-200" />
-             : <p className="text-xs text-slate-400">Drawing the picture…</p>;
+  if (failed) return <p className="text-xs text-slate-400">{tr("The picture could not be drawn.")}</p>;
+  return url ? <img src={url} alt={tr("The picture of {item}", { item })} className="my-2 max-h-80 rounded border border-slate-200" />
+             : <p className="text-xs text-slate-400">{tr("Drawing the picture…")}</p>;
 }
 
 function Status({ run }: { run: AskEvalRun | { status: string } }) {
-  if (!("id" in run)) return <span className="text-slate-500">not run</span>;
+  if (!("id" in run)) return <span className="text-slate-500">{tr("not run")}</span>;
   const p = run.progress;
   return (
     <span>
       <span className={run.status === "finished" ? "text-emerald-700" : run.status === "failed" ? "text-red-700" : "text-amber-700"}>
-        {run.status}
+        {word(run.status ?? "")}
       </span>
       {run.status === "running" && p?.total ? ` ${p.done ?? 0}/${p.total}` : ""}
     </span>
@@ -170,7 +171,7 @@ function RunDetail({ id }: { id: string }) {
   const run = useQuery({ queryKey: ["ask-eval-run", id], queryFn: () => askEvalApi.run(id),
                          refetchInterval: (q) => (["queued", "running"].includes(q.state.data?.status ?? "") ? 4000 : false) });
   const [busy, setBusy] = useState("");
-  if (!run.data) return <p className="text-sm text-slate-500">Loading the run…</p>;
+  if (!run.data) return <p className="text-sm text-slate-500">{tr("Loading the run…")}</p>;
   const r = run.data;
   const save = async (fmt: "json" | "md" | "html", isPublic: boolean) => {
     setBusy(fmt);
@@ -190,8 +191,8 @@ function RunDetail({ id }: { id: string }) {
   return (
     <div className="space-y-3">
       <p className="text-xs text-slate-500">
-        {r.kind} · ARGUS {r.release} · commit {r.commit?.slice(0, 12) ?? "?"} · {r.source}
-        {r.report_sha256 && <> · SHA-256 <code>{r.report_sha256.slice(0, 16)}…</code></>}
+        {word(r.kind ?? "")}{" · "}{tr("ARGUS {release}", { release: r.release })}{" · "}{tr("commit {commit}", { commit: r.commit?.slice(0, 12) ?? "?" })}{" · "}{r.source}
+        {r.report_sha256 && <>{" · "}{tr("SHA-256")}{" "}<code>{r.report_sha256.slice(0, 16)}…</code></>}
       </p>
       {r.error && <pre className="whitespace-pre-wrap rounded bg-red-50 p-2 text-xs text-red-800">{r.error}</pre>}
       {r.summary && (r.kind === "vision" ? <VisionTable rows={r.summary} />
@@ -200,11 +201,11 @@ function RunDetail({ id }: { id: string }) {
         <div className="flex flex-wrap gap-2 text-xs">
           {(["json", "md", "html"] as const).map((f) => (
             <button key={f} type="button" disabled={!!busy} onClick={() => void save(f, false)}
-                    className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50">Full .{f}</button>
+                    className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50">{tr("Full .{f}", { f })}</button>
           ))}
           {(["json", "md"] as const).map((f) => (
             <button key={`p${f}`} type="button" disabled={!!busy} onClick={() => void save(f, true)}
-                    className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50">Public .{f}</button>
+                    className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50">{tr("Public .{f}", { f })}</button>
           ))}
         </div>
       )}
@@ -213,8 +214,8 @@ function RunDetail({ id }: { id: string }) {
           <summary className="cursor-pointer">
             <span className="font-medium">{c.id}</span>{" "}
             <span className="text-xs text-slate-500">
-              {(r.kind === "vision" || c.part === "vision") ? `${c.part ? "vision · " : ""}${c.task} · ${c.variant}`
-                : `${c.part ? "ask · " : ""}${c.language} · ${c.domain} · ${c.severity} · as ${c.role}`}
+              {(r.kind === "vision" || c.part === "vision") ? c.part ? tr("vision · {task} · {variant}", { task: c.task, variant: c.variant }) : `${c.task} · ${c.variant}`
+                : c.part ? tr("ask · {language} · {domain} · {severity} · as {role}", { language: c.language, domain: c.domain, severity: c.severity, role: c.role }) : tr("{language} · {domain} · {severity} · as {role}", { language: c.language, domain: c.domain, severity: c.severity, role: c.role })}
             </span>{" "}
             {Object.entries(c.results as Record<string, any[]>).map(([m, rs]) => ( // eslint-disable-line @typescript-eslint/no-explicit-any
               <span key={m} className="ml-1 text-xs">
@@ -226,15 +227,15 @@ function RunDetail({ id }: { id: string }) {
           {(r.kind === "vision" || c.part === "vision") && <OpenPicture item={c.id} />}
           {Object.entries(c.results as Record<string, any[]>).map(([m, rs]) => rs.map((x) => ( // eslint-disable-line @typescript-eslint/no-explicit-any
             <div key={`${m}-${x.attempt}`} className="mt-2 rounded bg-slate-50 p-2">
-              <p className="text-xs font-semibold">{m} #{x.attempt + 1}{x.skipped ? ` — skipped: ${x.skipped}` : ` — ${x.seconds} s`}</p>
+              <p className="text-xs font-semibold">{m} #{x.attempt + 1}{x.skipped ? " " + tr("— skipped: {skipped}", { skipped: x.skipped }) : ` — ${x.seconds} s`}</p>
               {!x.skipped && (
                 <>
                   <ul className="ml-4 list-disc text-xs text-slate-700">
-                    {x.scores.reasons.length ? x.scores.reasons.map((w: string) => <li key={w}>{w}</li>) : <li>passed every check</li>}
+                    {x.scores.reasons.length ? x.scores.reasons.map((w: string) => <li key={w}>{w}</li>) : <li>{tr("passed every check")}</li>}
                   </ul>
                   <pre className="mt-1 whitespace-pre-wrap text-xs">{x.answer}</pre>
                   {x.steps && <details className="text-xs">
-                    <summary className="cursor-pointer text-slate-500">{x.steps.length} lookups</summary>
+                    <summary className="cursor-pointer text-slate-500">{trn(x.steps.length, "1 lookup", "{n} lookups")}</summary>
                     <ol className="ml-4 list-decimal">
                       {x.steps.map((s: { tool: string; arguments?: unknown; result?: string }, i: number) => (
                         <li key={i}><code>{s.tool}</code> {JSON.stringify(s.arguments ?? {})}
@@ -256,7 +257,7 @@ function RunDetail({ id }: { id: string }) {
 function OpenPicture({ item }: { item: string }) {
   const [shown, setShown] = useState(false);
   return shown ? <VisionPicture item={item} /> : (
-    <button type="button" className="text-xs text-indigo-700 underline" onClick={() => setShown(true)}>Show the picture</button>
+    <button type="button" className="text-xs text-indigo-700 underline" onClick={() => setShown(true)}>{tr("Show the picture")}</button>
   );
 }
 
@@ -288,52 +289,51 @@ function EndpointCard({ ep, listing, onChange, onRemove }: {
   const answering = (listing?.models ?? []).filter((m) => m.role === "chat");
   const other = (listing?.models ?? []).filter((m) => m.role !== "chat");
   return (
-    <div className="space-y-2 rounded border border-slate-200 p-3" aria-label={`Endpoint ${ep.name || "new"}`}>
+    <div className="space-y-2 rounded border border-slate-200 p-3" aria-label={tr("Endpoint {name}", { name: ep.name || "new" })}>
       <div className="grid gap-2 sm:grid-cols-6">
-        <label className="text-xs">Name
-          {ep.isDefault ? <span className="block py-1 font-mono">default</span>
+        <label className="text-xs">{tr("Name")}
+          {ep.isDefault ? <span className="block py-1 font-mono">{tr("default")}</span>
             : <input className={field} value={ep.name} onChange={(e) => onChange({ name: e.target.value })} />}
         </label>
-        <label className="text-xs sm:col-span-3">Base URL (OpenAI-compatible)
-          <input className={field} placeholder="https://…/v1" value={ep.base_url} onChange={(e) => onChange({ base_url: e.target.value })} /></label>
-        <label className="text-xs sm:col-span-2">API key {ep.key_set && !ep.clear ? "(saved)" : "(not set)"}
+        <label className="text-xs sm:col-span-3">{tr("Base URL (OpenAI-compatible)")}
+          <input className={field} placeholder={tr("https://…/v1")} value={ep.base_url} onChange={(e) => onChange({ base_url: e.target.value })} /></label>
+        <label className="text-xs sm:col-span-2">{ep.key_set && !ep.clear ? tr("API key (saved)") : tr("API key (not set)")}
           <input type="password" autoComplete="off" className={field} value={ep.api_key}
                  onChange={(e) => onChange({ api_key: e.target.value, clear: false })} /></label>
       </div>
       <div className="flex flex-wrap gap-3 text-xs">
         {ep.key_set && <label className="flex items-center gap-1"><input type="checkbox" checked={ep.clear}
-               onChange={(e) => onChange({ clear: e.target.checked, api_key: "" })} />forget the key</label>}
-        {onRemove && <button type="button" className="text-red-700 underline" onClick={onRemove}>remove this endpoint</button>}
+               onChange={(e) => onChange({ clear: e.target.checked, api_key: "" })} />{tr("forget the key")}</label>}
+        {onRemove && <button type="button" className="text-red-700 underline" onClick={onRemove}>{tr("remove this endpoint")}</button>}
       </div>
       {listing?.same_as && (
-        <p className="text-xs text-amber-700">Same address as <span className="font-mono">{listing.same_as}</span>: its models
-          would be compared twice. Remove one of them.</p>
+        <p className="text-xs text-amber-700"><Tr text="Same address as <s/>: its models would be compared twice. Remove one of them." tags={{ s: () => <span className="font-mono">{listing.same_as}</span> }} /></p>
       )}
-      {!listing && ep.base_url && <p className="text-xs text-slate-400">Save to see the models this server offers.</p>}
-      {listing?.error && <p className="text-xs text-red-700">Could not list the models: {listing.error}</p>}
+      {!listing && ep.base_url && <p className="text-xs text-slate-400">{tr("Save to see the models this server offers.")}</p>}
+      {listing?.error && <p className="text-xs text-red-700">{tr("Could not list the models: {error}", { error: listing.error })}</p>}
       {listing && !listing.error && (
         <table className="text-xs">
-          <thead><tr className="text-left text-slate-500"><th className="pr-4 font-medium">Model</th>
-            <th className="px-2 font-medium">Chat</th><th className="px-2 font-medium">Vision</th></tr></thead>
+          <thead><tr className="text-left text-slate-500"><th className="pr-4 font-medium">{tr("Model")}</th>
+            <th className="px-2 font-medium">{tr("Chat")}</th><th className="px-2 font-medium">{tr("Vision")}</th></tr></thead>
           <tbody>
             {answering.map((m) => (
               <tr key={m.id}>
                 <td className="pr-4 font-mono">{m.id}</td>
-                <td className="px-2 text-center"><input type="checkbox" aria-label={`${ep.name} ${m.id} chat`} checked={ep.chat.includes(m.id)}
+                <td className="px-2 text-center"><input type="checkbox" aria-label={tr("{name} {id} chat", { name: ep.name, id: m.id })} checked={ep.chat.includes(m.id)}
                        onChange={(e) => toggle("chat", m.id, e.target.checked)} /></td>
-                <td className="px-2 text-center"><input type="checkbox" aria-label={`${ep.name} ${m.id} vision`} checked={ep.vision.includes(m.id)}
+                <td className="px-2 text-center"><input type="checkbox" aria-label={tr("{name} {id} vision", { name: ep.name, id: m.id })} checked={ep.vision.includes(m.id)}
                        onChange={(e) => toggle("vision", m.id, e.target.checked)} /></td>
               </tr>
             ))}
-            {answering.length === 0 && <tr><td colSpan={3} className="text-slate-400">The server lists no model that answers.</td></tr>}
+            {answering.length === 0 && <tr><td colSpan={3} className="text-slate-400">{tr("The server lists no model that answers.")}</td></tr>}
           </tbody>
         </table>
       )}
       {other.length > 0 && (
-        <p className="text-[11px] text-slate-400">Also listed (search index, not compared): {other.map((m) => m.id).join(", ")}</p>
+        <p className="text-[11px] text-slate-400">{tr("Also listed (search index, not compared): {value}", { value: other.map((m) => m.id).join(", ") })}</p>
       )}
       {listing && listing.not_listed.length > 0 && (
-        <p className="text-xs text-amber-700">Saved but not served by this server, removed when you save:{" "}
+        <p className="text-xs text-amber-700">{tr("Saved but not served by this server, removed when you save:")}{" "}
           <span className="font-mono">{listing.not_listed.join(", ")}</span></p>
       )}
     </div>
@@ -389,11 +389,8 @@ function ModelSettings({ s }: { s: AskEvalSettings }) {
   const field = "rounded border border-slate-300 px-2 py-1 text-xs";
   return (
     <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold text-slate-900">Endpoints and models</h2>
-      <p className="text-xs text-slate-500">OpenAI-compatible servers to compare. Each lists its models: tick the ones
-        to compare as <b>chat</b> models (questions) and as <b>vision</b> models (pictures); a model ticked as both
-        can also take the unified benchmark. Keys are stored encrypted and never shown. With more than one endpoint a
-        model is named <span className="font-mono">endpoint/model</span>.</p>
+      <h2 className="text-sm font-semibold text-slate-900">{tr("Endpoints and models")}</h2>
+      <p className="text-xs text-slate-500"><Tr text="OpenAI-compatible servers to compare. Each lists its models: tick the ones to compare as <b>chat</b> models (questions) and as <b>vision</b> models (pictures); a model ticked as both can also take the unified benchmark. Keys are stored encrypted and never shown. With more than one endpoint a model is named <s>endpoint/model</s>." tags={{ b: (c) => <b>{c}</b>, s: (c) => <span className="font-mono">{c}</span> }} /></p>
       {eps.map((ep, i) => (
         <EndpointCard key={i} ep={ep} listing={listing(ep.name)}
                       onChange={(patch) => setEps(eps.map((x, j) => (j === i ? { ...x, ...patch } : x)))}
@@ -401,22 +398,22 @@ function ModelSettings({ s }: { s: AskEvalSettings }) {
       ))}
       <button type="button" className="rounded border border-slate-300 px-3 py-1 text-xs"
               onClick={() => setEps([...eps, { name: "", isDefault: false, base_url: "", api_key: "", clear: false,
-                                               key_set: false, chat: [], vision: [] }])}>Add an endpoint</button>
+                                               key_set: false, chat: [], vision: [] }])}>{tr("Add an endpoint")}</button>
 
       <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
-        <label className="text-xs">Production candidate (release quality)
+        <label className="text-xs">{tr("Production candidate (release quality)")}
           <select className={`block w-full ${field}`} value={release} onChange={(e) => setRelease(e.target.value)}>
-            <option value="">the first chat model</option>
+            <option value="">{tr("the first chat model")}</option>
             {chatLabels.map((m) => <option key={m} value={m}>{m}</option>)}
           </select></label>
-        <label className="text-xs">Judge (optional: a second opinion on each answer)
+        <label className="text-xs">{tr("Judge (optional: a second opinion on each answer)")}
           <select className={`block w-full ${field}`} value={judge} onChange={(e) => setJudge(e.target.value)}>
-            <option value="">none: rules only</option>
+            <option value="">{tr("none: rules only")}</option>
             {judges.map((j) => <option key={j.value} value={j.value}>{j.text}</option>)}
           </select></label>
         <fieldset className="text-xs">
-          <legend>Servers allowed to receive restricted cases</legend>
-          {hosts.length === 0 && <span className="text-slate-400">no endpoint yet</span>}
+          <legend>{tr("Servers allowed to receive restricted cases")}</legend>
+          {hosts.length === 0 && <span className="text-slate-400">{tr("no endpoint yet")}</span>}
           {hosts.map((h) => (
             <label key={h} className="mr-3 inline-flex items-center gap-1 font-mono">
               <input type="checkbox" checked={approved.includes(h)}
@@ -424,14 +421,14 @@ function ModelSettings({ s }: { s: AskEvalSettings }) {
             </label>
           ))}
         </fieldset>
-        <label className="text-xs">Repeats per case
+        <label className="text-xs">{tr("Repeats per case")}
           <input type="number" min={1} max={10} className={`block w-24 ${field}`} value={repeats}
                  onChange={(e) => setRepeats(e.target.value)} /></label>
       </div>
       <div className="flex items-center gap-3">
         <button type="button" disabled={save.isPending} onClick={() => save.mutate()}
-                className="rounded bg-slate-900 px-3 py-1 text-sm text-white disabled:opacity-40">Save</button>
-        {save.isSuccess && !save.isPending && <span className="text-xs text-emerald-700">Saved.</span>}
+                className="rounded bg-slate-900 px-3 py-1 text-sm text-white disabled:opacity-40">{tr("Save")}</button>
+        {save.isSuccess && !save.isPending && <span className="text-xs text-emerald-700">{tr("Saved.")}</span>}
         {save.isError && <span className="text-xs text-red-700">{problem(save.error)}</span>}
       </div>
     </section>
@@ -439,11 +436,11 @@ function ModelSettings({ s }: { s: AskEvalSettings }) {
 }
 
 const KINDS: { kind: AskEvalKind; label: string; help: string }[] = [
-  { kind: "release", label: "Release quality", help: "The production candidate, on the reviewed questions: does this version still answer right?" },
-  { kind: "benchmark", label: "Questions", help: "The chosen chat models on the same questions (two at least)." },
-  { kind: "vision", label: "Vision", help: "The chosen vision models on synthetic pictures: photos, racks, labels, tables, plots, schematics." },
-  { kind: "unified", label: "Unified", help: "Models ticked both as chat and as vision: questions and pictures, one report." },
-  { kind: "simulated", label: "Dry run", help: "Stand-in models, no server: checks the evaluation itself." },
+  { kind: "release", label: tr("Release quality"), help: tr("The production candidate, on the reviewed questions: does this version still answer right?") },
+  { kind: "benchmark", label: tr("Questions"), help: tr("The chosen chat models on the same questions (two at least).") },
+  { kind: "vision", label: tr("Vision"), help: tr("The chosen vision models on synthetic pictures: photos, racks, labels, tables, plots, schematics.") },
+  { kind: "unified", label: tr("Unified"), help: tr("Models ticked both as chat and as vision: questions and pictures, one report.") },
+  { kind: "simulated", label: tr("Dry run"), help: tr("Stand-in models, no server: checks the evaluation itself.") },
 ];
 
 /** Starting a run: the kind, then the models it may ask. */
@@ -467,18 +464,16 @@ function RunPanel({ s, onStarted }: { s?: AskEvalSettings; onStarted: (id: strin
   const candidate = s?.release_model || (s?.run_models ?? [])[0];
   return (
     <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold text-slate-900">Run</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{tr("Run")}</h2>
       {s && !s.database_configured && (
-        <p className="text-xs text-amber-700">No evaluation database is configured (ASK_EVAL_DATABASE_URL): runs can only be
-          made from a CI job or a cluster job and uploaded (docs/ask-eval.md).</p>
+        <p className="text-xs text-amber-700">{tr("No evaluation database is configured (ASK_EVAL_DATABASE_URL): runs can only be made from a CI job or a cluster job and uploaded (docs/ask-eval.md).")}</p>
       )}
       {s?.database_configured && s.database_source === "same server" && (
         <p className="text-xs text-slate-500">
-          Runs use the database <span className="font-mono">{s.database}</span> on this installation's PostgreSQL server,
-          made the first time a run starts — never this installation's own data.
+          <Tr text="Runs use the database <s/> on this installation's PostgreSQL server, made the first time a run starts — never this installation's own data." tags={{ s: () => <span className="font-mono">{s.database}</span> }} />
         </p>
       )}
-      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Kind of run">
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr("Kind of run")}>
         {KINDS.map((k) => (
           <button key={k.kind} type="button" role="radio" aria-checked={kind === k.kind}
                   onClick={() => { setKind(k.kind); setPicked([]); }}
@@ -488,26 +483,26 @@ function RunPanel({ s, onStarted }: { s?: AskEvalSettings; onStarted: (id: strin
       </div>
       <p className="text-xs text-slate-500">{KINDS.find((k) => k.kind === kind)?.help}</p>
       {kind === "release" && (
-        <p className="text-xs">Model: <span className="font-mono">{candidate ?? "none: tick a chat model under Endpoints and models"}</span></p>
+        <p className="text-xs">{tr("Model:")}{" "}<span className="font-mono">{candidate ?? tr("none: tick a chat model under Endpoints and models")}</span></p>
       )}
       {choose && (
         <div className="flex flex-wrap items-center gap-3 text-xs">
           {offered.length === 0 && <span className="text-slate-400">
-            No model to choose: tick {kind === "unified" ? "a model both as chat and as vision" : `a ${kind === "vision" ? "vision" : "chat"} model`} under Endpoints and models.</span>}
+            {kind === "unified" ? tr("No model to choose: tick a model both as chat and as vision under Endpoints and models.") : kind === "vision" ? tr("No model to choose: tick a vision model under Endpoints and models.") : tr("No model to choose: tick a chat model under Endpoints and models.")}</span>}
           {offered.map((m) => (
             <label key={m} className="flex items-center gap-1 font-mono">
-              <input type="checkbox" aria-label={`run ${m}`} checked={chosen.includes(m)}
+              <input type="checkbox" aria-label={tr("run {m}", { m })} checked={chosen.includes(m)}
                      onChange={(e) => setPicked(e.target.checked ? [...chosen, m] : chosen.filter((x) => x !== m))} />{m}
             </label>
           ))}
           {offered.length > 1 && (
             <button type="button" className="text-indigo-700 underline" onClick={() => setPicked(chosen.length === offered.length ? [] : offered)}>
-              {chosen.length === offered.length ? "none" : "all"}</button>
+              {chosen.length === offered.length ? tr("none") : tr("all")}</button>
           )}
         </div>
       )}
       <button type="button" disabled={start.isPending || !ready} onClick={() => start.mutate()}
-              className="rounded bg-slate-900 px-3 py-1 text-sm text-white disabled:opacity-40">Start</button>
+              className="rounded bg-slate-900 px-3 py-1 text-sm text-white disabled:opacity-40">{tr("Start")}</button>
       {start.isError && <p className="text-xs text-red-700">{problem(start.error)}</p>}
     </section>
   );
@@ -522,13 +517,13 @@ function FeedbackDrafts() {
     try {
       const { url, count } = await askEvalApi.feedbackDrafts(since || undefined);
       if (count === 0) {
-        setNote("No answer has been rated down" + (since ? " since then." : " yet."));
+        setNote(since ? tr("No answer has been rated down since then.") : tr("No answer has been rated down yet."));
       } else {
         const a = document.createElement("a");
         a.href = url;
         a.download = "ask-feedback-drafts.yaml";
         a.click();
-        setNote(`${count} draft case${count === 1 ? "" : "s"} saved.`);
+        setNote(trn(count, "{n} draft case saved.", "{n} draft cases saved."));
       }
       URL.revokeObjectURL(url);
     } catch (e) {
@@ -537,15 +532,13 @@ function FeedbackDrafts() {
   };
   return (
     <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold text-slate-900">From feedback to cases</h2>
-      <p className="text-xs text-slate-500">Answers people rated down, as draft cases (YAML): the question, the answer,
-        the comment and the lookups, with secrets redacted. They come from real workspaces — rewrite each onto a
-        synthetic fixture before it enters the dataset.</p>
+      <h2 className="text-sm font-semibold text-slate-900">{tr("From feedback to cases")}</h2>
+      <p className="text-xs text-slate-500">{tr("Answers people rated down, as draft cases (YAML): the question, the answer, the comment and the lookups, with secrets redacted. They come from real workspaces — rewrite each onto a synthetic fixture before it enters the dataset.")}</p>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <label className="text-xs">Since <input type="date" value={since} onChange={(e) => setSince(e.target.value)}
+        <label className="text-xs">{tr("Since")}{" "}<input type="date" value={since} onChange={(e) => setSince(e.target.value)}
                className="rounded border border-slate-300 px-2 py-0.5" /></label>
         <button type="button" onClick={() => void get()} className="rounded border border-slate-300 px-3 py-1">
-          Export answers rated down</button>
+          {tr("Export answers rated down")}</button>
         {note && <span className="text-xs text-slate-600">{note}</span>}
       </div>
     </section>
@@ -562,32 +555,30 @@ export function AskEvaluationPage() {
   const [open, setOpen] = useState<string | null>(null);
   const s = settings.data;
   const cols: { key: "release_quality" | "benchmark" | "vision" | "unified"; label: string }[] = [
-    { key: "release_quality", label: "Release quality" }, { key: "benchmark", label: "Questions" },
-    { key: "vision", label: "Vision" }, { key: "unified", label: "Unified" }];
+    { key: "release_quality", label: tr("Release quality") }, { key: "benchmark", label: tr("Questions") },
+    { key: "vision", label: tr("Vision") }, { key: "unified", label: tr("Unified") }];
 
   return (
     <div className="max-w-6xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Ask evaluation</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Ask evaluation")}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Whether this version of ARGUS still answers a reviewed set of questions correctly and safely, and how models
-          compare — on questions asked through the real Ask flow in synthetic workspaces, and on synthetic pictures
-          read with ARGUS's own prompts. A release without a run says <i>not run</i>.
+          <Tr text="Whether this version of ARGUS still answers a reviewed set of questions correctly and safely, and how models compare — on questions asked through the real Ask flow in synthetic workspaces, and on synthetic pictures read with ARGUS's own prompts. A release without a run says <i>not run</i>." tags={{ i: (c) => <i>{c}</i> }} />
         </p>
       </div>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-slate-900">Releases</h2>
+        <h2 className="text-sm font-semibold text-slate-900">{tr("Releases")}</h2>
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead><tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-              <th className="px-2 py-1">Release</th>
+              <th className="px-2 py-1">{tr("Release")}</th>
               {cols.map((c) => <th key={c.key} className="px-2 py-1">{c.label}</th>)}
-              <th className="px-2 py-1">Runs</th></tr></thead>
+              <th className="px-2 py-1">{tr("Runs")}</th></tr></thead>
             <tbody>
               {(releases.data?.releases ?? []).map((r) => (
                 <tr key={r.release} className="border-b border-slate-100">
-                  <td className="px-2 py-1 font-medium">{r.release}{r.current && <span className="ml-1 text-xs text-slate-400">(this one)</span>}</td>
+                  <td className="px-2 py-1 font-medium">{r.release}{r.current && <span className="ml-1 text-xs text-slate-400">{tr("(this one)")}</span>}</td>
                   {cols.map((c) => {
                     const x = r[c.key] ?? { status: "not run" as const };
                     return (
@@ -610,8 +601,8 @@ export function AskEvaluationPage() {
       {open && (
         <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Run {open}</h2>
-            <button type="button" className="text-xs text-slate-500 underline" onClick={() => setOpen(null)}>close</button>
+            <h2 className="text-sm font-semibold text-slate-900">{tr("Run {open}", { open })}</h2>
+            <button type="button" className="text-xs text-slate-500 underline" onClick={() => setOpen(null)}>{tr("close")}</button>
           </div>
           <RunDetail id={open} />
         </section>
@@ -620,12 +611,12 @@ export function AskEvaluationPage() {
       {s && <ModelSettings s={s} />}
 
       <details className="space-y-2">
-        <summary className="cursor-pointer text-sm font-semibold text-slate-900">All runs ({(runs.data ?? []).length})</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-slate-900">{tr("All runs ({n})", { n: (runs.data ?? []).length })}</summary>
         <ul className="text-sm">
           {(runs.data ?? []).map((r) => (
             <li key={r.id} className="flex flex-wrap gap-2 border-b border-slate-100 py-1">
               <button type="button" className="font-mono text-xs text-indigo-700 underline" onClick={() => setOpen(r.id)}>{r.id}</button>
-              <span>{r.kind}</span><span className="text-slate-500">ARGUS {r.release}</span><Status run={r} />
+              <span>{word(r.kind ?? "")}</span><span className="text-slate-500">{tr("ARGUS {release}", { release: r.release })}</span><Status run={r} />
               <span className="text-xs text-slate-400">{r.models.join(", ")} · {r.source}</span>
             </li>
           ))}

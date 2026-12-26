@@ -8,6 +8,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { beamModelApi } from "../../api/client";
 import { downloadJson } from "./BeamModelEditor";
 import type { BeamElementContext, BeamNode, BeamPathGraph, BeamRecord } from "../../api/types";
+import { Tr, builtIn, tr, word } from "../../i18n";
 
 /** The beam model (docs/beam-model.md): a path drawn as the machine is laid out, or unrolled along `s`, with
  *  its branches as edges; and, for a selected position, both what the physics model says and what the facility
@@ -66,13 +67,13 @@ export function BeamModelPage() {
     // On a phone the panels stack: side by side, the element panel was squeezed off the right edge.
     <div className="-m-6 flex h-[calc(100vh-3.5rem)] min-h-0 flex-col md:flex-row">
       <aside className="max-h-[35%] w-full shrink-0 overflow-y-auto border-b border-slate-200 bg-white p-3 text-sm md:max-h-none md:w-64 md:border-b-0 md:border-r">
-        <h1 className="text-base font-semibold text-slate-900">Beam model</h1>
-        <p className="mt-1 text-xs text-slate-500">Physics positions linked to the equipment, controls and documentation behind them.</p>
+        <h1 className="text-base font-semibold text-slate-900">{tr("Beam model")}</h1>
+        <p className="mt-1 text-xs text-slate-500">{tr("Physics positions linked to the equipment, controls and documentation behind them.")}</p>
         <div className="mt-2 flex flex-wrap gap-1">
-          <Link to="/beam-model/new" className="rounded bg-slate-900 px-2 py-1 text-xs text-white">New / import</Link>
+          <Link to="/beam-model/new" className="rounded bg-slate-900 px-2 py-1 text-xs text-white">{tr("New / import")}</Link>
           {(systems.data ?? []).length > 0 && (
             <button type="button" className="rounded border border-slate-300 px-2 py-1 text-xs"
-                    onClick={() => void beamModelApi.exportAll().then((b) => downloadJson("beam-models.json", b))}>Export all</button>
+                    onClick={() => void beamModelApi.exportAll().then((b) => downloadJson("beam-models.json", b))}>{tr("Export all")}</button>
           )}
         </div>
         {remove.isError && (
@@ -80,9 +81,7 @@ export function BeamModelPage() {
         )}
         {systems.data?.length === 0 && (
           <p className="mt-4 text-xs text-slate-500">
-            No beam model in this workspace yet. The beam model is the accelerator's lattice — its elements in beam
-            order, with the equipment that realises each — and an administrator imports it from the lattice file.
-            See <Link to="/help" className="underline">Help</Link> → <em>The beam model</em>.
+            <Tr text="No beam model in this workspace yet. The beam model is the accelerator's lattice — its elements in beam order, with the equipment that realises each — and an administrator imports it from the lattice file. See <a>Help</a> → <i>The beam model</i>." tags={{ a: (c) => <Link to="/help" className="underline">{c}</Link>, i: (c) => <em>{c}</em> }} />
           </p>
         )}
         {(systems.data ?? []).map((s) => (
@@ -91,19 +90,16 @@ export function BeamModelPage() {
               <span className="font-medium text-slate-900">{s.name}</span>
               {s.model_id && (
                 <span className="flex gap-1 text-[11px]">
-                  <Link to={`/beam-model/edit/${encodeURIComponent(s.model_id)}`} className="text-indigo-700 hover:underline">edit</Link>
+                  <Link to={`/beam-model/edit/${encodeURIComponent(s.model_id)}`} className="text-indigo-700 hover:underline">{tr("edit")}</Link>
                   <Link to={`/beam-model/${encodeURIComponent(s.model_id)}/assets`} className="text-indigo-700 hover:underline"
-                        title="Match the model's components to physical assets">assets</Link>
+                        title={tr("Match the model's components to physical assets")}>{tr("assets")}</Link>
                   <button type="button" className="text-indigo-700 hover:underline"
-                          onClick={() => void beamModelApi.exportModel(s.model_id!).then((m) => downloadJson(`${s.model_id}.json`, m))}>export</button>
+                          onClick={() => void beamModelApi.exportModel(s.model_id!).then((m) => downloadJson(`${s.model_id}.json`, m))}>{tr("export")}</button>
                   <button type="button" className="text-rose-700 hover:underline" disabled={remove.isPending}
-                          title="Remove the whole model from this workspace"
+                          title={tr("Remove the whole model from this workspace")}
                           onClick={async () => {
-                            if (await ask(`Remove the beam model ${s.model_id} from this workspace?\n\n` +
-                                "Its systems, paths, elements and datasets are retired (their history, tickets and " +
-                                "installations stay); its values, stored documents and asset bindings are deleted. " +
-                                "Importing the model again brings it back.")) remove.mutate(s.model_id!);
-                          }}>remove</button>
+                            if (await ask(tr("Remove the beam model {model_id} from this workspace?\n\nIts systems, paths, elements and datasets are retired (their history, tickets and installations stay); its values, stored documents and asset bindings are deleted. Importing the model again brings it back.", { model_id: s.model_id }), { danger: true })) remove.mutate(s.model_id!);
+                          }}>{tr("remove")}</button>
                 </span>
               )}
             </div>
@@ -116,7 +112,7 @@ export function BeamModelPage() {
                 <li key={p.uid}>
                   <button type="button" onClick={() => go(p.uid)}
                           className={`w-full rounded px-2 py-1 text-left ${p.uid === pathUid ? "bg-slate-900 text-white" : "hover:bg-slate-50"}`}>
-                    {p.name} <span className={p.uid === pathUid ? "text-slate-300" : "text-slate-400"}>· {p.topology}</span>
+                    {p.name} <span className={p.uid === pathUid ? "text-slate-300" : "text-slate-400"}>· {shape(p.topology)}</span>
                   </button>
                 </li>
               ))}
@@ -129,29 +125,29 @@ export function BeamModelPage() {
         {graph.data && (
           <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 text-sm">
             <span className="font-medium text-slate-900">{graph.data.path.name}</span>
-            <Link to={`/tunnel/${graph.data.path.uid}`} className="text-xs text-indigo-700 hover:underline">Tunnel with the hardware →</Link>
+            <Link to={`/tunnel/${graph.data.path.uid}`} className="text-xs text-indigo-700 hover:underline">{tr("Tunnel with the hardware →")}</Link>
             <span className="text-xs text-slate-500">
-              {graph.data.topology} · {graph.data.nodes.length} elements
-              {graph.data.length ? ` · ${graph.data.topology === "closed" ? "circumference" : "length"} ${graph.data.length} m` : ""}
+              {shape(graph.data.topology)}{" · "}{tr("{n} elements", { n: graph.data.nodes.length })}
+              {graph.data.length ? " · " + (graph.data.topology === "closed" ? tr("circumference {n} m", { n: graph.data.length }) : tr("length {n} m", { n: graph.data.length })) : ""}
             </span>
             <div className="flex rounded border border-slate-300 text-xs">
               {(["layout", "unrolled", "3d"] as const).map((v) => (
                 <button key={v} type="button" disabled={v !== "unrolled" && !hasLayout} onClick={() => setView(v)}
                         className={`px-2 py-1 ${view === v ? "bg-slate-900 text-white" : "text-slate-600 disabled:text-slate-300"}`}>
-                  {v === "layout" ? "Layout" : v === "3d" ? "3D" : "Unrolled"}
+                  {v === "layout" ? tr("Layout") : v === "3d" ? "3D" : tr("Unrolled")}
                 </button>
               ))}
             </div>
             <select value={dataset ?? graph.data.dataset_uid ?? ""} onChange={(e) => setDataset(e.target.value || null)}
                     className="rounded border border-slate-300 px-2 py-1 text-xs">
-              {(datasets.data ?? []).length === 0 && <option value="">no dataset</option>}
-              {(datasets.data ?? []).map((d) => <option key={d.uid} value={d.uid}>{d.name} ({d.dataset_kind})</option>)}
+              {(datasets.data ?? []).length === 0 && <option value="">{tr("no dataset")}</option>}
+              {(datasets.data ?? []).map((d) => <option key={d.uid} value={d.uid}>{d.name} ({word(d.dataset_kind ?? "")})</option>)}
             </select>
           </div>
         )}
         <div className="relative min-h-0 flex-1">
           {graph.data && (view === "3d" && hasLayout
-            ? <Suspense fallback={<p className="p-4 text-sm text-slate-400">Loading the 3D view…</p>}>
+            ? <Suspense fallback={<p className="p-4 text-sm text-slate-400">{tr("Loading the 3D view…")}</p>}>
                 <Lattice3DView placed={placed!} selected={selected} onPick={(u) => go(pathUid, u)} />
               </Suspense>
             : view === "layout" && hasLayout
@@ -163,13 +159,13 @@ export function BeamModelPage() {
             {graph.data.branches_out.map((b) => (
               <button key={`o${b.to}`} type="button" onClick={() => b.to_path && go(b.to_path.uid)}
                       className="rounded border border-violet-300 bg-violet-50 px-2 py-1 text-violet-800">
-                {nodeName(graph.data!, b.from)} branches to → {b.to_path?.name}
+                {tr("{value} branches to → {name}", { value: nodeName(graph.data!, b.from), name: b.to_path?.name })}
               </button>
             ))}
             {graph.data.branches_in.map((b) => (
               <button key={`i${b.from}`} type="button" onClick={() => b.from_path && go(b.from_path.uid)}
                       className="rounded border border-violet-300 bg-violet-50 px-2 py-1 text-violet-800">
-                ← branched from {b.from_path?.name}
+                {tr("← branched from {name}", { name: b.from_path?.name })}
               </button>
             ))}
           </div>
@@ -177,8 +173,8 @@ export function BeamModelPage() {
       </section>
 
       <aside className="max-h-[45%] w-full shrink-0 overflow-y-auto border-t border-slate-200 bg-white p-4 text-sm md:max-h-none md:w-96 md:border-l md:border-t-0">
-        {!selected && <p className="text-slate-500">Select an element to see its physics and what the facility knows behind it.</p>}
-        {context.isLoading && <p className="text-slate-400">Loading…</p>}
+        {!selected && <p className="text-slate-500">{tr("Select an element to see its physics and what the facility knows behind it.")}</p>}
+        {context.isLoading && <p className="text-slate-400">{tr("Loading…")}</p>}
         {context.data && <ElementPanel c={context.data} onPick={(u) => go(pathUid, u)} />}
       </aside>
     </div>
@@ -190,10 +186,13 @@ function mainPath(paths: BeamRecord[]): string | undefined {
   return (paths.find((p) => p.topology === "closed") ?? paths[0])?.uid;
 }
 
+/** Whether a path closes on itself. */
+const shape = (topology?: string | null) => (topology === "closed" ? tr("closed path") : tr("open path"));
+
 function beamLabel(b: BeamRecord) {
   const a = b.attributes ?? {};
-  if (b.type === "Photon Beam") return `${a.wavelength ?? "?"} nm photons`;
-  return `${a.species ?? "particles"}${a.reference_energy ? ` ${a.reference_energy} GeV` : ""}`;
+  if (b.type === "Photon Beam") return tr("{wavelength} nm photons", { wavelength: String(a.wavelength ?? "?") });
+  return `${word(String(a.species ?? "particles"))}${a.reference_energy ? ` ${a.reference_energy} GeV` : ""}`;
 }
 
 function nodeName(g: BeamPathGraph, uid: string) {
@@ -246,54 +245,54 @@ function ElementPanel({ c, onPick }: { c: BeamElementContext; onPick: (uid: stri
     <div>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold text-slate-900">{e.name}</h2>
-        <Link to={`/assets/${e.uid}`} className="text-xs text-indigo-700 hover:underline">record</Link>
+        <Link to={`/assets/${e.uid}`} className="text-xs text-indigo-700 hover:underline">{tr("record")}</Link>
       </div>
-      <div className="text-xs text-slate-500">{e.type} · {e.element_kind}{c.path ? ` · ${c.path.name}` : ""}</div>
+      <div className="text-xs text-slate-500">{builtIn(e.type ?? "")} · {word(e.element_kind ?? "")}{c.path ? ` · ${c.path.name}` : ""}</div>
       {e.capabilities && (
         <div className="mt-1 flex flex-wrap gap-1">
-          {e.capabilities.map((k) => <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">{k}</span>)}
+          {e.capabilities.map((k) => <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">{word(k)}</span>)}
         </div>
       )}
 
-      <Section title={`Physics${p ? ` · ${p.name}` : ""}`}>
-        {p ? <KV data={{ s: p.s, ...p.physics, ...(p.geometry ?? {}) }} /> : <div className="text-slate-400">no dataset has values for it</div>}
+      <Section title={p ? tr("Physics · {name}", { name: p.name }) : tr("Physics")}>
+        {p ? <KV data={{ s: p.s, ...p.physics, ...(p.geometry ?? {}) }} /> : <div className="text-slate-400">{tr("no dataset has values for it")}</div>}
         {p?.native?.type && (
-          <div className="text-[11px] text-slate-500">native {p.native.source}: <span className="font-mono">{p.native.type} {JSON.stringify(p.native.parameters ?? {})}</span></div>
+          <div className="text-[11px] text-slate-500">{tr("native {source}:", { source: p.native.source })}{" "}<span className="font-mono">{p.native.type} {JSON.stringify(p.native.parameters ?? {})}</span></div>
         )}
       </Section>
-      {p && Object.keys(p.optics ?? {}).length > 0 && <Section title="Optics"><KV data={p.optics} /></Section>}
+      {p && Object.keys(p.optics ?? {}).length > 0 && <Section title={tr("Optics")}><KV data={p.optics} /></Section>}
 
-      <Section title="Physical asset">
+      <Section title={tr("Physical asset")}>
         {(c.asset_bindings ?? []).filter((b) => b.status !== "confirmed" || b.relation !== "implemented_by").map((b, n) => (
           <div key={n}>
-            {b.relation.replace(/_/g, " ")}: {b.asset && "uid" in b.asset ? <AssetLink a={b.asset as BeamRecord} /> : b.target.name}
+            {word(b.relation)}: {b.asset && "uid" in b.asset ? <AssetLink a={b.asset as BeamRecord} /> : b.target.name}
             <span className={`ml-1 rounded px-1 text-[10px] ${b.status === "confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-sky-100 text-sky-800"}`}>
-              {b.status}{b.confidence != null ? ` ${Math.round(b.confidence * 100)}%` : ""}</span>
+              {word(b.status ?? "")}{b.confidence != null ? ` ${Math.round(b.confidence * 100)}%` : ""}</span>
           </div>
         ))}
         {(c.asset_bindings ?? []).filter((b) => b.status === "confirmed" && b.relation === "implemented_by").map((b, n) => (
-          <div key={`c${n}`} className="text-[11px] text-slate-500">binding: CONFIRMED · {b.authority?.replace(/_/g, " ")}
+          <div key={`c${n}`} className="text-[11px] text-slate-500">{tr("binding: CONFIRMED")}{" · "}{(b.authority && word(b.authority))}
             {b.source?.matcher ? ` · ${b.source.matcher} ${b.source.matcher_version ?? ""}` : ""}</div>
         ))}
-        {c.equipment.installed.length === 0 && <div className="text-slate-400">nothing confirmed installed</div>}
-        {c.equipment.installed.map((i, n) => <div key={n}>installed: <AssetLink a={i.asset} /> since {when(i.valid_from)}</div>)}
+        {c.equipment.installed.length === 0 && <div className="text-slate-400">{tr("nothing confirmed installed")}</div>}
+        {c.equipment.installed.map((i, n) => <div key={n}>{tr("installed:")}{" "}<AssetLink a={i.asset} />{" "}{tr("since {valid_from}", { valid_from: when(i.valid_from) })}</div>)}
         {c.equipment.history.length > 1 && (
-          <div className="text-slate-500">history:
+          <div className="text-slate-500">{tr("history:")}
             <ul className="ml-3 list-disc">
               {c.equipment.history.map((h, n) => (
-                <li key={n}><AssetLink a={h.asset} /> {when(h.valid_from)} → {when(h.valid_until) || "now"} <span className="text-slate-400">({h.status})</span></li>
+                <li key={n}><AssetLink a={h.asset} /> {when(h.valid_from)} → {when(h.valid_until) || tr("now")} <span className="text-slate-400">({word(h.status ?? "")})</span></li>
               ))}
             </ul>
           </div>
         )}
       </Section>
 
-      {c.power.length > 0 && <Section title="Power">{c.power.map((x) => <div key={x.uid}><AssetLink a={x} /></div>)}</Section>}
+      {c.power.length > 0 && <Section title={tr("Power")}>{c.power.map((x) => <div key={x.uid}><AssetLink a={x} /></div>)}</Section>}
 
-      <Section title="Control">
-        {c.controls.connected_electronics.map((x) => <div key={x.uid}>electronics: <AssetLink a={x} /></div>)}
-        {c.controls.control_devices.map((x) => <div key={x.uid}>device: <AssetLink a={x} /></div>)}
-        {c.controls.iocs.map((x) => <div key={x.uid}>IOC: <AssetLink a={x} /></div>)}
+      <Section title={tr("Control")}>
+        {c.controls.connected_electronics.map((x) => <div key={x.uid}>{tr("electronics:")}{" "}<AssetLink a={x} /></div>)}
+        {c.controls.control_devices.map((x) => <div key={x.uid}>{tr("device:")}{" "}<AssetLink a={x} /></div>)}
+        {c.controls.iocs.map((x) => <div key={x.uid}>{tr("IOC:")}{" "}<AssetLink a={x} /></div>)}
         {c.controls.signals.length > 0 && (
           <table className="mt-1 w-full">
             <tbody>
@@ -303,33 +302,33 @@ function ElementPanel({ c, onPick }: { c: BeamElementContext; onPick: (uid: stri
             </tbody>
           </table>
         )}
-        {c.controls.signals.length > 0 && <div className="text-[11px] text-slate-400">signal identities; values stay in the control system</div>}
+        {c.controls.signals.length > 0 && <div className="text-[11px] text-slate-400">{tr("signal identities; values stay in the control system")}</div>}
         {!c.controls.control_devices.length && !c.controls.signals.length && <div className="text-slate-400">—</div>}
       </Section>
 
       {c.observables.length > 0 && (
-        <Section title="Observes">
+        <Section title={tr("Observes")}>
           {c.observables.map((o) => (
             <div key={o.uid}><span className="font-mono">{o.name}</span>{o.measured_by.length > 0 && <> ← <span className="font-mono">{o.measured_by.map((s) => s.address).join(", ")}</span></>}</div>
           ))}
         </Section>
       )}
 
-      <Section title="Documentation">
+      <Section title={tr("Documentation")}>
         {c.documentation.length === 0 ? <div className="text-slate-400">—</div> : c.documentation.map((d) => (
           <div key={d.uid}><Link to={`/documents/${d.uid}`} className="text-indigo-700 hover:underline">{d.code} {d.title}</Link> <span className="text-slate-400">({d.for})</span></div>
         ))}
       </Section>
-      <Section title="Tickets">
+      <Section title={tr("Tickets")}>
         {c.tickets.length === 0 ? <div className="text-slate-400">—</div> : c.tickets.map((t) => (
           <div key={t.uid}><Link to={`/tickets/${t.uid}`} className="text-indigo-700 hover:underline">{t.title}</Link> <span className="text-slate-400">{t.state}</span></div>
         ))}
       </Section>
 
-      <Section title="Along the beam">
+      <Section title={tr("Along the beam")}>
         <div className="flex flex-wrap gap-1">
           {c.upstream.map((u) => <button key={u.uid} type="button" onClick={() => onPick(u.uid)} className="rounded border border-slate-300 px-1.5 py-0.5 hover:bg-slate-50">← {u.name}</button>)}
-          {c.downstream.map((d) => <button key={d.uid} type="button" onClick={() => onPick(d.uid)} className="rounded border border-slate-300 px-1.5 py-0.5 hover:bg-slate-50">{d.name}{d.via === "branches to" ? " (branch)" : ""} →</button>)}
+          {c.downstream.map((d) => <button key={d.uid} type="button" onClick={() => onPick(d.uid)} className="rounded border border-slate-300 px-1.5 py-0.5 hover:bg-slate-50">{d.name}{d.via === "branches to" ? " " + tr("(branch)") : ""} →</button>)}
         </div>
       </Section>
     </div>

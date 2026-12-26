@@ -21,6 +21,7 @@ from fastapi import HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.i18n import built_in, tr
 from app.models.ask_conversation import AskAction
 from app.models.asset import Asset, Relation
 from app.models.schema import Schema
@@ -428,10 +429,15 @@ class Proposer:
             value = a.get("value") if decision == "correct" else claim.value
             payload = {"claim_id": claim.claim_id, "decision": decision, "ai": ai, "uid": asset.uid, "key": asset.key,
                        "predicate": claim.predicate, **({"value": value} if decision == "correct" else {})}
-            verb = {"confirm": "Confirm", "correct": "Correct", "reject": "Reject"}[decision]
             shown = _shown(self.db, value) if decision != "reject" else _shown(self.db, claim.value)
-            what = f"{field} = {shown}" if decision != "correct" else f"{field} → {shown} (proposed {_shown(self.db, claim.value)})"
-            return "review_fact", payload, f"{verb} {'the AI reading' if ai else 'the inferred fact'} {what} on {asset.key}"
+            what = f"{field} = {shown}" if decision != "correct" else tr("{field} → {value} (proposed {before})", field=field, value=shown,
+                                                                              before=_shown(self.db, claim.value))
+            return "review_fact", payload, \
+                {"confirm": tr("Confirm the AI reading {what} on {key}", what=what, key=asset.key) if ai
+                 else tr("Confirm the inferred fact {what} on {key}", what=what, key=asset.key),
+                 "correct": tr("Correct the AI reading {what} on {key}", what=what, key=asset.key),
+                 "reject": tr("Reject the AI reading {what} on {key}", what=what, key=asset.key) if ai
+                 else tr("Reject the inferred fact {what} on {key}", what=what, key=asset.key)}[decision]
         proposed = next((i for i in engine.installations(self.db, status="Proposed") if i["uid"] == item), None)
         if proposed is None or proposed["workspace_id"] != self.workspace_id:
             raise Refused(f"no item {item!r} waits in this workspace's review queue: use a claim_id or an "
@@ -441,9 +447,12 @@ class Proposer:
                           "installation, recorded from the position's page")
         unit = self.db.get(Asset, proposed["asset_uid"]) if proposed["asset_uid"] else None
         position = self.db.get(Asset, proposed["position_uid"]) if proposed["position_uid"] else None
-        label = f"{unit.key if unit else '?'} installed at {position.key if position else '?'}"
+        label = tr("{unit} installed at {position}", unit=unit.key if unit else "?",
+                   position=position.key if position else "?")
         return "review_installation", {"uid": item, "decision": decision, "label": label}, \
-            f"{'Confirm' if decision == 'confirm' else 'Reject'} the installation: {label}"
+            \
+            (tr("Confirm the installation: {label}", label=label) if decision == "confirm"
+             else tr("Reject the installation: {label}", label=label))
 
     def _create(self, a: dict) -> tuple[str, dict, str]:
         types = _types(self.db, self.workspace_id)
@@ -459,7 +468,7 @@ class Proposer:
         attributes = _check_attributes(self.db, schema, a.get("attributes"), self.workspace_id)
         payload = {"schema_uid": schema.uid, "type": schema.name, "name": name, "key": key, "attributes": attributes}
         details = "".join(f", {k} = {_shown(self.db, v)}" for k, v in attributes.items())
-        return "create", payload, f"Create {schema.name} “{name}”" + (f" ({key})" if key else "") + details
+        return "create", payload, tr("Create {type} “{name}”", type=built_in(schema.name), name=name) + (f" ({key})" if key else "") + details
 
     def _update(self, a: dict) -> tuple[str, dict, str]:
         ref = str(a.get("record") or "")
@@ -480,10 +489,10 @@ class Proposer:
             name = None
         if not attributes and not name:
             raise Refused(f"that changes nothing on {asset.key}")
-        parts = ([f"name → {name}"] if name else []) + [
-            f"{k} → {'(cleared)' if v is None else _shown(self.db, v)}" for k, v in attributes.items()]
+        parts = ([tr("name → {name}", name=name)] if name else []) + [
+            f"{k} → {tr('(cleared)') if v is None else _shown(self.db, v)}" for k, v in attributes.items()]
         return "update", {"uid": asset.uid, "key": asset.key, "name": name, "attributes": attributes}, \
-            f"Update {asset.key}: " + ", ".join(parts)
+            tr("Update {key}: ", key=asset.key) + ", ".join(parts)
 
     def _ticket(self, a: dict) -> tuple[str, dict, str]:
         from datetime import date
@@ -516,9 +525,10 @@ class Proposer:
                    "asset_key": asset.key if asset else None,
                    "description": str(a.get("description") or "").strip() or None, "priority": priority,
                    "due_date": due}
-        summary = (f"Open {schema.name if schema else 'a ticket'} “{title}”"
-                   + (f" on {asset.key}" if asset else "") + (f", {priority} priority" if priority else "")
-                   + (f", wanted by {due}" if due else ""))
+        summary = (tr("Open {type} “{title}”", type=built_in(schema.name) if schema else tr("a ticket"), title=title)
+                   + (tr(" on {key}", key=asset.key) if asset else "") + ({"low": tr(", low priority"), "medium": tr(", medium priority"), "high": tr(", high priority"),
+                       "critical": tr(", critical priority")}[priority] if priority else "")
+                   + (tr(", wanted by {due}", due=due) if due else ""))
         return "ticket", payload, summary
 
     def _document(self, a: dict) -> tuple[str, dict, str]:
@@ -545,9 +555,10 @@ class Proposer:
             described.append({"uid": asset.uid, "key": asset.key})
         payload = {"title": title[:300], "document_type_uid": schema.uid if schema else None,
                    "type": schema.name if schema else None, "body_markdown": body, "describes": described}
-        return "document", payload, (f"Write a draft {schema.name if schema else 'document'} “{title}”"
-                                     + (f" describing {', '.join(d['key'] for d in described)}" if described else "")
-                                     + f" ({len(body.split())} words)")
+        return "document", payload, (tr("Write a draft {type} “{title}”", title=title,
+                                        type=built_in(schema.name) if schema else tr("document"))
+                                     + (tr(" describing {keys}", keys=", ".join(d["key"] for d in described)) if described else "")
+                                     + tr(" ({n} words)", n=len(body.split())))
 
     def _pull_request(self, a: dict) -> tuple[str, dict, str]:
         from app.ioc_engineer import pull_requests
@@ -571,7 +582,7 @@ class Proposer:
                    "checks": checked["checks"]}
         n = len(checked["files"])
         return "pull_request", payload, \
-            f"Open a pull request on {checked['repository']}: “{title}” ({n} file{'s' if n != 1 else ''})"
+            tr("Open a pull request on {repository}: “{title}” (files: {n})", repository=checked["repository"], title=title, n=n)
 
     def _help_centre_service(self, a: dict) -> tuple[str, dict, str]:
         """A service of a site's help centre, every name resolved and checked now; created as a draft on apply."""
@@ -679,8 +690,9 @@ class Proposer:
         payload = {"relation_type": relation,
                    "from": {"uid": source.uid} if source is not None else {"new": source_new.number},
                    "to": {"uid": target.uid} if target is not None else {"new": target_new.number}}
-        verb = "Remove" if remove else "Relate"
-        return ("unrelate" if remove else "relate"), payload, f"{verb} {source_label} —{relation}→ {target_label}"
+        what = f"{source_label} —{built_in(relation)}→ {target_label}"
+        return ("unrelate" if remove else "relate"), payload, \
+            (tr("Remove {what}", what=what) if remove else tr("Relate {what}", what=what))
 
 
 # --- reading and applying ------------------------------------------------------------------------------------

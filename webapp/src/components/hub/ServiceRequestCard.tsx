@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { issuesApi, portalApi, portalError } from "../../api/client";
 import type { Issue } from "../../api/types";
+import { tr } from "../../i18n";
 
 /** On a ticket the service portal made: who asked, from where, under which service and team — and moving it to
  *  another service or team of this workspace. The team is a queue, not the assignee. */
@@ -24,16 +25,16 @@ export function ServiceRequestCard({ issue }: { issue: Issue }) {
   const d = info.data;
   if (!issue.service_uid || !d) return null;
   return (
-    <section aria-label="Service request" className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-4 text-sm">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-indigo-800">Service request</h2>
+    <section aria-label={tr("Service request")} className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-4 text-sm">
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-indigo-800">{tr("Service request")}</h2>
       <dl className="mt-2 space-y-2">
-        {d.requester && <div><dt className="text-xs text-slate-500">Requester</dt>
+        {d.requester && <div><dt className="text-xs text-slate-500">{tr("Requester")}</dt>
           <dd>{d.requester.name || d.requester.email}{d.requester.name && d.requester.email ? ` · ${d.requester.email}` : ""}</dd></div>}
-        {d.origin_name && <div><dt className="text-xs text-slate-500">Reported from</dt><dd>{d.origin_name}</dd></div>}
-        {d.request_type_name && <div><dt className="text-xs text-slate-500">Request type</dt><dd>{d.request_type_name}</dd></div>}
-        <div><dt className="text-xs text-slate-500">Requester sees</dt><dd>{d.requester_status.label}</dd></div>
+        {d.origin_name && <div><dt className="text-xs text-slate-500">{tr("Reported from")}</dt><dd>{d.origin_name}</dd></div>}
+        {d.request_type_name && <div><dt className="text-xs text-slate-500">{tr("Request type")}</dt><dd>{d.request_type_name}</dd></div>}
+        <div><dt className="text-xs text-slate-500">{tr("Requester sees")}</dt><dd>{d.requester_status.label}</dd></div>
         <div>
-          <dt><label htmlFor="sr-service" className="text-xs text-slate-500">Service</label></dt>
+          <dt><label htmlFor="sr-service" className="text-xs text-slate-500">{tr("Service")}</label></dt>
           <dd><select id="sr-service" value={issue.service_uid ?? ""} disabled={move.isPending}
                       onChange={(e) => move.mutate({ service_uid: e.target.value })}
                       className="mt-0.5 w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm">
@@ -41,7 +42,7 @@ export function ServiceRequestCard({ issue }: { issue: Issue }) {
           </select></dd>
         </div>
         <div>
-          <dt><label htmlFor="sr-team" className="text-xs text-slate-500">Team queue</label></dt>
+          <dt><label htmlFor="sr-team" className="text-xs text-slate-500">{tr("Team queue")}</label></dt>
           <dd><select id="sr-team" value={issue.assigned_group_uid ?? ""} disabled={move.isPending}
                       onChange={(e) => move.mutate({ assigned_group_uid: e.target.value })}
                       className="mt-0.5 w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm">

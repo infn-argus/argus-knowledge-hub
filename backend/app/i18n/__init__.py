@@ -23,14 +23,14 @@ def _file(name: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-LANGUAGES = ("en", "it", "fr", "de", "es", "zh")
+LANGUAGES = {"en": "English", "it": "Italian", "fr": "French", "de": "German", "es": "Spanish", "zh": "Simplified Chinese"}
 
 
 def language() -> str:
     return _language.get()
 
 
-def tr(text: str, **values) -> str:
+def tr(text: str, /, **values) -> str:
     said = _file(language()).get(text, text) if language() != "en" else text
     return re.sub(r"\{(\w+)\}", lambda m: str(values[m[1]]) if m[1] in values else m[0], said)
 
@@ -38,8 +38,9 @@ def tr(text: str, **values) -> str:
 def built_in(name: str) -> str:
     """The name of a type or a field, in the language, when it is one of ARGUS's own."""
     names = _file(f"names.{language()}") if language() != "en" else {}
-    if name in names:
-        return names[name]
+    line = " ".join(name.split())  # a description may be written over several lines
+    if line in names:
+        return names[line]
     m = re.match(r"^(.+?)( \(.+\))$", name)
     return names[m[1]] + m[2] if m and m[1] in names else name
 

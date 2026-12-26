@@ -6,6 +6,7 @@ import type {
   BeamImportReport, BeamModelCheck, BeamModelV2, BeamVocabulary, V2Boundary, V2Component, V2Dataset, V2Definition,
   V2Field, V2Path, V2Placement, V2Profile, V2Provenance, V2StateModel,
 } from "../../api/types";
+import { Tr, tr, trn, word } from "../../i18n";
 
 /** The beam model editor for argus.beam-model/2 (docs/beam-model-format.md). It edits the document an import
  *  reads: beams, systems, paths of placements (a component may be on several paths), the connections between
@@ -164,12 +165,12 @@ export function EditorV2({ initial, editing }: { initial: BeamModelV2; editing: 
         <BeamsBox doc={doc} update={update} />
         <SystemsBox doc={doc} update={update} />
 
-        <Box title="Paths" action={<Small onClick={() => update((d) => {
+        <Box title={tr("Paths")} action={<Small onClick={() => update((d) => {
           let n = d.paths.length + 1;
           while (d.paths.some((p) => p.id === `path${n}`)) n++;
           d.paths.push({ id: `path${n}`, system: d.systems[0]?.id, topology: "open", placements: [] });
           setPathId(`path${n}`);
-        })}>+ path</Small>}>
+        })}>{tr("+ path")}</Small>}>
           <div className="flex flex-wrap gap-2">
             {doc.paths.map((p) => (
               <button key={p.id} type="button" onClick={() => setPathId(p.id)}
@@ -187,7 +188,7 @@ export function EditorV2({ initial, editing }: { initial: BeamModelV2; editing: 
 
         <ConnectionsBox doc={doc} update={update} />
 
-        <Box title="Components not on any path" action={
+        <Box title={tr("Components not on any path")} action={
           <span className="flex gap-1">
             {(["girder", "support", "mover", "fiducial", "alignment_reference"] as const).map((t) => (
               <Small key={t} onClick={() => update((d) => {
@@ -197,7 +198,7 @@ export function EditorV2({ initial, editing }: { initial: BeamModelV2; editing: 
               })}>+ {t.replace("_", " ")}</Small>
             ))}
           </span>}>
-          {offPath.length === 0 ? <p className="text-xs text-slate-400">None: supports, girders and fiducials that carry or locate components live here.</p> : (
+          {offPath.length === 0 ? <p className="text-xs text-slate-400">{tr("None: supports, girders and fiducials that carry or locate components live here.")}</p> : (
             <div className="flex flex-wrap gap-1">
               {offPath.map((c) => (
                 <button key={c.id} type="button" onClick={() => setSelected(c.id)}
@@ -217,33 +218,33 @@ export function EditorV2({ initial, editing }: { initial: BeamModelV2; editing: 
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled={!doc.model.id || save.isPending} onClick={() => save.mutate()}
                   className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:bg-slate-300">
-            {save.isPending ? "Saving…" : editing ? "Save changes" : "Create model"}
+            {save.isPending ? tr("Saving…") : editing ? tr("Save changes") : tr("Create model")}
           </button>
           <button type="button" disabled={!doc.model.id || check.isPending} onClick={() => check.mutate()}
-                  className="rounded border border-slate-300 px-3 py-2 text-sm">Check</button>
+                  className="rounded border border-slate-300 px-3 py-2 text-sm">{tr("Check")}</button>
           <button type="button" onClick={() => downloadJson(`${doc.model.id || "beam-model"}.beam.json`, tidyV2(doc, vocab.data))}
-                  className="rounded border border-slate-300 px-3 py-2 text-sm">Download .beam.json</button>
+                  className="rounded border border-slate-300 px-3 py-2 text-sm">{tr("Download .beam.json")}</button>
           {save.isError && <span className="text-sm text-rose-700">{errorText(save.error)}</span>}
           {report && report.state !== "published" && (
             <span className="text-sm text-amber-800" role="status">
-              Not applied yet: this save removes records that need a person&apos;s approval, so nothing has changed.{" "}
-              <button type="button" className="underline" onClick={() => navigate("/review")}>Approve it in the review queue</button>
-              , then save again.
+              {tr("Not applied yet: this save removes records that need a person's approval, so nothing has changed.")}{" "}
+              <button type="button" className="underline" onClick={() => navigate("/review")}>{tr("Approve it in the review queue")}</button>
+              {tr(", then save again.")}
             </span>
           )}
           {report && report.state === "published" && (
             <span className="text-sm text-emerald-700">
-              Saved: {report.elements} components, {report.values} values{report.levels ? ` · ${report.levels.join(", ")}` : ""}.{" "}
-              <button type="button" className="underline" onClick={() => navigate("/beam-model")}>Open the beam model</button>
+              {tr("Saved: {elements} components, {values} values", { elements: report.elements, values: report.values })}{report.levels ? ` · ${report.levels.join(", ")}` : ""}.{" "}
+              <button type="button" className="underline" onClick={() => navigate("/beam-model")}>{tr("Open the beam model")}</button>
             </span>
           )}
         </div>
         {verdict && (
           <div className={`rounded border p-3 text-sm ${verdict.ok ? "border-emerald-200 bg-emerald-50" : "border-rose-200 bg-rose-50"}`}>
-            {verdict.ok ? <>Valid · levels <b>{(verdict.levels ?? []).join(", ")}</b></> : <span className="text-rose-800">{verdict.problems.join("; ")}</span>}
+            {verdict.ok ? <>{tr("Valid")}{" · "}{tr("levels")}{" "}<b>{(verdict.levels ?? []).join(", ")}</b></> : <span className="text-rose-800">{verdict.problems.join("; ")}</span>}
             {verdict.gaps && Object.keys(verdict.gaps).length > 0 && (
               <ul className="mt-1 text-xs text-slate-600">
-                {Object.entries(verdict.gaps).map(([lvl, g]) => <li key={lvl}><b>{lvl}</b> needs: {g.slice(0, 8).join(", ")}{g.length > 8 ? "…" : ""}</li>)}
+                {Object.entries(verdict.gaps).map(([lvl, g]) => <li key={lvl}><b>{lvl}</b>{" "}{tr("needs: {value}", { value: g.slice(0, 8).join(", ") })}{g.length > 8 ? "…" : ""}</li>)}
               </ul>
             )}
             {(verdict.warnings ?? []).length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-amber-800">{verdict.warnings!.map((w) => <li key={w}>{w}</li>)}</ul>}
@@ -258,8 +259,7 @@ export function EditorV2({ initial, editing }: { initial: BeamModelV2; editing: 
           ? <ComponentPanel doc={doc} id={selected} vocab={vocab.data} update={update} onRenamed={setSelected} onClose={() => setSelected(null)}
                             onDefinition={pickDef} />
           : <p className="rounded border border-dashed border-slate-300 p-4 text-xs text-slate-500">
-              Select a component (its row, or a chip above) to edit what a table cannot show: aliases, capabilities,
-              supports and fiducials, boundaries, material, states, measurement model, parameters.
+              {tr("Select a component (its row, or a chip above) to edit what a table cannot show: aliases, capabilities, supports and fiducials, boundaries, material, states, measurement model, parameters.")}
             </p>}
       </aside>
     </div>
@@ -280,24 +280,24 @@ function normalise(d: BeamModelV2): BeamModelV2 {
 
 function ModelBox({ doc, update, editing }: { doc: BeamModelV2; update: Update; editing: boolean }) {
   return (
-    <Box title="Model">
+    <Box title={tr("Model")}>
       <div className="grid gap-2 sm:grid-cols-5">
-        <Field label="Id" value={doc.model.id} disabled={editing} placeholder="e.g. sparc-linac" onChange={(v) => update((d) => { d.model.id = v.trim(); })} />
-        <Field label="Name" value={doc.model.name ?? ""} onChange={(v) => update((d) => { d.model.name = v; })} />
-        <Field label="Version" value={doc.model.version ?? ""} onChange={(v) => update((d) => { d.model.version = v; })} />
-        <Field label="Source" value={doc.model.source ?? ""} onChange={(v) => update((d) => { d.model.source = v; })} />
-        <Field label="Simulator" value={doc.model.simulator ?? ""} placeholder="madx, xsuite, bmad…" onChange={(v) => update((d) => { d.model.simulator = v || undefined; })} />
+        <Field label={tr("Id")} value={doc.model.id} disabled={editing} placeholder={tr("e.g. sparc-linac")} onChange={(v) => update((d) => { d.model.id = v.trim(); })} />
+        <Field label={tr("Name")} value={doc.model.name ?? ""} onChange={(v) => update((d) => { d.model.name = v; })} />
+        <Field label={tr("Version")} value={doc.model.version ?? ""} onChange={(v) => update((d) => { d.model.version = v; })} />
+        <Field label={tr("Source")} value={doc.model.source ?? ""} onChange={(v) => update((d) => { d.model.source = v; })} />
+        <Field label={tr("Simulator")} value={doc.model.simulator ?? ""} placeholder={tr("madx, xsuite, bmad…")} onChange={(v) => update((d) => { d.model.simulator = v || undefined; })} />
       </div>
       <div className="mt-2 grid gap-2 sm:grid-cols-4">
-        <Field label="Facility id" value={doc.facility?.id ?? ""} placeholder="e.g. dafne" onChange={(v) => update((d) => {
+        <Field label={tr("Facility id")} value={doc.facility?.id ?? ""} placeholder={tr("e.g. dafne")} onChange={(v) => update((d) => {
           if (!v.trim()) { delete d.facility; return; }
           d.facility = { ...(d.facility ?? {}), id: v.trim() };
         })} />
-        <Field label="Facility name" value={doc.facility?.name ?? ""} disabled={!doc.facility} onChange={(v) => update((d) => { if (d.facility) d.facility.name = v || undefined; })} />
-        <Field label="Namespace" value={doc.facility?.namespace ?? ""} disabled={!doc.facility} placeholder="dafne/accumulator" onChange={(v) => update((d) => { if (d.facility) d.facility.namespace = v || undefined; })} />
-        <Field label="Site" value={doc.facility?.site ?? ""} disabled={!doc.facility} onChange={(v) => update((d) => { if (d.facility) d.facility.site = v || undefined; })} />
+        <Field label={tr("Facility name")} value={doc.facility?.name ?? ""} disabled={!doc.facility} onChange={(v) => update((d) => { if (d.facility) d.facility.name = v || undefined; })} />
+        <Field label={tr("Namespace")} value={doc.facility?.namespace ?? ""} disabled={!doc.facility} placeholder={tr("dafne/accumulator")} onChange={(v) => update((d) => { if (d.facility) d.facility.namespace = v || undefined; })} />
+        <Field label={tr("Site")} value={doc.facility?.site ?? ""} disabled={!doc.facility} onChange={(v) => update((d) => { if (d.facility) d.facility.site = v || undefined; })} />
       </div>
-      <JsonField label="Provenance of the document (JSON: converter, source files, a tool's notes)" value={doc.provenance}
+      <JsonField label={tr("Provenance of the document (JSON: converter, source files, a tool's notes)")} value={doc.provenance}
                  onChange={(v) => update((d) => { if (v && Object.keys(v).length) d.provenance = v; else delete d.provenance; })} />
     </Box>
   );
@@ -309,16 +309,16 @@ function num(v: string): number | undefined {
 
 function BeamsBox({ doc, update }: { doc: BeamModelV2; update: Update }) {
   return (
-    <Box title="Beams" action={<Small onClick={() => update((d) => {
+    <Box title={tr("Beams")} action={<Small onClick={() => update((d) => {
       let n = d.beams.length + 1;
       while (d.beams.some((b) => b.id === `beam${n}`)) n++;
       d.beams.push({ id: `beam${n}`, kind: "particle", systems: [] });
-    })}>+ beam</Small>}>
-      {doc.beams.length === 0 && <p className="text-xs text-slate-400">No beam: a model may describe topology alone.</p>}
+    })}>{tr("+ beam")}</Small>}>
+      {doc.beams.length === 0 && <p className="text-xs text-slate-400">{tr("No beam: a model may describe topology alone.")}</p>}
       <table className="w-full text-xs">
         {doc.beams.length > 0 && (
-          <thead><tr className="text-left text-slate-500"><th>Id</th><th>Kind</th><th>Species</th><th>Charge (e)</th>
-            <th>Energy (GeV)</th><th>Wavelength (nm)</th><th>Other parameters</th><th /></tr></thead>
+          <thead><tr className="text-left text-slate-500"><th>{tr("Id")}</th><th>{tr("Kind")}</th><th>{tr("Species")}</th><th>{tr("Charge (e)")}</th>
+            <th>{tr("Energy (GeV)")}</th><th>{tr("Wavelength (nm)")}</th><th>{tr("Other parameters")}</th><th /></tr></thead>
         )}
         <tbody>
           {doc.beams.map((b, i) => (
@@ -327,15 +327,15 @@ function BeamsBox({ doc, update }: { doc: BeamModelV2; update: Update }) {
               <td>
                 <select value={b.kind ?? "particle"} onChange={(e) => update((d) => { d.beams[i].kind = e.target.value as "particle" | "photon"; })}
                         className="rounded border border-slate-300 px-1 py-0.5">
-                  <option value="particle">particle</option><option value="photon">photon</option>
+                  <option value="particle">{tr("particle")}</option><option value="photon">{tr("photon")}</option>
                 </select>
               </td>
-              <td><Cell value={b.species ?? ""} placeholder={b.kind === "photon" ? "photon" : "electron"} onCommit={(v) => update((d) => { d.beams[i].species = v || undefined; })} narrow /></td>
+              <td><Cell value={b.species ?? ""} placeholder={b.kind === "photon" ? tr("photon") : tr("electron")} onCommit={(v) => update((d) => { d.beams[i].species = v || undefined; })} narrow /></td>
               <td><Cell value={b.charge?.toString() ?? ""} onCommit={(v) => update((d) => { d.beams[i].charge = num(v); })} narrow /></td>
               <td><Cell value={b.reference_energy?.toString() ?? ""} onCommit={(v) => update((d) => { d.beams[i].reference_energy = num(v); })} narrow /></td>
               <td><Cell value={b.wavelength?.toString() ?? ""} onCommit={(v) => update((d) => { d.beams[i].wavelength = num(v); })} narrow /></td>
-              <td><Cell value={kv(b.parameters ?? {})} placeholder="pulse_duration_fs=30" onCommit={(v) => update((d) => { d.beams[i].parameters = parseKv(v); })} /></td>
-              <td><Icon title="remove" onClick={() => update((d) => {
+              <td><Cell value={kv(b.parameters ?? {})} placeholder={tr("pulse_duration_fs=30")} onCommit={(v) => update((d) => { d.beams[i].parameters = parseKv(v); })} /></td>
+              <td><Icon title={tr("remove")} onClick={() => update((d) => {
                 const id = d.beams[i].id;
                 d.beams.splice(i, 1);
                 d.systems.forEach((s) => { s.beams = (s.beams ?? []).filter((x) => x !== id); });
@@ -359,26 +359,26 @@ function renameBeam(d: BeamModelV2, i: number, v: string) {
 
 function SystemsBox({ doc, update }: { doc: BeamModelV2; update: Update }) {
   return (
-    <Box title="Systems" action={<Small onClick={() => update((d) => {
+    <Box title={tr("Systems")} action={<Small onClick={() => update((d) => {
       let n = d.systems.length + 1;
       while (d.systems.some((s) => s.id === `system${n}`)) n++;
       d.systems.push({ id: `system${n}`, kind: "Other", beams: [] });
-    })}>+ system</Small>}>
+    })}>{tr("+ system")}</Small>}>
       <datalist id="system-kinds">{SYSTEM_KINDS.map((k) => <option key={k} value={k} />)}</datalist>
       {doc.systems.map((s, i) => (
         <div key={i} className="mb-2 grid gap-2 rounded border border-slate-100 p-2 sm:grid-cols-4">
-          <Field label="Id" value={s.id} onChange={(v) => update((d) => {
+          <Field label={tr("Id")} value={s.id} onChange={(v) => update((d) => {
             const old = d.systems[i].id;
             d.systems[i].id = v;
             d.paths.forEach((p) => { if (p.system === old) p.system = v; });
             d.beams.forEach((b) => { if (b.systems) b.systems = b.systems.map((x) => (x === old ? v : x)); });
           })} />
-          <Field label="Name" value={s.name ?? ""} onChange={(v) => update((d) => { d.systems[i].name = v; })} />
-          <label className="block text-xs text-slate-500">Kind
+          <Field label={tr("Name")} value={s.name ?? ""} onChange={(v) => update((d) => { d.systems[i].name = v; })} />
+          <label className="block text-xs text-slate-500">{tr("Kind")}
             <input list="system-kinds" value={s.kind ?? ""} onChange={(e) => update((d) => { d.systems[i].kind = e.target.value; })}
                    className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm text-slate-900" />
           </label>
-          <div className="text-xs text-slate-500">Beams
+          <div className="text-xs text-slate-500">{tr("Beams")}
             <div className="mt-1 flex flex-wrap items-center gap-1">
               {doc.beams.map((b) => {
                 const on = (s.beams ?? []).includes(b.id);
@@ -393,7 +393,7 @@ function SystemsBox({ doc, update }: { doc: BeamModelV2; update: Update }) {
                 const id = d.systems[i].id;
                 d.systems.splice(i, 1);
                 d.paths.forEach((p) => { if (p.system === id) delete p.system; });
-              })}>remove</Small>}
+              })}>{tr("remove")}</Small>}
             </div>
           </div>
         </div>
@@ -472,19 +472,19 @@ function PathEditor({ doc, path, vocab, update, selected, onSelect, onRenamed, o
   return (
     <div className="mt-3 space-y-3">
       <div className="grid gap-2 sm:grid-cols-6">
-        <Field label="Path id" value={path.id} onChange={(v) => {
+        <Field label={tr("Path id")} value={path.id} onChange={(v) => {
           if (!v || doc.paths.some((p) => p.id === v)) return;
           update((d) => renamePath(d, path.id, v));
           onRenamed(v);
         }} />
-        <Field label="Name" value={path.name ?? ""} onChange={(v) => withPath((p) => { p.name = v; })} />
-        <Select label="System" value={path.system ?? ""} options={["", ...doc.systems.map((s) => s.id)]} onChange={(v) => withPath((p) => { if (v) p.system = v; else delete p.system; })} />
-        <Select label="Topology" value={path.topology} options={["open", "closed"]} onChange={(v) => withPath((p) => { p.topology = v as "open" | "closed"; })} />
-        <Field label="Length (m)" value={path.length?.toString() ?? ""} onChange={(v) => withPath((p) => { const n = num(v); if (n === undefined) delete p.length; else p.length = n; })} />
-        <Select label="Reference (s = 0)" value={path.reference ?? ""} options={["", ...pids]} onChange={(v) => withPath((p) => { if (v) p.reference = v; else delete p.reference; })} />
+        <Field label={tr("Name")} value={path.name ?? ""} onChange={(v) => withPath((p) => { p.name = v; })} />
+        <Select label={tr("System")} value={path.system ?? ""} options={["", ...doc.systems.map((s) => s.id)]} onChange={(v) => withPath((p) => { if (v) p.system = v; else delete p.system; })} />
+        <Select label={tr("Topology")} value={path.topology} options={["open", "closed"]} onChange={(v) => withPath((p) => { p.topology = v as "open" | "closed"; })} />
+        <Field label={tr("Length (m)")} value={path.length?.toString() ?? ""} onChange={(v) => withPath((p) => { const n = num(v); if (n === undefined) delete p.length; else p.length = n; })} />
+        <Select label={tr("Reference (s = 0)")} value={path.reference ?? ""} options={["", ...pids]} onChange={(v) => withPath((p) => { if (v) p.reference = v; else delete p.reference; })} />
       </div>
       {doc.beams.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1 text-xs text-slate-500">Carries:
+        <div className="flex flex-wrap items-center gap-1 text-xs text-slate-500">{tr("Carries:")}
           {doc.beams.map((b) => {
             const on = (path.beams ?? []).includes(b.id);
             return <button key={b.id} type="button" onClick={() => withPath((p) => { p.beams = on ? (p.beams ?? []).filter((x) => x !== b.id) : [...(p.beams ?? []), b.id]; })}
@@ -493,13 +493,13 @@ function PathEditor({ doc, path, vocab, update, selected, onSelect, onRenamed, o
         </div>
       )}
       <div className="text-xs text-slate-500">
-        Values go into dataset{" "}
+        {tr("Values go into dataset")}{" "}
         {forPath.length > 1 ? (
           <select value={ds?.id ?? ""} onChange={(e) => onDataset(e.target.value)} className="rounded border border-slate-300 px-1 py-0.5">
-            {forPath.map((x) => <option key={x.id} value={x.id}>{x.name ?? x.id} ({x.kind ?? "design"})</option>)}
+            {forPath.map((x) => <option key={x.id} value={x.id}>{x.name ?? x.id} ({x.kind ?? tr("design")})</option>)}
           </select>
-        ) : <b>{ds?.name ?? ds?.id ?? `${path.id}-design`} ({ds?.kind ?? "design"})</b>}
-        ; the others are kept as they are (edit any of them under Datasets).
+        ) : <b>{ds?.name ?? ds?.id ?? `${path.id}-design`} ({ds?.kind ?? tr("design")})</b>}
+        {tr("; the others are kept as they are (edit any of them under Datasets).")}
         {doc.paths.length > 1 && <> <Small danger onClick={() => {
           update((d) => {
             const p = d.paths.find((x) => x.id === path.id)!;
@@ -512,15 +512,15 @@ function PathEditor({ doc, path, vocab, update, selected, onSelect, onRenamed, o
             if (d.boundaries) { d.boundaries = d.boundaries.filter((b) => b.path !== path.id); if (!d.boundaries.length) delete d.boundaries; }
           });
           onRemoved();
-        }}>remove this path</Small></>}
+        }}>{tr("remove this path")}</Small></>}
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
             <tr className="text-left text-slate-500">
-              <th className="w-6">#</th><th>Component</th><th>Name</th><th>Type</th><th>s (m)</th><th>Length (m)</th>
-              <th>Strength</th><th>Observes</th><th title="passed backwards on this path">Rev</th><th>Also on</th><th />
+              <th className="w-6">#</th><th>{tr("Component")}</th><th>{tr("Name")}</th><th>{tr("Type")}</th><th>s (m)</th><th>{tr("Length (m)")}</th>
+              <th>{tr("Strength")}</th><th>{tr("Observes")}</th><th title={tr("passed backwards on this path")}>{tr("Rev")}</th><th>{tr("Also on")}</th><th />
             </tr>
           </thead>
           <tbody>
@@ -551,7 +551,7 @@ function PathEditor({ doc, path, vocab, update, selected, onSelect, onRenamed, o
                       <Cell value={(v.physics?.[strength] as number | undefined)?.toString() ?? ""} onCommit={(x) => setValue(pid, strength, x)} narrow /></span>
                   ) : <span className="text-slate-300">—</span>}</td>
                   <td>{diagnostic ? (
-                    <Cell value={(c?.observes ?? []).join(", ")} placeholder="beam.position.x, beam.position.y"
+                    <Cell value={(c?.observes ?? []).join(", ")} placeholder={tr("beam.position.x, beam.position.y")}
                           onCommit={(x) => editComponent(pl.component, (el) => { el.observes = x.split(",").map((q) => q.trim()).filter(Boolean); })} />
                   ) : <span className="text-slate-300">—</span>}</td>
                   <td onClick={(e) => e.stopPropagation()}>
@@ -563,10 +563,10 @@ function PathEditor({ doc, path, vocab, update, selected, onSelect, onRenamed, o
                   </td>
                   <td className="text-[11px] text-violet-700">{also.join(", ")}</td>
                   <td className="whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                    <Icon onClick={() => move(i, -1)} title="move up">↑</Icon>
-                    <Icon onClick={() => move(i, 1)} title="move down">↓</Icon>
-                    <Icon onClick={() => insert(i, "", "drift")} title="add a new component below">+</Icon>
-                    <Icon onClick={() => remove(i)} title="remove from this path (the component goes when it is on no other path)">✕</Icon>
+                    <Icon onClick={() => move(i, -1)} title={tr("move up")}>↑</Icon>
+                    <Icon onClick={() => move(i, 1)} title={tr("move down")}>↓</Icon>
+                    <Icon onClick={() => insert(i, "", "drift")} title={tr("add a new component below")}>+</Icon>
+                    <Icon onClick={() => remove(i)} title={tr("remove from this path (the component goes when it is on no other path)")}>✕</Icon>
                   </td>
                 </tr>
               );
@@ -575,21 +575,19 @@ function PathEditor({ doc, path, vocab, update, selected, onSelect, onRenamed, o
         </table>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Small onClick={() => insert(pls.length - 1, "", "drift")}>+ new component at the end</Small>
-        <span className="text-xs text-slate-500">or place an existing one (shared with another path):</span>
+        <Small onClick={() => insert(pls.length - 1, "", "drift")}>{tr("+ new component at the end")}</Small>
+        <span className="text-xs text-slate-500">{tr("or place an existing one (shared with another path):")}</span>
         <select value={adding} onChange={(e) => setAdding(e.target.value)} className="rounded border border-slate-300 px-1 py-0.5 text-xs">
-          <option value="">choose…</option>
+          <option value="">{tr("choose…")}</option>
           {doc.components.map((c) => <option key={c.id} value={c.id}>{c.id}{c.type ? ` (${c.type})` : ""}</option>)}
         </select>
-        <Small onClick={() => { if (adding) { insert(pls.length - 1, adding); setAdding(""); } }}>place at the end</Small>
+        <Small onClick={() => { if (adding) { insert(pls.length - 1, adding); setAdding(""); } }}>{tr("place at the end")}</Small>
       </div>
       <p className="text-xs text-slate-500">
-        Order is beam order: each placement follows the one above it{path.topology === "closed" ? ", and the last closes to the first" : ""}.
-        A component on several paths (an interaction region) keeps one identity; tick <i>Rev</i> where a beam passes it backwards.
-        How paths join is under Connections. Capabilities follow the type unless set in the component's panel.
+        {path.topology === "closed" ? <Tr text="Order is beam order: each placement follows the one above it, and the last closes to the first. A component on several paths (an interaction region) keeps one identity; tick <i>Rev</i> where a beam passes it backwards. How paths join is under Connections. Capabilities follow the type unless set in the component's panel." tags={{ i: (c) => <i>{c}</i> }} /> : <Tr text="Order is beam order: each placement follows the one above it. A component on several paths (an interaction region) keeps one identity; tick <i>Rev</i> where a beam passes it backwards. How paths join is under Connections. Capabilities follow the type unless set in the component's panel." tags={{ i: (c) => <i>{c}</i> }} />}
       </p>
-      <PathBoundaries doc={doc} path={path} vocab={vocab} list={doc.boundaries} title="Boundaries along this path"
-                      hint="an aperture no single component produces, or one a simulator gives as its own element; s along this path"
+      <PathBoundaries doc={doc} path={path} vocab={vocab} list={doc.boundaries} title={tr("Boundaries along this path")}
+                      hint={tr("an aperture no single component produces, or one a simulator gives as its own element; s along this path")}
                       change={(fn) => update((d) => { d.boundaries = d.boundaries ?? []; fn(d.boundaries); if (!d.boundaries.length) delete d.boundaries; })} />
     </div>
   );
@@ -640,30 +638,29 @@ function ConnectionsBox({ doc, update }: { doc: BeamModelV2; update: Update }) {
     return p ? placementIds(p) : [];
   };
   return (
-    <Box title="Connections between paths" action={doc.paths.length > 1 ? <Small onClick={() => update((d) => {
+    <Box title={tr("Connections between paths")} action={doc.paths.length > 1 ? <Small onClick={() => update((d) => {
       d.connections.push({ kind: "branch", from: { path: d.paths[0].id }, to: { path: d.paths[1].id } });
-    })}>+ connection</Small> : undefined}>
+    })}>{tr("+ connection")}</Small> : undefined}>
       {doc.connections.length === 0 ? (
         <p className="text-xs text-slate-400">
-          None. A <b>branch</b> leaves a component (a septum, a beam splitter) for the start of another path; a <b>merge</b>{" "}
-          brings a path's end into a component of another (injection); <b>continue</b> joins a path's end to the next one's start.
+          <Tr text="None. A <b>branch</b> leaves a component (a septum, a beam splitter) for the start of another path; a <b>merge</b> brings a path's end into a component of another (injection); <b>continue</b> joins a path's end to the next one's start." tags={{ b: (c) => <b>{c}</b> }} />
         </p>
       ) : (
         <table className="w-full text-xs">
-          <thead><tr className="text-left text-slate-500"><th>Kind</th><th>From path</th><th>From</th><th /><th>To path</th><th>To</th><th /></tr></thead>
+          <thead><tr className="text-left text-slate-500"><th>{tr("Kind")}</th><th>{tr("From path")}</th><th>{tr("From")}</th><th /><th>{tr("To path")}</th><th>{tr("To")}</th><th /></tr></thead>
           <tbody>
             {doc.connections.map((c, i) => (
               <tr key={i} className="border-t border-slate-100">
                 <td><select value={c.kind} onChange={(e) => update((d) => { d.connections[i].kind = e.target.value as "branch" | "merge" | "continue"; })} className="rounded border border-slate-300 px-1 py-0.5">
-                  <option value="branch">branch</option><option value="merge">merge</option><option value="continue">continue</option></select></td>
+                  <option value="branch">{tr("branch")}</option><option value="merge">{tr("merge")}</option><option value="continue">{tr("continue")}</option></select></td>
                 <td><PathPick doc={doc} value={c.from.path} onChange={(v) => update((d) => { d.connections[i].from = { path: v }; })} /></td>
                 <td><select value={c.from.component ?? ""} onChange={(e) => update((d) => { d.connections[i].from.component = e.target.value || undefined; })} className="rounded border border-slate-300 px-1 py-0.5">
-                  <option value="">its end</option>{opts(c.from.path).map((o) => <option key={o} value={o}>{o}</option>)}</select></td>
+                  <option value="">{tr("its end")}</option>{opts(c.from.path).map((o) => <option key={o} value={o}>{o}</option>)}</select></td>
                 <td className="text-slate-400">→</td>
                 <td><PathPick doc={doc} value={c.to.path} onChange={(v) => update((d) => { d.connections[i].to = { path: v }; })} /></td>
                 <td><select value={c.to.component ?? ""} onChange={(e) => update((d) => { d.connections[i].to.component = e.target.value || undefined; })} className="rounded border border-slate-300 px-1 py-0.5">
-                  <option value="">its start</option>{opts(c.to.path).map((o) => <option key={o} value={o}>{o}</option>)}</select></td>
-                <td><Icon title="remove" onClick={() => update((d) => { d.connections.splice(i, 1); })}>✕</Icon></td>
+                  <option value="">{tr("its start")}</option>{opts(c.to.path).map((o) => <option key={o} value={o}>{o}</option>)}</select></td>
+                <td><Icon title={tr("remove")} onClick={() => update((d) => { d.connections.splice(i, 1); })}>✕</Icon></td>
               </tr>
             ))}
           </tbody>
@@ -705,36 +702,36 @@ function ComponentPanel({ doc, id, vocab, update, onRenamed, onClose, onDefiniti
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="font-mono text-sm font-semibold text-slate-900">{c.id}</div>
-          <div className="text-slate-500">{c.type ?? "no type"} · {fam}{placedOn.length ? ` · on ${placedOn.join(", ")}` : " · on no path"}</div>
+          <div className="text-slate-500">{c.type ?? tr("no type")} · {fam}{placedOn.length ? " · " + tr("on {placedOn}", { placedOn: placedOn.join(", ") }) : " · " + tr("on no path")}</div>
         </div>
         <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700">✕</button>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Id" value={c.id} onChange={() => undefined} disabled />
-        <label className="block text-xs text-slate-500">Rename to
-          <Cell value="" placeholder="new id" onCommit={(v) => { const n = v.trim(); if (n && !doc.components.some((x) => x.id === n)) { update((d) => renameComponent(d, id, n)); onRenamed(n); } }} />
+        <Field label={tr("Id")} value={c.id} onChange={() => undefined} disabled />
+        <label className="block text-xs text-slate-500">{tr("Rename to")}
+          <Cell value="" placeholder={tr("new id")} onCommit={(v) => { const n = v.trim(); if (n && !doc.components.some((x) => x.id === n)) { update((d) => renameComponent(d, id, n)); onRenamed(n); } }} />
         </label>
-        <Field label="Name" value={c.name ?? ""} onChange={(v) => edit((el) => { el.name = v || undefined; })} />
-        <label className="block text-xs text-slate-500">Type
+        <Field label={tr("Name")} value={c.name ?? ""} onChange={(v) => edit((el) => { el.name = v || undefined; })} />
+        <label className="block text-xs text-slate-500">{tr("Type")}
           <div className="mt-0.5"><TypeSelect vocab={vocab} value={c.type ?? ""} onChange={(t) => edit((el) => { el.type = t; delete el.capabilities; })} /></div>
         </label>
-        <Field label="Model family" value={c.family ?? ""} placeholder="QF" onChange={(v) => edit((el) => { el.family = v || undefined; })} />
-        <Select label="Definition" value={c.definition ?? ""} options={["", ...(doc.definitions ?? []).map((x) => x.id)]} onChange={(v) => edit((el) => { el.definition = v || undefined; })} />
+        <Field label={tr("Model family")} value={c.family ?? ""} placeholder={tr("QF")} onChange={(v) => edit((el) => { el.family = v || undefined; })} />
+        <Select label={tr("Definition")} value={c.definition ?? ""} options={["", ...(doc.definitions ?? []).map((x) => x.id)]} onChange={(v) => edit((el) => { el.definition = v || undefined; })} />
       </div>
       <div className="flex flex-wrap gap-2">
-        {c.definition && <button type="button" className="text-indigo-700 hover:underline" onClick={() => onDefinition(c.definition!)}>open definition {c.definition}</button>}
+        {c.definition && <button type="button" className="text-indigo-700 hover:underline" onClick={() => onDefinition(c.definition!)}>{tr("open definition {definition}", { definition: c.definition })}</button>}
         {!c.definition && c.type && <button type="button" className="text-indigo-700 hover:underline" onClick={() => {
           const defId = (c.family || c.id).replace(/#\d+$/, "");
           update((d) => makeDefinition(d, id, defId));
           onDefinition((doc.definitions ?? []).some((x) => x.id === defId) ? `${defId}_DEF` : defId);
-        }} title="Copy its type, parameters, length, boundaries, material and states into a definition other components can use">
-          make a definition from this component</button>}
+        }} title={tr("Copy its type, parameters, length, boundaries, material and states into a definition other components can use")}>
+          {tr("make a definition from this component")}</button>}
       </div>
-      <Field label="Aliases (asset tags, control names — evidence for asset matching)" value={(c.aliases ?? []).join(", ")}
+      <Field label={tr("Aliases (asset tags, control names — evidence for asset matching)")} value={(c.aliases ?? []).join(", ")}
              onChange={(v) => edit((el) => { el.aliases = v.split(",").map((x) => x.trim()).filter(Boolean); if (!el.aliases.length) delete el.aliases; })} />
 
-      <Group title="Capabilities" hint={c.capabilities ? "set for this component" : "the type's defaults"}
-             action={c.capabilities ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((el) => { delete el.capabilities; })}>use the type's</button> : undefined}>
+      <Group title={tr("Capabilities")} hint={c.capabilities ? tr("set for this component") : tr("the type's defaults")}
+             action={c.capabilities ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((el) => { delete el.capabilities; })}>{tr("use the type's")}</button> : undefined}>
         <div className="flex flex-wrap gap-1">
           {Object.keys(vocab?.capabilities ?? {}).map((k) => {
             const on = caps.includes(k);
@@ -749,33 +746,33 @@ function ComponentPanel({ doc, id, vocab, update, onRenamed, onClose, onDefiniti
       </Group>
 
       {caps.includes("diagnostic") && (
-        <Group title="Diagnostic">
-          <Field label="Observes" value={(c.observes ?? []).join(", ")} placeholder="beam.position.x, beam.position.y"
+        <Group title={tr("Diagnostic")}>
+          <Field label={tr("Observes")} value={(c.observes ?? []).join(", ")} placeholder={tr("beam.position.x, beam.position.y")}
                  onChange={(v) => edit((el) => { el.observes = v.split(",").map((x) => x.trim()).filter(Boolean); })} />
           <datalist id="observables">{Object.keys(vocab?.observables ?? {}).map((q) => <option key={q} value={q} />)}</datalist>
           <div className="mt-1 grid grid-cols-2 gap-2">
-            <Select label="Measurement model" value={c.measurement_model?.type ?? ""} options={["", ...(vocab?.measurement_models ?? [])]}
+            <Select label={tr("Measurement model")} value={c.measurement_model?.type ?? ""} options={["", ...(vocab?.measurement_models ?? [])]}
                     onChange={(v) => edit((el) => { if (v) el.measurement_model = { ...(el.measurement_model ?? {}), type: v, observables: el.measurement_model?.observables ?? el.observes ?? [] }; else delete el.measurement_model; })} />
-            {c.measurement_model && <Field label="Derives" value={(c.measurement_model.observables ?? []).join(", ")}
+            {c.measurement_model && <Field label={tr("Derives")} value={(c.measurement_model.observables ?? []).join(", ")}
                                            onChange={(v) => edit((el) => { el.measurement_model!.observables = v.split(",").map((x) => x.trim()).filter(Boolean); })} />}
           </div>
         </Group>
       )}
 
-      <Group title="Supports and alignment">
+      <Group title={tr("Supports and alignment")}>
         <div className="grid grid-cols-2 gap-2">
-          <Select label="Mounted on" value={c.mounted_on ?? ""} options={["", ...supports.map((x) => x.id)]} onChange={(v) => edit((el) => { el.mounted_on = v || undefined; })} />
-          <Select label="Contained in" value={c.contained_in ?? ""} options={["", ...doc.components.filter((x) => x.id !== id).map((x) => x.id)]} onChange={(v) => edit((el) => { el.contained_in = v || undefined; })} />
+          <Select label={tr("Mounted on")} value={c.mounted_on ?? ""} options={["", ...supports.map((x) => x.id)]} onChange={(v) => edit((el) => { el.mounted_on = v || undefined; })} />
+          <Select label={tr("Contained in")} value={c.contained_in ?? ""} options={["", ...doc.components.filter((x) => x.id !== id).map((x) => x.id)]} onChange={(v) => edit((el) => { el.contained_in = v || undefined; })} />
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-1 text-slate-500">Fiducials:
-          {fiducials.length === 0 && <span className="text-slate-400">none in the model</span>}
+        <div className="mt-1 flex flex-wrap items-center gap-1 text-slate-500">{tr("Fiducials:")}
+          {fiducials.length === 0 && <span className="text-slate-400">{tr("none in the model")}</span>}
           {fiducials.map((f) => {
             const on = (c.fiducials ?? []).includes(f.id);
             return <button key={f.id} type="button" onClick={() => edit((el) => { el.fiducials = on ? (el.fiducials ?? []).filter((x) => x !== f.id) : [...(el.fiducials ?? []), f.id]; })}
                            className={`rounded-full px-2 py-0.5 ${on ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`}>{f.id}</button>;
           })}
         </div>
-        <Field label="Length (m, of the object)" value={c.geometry?.length?.toString() ?? ""} onChange={(v) => edit((el) => {
+        <Field label={tr("Length (m, of the object)")} value={c.geometry?.length?.toString() ?? ""} onChange={(v) => edit((el) => {
           const n = num(v);
           el.geometry = { ...(el.geometry ?? {}) };
           if (n === undefined) delete el.geometry.length; else el.geometry.length = n;
@@ -785,7 +782,7 @@ function ComponentPanel({ doc, id, vocab, update, onRenamed, onClose, onDefiniti
 
       <BoundariesGroup c={c} vocab={vocab} stateNames={boundaryStates} edit={edit} />
       {(doc.boundaries ?? []).some((b) => b.component === id && !b.path) && (
-        <Group title="More boundaries from the model's list" hint="tied to this component, kept in the document's boundaries">
+        <Group title={tr("More boundaries from the model's list")} hint={tr("tied to this component, kept in the document's boundaries")}>
           {(doc.boundaries ?? []).map((b, i) => ({ b, i })).filter(({ b }) => b.component === id && !b.path).map(({ b, i }) => (
             <BoundaryCard key={i} b={b} vocab={vocab} stateNames={boundaryStates}
                           onChange={(fn) => update((d) => { fn(d.boundaries![i]); })}
@@ -795,14 +792,14 @@ function ComponentPanel({ doc, id, vocab, update, onRenamed, onClose, onDefiniti
       )}
       <AlignmentGroup c={c} edit={edit} />
 
-      <Group title="Material" action={!c.material ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((el) => { el.material = { material: "" }; })}>add</button>
-        : <button type="button" className="text-rose-700 hover:underline" onClick={() => edit((el) => { delete el.material; })}>remove</button>}>
+      <Group title={tr("Material")} action={!c.material ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((el) => { el.material = { material: "" }; })}>{tr("add")}</button>
+        : <button type="button" className="text-rose-700 hover:underline" onClick={() => edit((el) => { delete el.material; })}>{tr("remove")}</button>}>
         {c.material && (
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Material" value={c.material.material} placeholder="YAG:Ce, tungsten…" onChange={(v) => edit((el) => { el.material!.material = v; })} />
-            <Field label="Thickness (m)" value={c.material.thickness?.toString() ?? ""} onChange={(v) => edit((el) => { el.material!.thickness = num(v); })} />
-            <Field label="Density (g/cm³)" value={c.material.density?.toString() ?? ""} onChange={(v) => edit((el) => { el.material!.density = num(v); })} />
-            <Field label="Radiation length (m)" value={c.material.radiation_length?.toString() ?? ""} onChange={(v) => edit((el) => { el.material!.radiation_length = num(v); })} />
+            <Field label={tr("Material")} value={c.material.material} placeholder={tr("YAG:Ce, tungsten…")} onChange={(v) => edit((el) => { el.material!.material = v; })} />
+            <Field label={tr("Thickness (m)")} value={c.material.thickness?.toString() ?? ""} onChange={(v) => edit((el) => { el.material!.thickness = num(v); })} />
+            <Field label={tr("Density (g/cm³)")} value={c.material.density?.toString() ?? ""} onChange={(v) => edit((el) => { el.material!.density = num(v); })} />
+            <Field label={tr("Radiation length (m)")} value={c.material.radiation_length?.toString() ?? ""} onChange={(v) => edit((el) => { el.material!.radiation_length = num(v); })} />
           </div>
         )}
       </Group>
@@ -810,15 +807,15 @@ function ComponentPanel({ doc, id, vocab, update, onRenamed, onClose, onDefiniti
       <StatesGroup model={c.states} typeStates={typeStates}
                    onChange={(m) => edit((el) => { if (m) el.states = m; else delete el.states; })} />
 
-      <Group title="Parameters" hint="normalised, not configuration-dependent (those go in a dataset)">
-        <Cell value={kv(c.parameters ?? {})} placeholder="length=0.3, gradient=12" onCommit={(v) => edit((el) => { el.parameters = parseKv(v); if (!Object.keys(el.parameters).length) delete el.parameters; })} />
+      <Group title={tr("Parameters")} hint={tr("normalised, not configuration-dependent (those go in a dataset)")}>
+        <Cell value={kv(c.parameters ?? {})} placeholder={tr("length=0.3, gradient=12")} onCommit={(v) => edit((el) => { el.parameters = parseKv(v); if (!Object.keys(el.parameters).length) delete el.parameters; })} />
       </Group>
       <ProvenanceGroup prov={c.provenance} keys={["length", ...Object.keys(c.parameters ?? {})]}
-                       hint="where its parameters came from"
+                       hint={tr("where its parameters came from")}
                        onChange={(pv) => edit((el) => { if (pv) el.provenance = pv; else delete el.provenance; })} />
-      <Field label="Description" value={c.description ?? ""} onChange={(v) => edit((el) => { el.description = v || undefined; })} />
+      <Field label={tr("Description")} value={c.description ?? ""} onChange={(v) => edit((el) => { el.description = v || undefined; })} />
       {c.native && (
-        <p className="text-[11px] text-slate-400">Native: {c.native.format} {c.native.type} {c.native.name ? `“${c.native.name}”` : ""} {c.native.file ? `· ${c.native.file}` : ""} — kept as it came.</p>
+        <p className="text-[11px] text-slate-400">{c.native.name ? tr("Native: {format} {type} “{name}”", { format: c.native.format, type: c.native.type, name: c.native.name }) : tr("Native: {format} {type}", { format: c.native.format, type: c.native.type })}{" "}{c.native.file ? `· ${c.native.file}` : ""}{" "}{tr("— kept as it came.")}</p>
       )}
     </div>
   );
@@ -858,30 +855,29 @@ function DefinitionsBox({ doc, vocab, update, selected, onSelect }: {
   const defs = doc.definitions ?? [];
   const uses = (id: string) => doc.components.filter((c) => c.definition === id).length;
   return (
-    <Box title="Definitions" action={<Small onClick={() => update((d) => {
+    <Box title={tr("Definitions")} action={<Small onClick={() => update((d) => {
       d.definitions = d.definitions ?? [];
       let n = d.definitions.length + 1;
       while (d.definitions.some((x) => x.id === `DEF${n}`)) n++;
       d.definitions.push({ id: `DEF${n}`, type: "quadrupole" });
       onSelect(`DEF${n}`);
-    })}>+ definition</Small>}>
+    })}>{tr("+ definition")}</Small>}>
       {defs.length === 0 ? (
         <p className="text-xs text-slate-400">
-          None. A definition is what a simulator reuses (a magnet family: type, length, bore, material); components name
-          it and override what differs. Make one from a component in its panel, or add one here.
+          {tr("None. A definition is what a simulator reuses (a magnet family: type, length, bore, material); components name it and override what differs. Make one from a component in its panel, or add one here.")}
         </p>
       ) : (
         <div className="flex flex-wrap gap-1">
           {defs.map((x) => (
             <button key={x.id} type="button" onClick={() => onSelect(x.id)}
                     className={`rounded border px-2 py-0.5 text-xs ${selected === x.id ? "border-indigo-500 bg-indigo-50" : "border-slate-300"}`}>
-              <span className="font-mono">{x.id}</span> <span className="text-slate-400">{x.type} · {uses(x.id)} use{uses(x.id) === 1 ? "" : "s"}</span>
+              <span className="font-mono">{x.id}</span> <span className="text-slate-400">{x.type}{" · "}{trn(uses(x.id), "{n} use", "{n} uses")}</span>
             </button>
           ))}
         </div>
       )}
       {vocab && defs.some((x) => !Object.values(vocab.families).some((ts) => x.type in ts)) && (
-        <p className="mt-1 text-xs text-amber-700">Some definitions have a type outside the vocabulary; they are kept as they are.</p>
+        <p className="mt-1 text-xs text-amber-700">{tr("Some definitions have a type outside the vocabulary; they are kept as they are.")}</p>
       )}
     </Box>
   );
@@ -902,32 +898,32 @@ function DefinitionPanel({ doc, id, vocab, update, onRenamed, onClose }: {
     <div className="space-y-3 rounded border border-slate-200 bg-white p-3 text-xs">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[11px] uppercase tracking-wide text-slate-400">Definition</div>
+          <div className="text-[11px] uppercase tracking-wide text-slate-400">{tr("Definition")}</div>
           <div className="font-mono text-sm font-semibold text-slate-900">{def.id}</div>
-          <div className="text-slate-500">{def.type} · used by {users.length ? users.join(", ") : "no component"}</div>
+          <div className="text-slate-500">{def.type}{" · "}{users.length ? tr("used by {users}", { users: users.join(", ") }) : tr("used by no component")}</div>
         </div>
         <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700">✕</button>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="block text-xs text-slate-500">Rename to
-          <Cell value="" placeholder="new id" onCommit={(v) => { const n = v.trim(); if (n && !(doc.definitions ?? []).some((x) => x.id === n)) { update((d) => renameDefinition(d, id, n)); onRenamed(n); } }} />
+        <label className="block text-xs text-slate-500">{tr("Rename to")}
+          <Cell value="" placeholder={tr("new id")} onCommit={(v) => { const n = v.trim(); if (n && !(doc.definitions ?? []).some((x) => x.id === n)) { update((d) => renameDefinition(d, id, n)); onRenamed(n); } }} />
         </label>
-        <label className="block text-xs text-slate-500">Type
+        <label className="block text-xs text-slate-500">{tr("Type")}
           <div className="mt-0.5"><TypeSelect vocab={vocab} value={def.type} onChange={(t) => edit((x) => { x.type = t; delete x.capabilities; })} /></div>
         </label>
-        <Field label="Name" value={def.name ?? ""} onChange={(v) => edit((x) => { x.name = v || undefined; })} />
-        <Field label="Length (m)" value={def.geometry?.length?.toString() ?? ""} onChange={(v) => edit((x) => {
+        <Field label={tr("Name")} value={def.name ?? ""} onChange={(v) => edit((x) => { x.name = v || undefined; })} />
+        <Field label={tr("Length (m)")} value={def.geometry?.length?.toString() ?? ""} onChange={(v) => edit((x) => {
           const n = num(v);
           x.geometry = { ...(x.geometry ?? {}) };
           if (n === undefined) delete x.geometry.length; else x.geometry.length = n;
           if (!Object.keys(x.geometry).length) delete x.geometry;
         })} />
       </div>
-      <Group title="Parameters" hint="shared by every instance unless it overrides them">
-        <Cell value={kv(def.parameters ?? {})} placeholder="length=0.3, k1=4.3" onCommit={(v) => edit((x) => { x.parameters = parseKv(v); if (!Object.keys(x.parameters).length) delete x.parameters; })} />
+      <Group title={tr("Parameters")} hint={tr("shared by every instance unless it overrides them")}>
+        <Cell value={kv(def.parameters ?? {})} placeholder={tr("length=0.3, k1=4.3")} onCommit={(v) => edit((x) => { x.parameters = parseKv(v); if (!Object.keys(x.parameters).length) delete x.parameters; })} />
       </Group>
-      <Group title="Capabilities" hint={def.capabilities ? "set for this definition" : "the type's defaults"}
-             action={def.capabilities ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((x) => { delete x.capabilities; })}>use the type's</button> : undefined}>
+      <Group title={tr("Capabilities")} hint={def.capabilities ? tr("set for this definition") : tr("the type's defaults")}
+             action={def.capabilities ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((x) => { delete x.capabilities; })}>{tr("use the type's")}</button> : undefined}>
         <div className="flex flex-wrap gap-1">
           {Object.keys(vocab?.capabilities ?? {}).map((k) => {
             const on = caps.includes(k);
@@ -940,21 +936,21 @@ function DefinitionPanel({ doc, id, vocab, update, onRenamed, onClose }: {
       </Group>
       <BoundariesGroup c={asComponent} vocab={vocab} stateNames={stateNames.length ? stateNames : Object.keys(typeStates ?? {})}
                        edit={(fn) => edit((x) => fn(x as unknown as V2Component))} />
-      <Group title="Material" action={!def.material ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((x) => { x.material = { material: "" }; })}>add</button>
-        : <button type="button" className="text-rose-700 hover:underline" onClick={() => edit((x) => { delete x.material; })}>remove</button>}>
+      <Group title={tr("Material")} action={!def.material ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((x) => { x.material = { material: "" }; })}>{tr("add")}</button>
+        : <button type="button" className="text-rose-700 hover:underline" onClick={() => edit((x) => { delete x.material; })}>{tr("remove")}</button>}>
         {def.material && (
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Material" value={def.material.material} onChange={(v) => edit((x) => { x.material!.material = v; })} />
-            <Field label="Thickness (m)" value={def.material.thickness?.toString() ?? ""} onChange={(v) => edit((x) => { x.material!.thickness = num(v); })} />
+            <Field label={tr("Material")} value={def.material.material} onChange={(v) => edit((x) => { x.material!.material = v; })} />
+            <Field label={tr("Thickness (m)")} value={def.material.thickness?.toString() ?? ""} onChange={(v) => edit((x) => { x.material!.thickness = num(v); })} />
           </div>
         )}
       </Group>
       <StatesGroup model={def.states} typeStates={typeStates}
                    onChange={(m) => edit((x) => { if (m) x.states = m; else delete x.states; })} />
       <ProvenanceGroup prov={def.provenance} keys={["length", ...Object.keys(def.parameters ?? {})]}
-                       hint="where its parameters came from"
+                       hint={tr("where its parameters came from")}
                        onChange={(pv) => edit((x) => { if (pv) x.provenance = pv; else delete x.provenance; })} />
-      {def.native && <p className="text-[11px] text-slate-400">Native: {def.native.format} {def.native.type} {def.native.name ? `“${def.native.name}”` : ""} — kept as it came.</p>}
+      {def.native && <p className="text-[11px] text-slate-400">{def.native.name ? tr("Native: {format} {type} “{name}” — kept as it came.", { format: def.native.format, type: def.native.type, name: def.native.name }) : tr("Native: {format} {type} — kept as it came.", { format: def.native.format, type: def.native.type })}</p>}
       <div className="border-t border-slate-100 pt-2">
         <button type="button" className="text-rose-700 hover:underline" onClick={() => {
           update((d) => {
@@ -973,8 +969,8 @@ function DefinitionPanel({ doc, id, vocab, update, onRenamed, onClose }: {
             });
           });
           onClose();
-        }}>remove definition</button>
-        <span className="ml-1 text-slate-400">(its instances keep what it gave them)</span>
+        }}>{tr("remove definition")}</button>
+        <span className="ml-1 text-slate-400">{tr("(its instances keep what it gave them)")}</span>
       </div>
     </div>
   );
@@ -995,23 +991,22 @@ function DatasetsBox({ doc, update, vocab }: { doc: BeamModelV2; update: Update;
   const [sel, setSel] = useState<string | null>(datasets[0]?.id ?? null);
   const ds = datasets.find((x) => x.id === sel);
   return (
-    <Box title="Datasets" action={<Small onClick={() => update((d) => {
+    <Box title={tr("Datasets")} action={<Small onClick={() => update((d) => {
       d.datasets = d.datasets ?? [];
       let n = d.datasets.length + 1;
       while (d.datasets.some((x) => x.id === `dataset${n}`)) n++;
       d.datasets.push({ id: `dataset${n}`, kind: "design", path: d.paths[0]?.id, values: {} });
       setSel(`dataset${n}`);
-    })}>+ dataset</Small>}>
+    })}>{tr("+ dataset")}</Small>}>
       <p className="mb-2 text-xs text-slate-500">
-        What depends on a configuration — positions, strengths, optics, the reference trajectory, fields along a path —
-        so a design lattice, a measurement and next year's version sit side by side on the same components.
+        {tr("What depends on a configuration — positions, strengths, optics, the reference trajectory, fields along a path — so a design lattice, a measurement and next year's version sit side by side on the same components.")}
       </p>
       <div className="flex flex-wrap gap-1">
         {datasets.map((x) => (
           <button key={x.id} type="button" onClick={() => setSel(x.id)}
                   className={`rounded border px-2 py-0.5 text-xs ${sel === x.id ? "border-indigo-500 bg-indigo-50" : "border-slate-300"}`}>
-            <span className="font-mono">{x.id}</span> <span className="text-slate-400">{x.kind ?? "design"}{x.path ? ` · ${x.path}` : ""}
-              {" · "}{Object.keys(x.values ?? {}).length} values{(x.fields ?? []).length ? ` · ${x.fields!.length} fields` : ""}</span>
+            <span className="font-mono">{x.id}</span> <span className="text-slate-400">{x.kind ?? tr("design")}{x.path ? ` · ${x.path}` : ""}
+              {" · "}{tr("{n} values", { n: Object.keys(x.values ?? {}).length })}{(x.fields ?? []).length ? " · " + tr("{n} fields", { n: x.fields!.length }) : ""}</span>
           </button>
         ))}
       </div>
@@ -1060,22 +1055,22 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
   return (
     <div className="mt-3 space-y-3">
       <div className="grid gap-2 sm:grid-cols-4">
-        <Field label="Id" value={ds.id} onChange={() => undefined} disabled />
-        <label className="block text-xs text-slate-500">Rename to
-          <Cell value="" placeholder="new id" onCommit={(v) => { const n = v.trim(); if (n && !(doc.datasets ?? []).some((x) => x.id === n)) { update((d) => renameDataset(d, ds.id, n)); onRenamed(n); } }} />
+        <Field label={tr("Id")} value={ds.id} onChange={() => undefined} disabled />
+        <label className="block text-xs text-slate-500">{tr("Rename to")}
+          <Cell value="" placeholder={tr("new id")} onCommit={(v) => { const n = v.trim(); if (n && !(doc.datasets ?? []).some((x) => x.id === n)) { update((d) => renameDataset(d, ds.id, n)); onRenamed(n); } }} />
         </label>
-        <Field label="Name" value={ds.name ?? ""} onChange={(v) => edit((x) => { x.name = v || undefined; })} />
-        <label className="block text-xs text-slate-500">Kind
+        <Field label={tr("Name")} value={ds.name ?? ""} onChange={(v) => edit((x) => { x.name = v || undefined; })} />
+        <label className="block text-xs text-slate-500">{tr("Kind")}
           <input list="dataset-kinds" value={ds.kind ?? ""} onChange={(e) => edit((x) => { x.kind = e.target.value || undefined; })}
                  className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm text-slate-900" />
           <datalist id="dataset-kinds">{DATASET_KINDS.map((k) => <option key={k} value={k} />)}</datalist>
         </label>
-        <label className="block text-xs text-slate-500">Category
+        <label className="block text-xs text-slate-500">{tr("Category")}
           <input list="dataset-categories" value={ds.category ?? ""} onChange={(e) => edit((x) => { x.category = e.target.value || undefined; })}
                  className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm text-slate-900" />
           <datalist id="dataset-categories">{DATASET_CATEGORIES.filter(Boolean).map((k) => <option key={k} value={k} />)}</datalist>
         </label>
-        <Select label="Path" value={ds.path ?? ""} options={["", ...doc.paths.map((p) => p.id)]} onChange={(v) => edit((x) => {
+        <Select label={tr("Path")} value={ds.path ?? ""} options={["", ...doc.paths.map((p) => p.id)]} onChange={(v) => edit((x) => {
           if (v && x.path !== v && Object.keys(x.values ?? {}).length) {
             // Values are keyed by placement: keep only those the new path has.
             const keep = new Set(placementIds(doc.paths.find((p) => p.id === v)!));
@@ -1083,34 +1078,34 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
           }
           if (v) x.path = v; else delete x.path;
         })} />
-        <Field label="Source" value={ds.source ?? ""} placeholder="LOCO, survey 2026…" onChange={(v) => edit((x) => { x.source = v || undefined; })} />
-        <Field label="Version" value={ds.version ?? ""} onChange={(v) => edit((x) => { x.version = v || undefined; })} />
-        <Field label="Simulator" value={ds.simulator ?? ""} onChange={(v) => edit((x) => { x.simulator = v || undefined; })} />
-        <Field label="Simulator version" value={ds.simulator_version ?? ""} onChange={(v) => edit((x) => { x.simulator_version = v || undefined; })} />
-        <Field label="Git commit" value={ds.git_commit ?? ""} onChange={(v) => edit((x) => { x.git_commit = v || undefined; })} />
-        <Field label="Generated at" value={ds.generated_at ?? ""} placeholder="2026-05-12" onChange={(v) => edit((x) => { x.generated_at = v || undefined; })} />
-        <Field label="Valid from" value={ds.valid_from ?? ""} onChange={(v) => edit((x) => { x.valid_from = v || undefined; })} />
-        <Field label="Valid until" value={ds.valid_until ?? ""} onChange={(v) => edit((x) => { x.valid_until = v || undefined; })} />
+        <Field label={tr("Source")} value={ds.source ?? ""} placeholder={tr("LOCO, survey 2026…")} onChange={(v) => edit((x) => { x.source = v || undefined; })} />
+        <Field label={tr("Version")} value={ds.version ?? ""} onChange={(v) => edit((x) => { x.version = v || undefined; })} />
+        <Field label={tr("Simulator")} value={ds.simulator ?? ""} onChange={(v) => edit((x) => { x.simulator = v || undefined; })} />
+        <Field label={tr("Simulator version")} value={ds.simulator_version ?? ""} onChange={(v) => edit((x) => { x.simulator_version = v || undefined; })} />
+        <Field label={tr("Git commit")} value={ds.git_commit ?? ""} onChange={(v) => edit((x) => { x.git_commit = v || undefined; })} />
+        <Field label={tr("Generated at")} value={ds.generated_at ?? ""} placeholder="2026-05-12" onChange={(v) => edit((x) => { x.generated_at = v || undefined; })} />
+        <Field label={tr("Valid from")} value={ds.valid_from ?? ""} onChange={(v) => edit((x) => { x.valid_from = v || undefined; })} />
+        <Field label={tr("Valid until")} value={ds.valid_until ?? ""} onChange={(v) => edit((x) => { x.valid_until = v || undefined; })} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold text-slate-700">Values</span>
-        <label className="flex items-center gap-1 text-slate-500"><input type="checkbox" checked={showGeometry} onChange={(e) => setShowGeometry(e.target.checked)} /> reference trajectory (x y z yaw pitch roll)</label>
-        <input value={newCol} onChange={(e) => setNewCol(e.target.value)} placeholder="new column, e.g. k1 or beta_x"
+        <span className="font-semibold text-slate-700">{tr("Values")}</span>
+        <label className="flex items-center gap-1 text-slate-500"><input type="checkbox" checked={showGeometry} onChange={(e) => setShowGeometry(e.target.checked)} />{" "}{tr("reference trajectory (x y z yaw pitch roll)")}</label>
+        <input value={newCol} onChange={(e) => setNewCol(e.target.value)} placeholder={tr("new column, e.g. k1 or beta_x")}
                className="w-48 rounded border border-slate-300 px-1 py-0.5" />
-        <Small onClick={() => { if (newCol.trim()) { setExtra({ ...extra, physics: [...extra.physics, newCol.trim()] }); setNewCol(""); } }}>+ physics</Small>
-        <Small onClick={() => { if (newCol.trim()) { setExtra({ ...extra, optics: [...extra.optics, newCol.trim()] }); setNewCol(""); } }}>+ optics</Small>
+        <Small onClick={() => { if (newCol.trim()) { setExtra({ ...extra, physics: [...extra.physics, newCol.trim()] }); setNewCol(""); } }}>{tr("+ physics")}</Small>
+        <Small onClick={() => { if (newCol.trim()) { setExtra({ ...extra, optics: [...extra.optics, newCol.trim()] }); setNewCol(""); } }}>{tr("+ optics")}</Small>
       </div>
       <div className="max-h-[28rem] overflow-auto rounded border border-slate-100">
         <table className="text-xs">
           <thead className="sticky top-0 bg-white">
             <tr className="text-left text-slate-500">
-              <th className="px-1">{path ? "Placement" : "Component"}</th><th>s (m)</th>
+              <th className="px-1">{path ? tr("Placement") : tr("Component")}</th><th>s (m)</th>
               {showGeometry && GEOMETRY_KEYS.map((k) => <th key={`g${k}`} className="text-sky-700">{k}</th>)}
               {physicsKeys.map((k) => <th key={`p${k}`}>{k}</th>)}
               {opticsKeys.map((k) => <th key={`o${k}`} className="text-violet-700">{k}</th>)}
-              <th className="text-slate-400">native</th>
-              <th className="text-slate-400" title="where each value came from">prov</th>
+              <th className="text-slate-400">{tr("native")}</th>
+              <th className="text-slate-400" title={tr("where each value came from")}>{tr("prov")}</th>
             </tr>
           </thead>
           <tbody>
@@ -1142,17 +1137,17 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
       </div>
       {freeRows && (
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-500">This dataset is on no path: its values are per component.</span>
+          <span className="text-slate-500">{tr("This dataset is on no path: its values are per component.")}</span>
           <select value={addRow} onChange={(e) => setAddRow(e.target.value)} className="rounded border border-slate-300 px-1 py-0.5">
-            <option value="">add a component…</option>
+            <option value="">{tr("add a component…")}</option>
             {doc.components.filter((c) => !(c.id in values)).map((c) => <option key={c.id} value={c.id}>{c.id}</option>)}
           </select>
-          <Small onClick={() => { if (addRow) { edit((x) => { x.values = { ...(x.values ?? {}), [addRow]: { s: null } }; }); setAddRow(""); } }}>add</Small>
+          <Small onClick={() => { if (addRow) { edit((x) => { x.values = { ...(x.values ?? {}), [addRow]: { s: null } }; }); setAddRow(""); } }}>{tr("add")}</Small>
         </div>
       )}
       {provRow && (
         <div className="rounded border border-indigo-200 bg-indigo-50/40 p-2">
-          <ProvenanceGroup prov={values[provRow]?.provenance} hint={`of ${provRow}'s values in ${ds.id}`}
+          <ProvenanceGroup prov={values[provRow]?.provenance} hint={tr("of {provRow}'s values in {id}", { provRow, id: ds.id })}
                            keys={["s", ...physicsKeys, ...opticsKeys, ...(showGeometry ? GEOMETRY_KEYS : [])]}
                            onChange={(pv) => edit((x) => {
                              x.values = x.values ?? {};
@@ -1163,15 +1158,13 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
         </div>
       )}
       <p className="text-[11px] text-slate-500">
-        Empty a cell to remove the value. The simulator's native parameters of each value are kept as they came. A
-        component on this path with no row values has nothing in this dataset — normal for a measured dataset that
-        covers only the BPMs.
+        {tr("Empty a cell to remove the value. The simulator's native parameters of each value are kept as they came. A component on this path with no row values has nothing in this dataset — normal for a measured dataset that covers only the BPMs.")}
       </p>
 
       <FieldsEditor doc={doc} ds={ds} edit={edit} />
       {path && (
-        <PathBoundaries doc={doc} path={path} vocab={vocab} list={ds.boundaries} title="Aperture model of this dataset"
-                        hint="boundaries that hold for this configuration only"
+        <PathBoundaries doc={doc} path={path} vocab={vocab} list={ds.boundaries} title={tr("Aperture model of this dataset")}
+                        hint={tr("boundaries that hold for this configuration only")}
                         change={(fn) => edit((x) => { x.boundaries = x.boundaries ?? []; fn(x.boundaries); if (!x.boundaries.length) delete x.boundaries; })} />
       )}
 
@@ -1179,7 +1172,7 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
         <button type="button" className="text-rose-700 hover:underline" onClick={() => { update((d) => {
           d.datasets = (d.datasets ?? []).filter((x) => x.id !== ds.id);
           if (d.model.dataset === ds.id) delete d.model.dataset;
-        }); onRemoved(); }}>remove dataset {ds.id}</button>
+        }); onRemoved(); }}>{tr("remove dataset {id}", { id: ds.id })}</button>
       </div>
     </div>
   );
@@ -1192,25 +1185,25 @@ function FieldsEditor({ doc, ds, edit }: { doc: BeamModelV2; ds: V2Dataset; edit
   const parse = (text: string): number[][] => text.split("\n").map((l) => l.trim().split(/[\s,;]+/).map(Number))
     .filter((p) => p.length === 2 && p.every((n) => !Number.isNaN(n))).sort((a, b) => a[0] - b[0]);
   return (
-    <Group title="Fields along a path" hint="model or snapshot data, never a telemetry stream"
+    <Group title={tr("Fields along a path")} hint={tr("model or snapshot data, never a telemetry stream")}
            action={doc.paths.length > 0 ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((x) => {
              x.fields = [...(x.fields ?? []), { quantity: "vacuum.pressure", unit: "mbar", path: x.path ?? doc.paths[0].id, samples: [] }];
-           })}>+ field</button> : undefined}>
-      {fields.length === 0 && <p className="text-xs text-slate-400">None.</p>}
+           })}>{tr("+ field")}</button> : undefined}>
+      {fields.length === 0 && <p className="text-xs text-slate-400">{tr("None.")}</p>}
       {fields.map((f, i) => (
         <div key={i} className="mb-2 grid gap-2 rounded border border-slate-100 p-2 sm:grid-cols-4">
-          <Field label="Quantity" value={f.quantity} placeholder="vacuum.pressure" onChange={(v) => setF(i, (x) => { x.quantity = v; })} />
-          <Field label="Unit" value={f.unit ?? ""} onChange={(v) => setF(i, (x) => { x.unit = v || undefined; })} />
-          <Select label="Path" value={f.path} options={doc.paths.map((p) => p.id)} onChange={(v) => setF(i, (x) => { x.path = v; })} />
-          <Select label="Interpolation" value={f.interpolation ?? "linear"} options={["linear", "step", "none"]} onChange={(v) => setF(i, (x) => { x.interpolation = v as V2Field["interpolation"]; })} />
-          <label className="block text-xs text-slate-500 sm:col-span-3">Samples (one “s value” per line, s in metres)
+          <Field label={tr("Quantity")} value={f.quantity} placeholder={tr("vacuum.pressure")} onChange={(v) => setF(i, (x) => { x.quantity = v; })} />
+          <Field label={tr("Unit")} value={f.unit ?? ""} onChange={(v) => setF(i, (x) => { x.unit = v || undefined; })} />
+          <Select label={tr("Path")} value={f.path} options={doc.paths.map((p) => p.id)} onChange={(v) => setF(i, (x) => { x.path = v; })} />
+          <Select label={tr("Interpolation")} value={f.interpolation ?? "linear"} options={["linear", "step", "none"]} onChange={(v) => setF(i, (x) => { x.interpolation = v as V2Field["interpolation"]; })} />
+          <label className="block text-xs text-slate-500 sm:col-span-3">{tr("Samples (one “s value” per line, s in metres)")}
             <SamplesArea value={f.samples.map((p) => p.join(" ")).join("\n")} onCommit={(t) => setF(i, (x) => { x.samples = parse(t); })} />
           </label>
           <div className="flex items-end text-xs"><button type="button" className="text-rose-700 hover:underline" onClick={() => edit((x) => {
             x.fields!.splice(i, 1);
             if (!x.fields!.length) delete x.fields;
-          })}>remove</button>
-            <span className="ml-2 text-slate-400">{f.samples.length} samples</span></div>
+          })}>{tr("remove")}</button>
+            <span className="ml-2 text-slate-400">{tr("{n} samples", { n: f.samples.length })}</span></div>
         </div>
       ))}
     </Group>
@@ -1226,8 +1219,8 @@ function SamplesArea({ value, onCommit }: { value: string; onCommit: (v: string)
 
 // ------------------------------------------------------------------------- states and provenance
 
-const MEANINGS: [string, string][] = [["beam_passes", "beam passes"], ["intercepts", "intercepts"],
-  ["limits_aperture", "limits aperture"], ["acts", "acts on the beam"]];
+const MEANINGS: [string, string][] = [["beam_passes", tr("beam passes")], ["intercepts", "intercepts"],
+  ["limits_aperture", tr("limits aperture")], ["acts", tr("acts on the beam")]];
 
 /** The states a component can be in and what each means for the beam, the one the static model assumes, and
  *  how a value read from an external signal maps to a state. Never the live state: the control system has it. */
@@ -1237,18 +1230,18 @@ function StatesGroup({ model, typeStates, onChange }: {
   const set = (fn: (m: V2StateModel) => void) => { const m = clone(model!); fn(m); onChange(m); };
   const names = (model?.states ?? []).map((x) => x.name);
   return (
-    <Group title="States" hint="what each means for the beam; never the live state"
+    <Group title={tr("States")} hint={tr("what each means for the beam; never the live state")}
            action={!model ? (typeStates
              ? <button type="button" className="text-indigo-700 hover:underline" onClick={() => onChange({
-               states: Object.entries(typeStates).map(([name, meaning]) => ({ name, meaning })), default: Object.keys(typeStates)[0] })}>use the type's</button>
-             : <button type="button" className="text-indigo-700 hover:underline" onClick={() => onChange({ states: [{ name: "ON" }, { name: "OFF" }], default: "ON" })}>add</button>)
-             : <button type="button" className="text-rose-700 hover:underline" onClick={() => onChange(undefined)}>remove</button>}>
+               states: Object.entries(typeStates).map(([name, meaning]) => ({ name, meaning })), default: Object.keys(typeStates)[0] })}>{tr("use the type's")}</button>
+             : <button type="button" className="text-indigo-700 hover:underline" onClick={() => onChange({ states: [{ name: "ON" }, { name: "OFF" }], default: "ON" })}>{tr("add")}</button>)
+             : <button type="button" className="text-rose-700 hover:underline" onClick={() => onChange(undefined)}>{tr("remove")}</button>}>
       {model && (
         <div className="space-y-2">
           {model.states.map((st, i) => (
             <div key={i} className="rounded border border-slate-100 p-1.5 text-[11px]">
               <div className="flex items-end gap-1">
-                <label className="block w-28 text-[10px] text-slate-400">state
+                <label className="block w-28 text-[10px] text-slate-400">{tr("state")}
                   <Cell value={st.name} fill mono onCommit={(v) => set((m) => {
                     const n = v.trim().toUpperCase();
                     if (!n || m.states.some((x, j) => j !== i && x.name === n)) return;
@@ -1258,10 +1251,10 @@ function StatesGroup({ model, typeStates, onChange }: {
                     (m.mappings ?? []).forEach((mp) => { if (mp.state === old) mp.state = n; });
                   })} />
                 </label>
-                <label className="block min-w-0 flex-1 text-[10px] text-slate-400">description
+                <label className="block min-w-0 flex-1 text-[10px] text-slate-400">{tr("description")}
                   <Cell value={st.description ?? ""} fill onCommit={(v) => set((m) => { m.states[i].description = v || undefined; })} />
                 </label>
-                <Icon title="remove this state" onClick={() => set((m) => {
+                <Icon title={tr("remove this state")} onClick={() => set((m) => {
                   const gone = m.states[i].name;
                   m.states.splice(i, 1);
                   if (m.default === gone) m.default = m.states[0]?.name;
@@ -1279,7 +1272,7 @@ function StatesGroup({ model, typeStates, onChange }: {
                         if (!x) delete mean[k]; else mean[k] = x === "yes" ? true : x === "no" ? false : null;
                         m.states[i].meaning = mean;
                       })} className="w-full rounded border border-slate-300 px-0.5 py-0.5 text-[11px] text-slate-900">
-                        <option value="">—</option><option value="yes">yes</option><option value="no">no</option><option value="unknown">unknown</option>
+                        <option value="">—</option><option value="yes">{tr("yes")}</option><option value="no">{tr("no")}</option><option value="unknown">{tr("unknown")}</option>
                       </select>
                     </label>
                   );
@@ -1292,30 +1285,30 @@ function StatesGroup({ model, typeStates, onChange }: {
               let n = m.states.length + 1;
               while (m.states.some((x) => x.name === `STATE${n}`)) n++;
               m.states.push({ name: `STATE${n}` });
-            })}>+ state</button>
-            <div className="w-40"><Select label="Assumed (normal operation)" value={model.default ?? ""} options={["", ...names]} onChange={(v) => set((m) => { m.default = v || undefined; })} /></div>
+            })}>{tr("+ state")}</button>
+            <div className="w-40"><Select label={tr("Assumed (normal operation)")} value={model.default ?? ""} options={["", ...names]} onChange={(v) => set((m) => { m.default = v || undefined; })} /></div>
           </div>
           <div>
-            <div className="text-[11px] text-slate-500">Signal mappings · a value read from the control system → the state it means (the signal's identity is the Knowledge Hub's)</div>
+            <div className="text-[11px] text-slate-500">{tr("Signal mappings")}{" · "}{tr("a value read from the control system → the state it means (the signal's identity is the Knowledge Hub's)")}</div>
             <table className="mt-1 w-full text-[11px]">
-              {(model.mappings ?? []).length > 0 && <thead><tr className="text-left text-slate-400"><th>Signal (role or id)</th><th>Value</th><th>State</th><th /></tr></thead>}
+              {(model.mappings ?? []).length > 0 && <thead><tr className="text-left text-slate-400"><th>{tr("Signal (role or id)")}</th><th>{tr("Value")}</th><th>{tr("State")}</th><th /></tr></thead>}
               <tbody>
                 {(model.mappings ?? []).map((mp, i) => (
                   <tr key={i} className="border-t border-slate-100">
-                    <td><Cell value={mp.signal ?? ""} placeholder="status" fill onCommit={(v) => set((m) => { m.mappings![i].signal = v || undefined; })} /></td>
+                    <td><Cell value={mp.signal ?? ""} placeholder={tr("status")} fill onCommit={(v) => set((m) => { m.mappings![i].signal = v || undefined; })} /></td>
                     <td><Cell value={mp.value === undefined || mp.value === null ? "" : String(mp.value)} fill onCommit={(v) => set((m) => {
                       m.mappings![i].value = v.trim() !== "" && !Number.isNaN(Number(v)) ? Number(v) : v === "true" ? true : v === "false" ? false : v;
                     })} /></td>
                     <td><select value={mp.state} onChange={(e) => set((m) => { m.mappings![i].state = e.target.value; })} className="rounded border border-slate-300 px-0.5 py-0.5">
                       {names.map((n) => <option key={n} value={n}>{n}</option>)}</select></td>
-                    <td><Icon title="remove" onClick={() => set((m) => { m.mappings!.splice(i, 1); if (!m.mappings!.length) delete m.mappings; })}>✕</Icon></td>
+                    <td><Icon title={tr("remove")} onClick={() => set((m) => { m.mappings!.splice(i, 1); if (!m.mappings!.length) delete m.mappings; })}>✕</Icon></td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {names.length > 0 && <button type="button" className="mt-1 text-indigo-700 hover:underline" onClick={() => set((m) => {
               m.mappings = [...(m.mappings ?? []), { signal: "status", value: m.mappings?.length ?? 0, state: names[0] }];
-            })}>+ mapping</button>}
+            })}>{tr("+ mapping")}</button>}
           </div>
         </div>
       )}
@@ -1342,8 +1335,8 @@ function ProvenanceGroup({ prov, keys, hint, onChange }: {
     onChange(next);
   };
   return (
-    <Group title="Provenance" hint={hint}>
-      {entries.length === 0 && <p className="text-[11px] text-slate-400">None recorded.</p>}
+    <Group title={tr("Provenance")} hint={hint}>
+      {entries.length === 0 && <p className="text-[11px] text-slate-400">{tr("None recorded.")}</p>}
       {entries.map(([key, e]) => (
         <div key={key} className="mb-1 rounded border border-slate-100 p-1.5">
           <div className="flex items-center justify-between">
@@ -1352,12 +1345,12 @@ function ProvenanceGroup({ prov, keys, hint, onChange }: {
               const next = clone(prov ?? {});
               delete next[key];
               onChange(Object.keys(next).length ? next : undefined);
-            }}>remove</button>
+            }}>{tr("remove")}</button>
           </div>
           <div className="mt-1 grid grid-cols-3 gap-1">
             {PROV_FIELDS.map(([f, label]) => (
               <label key={f} className="block text-[10px] text-slate-400">{label}
-                <Cell value={e[f] === undefined ? "" : String(e[f])} fill placeholder={f === "source" ? "madx, survey, person" : ""}
+                <Cell value={e[f] === undefined ? "" : String(e[f])} fill placeholder={f === "source" ? tr("madx, survey, person") : ""}
                       onCommit={(v) => put(key, (x) => { x[f] = v.trim() === "" ? undefined : f === "line" ? Number(v) || undefined : v; })} />
               </label>
             ))}
@@ -1365,7 +1358,7 @@ function ProvenanceGroup({ prov, keys, hint, onChange }: {
         </div>
       ))}
       <div className="flex items-center gap-1">
-        <input list={`prov-keys-${hint.length}`} value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="value name, e.g. k1"
+        <input list={`prov-keys-${hint.length}`} value={adding} onChange={(e) => setAdding(e.target.value)} placeholder={tr("value name, e.g. k1")}
                className="w-40 rounded border border-slate-300 px-1 py-0.5 text-[11px]" />
         <datalist id={`prov-keys-${hint.length}`}>{free.map((k) => <option key={k} value={k} />)}</datalist>
         <button type="button" className="text-[11px] text-indigo-700 hover:underline" onClick={() => {
@@ -1373,7 +1366,7 @@ function ProvenanceGroup({ prov, keys, hint, onChange }: {
           if (!k || (prov ?? {})[k]) return;
           put(k, (x) => { x.source = ""; delete x.source; });
           setAdding("");
-        }}>+ provenance</button>
+        }}>{tr("+ provenance")}</button>
       </div>
     </Group>
   );
@@ -1393,22 +1386,22 @@ function JsonField({ label, value, onChange }: { label: string; value: unknown; 
                   if (!v.trim()) { onChange(undefined); return; }
                   try {
                     const parsed = JSON.parse(v);
-                    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+                    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(tr("not an object"));
                     setBad(false);
                     onChange(parsed);
                   } catch { setBad(true); }
                 }}
                 className={`mt-0.5 w-full rounded border px-2 py-1 font-mono text-xs text-slate-900 ${bad ? "border-rose-400 bg-rose-50" : "border-slate-300"}`} />
-      {bad && <span className="text-rose-700">Not a JSON object: not saved.</span>}
+      {bad && <span className="text-rose-700">{tr("Not a JSON object: not saved.")}</span>}
     </label>
   );
 }
 
 const SHAPE_FIELDS: Record<string, [keyof V2Profile, string][]> = {
   circle: [["radius", "radius"]],
-  ellipse: [["semi_axis_x", "semi-axis x"], ["semi_axis_y", "semi-axis y"]],
-  rectangle: [["half_width_x", "half width x"], ["half_height_y", "half height y"]],
-  racetrack: [["half_width_x", "half width x"], ["half_height_y", "half height y"], ["corner_radius", "corner radius"]],
+  ellipse: [["semi_axis_x", tr("semi-axis x")], ["semi_axis_y", tr("semi-axis y")]],
+  rectangle: [["half_width_x", tr("half width x")], ["half_height_y", tr("half height y")]],
+  racetrack: [["half_width_x", tr("half width x")], ["half_height_y", tr("half height y")], ["corner_radius", tr("corner radius")]],
   polygon: [], custom: [],
 };
 
@@ -1417,10 +1410,10 @@ function BoundariesGroup({ c, vocab, stateNames, edit }: {
 }) {
   const list = c.boundaries ?? [];
   return (
-    <Group title="Beam boundaries" hint="the space this component leaves the beam, in metres from the axis"
+    <Group title={tr("Beam boundaries")} hint={tr("the space this component leaves the beam, in metres from the axis")}
            action={<button type="button" className="text-indigo-700 hover:underline" onClick={() => edit((el) => {
              el.boundaries = [...(el.boundaries ?? []), { profile: { shape: "circle", radius: 0.02 } }];
-           })}>+ boundary</button>}>
+           })}>{tr("+ boundary")}</button>}>
       {list.map((b, i) => (
         <BoundaryCard key={i} b={b} vocab={vocab} stateNames={stateNames}
                       onChange={(fn) => edit((el) => { fn(el.boundaries![i]); })}
@@ -1448,28 +1441,28 @@ function BoundaryCard({ b, vocab, stateNames, onChange, onRemove, along }: {
   return (
     <div className="mb-2 rounded border border-slate-100 p-2">
       <div className="grid grid-cols-3 gap-2">
-        {along && <Field label="Id" value={b.id ?? ""} placeholder="optional" onChange={(v) => setB((x) => { x.id = v || undefined; })} />}
-        {along && <Select label="Produced by" value={b.component ?? ""} options={["", ...along.components]} onChange={(v) => setB((x) => { x.component = v || undefined; })} />}
-        {along && <Select label="Kind" value={b.kind ?? "physical"} options={["physical", "model"]} onChange={(v) => setB((x) => { x.kind = v === "physical" ? undefined : "model"; })} />}
-        <Select label="Shape" value={b.profile.shape} options={vocab?.shapes ?? ["circle", "ellipse", "rectangle", "racetrack", "polygon"]}
+        {along && <Field label={tr("Id")} value={b.id ?? ""} placeholder={tr("optional")} onChange={(v) => setB((x) => { x.id = v || undefined; })} />}
+        {along && <Select label={tr("Produced by")} value={b.component ?? ""} options={["", ...along.components]} onChange={(v) => setB((x) => { x.component = v || undefined; })} />}
+        {along && <Select label={tr("Kind")} value={b.kind ?? "physical"} options={["physical", "model"]} onChange={(v) => setB((x) => { x.kind = v === "physical" ? undefined : "model"; })} />}
+        <Select label={tr("Shape")} value={b.profile.shape} options={vocab?.shapes ?? ["circle", "ellipse", "rectangle", "racetrack", "polygon"]}
                 onChange={(v) => setB((x) => { x.profile = { shape: v as V2Profile["shape"] }; })} />
         {SHAPE_FIELDS[b.profile.shape]?.map(([k, label]) => (
           <Field key={k} label={`${label} (m)`} value={(b.profile[k] as number | undefined)?.toString() ?? ""}
                  onChange={(v) => setB((x) => { (x.profile as Record<string, unknown>)[k] = num(v); })} />
         ))}
         {(b.profile.shape === "polygon" || b.profile.shape === "custom") && (
-          <label className="col-span-2 block text-xs text-slate-500">Points (x y; x y; …)
+          <label className="col-span-2 block text-xs text-slate-500">{tr("Points (x y; x y; …)")}
             <Cell value={(b.profile.points ?? []).map((p) => p.join(" ")).join("; ")} placeholder="0.02 0.01; -0.02 0.01; -0.02 -0.01; 0.02 -0.01"
                   onCommit={(v) => setB((x) => { x.profile.points = v.split(";").map((p) => p.trim().split(/[\s,]+/).map(Number)).filter((p) => p.length === 2 && p.every((n) => !Number.isNaN(n))); })} />
           </label>
         )}
-        <Field label="Offset x" value={b.profile.offset_x?.toString() ?? ""} onChange={(v) => setB((x) => { x.profile.offset_x = num(v); })} />
-        <Field label="Offset y" value={b.profile.offset_y?.toString() ?? ""} onChange={(v) => setB((x) => { x.profile.offset_y = num(v); })} />
-        <Select label="Only when" value={b.when_state ?? ""} options={["", ...new Set([...stateNames, ...(b.when_state ? [b.when_state] : [])])]}
+        <Field label={tr("Offset x")} value={b.profile.offset_x?.toString() ?? ""} onChange={(v) => setB((x) => { x.profile.offset_x = num(v); })} />
+        <Field label={tr("Offset y")} value={b.profile.offset_y?.toString() ?? ""} onChange={(v) => setB((x) => { x.profile.offset_y = num(v); })} />
+        <Select label={tr("Only when")} value={b.when_state ?? ""} options={["", ...new Set([...stateNames, ...(b.when_state ? [b.when_state] : [])])]}
                 onChange={(v) => setB((x) => { x.when_state = v || undefined; })} />
-        <Field label={along ? `From s (m, ${along.label})` : "From (m, from entry)"} value={b.s_start?.toString() ?? ""} onChange={(v) => setB((x) => { x.s_start = num(v); })} />
-        <Field label={along ? "To s (m)" : "To (m)"} value={b.s_end?.toString() ?? ""} onChange={(v) => setB((x) => { x.s_end = num(v); })} />
-        <div className="flex items-end"><button type="button" className="text-rose-700 hover:underline" onClick={onRemove}>remove</button></div>
+        <Field label={along ? tr("From s (m, {label})", { label: along.label }) : tr("From (m, from entry)")} value={b.s_start?.toString() ?? ""} onChange={(v) => setB((x) => { x.s_start = num(v); })} />
+        <Field label={along ? tr("To s (m)") : tr("To (m)")} value={b.s_end?.toString() ?? ""} onChange={(v) => setB((x) => { x.s_end = num(v); })} />
+        <div className="flex items-end"><button type="button" className="text-rose-700 hover:underline" onClick={onRemove}>{tr("remove")}</button></div>
       </div>
       {along && b.note && <div className="mt-1 text-[11px] text-slate-400">{b.note}</div>}
     </div>
@@ -1488,11 +1481,11 @@ function PathBoundaries({ doc, path, vocab, list, change, title, hint }: {
     <Group title={title} hint={hint}
            action={<button type="button" className="text-indigo-700 hover:underline" onClick={() => change((l) => {
              l.push({ path: path.id, s_start: 0, s_end: 0, kind: "model", profile: { shape: "circle", radius: 0.02 } });
-           })}>+ boundary</button>}>
-      {items.length === 0 && <p className="text-xs text-slate-400">None.</p>}
+           })}>{tr("+ boundary")}</button>}>
+      {items.length === 0 && <p className="text-xs text-slate-400">{tr("None.")}</p>}
       {items.map(({ b, i }) => (
         <BoundaryCard key={i} b={b} vocab={vocab} stateNames={statesOf(doc, vocab, b.component)}
-                      along={{ components: comps, label: `along ${path.name || path.id}` }}
+                      along={{ components: comps, label: tr("along {name}", { name: path.name || path.id }) }}
                       onChange={(fn) => change((l) => { fn(l[i]); })} onRemove={() => change((l) => { l.splice(i, 1); })} />
       ))}
     </Group>
@@ -1547,22 +1540,22 @@ function AlignmentGroup({ c, edit }: { c: V2Component; edit: (fn: (el: V2Compone
   const offset = al.offset as Record<string, number> | undefined;
   const canDiff = !!design && !!surveyed && POSE_KEYS.some((k) => design[k] !== undefined && surveyed[k] !== undefined);
   return (
-    <Group title="Alignment" hint="the physical object; all optional"
-           action={canDiff ? <button type="button" className="text-indigo-700 hover:underline" title="offset = surveyed − design" onClick={() => {
+    <Group title={tr("Alignment")} hint={tr("the physical object; all optional")}
+           action={canDiff ? <button type="button" className="text-indigo-700 hover:underline" title={tr("offset = surveyed − design")} onClick={() => {
              const o: Record<string, number> = {};
              POSE_KEYS.forEach((k) => {
                if (design![k] !== undefined && surveyed![k] !== undefined) o[`d${k}`] = Number((surveyed![k]! - design![k]!).toPrecision(12));
              });
              setAl("offset", o);
-           }}>offset from survey</button> : undefined}>
+           }}>{tr("offset from survey")}</button> : undefined}>
       <div className="space-y-2">
-        <Select label="Reference point" value={(geo.reference_point as string) ?? ""} options={["", "entry", "centre", "exit"]}
+        <Select label={tr("Reference point")} value={(geo.reference_point as string) ?? ""} options={["", "entry", "centre", "exit"]}
                 onChange={(v) => setGeo("reference_point", v || undefined)} />
-        <PoseRow label="Placement in the hall" unitHint="m, rad" value={geo.placement as Pose | undefined} onChange={(p) => setGeo("placement", p)} />
-        <PoseRow label="Design" value={design} onChange={(p) => setAl("design", p)} />
-        <PoseRow label="Surveyed" value={surveyed} onChange={(p) => setAl("surveyed", p)} />
+        <PoseRow label={tr("Placement in the hall")} unitHint="m, rad" value={geo.placement as Pose | undefined} onChange={(p) => setGeo("placement", p)} />
+        <PoseRow label={tr("Design")} value={design} onChange={(p) => setAl("design", p)} />
+        <PoseRow label={tr("Surveyed")} value={surveyed} onChange={(p) => setAl("surveyed", p)} />
         <div>
-          <div className="text-[11px] text-slate-500">Offset</div>
+          <div className="text-[11px] text-slate-500">{tr("Offset")}</div>
           <div className="mt-0.5 grid grid-cols-6 gap-1">
             {POSE_KEYS.map((k) => (
               <label key={k} className="block text-[10px] text-slate-400">d{k}
@@ -1577,8 +1570,8 @@ function AlignmentGroup({ c, edit }: { c: V2Component; edit: (fn: (el: V2Compone
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Surveyed at" value={(al.surveyed_at as string) ?? ""} placeholder="2026-04-02" onChange={(v) => setAl("surveyed_at", v || undefined)} />
-          <Field label="Survey" value={(al.survey as string) ?? ""} placeholder="campaign or dataset" onChange={(v) => setAl("survey", v || undefined)} />
+          <Field label={tr("Surveyed at")} value={(al.surveyed_at as string) ?? ""} placeholder="2026-04-02" onChange={(v) => setAl("surveyed_at", v || undefined)} />
+          <Field label={tr("Survey")} value={(al.survey as string) ?? ""} placeholder={tr("campaign or dataset")} onChange={(v) => setAl("survey", v || undefined)} />
         </div>
       </div>
     </Group>
@@ -1590,10 +1583,10 @@ function TypeSelect({ vocab, value, onChange }: { vocab?: BeamVocabulary; value:
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} className="max-w-[11rem] rounded border border-slate-300 px-1 py-0.5 text-xs">
       {!value && <option value="">—</option>}
-      {!known && value && <option value={value}>{value} (not in the vocabulary)</option>}
+      {!known && value && <option value={value}>{tr("{value} (not in the vocabulary)", { value })}</option>}
       {Object.entries(vocab?.families ?? {}).map(([fam, ts]) => (
-        <optgroup key={fam} label={fam.replace(/_/g, " ")}>
-          {Object.keys(ts).map((t) => <option key={t} value={t}>{t.replace(/_/g, " ")}</option>)}
+        <optgroup key={fam} label={word(fam)}>
+          {Object.keys(ts).map((t) => <option key={t} value={t}>{word(t)}</option>)}
         </optgroup>
       ))}
     </select>
@@ -1603,12 +1596,12 @@ function TypeSelect({ vocab, value, onChange }: { vocab?: BeamVocabulary; value:
 /** What the editor keeps without showing: listed, so a person knows it is there and travels with a save. */
 function PassedThrough({ doc }: { doc: BeamModelV2 }) {
   const items: string[] = [];
-  if ((doc.external_bindings ?? []).length) items.push(`${doc.external_bindings!.length} asset bindings`);
-  if ((doc.observables ?? []).length) items.push(`${doc.observables!.length} declared observables`);
+  if ((doc.external_bindings ?? []).length) items.push(tr("{n} asset bindings", { n: doc.external_bindings!.length }));
+  if ((doc.observables ?? []).length) items.push(tr("{n} declared observables", { n: doc.observables!.length }));
   const orphan = (doc.boundaries ?? []).filter((b) => b.path && !doc.paths.some((p) => p.id === b.path)).length;
-  if (orphan) items.push(`${orphan} boundaries along paths that no longer exist`);
+  if (orphan) items.push(tr("{orphan} boundaries along paths that no longer exist", { orphan }));
   if (!items.length) return null;
-  return <p className="text-xs text-slate-500">Kept as they are and saved with the model: {items.join(" · ")}.</p>;
+  return <p className="text-xs text-slate-500">{tr("Kept as they are and saved with the model: {items}.", { items: items.join(" · ") })}</p>;
 }
 
 // ------------------------------------------------------------------------- small pieces

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { aiApi } from "../../api/client";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { AiWorking } from "../../components/AiOrb";
+import { Tr, tr, trn } from "../../i18n";
 
 /** Types a model proposed, for a person to accept or reject.
  *
@@ -75,21 +76,12 @@ export function DocumentSuggestions() {
   if (ai && !ai.validated) {
     return (
       <div className="max-w-2xl">
-        <h1 className="text-2xl font-semibold text-slate-900">Type suggestions</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Type suggestions")}</h1>
         <p className="mt-3 rounded border border-slate-200 bg-white p-4 text-sm text-slate-600">
-          {ai.reason}
-          {workspaceId && (
-            <>
-              {" "}
-              <Link
+          {workspaceId ? <Tr text={"{reason} <a>Set up the AI endpoint</a>."} values={{ reason: ai.reason }} tags={{ a: (c) => <Link
                 to={`/workspaces/${workspaceId}/ai`}
                 className="text-indigo-600 hover:underline"
-              >
-                Set up the AI endpoint
-              </Link>
-              .
-            </>
-          )}
+              >{c}</Link> }} /> : `${ai.reason}`}
         </p>
       </div>
     );
@@ -99,11 +91,9 @@ export function DocumentSuggestions() {
     <div>
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Type suggestions</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Type suggestions")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            Proposals only — nothing below has been applied to a document. An import types a
-            page from its labels, and a wiki whose pages carry none ends up as a pile of
-            notes; this is a way to sort that out without opening each one.
+            {tr("Proposals only — nothing below has been applied to a document. An import types a page from its labels, and a wiki whose pages carry none ends up as a pile of notes; this is a way to sort that out without opening each one.")}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
@@ -113,29 +103,28 @@ export function DocumentSuggestions() {
               checked={onlyUntyped}
               onChange={(e) => setOnlyUntyped(e.target.checked)}
             />
-            Only untyped documents
+            {tr("Only untyped documents")}
           </label>
           <button
             onClick={() => run.mutate()}
             disabled={run.isPending}
             className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
           >
-            {run.isPending ? "Asking…" : "Suggest types"}
+            {run.isPending ? tr("Asking…") : tr("Suggest types")}
           </button>
         </div>
       </div>
 
       <AiWorking active={run.isPending} state="reading" size="md" className="mt-3" slowAfter={120}
-                 label="Reading the documents — about a second each"
-                 hint={progress ? `${progress.seen} looked at, ${progress.proposed} proposed so far` : undefined} />
+                 label={tr("Reading the documents — about a second each")}
+                 hint={progress ? tr("{seen} looked at, {proposed} proposed so far", { seen: progress.seen, proposed: progress.proposed }) : undefined} />
 
       {run.data && (
         <p className="mt-3 rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
-          Looked at {run.data.considered}: {run.data.proposed} proposed
+          {tr("Looked at {considered}: {proposed} proposed", { considered: run.data.considered, proposed: run.data.proposed })}
           {run.data.failed_batches > 0 && (
             <span className="text-amber-700">
-              {" "}
-              · {run.data.failed_batches} batch(es) the model didn't answer usefully
+              {" · "}{tr("{failed_batches} batch(es) the model didn't answer usefully", { failed_batches: run.data.failed_batches })}
             </span>
           )}
           .
@@ -150,23 +139,23 @@ export function DocumentSuggestions() {
 
       {rows.length > 0 && (
         <div className="mt-4 flex items-center gap-3 rounded border border-slate-200 bg-white px-3 py-2">
-          <span className="text-sm text-slate-600">{selected.size} selected</span>
+          <span className="text-sm text-slate-600">{tr("{n} selected", { n: selected.size })}</span>
           <button
             onClick={() => accept.mutate([...selected])}
             disabled={selected.size === 0 || accept.isPending}
             className="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-800 disabled:opacity-50"
           >
-            Apply
+            {tr("Apply")}
           </button>
           <button
             onClick={() => reject.mutate([...selected])}
             disabled={selected.size === 0 || reject.isPending}
             className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
           >
-            Dismiss
+            {tr("Dismiss")}
           </button>
           <span className="ml-auto text-xs text-slate-400">
-            {rows.length} proposal{rows.length === 1 ? "" : "s"} · {rows[0]?.model}
+            {trn(rows.length, "{n} proposal", "{n} proposals")}{" · "}{rows[0]?.model}
           </span>
         </div>
       )}
@@ -182,12 +171,12 @@ export function DocumentSuggestions() {
                   onChange={() =>
                     setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))
                   }
-                  aria-label="Select all proposals"
+                  aria-label={tr("Select all proposals")}
                 />
               </th>
-              <th className="px-4 py-2">Document</th>
-              <th className="px-4 py-2">Now</th>
-              <th className="px-4 py-2">Proposed</th>
+              <th className="px-4 py-2">{tr("Document")}</th>
+              <th className="px-4 py-2">{tr("Now")}</th>
+              <th className="px-4 py-2">{tr("Proposed")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -205,7 +194,7 @@ export function DocumentSuggestions() {
                         return next;
                       })
                     }
-                    aria-label={`Select ${row.target_label ?? row.target_uid}`}
+                    aria-label={tr("Select {target_label}", { target_label: row.target_label ?? row.target_uid })}
                   />
                 </td>
                 <td className="px-4 py-2 font-medium text-slate-900">
@@ -225,8 +214,8 @@ export function DocumentSuggestions() {
               <tr>
                 <td colSpan={4} className="px-4 py-6 text-center text-slate-400">
                   {suggestions.isLoading
-                    ? "Loading…"
-                    : "Nothing proposed. Run “Suggest types” to look at the untyped documents."}
+                    ? tr("Loading…")
+                    : tr("Nothing proposed. Run “Suggest types” to look at the untyped documents.")}
                 </td>
               </tr>
             )}

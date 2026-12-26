@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { MarkdownView } from "./MarkdownView";
+import { Tr, tr } from "../i18n";
 
 type Mode = "write" | "split" | "preview";
+const MODE_LABEL: Record<Mode, string> = { write: tr("write"), split: tr("split"), preview: tr("preview") };
 
 interface Upload {
   url: string;
@@ -26,27 +28,27 @@ interface Action {
 
 const ACTIONS: Action[][] = [
   [
-    { label: "B", title: "Bold", wrap: ["**", "**"], placeholder: "bold" },
-    { label: "I", title: "Italic", wrap: ["*", "*"], placeholder: "italic" },
-    { label: "`", title: "Inline code", wrap: ["`", "`"], placeholder: "code", mono: true },
+    { label: "B", title: tr("Bold"), wrap: ["**", "**"], placeholder: "bold" },
+    { label: "I", title: tr("Italic"), wrap: ["*", "*"], placeholder: "italic" },
+    { label: "`", title: tr("Inline code"), wrap: ["`", "`"], placeholder: "code", mono: true },
   ],
   [
-    { label: "H1", title: "Heading 1", linePrefix: "# " },
-    { label: "H2", title: "Heading 2", linePrefix: "## " },
-    { label: "H3", title: "Heading 3", linePrefix: "### " },
+    { label: "H1", title: tr("Heading 1"), linePrefix: "# " },
+    { label: "H2", title: tr("Heading 2"), linePrefix: "## " },
+    { label: "H3", title: tr("Heading 3"), linePrefix: "### " },
   ],
   [
-    { label: "•", title: "Bullet list", linePrefix: "- " },
-    { label: "1.", title: "Numbered list", linePrefix: "1. " },
-    { label: "☑", title: "Task list", linePrefix: "- [ ] " },
-    { label: "❝", title: "Quote / warning panel", linePrefix: "> " },
+    { label: "•", title: tr("Bullet list"), linePrefix: "- " },
+    { label: "1.", title: tr("Numbered list"), linePrefix: "1. " },
+    { label: "☑", title: tr("Task list"), linePrefix: "- [ ] " },
+    { label: "❝", title: tr("Quote / warning panel"), linePrefix: "> " },
   ],
   [
-    { label: "</>", title: "Code block", wrap: ["```\n", "\n```"], placeholder: "caget BTF:PRESSURE" },
-    { label: "🔗", title: "Link", wrap: ["[", "](https://)"], placeholder: "text" },
+    { label: "</>", title: tr("Code block"), wrap: ["```\n", "\n```"], placeholder: "caget BTF:PRESSURE" },
+    { label: "🔗", title: tr("Link"), wrap: ["[", "](https://)"], placeholder: "text" },
     {
       label: "▦",
-      title: "Table",
+      title: tr("Table"),
       block:
         "\n| Parameter | Value |\n| --- | --- |\n| Pressure | 1e-9 mbar |\n| Current | 180 A |\n",
     },
@@ -171,7 +173,7 @@ export function MarkdownEditor({
       // start a new revision to add files" tells someone what to do;
       // "could not attach" sends them looking for a fault that isn't there.
       const detail = e instanceof ApiError ? e.detail : null;
-      setFailure(detail ?? (e instanceof Error ? e.message : `Could not attach ${file.name}.`));
+      setFailure(detail ?? (e instanceof Error ? e.message : tr("Could not attach {name}.", { name: file.name })));
     } finally {
       setBusy(null);
     }
@@ -205,7 +207,7 @@ export function MarkdownEditor({
 
         {onUpload && (
           <label className="cursor-pointer rounded px-1.5 py-1 text-xs text-slate-600 hover:bg-slate-100">
-            {busy ? `Attaching ${busy}…` : "📎 Attach"}
+            {busy ? tr("Attaching {busy}…", { busy }) : tr("📎 Attach")}
             <input
               type="file"
               className="hidden"
@@ -228,7 +230,7 @@ export function MarkdownEditor({
                 mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
               }`}
             >
-              {m}
+              {MODE_LABEL[m]}
             </button>
           ))}
         </div>
@@ -280,24 +282,24 @@ export function MarkdownEditor({
       {textFile && (
         <div className="flex flex-wrap items-center gap-2 border-t border-indigo-100 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
           <span>
-            <b>{textFile.name}</b> is a text document.
+            <Tr text="<b/> is a text document." tags={{ b: () => <b>{textFile.name}</b> }} />
           </span>
           <button
             type="button"
             onClick={() => insertText(textFile)}
             className="rounded bg-slate-900 px-2 py-1 font-medium text-white hover:bg-slate-800"
           >
-            {value.trim() ? "Insert its text here" : "Use its text as the body"}
+            {value.trim() ? tr("Insert its text here") : tr("Use its text as the body")}
           </button>
           <button
             type="button"
             onClick={() => insertUpload(textFile)}
             className="rounded border border-slate-300 bg-white px-2 py-1 hover:bg-slate-50"
           >
-            Attach it as a file
+            {tr("Attach it as a file")}
           </button>
           <button type="button" onClick={() => setTextFile(null)} className="text-slate-500 hover:underline">
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       )}
@@ -310,7 +312,7 @@ export function MarkdownEditor({
 
       {onUpload && !failure && (
         <p className="border-t border-slate-100 px-3 py-1 text-[11px] text-slate-400">
-          Drop a file here, or paste a screenshot, to attach it.
+          {tr("Drop a file here, or paste a screenshot, to attach it.")}
         </p>
       )}
     </div>

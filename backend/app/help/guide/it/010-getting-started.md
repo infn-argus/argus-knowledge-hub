@@ -14,7 +14,7 @@ ogni documento mostra a che cosa si applica.
 
 Una pompa ionica mostra un aumento inatteso della corrente:
 
-1. Trova il suo record in **Apparati** (oppure inquadra l'etichetta con il telefono) e controlla l'unità e la sua
+1. Trova la sua scheda in **Apparati** (oppure inquadra l'etichetta con il telefono) e controlla l'unità e la sua
    posizione.
 2. Leggi le segnalazioni esistenti, per vedere se il problema è già successo.
 3. Apri i documenti che la riguardano e controllane la revisione e l'ambito.
@@ -22,7 +22,7 @@ Una pompa ionica mostra un aumento inatteso della corrente:
 5. Scrivi nella segnalazione l'indagine, il lavoro svolto e il risultato.
 
 L'apparato dice di che cosa si tratta, la segnalazione racconta che cosa è successo, il documento dà le istruzioni o
-il contesto. In ognuno di essi, i record affini per significato mostrano anche ciò che altrove è scritto sullo stesso
+il contesto. In ognuno di essi, le schede affini per significato mostrano anche ciò che altrove è scritto sullo stesso
 argomento, persino se nessuno li ha collegati (vedi *Il grafo della conoscenza*).
 
 ## Entrare
@@ -46,7 +46,7 @@ Sul telefono, **ARGUS Field** usa la stessa utenza (vedi *L'app per telefono (AR
 ## Scegliere un'area di lavoro
 
 Un'**area di lavoro** è un ambito separato, di solito una macchina o una struttura (SPARC, BTF, ELI…). Per prima cosa
-controlla in quale area ti trovi. Possono comparire anche tipi del catalogo comune e record che altre aree hanno
+controlla in quale area ti trovi. Possono comparire anche tipi del catalogo comune e schede che altre aree hanno
 condiviso.
 
 - Se hai accesso a una sola area, ci entri direttamente.
@@ -57,7 +57,7 @@ condiviso.
 
 ## Inizia da qui: riempire una nuova area di lavoro
 
-Una nuova area contiene i tipi e nessun record. Il suo pannello iniziale mostra **Inizia da qui**, l'ordine che
+Una nuova area contiene i tipi e nessuna scheda. Il suo pannello iniziale mostra **Inizia da qui**, l'ordine che
 funziona meglio: ogni passo dà al successivo qualcosa a cui collegarsi.
 
 1. **I luoghi**: edifici, sale, stanze e armadi. Gli apparati si collocano poi al loro interno e compaiono sulla
@@ -72,8 +72,8 @@ funziona meglio: ogni passo dà al successivo qualcosa a cui collegarsi.
    segnalazioni*).
 
 Ogni passo è spuntato quando nell'area ce n'è almeno uno. Il riquadro scompare quando tutti i passi sono fatti, oppure
-quando lo nascondi (la scelta è ricordata in quel browser). Un'area di soli record (contratti, brevetti) non ha il
-passo dei luoghi, e il suo secondo passo è il primo record. Le altre fonti (Jira, Confluence, un wiki, Git, una
+quando lo nascondi (la scelta è ricordata in quel browser). Un'area di sole schede (contratti, brevetti) non ha il
+passo dei luoghi, e il suo secondo passo è la prima scheda. Le altre fonti (Jira, Confluence, un wiki, Git, una
 configurazione EPIK8s) entrano da **Importazioni** (*Importare dati*).
 
 Dopo **Crea area di lavoro**, un amministratore arriva al pannello iniziale della nuova area, con *Inizia da qui*.
@@ -98,14 +98,14 @@ La barra a sinistra contiene le sezioni principali, sempre nello stesso ordine (
 | **Segnalazioni** | il lavoro: l'elenco e la **Bacheca**, per tipo, stato e persona assegnata |
 | **Documenti** | la base di conoscenza: l'elenco, l'albero e la bacheca delle revisioni; modelli, rielaborazione di testi, ricerca avanzata |
 | **Attività** | il lavoro pianificato e periodico |
-| **Mappa** | i record che hanno una posizione, sulla mappa |
-| **Grafo della conoscenza** | come sono collegati i record, che cosa dipende da che cosa, che cosa parla dello stesso argomento |
+| **Mappa** | le schede che hanno una posizione, sulla mappa |
+| **Grafo della conoscenza** | come sono collegate le schede, che cosa dipende da che cosa, che cosa parla dello stesso argomento |
 | **Modello del fascio** | il modello del trasporto del fascio della macchina, collegato ai suoi apparati |
 | **Chiedi ad ARGUS** | domande con parole tue; può anche proporre modifiche, che applichi tu |
 | **Coda di revisione** | ciò che aspetta la decisione di una persona: valori dedotti, proposte, conflitti, installazioni |
 
 Negli elenchi di apparati, segnalazioni e documenti, il **riquadro dei tipi** accanto ai risultati elenca i tipi e
-quanti record hanno. Scegline uno per vedere solo i suoi record (e quelli dei tipi al di sotto); **Cancella** li mostra
+quante schede hanno. Scegline uno per vedere solo le sue schede (e quelle dei tipi al di sotto); **Cancella** li mostra
 di nuovo tutti. Selezionando le righe compaiono le azioni in blocco; **Colonne** sceglie che cosa mostra la tabella.
 
 In alto a destra: la **Guida** (questa); le **impostazioni dell'area di lavoro**, con gli accessi, i pacchetti, il
@@ -120,7 +120,7 @@ segnalazioni e nei documenti.
 ## Avere aiuto
 
 - Questa **Guida**: cerca al suo interno, o apri un argomento dall'elenco.
-- **Chiedi ad ARGUS**: chiedi "come faccio a…?" e risponde partendo da questa guida, passo per passo, e dai record della
+- **Chiedi ad ARGUS**: chiedi "come faccio a…?" e risponde partendo da questa guida, passo per passo, e dalle schede della
   tua area di lavoro.
 - **Riservatezza**: come ARGUS e la sua app usano i dati è spiegato in
   **https://hub.argus.infn.it/privacy.html** (con un collegamento anche nella pagina di accesso e nel menu dell'app).

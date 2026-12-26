@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 export interface SchemaAttribute {
   id?: string;
   name: string;
@@ -389,17 +390,17 @@ export interface TransferJob {
 export const MERGE_STRATEGIES: { value: MergeStrategy; label: string; description: string }[] = [
   {
     value: "override",
-    label: "Override",
+    label: tr("Override"),
     description: "Always overwrite matched objects with the source's current values.",
   },
   {
     value: "no_override",
-    label: "Don't override",
+    label: tr("Don't override"),
     description: "Only create new objects; leave already-imported ones untouched.",
   },
   {
     value: "update_if_newer",
-    label: "Update if source is more recent",
+    label: tr("Update if source is more recent"),
     description: "Overwrite a matched object only if the source's version is newer.",
   },
 ];

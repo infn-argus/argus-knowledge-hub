@@ -20,6 +20,7 @@ import { AttributeInput } from "../../components/AttributeInput";
 import { LabelInput } from "../../components/LabelInput";
 import { UserPicker } from "../../components/UserPicker";
 import { effectiveAttributes } from "../../lib/schemaAttributes";
+import { builtIn, tr } from "../../i18n";
 
 export function IssueForm() {
   const navigate = useNavigate();
@@ -146,7 +147,7 @@ export function IssueForm() {
       queryClient.invalidateQueries({ queryKey: ["issues"] });
       if (isEdit) queryClient.invalidateQueries({ queryKey: ["issues", uid] });
       queryClient.invalidateQueries({ queryKey: ["issue-links", uid] });
-      notify(isEdit ? "Ticket saved." : `Ticket ${issue!.key ?? ""} created.`.replace("  ", " "), "info");
+      notify(isEdit ? tr("Ticket saved.") : tr("Ticket {key} created.", { key: issue!.key ?? "" }).replace("  ", " "), "info");
       navigate(`/tickets/${issue!.uid}`);
     },
   });
@@ -154,11 +155,11 @@ export function IssueForm() {
   return (
     <div className="max-w-6xl">
       <h1 className="text-2xl font-semibold text-slate-900">
-        {isEdit ? "Edit ticket" : "New ticket"}
+        {isEdit ? tr("Edit ticket") : tr("New ticket")}
       </h1>
       {!isEdit && (
         <p className="mt-1 text-sm text-slate-500">
-          Say what happened in your own words and the ticket fills itself; the checklist makes sure it can be acted on.
+          {tr("Say what happened in your own words and the ticket fills itself; the checklist makes sure it can be acted on.")}
         </p>
       )}
       <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -170,9 +171,9 @@ export function IssueForm() {
         className="mt-6 space-y-5"
       >
         <div>
-          <label className="block text-sm font-medium text-slate-700">Type</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Type")}</label>
           <select
-            aria-label="Type"
+            aria-label={tr("Type")}
             value={schemaUid}
             onChange={(e) => {
               setSchemaUid(e.target.value);
@@ -180,20 +181,20 @@ export function IssueForm() {
             }}
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
           >
-            <option value="">None / generic ticket</option>
+            <option value="">{tr("None / generic ticket")}</option>
             {ticketSchemas.map((s) => (
               <option key={s.uid} value={s.uid}>
-                {s.name}
-                {s.is_global ? " (global)" : ""}
+                {builtIn(s.name)}
+                {s.is_global ? " " + tr("(global)") : ""}
               </option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Title</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Title")}</label>
           <input
-            aria-label="Title"
+            aria-label={tr("Title")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
@@ -215,9 +216,9 @@ export function IssueForm() {
         />
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Description</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Description")}</label>
           <textarea
-            aria-label="Description"
+            aria-label={tr("Description")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={4}
@@ -226,7 +227,7 @@ export function IssueForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Labels</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Labels")}</label>
           <div className="mt-1">
             <LabelInput
               value={labels}
@@ -237,7 +238,7 @@ export function IssueForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Objects</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Objects")}</label>
           <div className="mt-1">
             <AssetMultiPicker
               options={(assets.data ?? []).filter((a) => isLive(a) || assetUids.includes(a.uid))}
@@ -247,7 +248,7 @@ export function IssueForm() {
           </div>
           {assetUids.length > 0 && !isEdit && (
             <p className="mt-1 text-xs text-slate-500">
-              The ticket will appear on these objects, and they on the ticket.
+              {tr("The ticket will appear on these objects, and they on the ticket.")}
             </p>
           )}
         </div>
@@ -256,23 +257,23 @@ export function IssueForm() {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700">Priority</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Priority")}</label>
             <select
-              aria-label="Priority"
+              aria-label={tr("Priority")}
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
               className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
             >
-              <option value="">None</option>
+              <option value="">{tr("None")}</option>
               {priorityOptions.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.value}
+                  {builtIn(o.value)}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700">Assignee</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Assignee")}</label>
             <div className="mt-1 flex">
               <UserPicker
                 members={assignable.data ?? []}
@@ -286,13 +287,13 @@ export function IssueForm() {
         {schema && attrDefs.length > 0 && (
           <div>
             <label className="block text-sm font-medium text-slate-700">
-              {schema.name} attributes
+              {tr("{name} attributes", { name: builtIn(schema.name) })}
             </label>
             <div className="mt-2 space-y-3 rounded border border-slate-200 p-3">
               {attrDefs.map((attr) => (
                 <div key={attr.id ?? attr.name}>
                   <label className="block text-xs font-medium text-slate-500">
-                    {attr.name}
+                    {builtIn(attr.name)}
                     {attr.required && <span className="text-red-500"> *</span>}
                   </label>
                   <div className="mt-1">
@@ -317,7 +318,7 @@ export function IssueForm() {
           disabled={saveMutation.isPending}
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {saveMutation.isPending ? "Saving…" : isEdit ? "Save changes" : "Create ticket"}
+          {saveMutation.isPending ? tr("Saving…") : isEdit ? tr("Save changes") : tr("Create ticket")}
         </button>
         </div>
         {saveMutation.isError && (

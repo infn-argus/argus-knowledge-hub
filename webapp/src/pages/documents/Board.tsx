@@ -12,14 +12,15 @@ import {
 } from "../../lib/documentBoard";
 import { askText, notify } from "../../lib/dialogs";
 import { useRights } from "../../lib/permissions";
+import { builtIn, tr, trn } from "../../i18n";
 
 const ACCENT: Record<string, string> = {
   draft: "border-t-slate-400", in_review: "border-t-amber-500", approved: "border-t-sky-500",
   published: "border-t-green-500", retired: "border-t-slate-300",
 };
 const MOVE_WORDS: Record<BoardMove, string> = {
-  submit: "Submit for review", withdraw: "Withdraw from review", reject: "Reject (back to draft)",
-  approve: "Approve", publish: "Publish",
+  submit: tr("Submit for review"), withdraw: tr("Withdraw from review"), reject: tr("Reject (back to draft)"),
+  approve: tr("Approve"), publish: tr("Publish"),
 };
 const MOVE_TO: Record<BoardMove, BoardColumn> = {
   submit: "in_review", withdraw: "draft", reject: "draft", approve: "approved", publish: "published",
@@ -49,11 +50,11 @@ export function DocumentBoard() {
   const me = profile.data?.user?.id ?? null;
 
   const documentSchemas = useMemo(() => (schemas.data ?? []).filter((s) => s.applies_to === "documents"), [schemas.data]);
-  const typeName = useMemo(() => new Map(documentSchemas.map((s) => [s.uid, s.name])), [documentSchemas]);
+  const typeName = useMemo(() => new Map(documentSchemas.map((s) => [s.uid, builtIn(s.name)])), [documentSchemas]);
   const typeIcons = useMemo(() => new Map(documentSchemas.map((s) => [s.uid, s.icon_uid])), [documentSchemas]);
   const family = useMemo(() => typeFamily(documentSchemas, typeUid), [documentSchemas, typeUid]);
   const person = (id: string | null) => (id ? members.data?.find((m) => m.user_id === id)?.name
-    || members.data?.find((m) => m.user_id === id)?.email || "Someone" : null);
+    || members.data?.find((m) => m.user_id === id)?.email || tr("Someone") : null);
   const counts = useMemo(() => countBy(documents.data, (d) => d.document_type_uid), [documents.data]);
 
   const visible = useMemo(() => {
@@ -93,8 +94,8 @@ export function DocumentBoard() {
   }, [visible, groupBy, showRetired, typeName, members.data]);
 
   const label = (k: string) => groupBy === "state" ? BOARD_LABELS[k as BoardColumn]
-    : k === "__none__" ? (groupBy === "type" ? "No type" : "No owner")
-    : groupBy === "type" ? typeName.get(k) ?? "Unknown type" : person(k) ?? "Someone";
+    : k === "__none__" ? (groupBy === "type" ? "No type" : tr("No owner"))
+    : groupBy === "type" ? typeName.get(k) ?? tr("Unknown type") : person(k) ?? tr("Someone");
 
   const check = (d: AppDocument, to: BoardColumn) => boardMove(boardColumn(d), to, {
     canModify: rights.can_modify_documents, canApprove: rights.can_approve_documents, me,
@@ -126,7 +127,7 @@ export function DocumentBoard() {
     },
     onError: (e, _v, context) => {
       if (context?.previous) queryClient.setQueryData(["documents"], context.previous);
-      notify(e instanceof Error ? e.message : "The document could not be moved.", "error");
+      notify(e instanceof Error ? e.message : tr("The document could not be moved."), "error");
     },
     onSettled: (_r, _e, { d }) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
@@ -139,7 +140,7 @@ export function DocumentBoard() {
   const run = async (d: AppDocument, action: BoardMove) => {
     let comment: string | undefined;
     if (action === "reject") {
-      const why = await askText(`Why is “${d.title}” sent back to draft? (required)`);
+      const why = await askText(tr("Why is “{title}” sent back to draft? (required)", { title: d.title }));
       if (!why?.trim()) return;
       comment = why.trim();
     }
@@ -150,11 +151,11 @@ export function DocumentBoard() {
 
   return (
     <BrowsePage
-      title="Documents"
+      title={tr("Documents")}
       count={documents.data ? `(${visible.length}${visible.length !== documents.data.length ? ` of ${documents.data.length}` : ""})` : undefined}
       storageKey="documents"
       primary={rights.can_create_documents && (
-        <Link to="/documents/new" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">New document</Link>
+        <Link to="/documents/new" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">{tr("New document")}</Link>
       )}
       actions={<DocumentTools rights={rights} />}
       viewSwitch={<DocumentViewSwitch current="board" />}
@@ -164,37 +165,37 @@ export function DocumentBoard() {
                               onSelect={(uid) => set({ type: uid })} />}
       toolbar={
         <>
-          <SearchBox value={q} onChange={(v) => set({ q: v })} label="Search documents" placeholder="Search by title or code…" />
-          <ToolbarSelect label="Group by" value={groupBy} onChange={(v) => set({ group: v === "state" ? null : v })}>
-            <option value="state">Review state</option>
-            <option value="type">Type</option>
-            <option value="owner">Owner</option>
+          <SearchBox value={q} onChange={(v) => set({ q: v })} label={tr("Search documents")} placeholder={tr("Search by title or code…")} />
+          <ToolbarSelect label={tr("Group by")} value={groupBy} onChange={(v) => set({ group: v === "state" ? null : v })}>
+            <option value="state">{tr("Review state")}</option>
+            <option value="type">{tr("Type")}</option>
+            <option value="owner">{tr("Owner")}</option>
           </ToolbarSelect>
-          <ToolbarSelect label="Published" value={allPublished ? "all" : ""} onChange={(v) => set({ published: v || null })}>
-            <option value="">Last {RECENT_DAYS} days</option>
-            <option value="all">Any time</option>
+          <ToolbarSelect label={tr("Published")} value={allPublished ? "all" : ""} onChange={(v) => set({ published: v || null })}>
+            <option value="">{tr("Last {RECENT_DAYS} days", { RECENT_DAYS })}</option>
+            <option value="all">{tr("Any time")}</option>
           </ToolbarSelect>
           <label className="flex items-center gap-1.5 whitespace-nowrap text-sm text-slate-600">
             <input type="checkbox" checked={showRetired} onChange={(e) => set({ retired: e.target.checked ? "1" : null })} />
-            Show retired
+            {tr("Show retired")}
           </label>
         </>
       }
     >
       <p className="text-sm text-slate-500" role="status">
         {dragging && groupBy === "state"
-          ? "Drop on a highlighted column: the move is the document's own review step."
+          ? tr("Drop on a highlighted column: the move is the document's own review step.")
           : groupBy === "state"
-            ? "Drag a document to the next column — submit, approve, publish — or use its menu."
-            : "Grouped for viewing: moves are made when grouped by review state."}
+            ? tr("Drag a document to the next column — submit, approve, publish — or use its menu.")
+            : tr("Grouped for viewing: moves are made when grouped by review state.")}
         {groupBy === "state" && !allPublished && hiddenPublished > 0 && (
-          <> {hiddenPublished} published earlier {hiddenPublished === 1 ? "is" : "are"} hidden — <button type="button" className="underline" onClick={() => set({ published: "all" })}>show them</button>.</>
+          <>{trn(hiddenPublished, "{n} published earlier is hidden —", "{n} published earlier are hidden —")}{" "}<button type="button" className="underline" onClick={() => set({ published: "all" })}>{tr("show them")}</button>.</>
         )}
       </p>
-      {documents.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
-      {documents.isError && <p role="alert" className="text-sm text-rose-700">The documents could not be loaded.</p>}
+      {documents.isLoading && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
+      {documents.isError && <p role="alert" className="text-sm text-rose-700">{tr("The documents could not be loaded.")}</p>}
       {documents.data && (
-        <div className="flex min-h-0 gap-3 overflow-x-auto pb-4" aria-label="Documents board">
+        <div className="flex min-h-0 gap-3 overflow-x-auto pb-4" aria-label={tr("Documents board")}>
           {columns.map((key) => {
             const items = cards.get(key) ?? [];
             const verdict = draggingCheck(key);
@@ -230,15 +231,15 @@ export function DocumentBoard() {
                         className={`rounded border border-slate-200 bg-white p-2.5 text-sm shadow-sm hover:border-slate-300 ${dragging?.uid === d.uid ? "opacity-50" : ""} ${moves.length ? "cursor-grab" : ""}`}>
                         <Link to={`/documents/${d.uid}`} className="line-clamp-3 font-medium text-slate-900 hover:underline">{d.title}</Link>
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                          <span className="inline-flex min-w-0 items-center gap-1"><DocumentTypeIcon iconUid={typeIcons.get(d.document_type_uid ?? "")} /><span className="truncate">{typeName.get(d.document_type_uid ?? "") ?? "No type"}</span></span>
+                          <span className="inline-flex min-w-0 items-center gap-1"><DocumentTypeIcon iconUid={typeIcons.get(d.document_type_uid ?? "")} /><span className="truncate">{typeName.get(d.document_type_uid ?? "") ?? tr("No type")}</span></span>
                           <span className="font-mono">{d.code}</span>
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-                          {r ? <span>v{r.revision_number}{groupBy !== "state" ? ` · ${BOARD_LABELS[column]}` : ""}</span> : <span>no revision</span>}
+                          {r ? <span>v{r.revision_number}{groupBy !== "state" ? ` · ${BOARD_LABELS[column]}` : ""}</span> : <span>{tr("no revision")}</span>}
                           {r && d.current_revision_uid && d.current_revision_uid !== r.uid && (
-                            <span className="rounded bg-green-50 px-1 text-green-800" title="Readers still see the published revision">earlier one published</span>
+                            <span className="rounded bg-green-50 px-1 text-green-800" title={tr("Readers still see the published revision")}>{tr("earlier one published")}</span>
                           )}
-                          {r?.authored_by && <span className="truncate">by {r.authored_by === me ? "you" : person(r.authored_by)}</span>}
+                          {r?.authored_by && <span className="truncate">{r.authored_by === me ? tr("by you") : tr("by {authored_by}", { authored_by: person(r.authored_by) })}</span>}
                         </div>
                         {moves.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1">
@@ -253,7 +254,7 @@ export function DocumentBoard() {
                       </article>
                     );
                   })}
-                  {items.length === 0 && <p className="px-1 py-4 text-center text-xs text-slate-400">Nothing here</p>}
+                  {items.length === 0 && <p className="px-1 py-4 text-center text-xs text-slate-400">{tr("Nothing here")}</p>}
                 </div>
               </section>
             );

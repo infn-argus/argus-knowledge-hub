@@ -1,15 +1,16 @@
+import { tr } from "../i18n";
 /** The words a person reads for a document's stored values: "bozza_interna" and "riservato" are what the database
  *  keeps (and what Italian procedures call them), not what an English page should show. Unknown values pass as they are. */
 export const AUTHORITY_LABELS: Record<string, string> = {
-  ufficiale: "Official",
-  informativo: "Informative",
-  bozza_interna: "Internal draft",
+  ufficiale: tr("Official"),
+  informativo: tr("Informative"),
+  bozza_interna: tr("Internal draft"),
 };
 
 export const CONFIDENTIALITY_LABELS: Record<string, string> = {
-  pubblico: "Public",
-  interno: "Internal",
-  riservato: "Confidential",
+  pubblico: tr("Public"),
+  interno: tr("Internal"),
+  riservato: tr("Confidential"),
 };
 
 export const authorityLabel = (v?: string | null) => (v ? AUTHORITY_LABELS[v] ?? v : "");

@@ -358,7 +358,7 @@ function RecentActivity({ o }: { o: HubOverview }) {
       kind: "asset" as const, key: `a-${a.uid}`, label: a.name, sub: `${a.key} · ${builtIn(a.type)}`, to: `/assets/${a.uid}`, at: a.updated_at,
     })),
     ...(o.tickets?.recent ?? []).map((t) => ({
-      kind: "ticket" as const, key: `t-${t.uid}`, label: t.title, sub: t.state, to: `/tickets/${t.uid}`, at: t.updated_at,
+      kind: "ticket" as const, key: `t-${t.uid}`, label: t.title, sub: word(t.state), to: `/tickets/${t.uid}`, at: t.updated_at,
     })),
     ...(o.documents?.recent ?? []).map((d) => ({
       kind: "document" as const, key: `d-${d.uid}`, label: d.title, sub: d.code, to: `/documents/${d.uid}`, at: d.updated_at,

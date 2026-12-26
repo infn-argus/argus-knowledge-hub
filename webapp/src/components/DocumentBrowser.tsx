@@ -12,6 +12,7 @@ import { MarkdownView } from "./MarkdownView";
 import { DocumentTypeIcon } from "./DocumentTypeIcon";
 import { DocumentTools, DocumentViewSwitch } from "./DocumentViews";
 import { ListDate } from "./SortableTable";
+import { Tr, builtIn, tr } from "../i18n";
 
 const button = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const active = "rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white";
@@ -20,8 +21,8 @@ const field = "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text
 const navigationField = "w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs";
 const navigationTab = "rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50";
 const navigationTabActive = "rounded-md bg-slate-900 px-2 py-1 text-xs text-white";
-const stateLabels: Record<string, string> = { draft: "Draft", in_review: "In review", approved: "Approved", published: "Published", superseded: "Superseded", retired: "Retired" };
-const accessLabels: Record<string, string> = { interno: "Interno", pubblico: "Pubblico", riservato: "Riservato" };
+const stateLabels: Record<string, string> = { draft: tr("Draft"), in_review: tr("In review"), approved: tr("Approved"), published: tr("Published"), superseded: tr("Superseded"), retired: tr("Retired") };
+const accessLabels: Record<string, string> = { interno: tr("Interno"), pubblico: tr("Pubblico"), riservato: tr("Riservato") };
 
 function NodeIcon({ folder }: { folder: boolean }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-3.5 w-3.5 shrink-0">
@@ -59,7 +60,7 @@ export function DocumentBrowser() {
   const totalDocuments = new Set(documents.map((d) => d.uid)).size;
   const selected = nodes.find((n) => n.id === selectedId);
   const selectedDoc = selected?.kind === "document" ? documents.find((d) => d.uid === selected.uid) : undefined;
-  const typeNames = new Map((schemas.data ?? []).map((s) => [s.uid, s.name]));
+  const typeNames = new Map((schemas.data ?? []).map((s) => [s.uid, builtIn(s.name)]));
   const typeIcons = new Map((schemas.data ?? []).map((s) => [s.uid, s.icon_uid]));
   const documentById = new Map(documents.map((d) => [d.uid, d]));
   const iconForNode = (node: DocumentNavigationNode) => {
@@ -101,7 +102,7 @@ export function DocumentBrowser() {
     const result: DocumentNavigationNode[] = [];
     for (const doc of documents) {
       const key = `type:${doc.document_type_uid ?? "none"}`;
-      if (!groups.has(key)) groups.set(key, { id: key, uid: key, kind: "group", title: doc.document_type_uid ? typeNames.get(doc.document_type_uid) ?? "Unknown type" : "No type", parent_id: null });
+      if (!groups.has(key)) groups.set(key, { id: key, uid: key, kind: "group", title: doc.document_type_uid ? typeNames.get(doc.document_type_uid) ?? tr("Unknown type") : tr("No type"), parent_id: null });
       result.push({ id: `d:${doc.uid}`, uid: doc.uid, kind: "document", title: doc.title, parent_id: key });
     }
     return [...groups.values(), ...result];
@@ -119,7 +120,7 @@ export function DocumentBrowser() {
   const attrs = revision?.attributes ?? {};
   const summary = typeof attrs.argus_summary === "string" ? attrs.argus_summary : "";
   const isConfluence = selectedDoc?.source === "confluence" || attrs.argus_source === "confluence" || attrs.argus_source === "Confluence" || !!attrs.argus_confluence_import;
-  const message = (e: unknown) => e instanceof ApiError ? e.detail ?? "The change could not be saved." : e instanceof Error ? e.message : "The change could not be saved.";
+  const message = (e: unknown) => e instanceof ApiError ? e.detail ?? tr("The change could not be saved.") : e instanceof Error ? e.message : tr("The change could not be saved.");
   const openDialog = (kind: "create" | "folder" | "move") => {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setError(""); setName(selected?.kind === "folder" && kind === "folder" ? selected.title : "");
@@ -145,7 +146,7 @@ export function DocumentBrowser() {
     finally { setBusy(false); }
   };
   const removeFolder = async () => {
-    if (!selected || selected.kind !== "folder" || !await ask(`Delete the empty folder “${selected.title}”? Documents are not deleted.`)) return;
+    if (!selected || selected.kind !== "folder" || !await ask(tr("Delete the empty folder “{title}”? Documents are not deleted.", { title: selected.title }), { danger: true })) return;
     setBusy(true); setError("");
     try { await nav.deleteFolder(selected.uid); await refresh(); setDialog(null); }
     catch (e) { setError(message(e)); }
@@ -156,75 +157,75 @@ export function DocumentBrowser() {
 
   return <div className="mx-auto max-w-[1600px] space-y-4">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-baseline gap-2"><h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">Documents</h1><span className="text-sm tabular-nums text-slate-500" aria-label="Total documents">({snapshot.data ? totalDocuments : "…"})</span></div>
+      <div className="flex items-baseline gap-2"><h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{tr("Documents")}</h1><span className="text-sm tabular-nums text-slate-500" aria-label={tr("Total documents")}>({snapshot.data ? totalDocuments : "…"})</span></div>
       <div className="flex flex-wrap gap-2">
         <DocumentTools rights={rights} />
-        {rights.can_create_documents && <><button type="button" className={button} onClick={() => openDialog("create")} disabled={!snapshot.data}>+ Folder</button><Link className={active} to="/documents/new">New document</Link></>}
+        {rights.can_create_documents && <><button type="button" className={button} onClick={() => openDialog("create")} disabled={!snapshot.data}>{tr("+ Folder")}</button><Link className={active} to="/documents/new">{tr("New document")}</Link></>}
       </div>
     </header>
     <div className="flex justify-end"><DocumentViewSwitch current="tree" /></div>
-    {snapshot.isLoading && <p role="status" className="text-sm text-slate-500">Loading documents…</p>}
-    {snapshot.isError && <div role="alert" className="rounded border border-rose-200 bg-rose-50 p-4 text-sm">The document browser could not load. <button className="underline" onClick={() => void snapshot.refetch()}>Retry</button> or <Link className="underline" to="/documents">open the list</Link>.</div>}
+    {snapshot.isLoading && <p role="status" className="text-sm text-slate-500">{tr("Loading documents…")}</p>}
+    {snapshot.isError && <div role="alert" className="rounded border border-rose-200 bg-rose-50 p-4 text-sm">{tr("The document browser could not load.")}{" "}<button className="underline" onClick={() => void snapshot.refetch()}>{tr("Retry")}</button>{" "}<Tr text="or <a>open the list</a>." tags={{ a: (c) => <Link className="underline" to="/documents">{c}</Link> }} /></div>}
     {snapshot.data && <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
-      <aside aria-label="Document navigation" className="rounded-lg border border-slate-200 bg-white p-3 lg:sticky lg:top-2">
+      <aside aria-label={tr("Document navigation")} className="rounded-lg border border-slate-200 bg-white p-3 lg:sticky lg:top-2">
         <div className="mb-3 flex gap-1 rounded-md border border-slate-200 p-1">
-          <button type="button" aria-pressed={tab === "hierarchy"} className={`flex-1 ${tab === "hierarchy" ? navigationTabActive : navigationTab}`} onClick={() => { const next = new URLSearchParams(params); next.set("nav", "hierarchy"); next.delete("type_group"); setParams(next); }}>Hierarchy</button>
-          <button type="button" aria-pressed={tab === "types"} className={`flex-1 ${tab === "types" ? navigationTabActive : navigationTab}`} onClick={() => { option("nav", "types"); setExpanded((prev) => new Set([...prev, ...typeNodes.filter((n) => n.kind === "group").map((n) => n.id)])); }}>Document types</button>
+          <button type="button" aria-pressed={tab === "hierarchy"} className={`flex-1 ${tab === "hierarchy" ? navigationTabActive : navigationTab}`} onClick={() => { const next = new URLSearchParams(params); next.set("nav", "hierarchy"); next.delete("type_group"); setParams(next); }}>{tr("Hierarchy")}</button>
+          <button type="button" aria-pressed={tab === "types"} className={`flex-1 ${tab === "types" ? navigationTabActive : navigationTab}`} onClick={() => { option("nav", "types"); setExpanded((prev) => new Set([...prev, ...typeNodes.filter((n) => n.kind === "group").map((n) => n.id)])); }}>{tr("Document types")}</button>
         </div>
-        <p className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600"><span className="tabular-nums">({totalDocuments})</span><span>Total documents</span></p>
-        <input type="search" aria-label="Filter the tree by title or code" placeholder="Filter by title or code…" value={query} onChange={(e) => setQuery(e.target.value)} className={navigationField} />
+        <p className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600"><span className="tabular-nums">({totalDocuments})</span><span>{tr("Total documents")}</span></p>
+        <input type="search" aria-label={tr("Filter the tree by title or code")} placeholder={tr("Filter by title or code…")} value={query} onChange={(e) => setQuery(e.target.value)} className={navigationField} />
         <div className="my-3 flex justify-between gap-2 text-xs text-indigo-700">
-          <button onClick={() => setExpanded(new Set([...nodes, ...typeNodes].map((n) => n.id)))}>Expand all</button>
-          <button onClick={() => setExpanded(new Set())}>Collapse all</button>
+          <button onClick={() => setExpanded(new Set([...nodes, ...typeNodes].map((n) => n.id)))}>{tr("Expand all")}</button>
+          <button onClick={() => setExpanded(new Set())}>{tr("Collapse all")}</button>
         </div>
         <div className="max-h-[60vh] overflow-auto lg:max-h-[calc(100vh-19rem)]">
           {rows.map(({ node, depth, hasChildren, open }) => <div key={node.id} className="flex items-start gap-1 py-0.5" style={{ paddingLeft: Math.min(depth, 10) * 14 }}>
-            {hasChildren ? <button type="button" className="mt-1.5 w-4 shrink-0 text-slate-500" aria-label={`${open ? "Collapse" : "Expand"} ${node.title}`} aria-expanded={open} onClick={() => setExpanded((prev) => { const next = new Set(prev); if (next.has(node.id)) next.delete(node.id); else next.add(node.id); return next; })}>{open ? "▾" : "▸"}</button> : <span className="w-4 shrink-0" />}
+            {hasChildren ? <button type="button" className="mt-1.5 w-4 shrink-0 text-slate-500" aria-label={open ? tr("Collapse {title}", { title: node.title }) : tr("Expand {title}", { title: node.title })} aria-expanded={open} onClick={() => setExpanded((prev) => { const next = new Set(prev); if (next.has(node.id)) next.delete(node.id); else next.add(node.id); return next; })}>{open ? "▾" : "▸"}</button> : <span className="w-4 shrink-0" />}
             <button type="button" aria-current={(activeType ? node.id === `type:${activeType}` : selectedId === node.id) ? "page" : undefined} title={node.title} className={`flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1 text-left text-xs ${(activeType ? node.id === `type:${activeType}` : selectedId === node.id) ? "bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200" : "text-slate-700 hover:bg-slate-50"}`} onClick={() => {
               if (node.id.startsWith("type:")) { const next = new URLSearchParams(params); next.set("type_group", node.id.slice(5)); next.set("panel", "list"); setParams(next); }
               else { const next = new URLSearchParams(params); next.delete("type_group"); next.set("node", node.id); next.delete("rev"); setParams(next); }
-            }}>{node.kind === "document" || node.id.startsWith("type:") ? <DocumentTypeIcon iconUid={iconForNode(node)} /> : <NodeIcon folder />}{(node.kind !== "document" || hasChildren) && <span className="shrink-0 tabular-nums text-slate-500" title="Documents below this branch">({counts.get(node.id) ?? 0})</span>}<span className="min-w-0 break-words">{node.title}</span></button>
+            }}>{node.kind === "document" || node.id.startsWith("type:") ? <DocumentTypeIcon iconUid={iconForNode(node)} /> : <NodeIcon folder />}{(node.kind !== "document" || hasChildren) && <span className="shrink-0 tabular-nums text-slate-500" title={tr("Documents below this branch")}>({counts.get(node.id) ?? 0})</span>}<span className="min-w-0 break-words">{node.title}</span></button>
           </div>)}
-          {!rows.length && <p className="p-3 text-sm text-slate-500">{query ? "No document or folder has that title or code." : "No documents yet. Create a folder or a document to start."}</p>}
+          {!rows.length && <p className="p-3 text-sm text-slate-500">{query ? tr("No document or folder has that title or code.") : tr("No documents yet. Create a folder or a document to start.")}</p>}
         </div>
       </aside>
       <main className="min-w-0 space-y-3">
-        <nav aria-label="Document breadcrumbs" className="flex flex-wrap items-center gap-1 text-xs leading-6 text-indigo-700"><span>Documents</span>{activeType ? <span> › Document types › {typeNames.get(activeType) ?? "No type"}</span> : crumbs.map((n) => <span key={n.id} className="flex items-center gap-1"><span aria-hidden="true" className="text-slate-400">›</span><button type="button" className="text-left hover:underline" onClick={() => choose(n.id)}>{n.title}</button></span>)}</nav>
+        <nav aria-label={tr("Document breadcrumbs")} className="flex flex-wrap items-center gap-1 text-xs leading-6 text-indigo-700"><span>{tr("Documents")}</span>{activeType ? <span>{tr("› Document types › {typeNames}", { typeNames: typeNames.get(activeType) ?? tr("No type") })}</span> : crumbs.map((n) => <span key={n.id} className="flex items-center gap-1"><span aria-hidden="true" className="text-slate-400">›</span><button type="button" className="text-left hover:underline" onClick={() => choose(n.id)}>{n.title}</button></span>)}</nav>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-sm text-slate-500">{(activeType || selectedDoc) && <DocumentTypeIcon iconUid={typeIcons.get(activeType ?? selectedDoc?.document_type_uid ?? "")} />}{activeType ? typeNames.get(activeType) ?? "No type" : selectedDoc ? typeNames.get(selectedDoc.document_type_uid ?? "") ?? "No type" : selected?.title ?? "Document browser"}</span>
-          <div className="flex gap-1">{selected?.kind === "folder" && rights.can_modify_documents && <button type="button" className={button} onClick={() => openDialog("folder")}>Edit folder</button>}<button aria-pressed={panel === "page"} className={panel === "page" ? active : button} onClick={() => { const next = new URLSearchParams(params); next.delete("type_group"); next.set("panel", "page"); setParams(next); }}>Preview</button><button aria-pressed={panel === "list"} className={panel === "list" ? active : button} onClick={() => option("panel", "list")}>Contents</button></div>
+          <span className="inline-flex items-center gap-1.5 text-sm text-slate-500">{(activeType || selectedDoc) && <DocumentTypeIcon iconUid={typeIcons.get(activeType ?? selectedDoc?.document_type_uid ?? "")} />}{activeType ? typeNames.get(activeType) ?? tr("No type") : selectedDoc ? typeNames.get(selectedDoc.document_type_uid ?? "") ?? tr("No type") : selected?.title ?? tr("Document browser")}</span>
+          <div className="flex gap-1">{selected?.kind === "folder" && rights.can_modify_documents && <button type="button" className={button} onClick={() => openDialog("folder")}>{tr("Edit folder")}</button>}<button aria-pressed={panel === "page"} className={panel === "page" ? active : button} onClick={() => { const next = new URLSearchParams(params); next.delete("type_group"); next.set("panel", "page"); setParams(next); }}>{tr("Preview")}</button><button aria-pressed={panel === "list"} className={panel === "list" ? active : button} onClick={() => option("panel", "list")}>{tr("Contents")}</button></div>
         </div>
         {snapshot.data.warnings.map((w) => <p key={w} role="status" className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{w}</p>)}
         {panel === "list" ? <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full text-left text-sm"><caption className="sr-only">Documents in the selected branch or type</caption><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Title</th><th className="p-3">Type</th><th className="p-3">Publication</th><th className="hidden p-3 md:table-cell">Updated</th></tr></thead>
-            <tbody>{visibleListDocs.map((d) => <tr key={d.uid} className="border-t border-slate-100"><td className="p-3"><button className="text-left font-medium hover:underline" onClick={() => { const next = new URLSearchParams(params); next.set("node", `d:${d.uid}`); next.set("panel", "page"); next.delete("type_group"); next.delete("rev"); setParams(next); }}>{d.title}</button><div className="text-xs text-slate-400">{d.code}</div></td><td className="p-3"><span className="inline-flex items-center gap-1.5"><DocumentTypeIcon iconUid={typeIcons.get(d.document_type_uid ?? "")} />{typeNames.get(d.document_type_uid ?? "") ?? "No type"}</span></td><td className="p-3">{d.current_revision_uid ? "Published" : "Not published"}</td><td className="hidden whitespace-nowrap p-3 text-slate-500 md:table-cell"><ListDate value={d.updated_at} /></td></tr>)}{!visibleListDocs.length && <tr><td colSpan={4} className="p-6 text-center text-slate-500">No documents match this branch and search.</td></tr>}</tbody>
+          <table className="w-full text-left text-sm"><caption className="sr-only">{tr("Documents in the selected branch or type")}</caption><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">{tr("Title")}</th><th className="p-3">{tr("Type")}</th><th className="p-3">{tr("Publication")}</th><th className="hidden p-3 md:table-cell">{tr("Updated")}</th></tr></thead>
+            <tbody>{visibleListDocs.map((d) => <tr key={d.uid} className="border-t border-slate-100"><td className="p-3"><button className="text-left font-medium hover:underline" onClick={() => { const next = new URLSearchParams(params); next.set("node", `d:${d.uid}`); next.set("panel", "page"); next.delete("type_group"); next.delete("rev"); setParams(next); }}>{d.title}</button><div className="text-xs text-slate-400">{d.code}</div></td><td className="p-3"><span className="inline-flex items-center gap-1.5"><DocumentTypeIcon iconUid={typeIcons.get(d.document_type_uid ?? "")} />{typeNames.get(d.document_type_uid ?? "") ?? tr("No type")}</span></td><td className="p-3">{d.current_revision_uid ? tr("Published") : tr("Not published")}</td><td className="hidden whitespace-nowrap p-3 text-slate-500 md:table-cell"><ListDate value={d.updated_at} /></td></tr>)}{!visibleListDocs.length && <tr><td colSpan={4} className="p-6 text-center text-slate-500">{tr("No documents match this branch and search.")}</td></tr>}</tbody>
           </table>
         </div> : selectedDoc ? <>
-          {preview.isLoading && <p role="status" className="p-4 text-sm text-slate-500">Loading document…</p>}
-          {preview.isError && <p role="alert" className="rounded border border-rose-200 p-4 text-sm text-rose-800">The document preview could not be loaded. <button className="underline" onClick={() => void preview.refetch()}>Retry</button>.</p>}
+          {preview.isLoading && <p role="status" className="p-4 text-sm text-slate-500">{tr("Loading document…")}</p>}
+          {preview.isError && <p role="alert" className="rounded border border-rose-200 p-4 text-sm text-rose-800">{tr("The document preview could not be loaded.")}{" "}<button className="underline" onClick={() => void preview.refetch()}>{tr("Retry")}</button>.</p>}
           {preview.data && <article className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
             <h2 className="break-words text-2xl font-semibold text-slate-900">{selectedDoc.title}</h2>
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded border border-slate-200 px-2 py-1"><DocumentTypeIcon iconUid={typeIcons.get(selectedDoc.document_type_uid ?? "")} />{typeNames.get(selectedDoc.document_type_uid ?? "") ?? "No type"}</span>
-              {revision && <span className={`rounded px-2 py-1 ${revision.state === "published" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-900"}`}>{stateLabels[revision.state] ?? revision.state} · revision {revision.revision_number}</span>}
-              {isConfluence && <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-800">From Confluence</span>}
-              {!ownDoc && <span className="rounded bg-sky-50 px-2 py-1 text-sky-800">Shared · read only here</span>}
+              <span className="inline-flex items-center gap-1.5 rounded border border-slate-200 px-2 py-1"><DocumentTypeIcon iconUid={typeIcons.get(selectedDoc.document_type_uid ?? "")} />{typeNames.get(selectedDoc.document_type_uid ?? "") ?? tr("No type")}</span>
+              {revision && <span className={`rounded px-2 py-1 ${revision.state === "published" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-900"}`}>{stateLabels[revision.state] ?? revision.state}{" · "}{tr("revision {revision_number}", { revision_number: revision.revision_number })}</span>}
+              {isConfluence && <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-800">{tr("From Confluence")}</span>}
+              {!ownDoc && <span className="rounded bg-sky-50 px-2 py-1 text-sky-800">{tr("Shared")}{" · "}{tr("read only here")}</span>}
             </div>
             <div className="flex flex-wrap items-center gap-3 border-y border-slate-100 py-3 text-xs text-slate-600">
-              <span>Workspace: {workspaceName(selectedDoc.workspace_id)}</span>{typeof attrs.argus_source_space === "string" && <span>Source space: {attrs.argus_source_space}</span>}<span>Access: {accessLabels[selectedDoc.confidentiality] ?? selectedDoc.confidentiality}</span>
-              {preview.data.revisions.length > 0 && <label className="ml-auto">Revision <select aria-label="Preview revision" className="ml-1 rounded border border-slate-200 bg-white p-1" value={revision?.uid ?? ""} onChange={(e) => option("rev", e.target.value)}>{preview.data.revisions.map((r) => <option key={r.uid} value={r.uid}>{r.revision_number} · {stateLabels[r.state]}</option>)}</select></label>}
+              <span>{tr("Workspace: {workspace_id}", { workspace_id: workspaceName(selectedDoc.workspace_id) })}</span>{typeof attrs.argus_source_space === "string" && <span>{tr("Source space: {argus_source_space}", { argus_source_space: attrs.argus_source_space })}</span>}<span>{tr("Access: {value}", { value: accessLabels[selectedDoc.confidentiality] ?? selectedDoc.confidentiality })}</span>
+              {preview.data.revisions.length > 0 && <label className="ml-auto">{tr("Revision")}{" "}<select aria-label={tr("Preview revision")} className="ml-1 rounded border border-slate-200 bg-white p-1" value={revision?.uid ?? ""} onChange={(e) => option("rev", e.target.value)}>{preview.data.revisions.map((r) => <option key={r.uid} value={r.uid}>{r.revision_number} · {stateLabels[r.state]}</option>)}</select></label>}
             </div>
-            {revision && revision.state !== "published" && selectedDoc.current_revision_uid && <p className="text-xs text-slate-500">You are viewing an unpublished revision. A published revision is also available in the revision selector.</p>}
-            {summary && <section className="rounded-md bg-slate-50 p-3"><h3 className="mb-1 text-sm font-semibold">Summary</h3><p className="whitespace-pre-wrap text-sm text-slate-700">{summary}</p></section>}
-            {revision ? <MarkdownView markdown={previewBody(revision.body_markdown ?? "", selectedDoc.title)} /> : <p className="text-sm text-slate-500">No readable revision is available.</p>}
-            {!!revision?.steps?.length && <section><h3 className="font-semibold">Steps</h3><ol className="ml-5 list-decimal space-y-2 text-sm">{revision.steps.map((s, i) => <li key={i}>{s.testo}</li>)}</ol></section>}
+            {revision && revision.state !== "published" && selectedDoc.current_revision_uid && <p className="text-xs text-slate-500">{tr("You are viewing an unpublished revision. A published revision is also available in the revision selector.")}</p>}
+            {summary && <section className="rounded-md bg-slate-50 p-3"><h3 className="mb-1 text-sm font-semibold">{tr("Summary")}</h3><p className="whitespace-pre-wrap text-sm text-slate-700">{summary}</p></section>}
+            {revision ? <MarkdownView markdown={previewBody(revision.body_markdown ?? "", selectedDoc.title)} /> : <p className="text-sm text-slate-500">{tr("No readable revision is available.")}</p>}
+            {!!revision?.steps?.length && <section><h3 className="font-semibold">{tr("Steps")}</h3><ol className="ml-5 list-decimal space-y-2 text-sm">{revision.steps.map((s, i) => <li key={i}>{s.testo}</li>)}</ol></section>}
             <footer className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-              {ownDoc && rights.can_create_documents && <Link to={newDocumentUrl} className={button}>+ Add child document</Link>}
-              {ownDoc && rights.can_modify_documents && <button type="button" className={button} onClick={() => openDialog("move")}>Move in hierarchy</button>}
-              <Link className={`${button} ml-auto`} to={`/documents/${selectedDoc.uid}${revision ? `?revision=${encodeURIComponent(revision.uid)}` : ""}`}>Open full document</Link>
+              {ownDoc && rights.can_create_documents && <Link to={newDocumentUrl} className={button}>{tr("+ Add child document")}</Link>}
+              {ownDoc && rights.can_modify_documents && <button type="button" className={button} onClick={() => openDialog("move")}>{tr("Move in hierarchy")}</button>}
+              <Link className={`${button} ml-auto`} to={`/documents/${selectedDoc.uid}${revision ? `?revision=${encodeURIComponent(revision.uid)}` : ""}`}>{tr("Open full document")}</Link>
             </footer>
           </article>}
-        </> : <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-6"><h2 className="text-xl font-semibold">{selected?.title ?? "Documents"}</h2><p className="text-sm text-slate-500">{listDocs.length} document(s) in this branch. Select a document to read it, or use List to browse its contents.</p><div className="flex flex-wrap gap-2">{rights.can_create_documents && <Link to={newDocumentUrl} className={button}>+ New document here</Link>}{selected?.kind === "folder" && rights.can_modify_documents && <button className={button} onClick={() => openDialog("folder")}>Edit folder</button>}</div></section>}
+        </> : <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-6"><h2 className="text-xl font-semibold">{selected?.title ?? tr("Documents")}</h2><p className="text-sm text-slate-500">{tr("{n} document(s) in this branch. Select a document to read it, or use List to browse its contents.", { n: listDocs.length })}</p><div className="flex flex-wrap gap-2">{rights.can_create_documents && <Link to={newDocumentUrl} className={button}>{tr("+ New document here")}</Link>}{selected?.kind === "folder" && rights.can_modify_documents && <button className={button} onClick={() => openDialog("folder")}>{tr("Edit folder")}</button>}</div></section>}
       </main>
     </div>}
     {dialog && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4" onKeyDown={(e) => { if (e.key === "Escape" && !busy) setDialog(null); }}>
@@ -236,16 +237,16 @@ export function DocumentBrowser() {
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
       }} role="dialog" aria-modal="true" aria-labelledby="document-navigation-dialog" className="w-full max-w-lg space-y-4 rounded-lg bg-white p-5 shadow-xl" onSubmit={(e) => { e.preventDefault(); void saveDialog(); }}>
-        <h2 id="document-navigation-dialog" className="text-lg font-semibold">{dialog.kind === "create" ? "New folder" : dialog.kind === "folder" ? "Edit folder" : "Move document in hierarchy"}</h2>
-        {dialog.kind !== "move" && <label className="block space-y-1 text-sm"><span>Folder name</span><input disabled={busy} autoFocus required maxLength={240} value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>}
-        <label className="block space-y-1 text-sm"><span>Place under</span><select disabled={busy} value={destination} onChange={(e) => setDestination(e.target.value)} className={field}>
-          <option value="root">{dialog.kind === "move" ? "Unfiled documents" : "Top level"}</option>
-          {dialog.kind === "move" && <option value="source">Use relationship / imported parent</option>}
+        <h2 id="document-navigation-dialog" className="text-lg font-semibold">{dialog.kind === "create" ? tr("New folder") : dialog.kind === "folder" ? tr("Edit folder") : tr("Move document in hierarchy")}</h2>
+        {dialog.kind !== "move" && <label className="block space-y-1 text-sm"><span>{tr("Folder name")}</span><input disabled={busy} autoFocus required maxLength={240} value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>}
+        <label className="block space-y-1 text-sm"><span>{tr("Place under")}</span><select disabled={busy} value={destination} onChange={(e) => setDestination(e.target.value)} className={field}>
+          <option value="root">{dialog.kind === "move" ? tr("Unfiled documents") : tr("Top level")}</option>
+          {dialog.kind === "move" && <option value="source">{tr("Use relationship / imported parent")}</option>}
           {nodes.filter((n) => n.kind === "folder" && !prohibited.has(n.id)).map((n) => <option key={n.id} value={n.id}>{ancestorPath(nodes, n.id).map((p) => p.title).join(" / ")}</option>)}
-          {nodes.filter((n) => n.kind === "document" && !prohibited.has(n.id) && documents.find((d) => d.uid === n.uid)?.workspace_id === workspaceId).map((n) => <option key={n.id} value={n.id}>Document: {ancestorPath(nodes, n.id).map((p) => p.title).join(" / ")}</option>)}
+          {nodes.filter((n) => n.kind === "document" && !prohibited.has(n.id) && documents.find((d) => d.uid === n.uid)?.workspace_id === workspaceId).map((n) => <option key={n.id} value={n.id}>{tr("Document: {value}", { value: ancestorPath(nodes, n.id).map((p) => p.title).join(" / ") })}</option>)}
         </select></label>
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-        <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy} className={active}>{busy ? "Saving…" : "Save"}</button><button type="button" disabled={busy} className={button} onClick={() => setDialog(null)}>Cancel</button>{dialog.kind === "folder" && rights.can_delete_documents && <button type="button" disabled={busy} className={`${button} ml-auto text-rose-700`} onClick={() => void removeFolder()}>Delete empty folder</button>}</div>
+        <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy} className={active}>{busy ? tr("Saving…") : tr("Save")}</button><button type="button" disabled={busy} className={button} onClick={() => setDialog(null)}>{tr("Cancel")}</button>{dialog.kind === "folder" && rights.can_delete_documents && <button type="button" disabled={busy} className={`${button} ml-auto text-rose-700`} onClick={() => void removeFolder()}>{tr("Delete empty folder")}</button>}</div>
       </form>
     </div>}
   </div>;

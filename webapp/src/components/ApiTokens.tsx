@@ -10,19 +10,20 @@ import {
   type TokenScope,
 } from "../api/client";
 import { errorText } from "./hub/LedgerPanels";
+import { Tr, locale, tr } from "../i18n";
 
 const SCOPES: { id: TokenScope; label: string; hint: string }[] = [
-  { id: "read", label: "Read", hint: "GET: list and read records" },
-  { id: "create", label: "Create", hint: "add records and files" },
-  { id: "modify", label: "Modify", hint: "change records, add revisions and attachments" },
-  { id: "delete", label: "Delete", hint: "remove records" },
-  { id: "approve", label: "Approve", hint: "approve and publish documents, see confidential ones" },
-  { id: "admin", label: "Administer", hint: "manage members and roles (robot); administrator rights (personal)" },
+  { id: "read", label: tr("Read"), hint: tr("GET: list and read records") },
+  { id: "create", label: tr("Create"), hint: tr("add records and files") },
+  { id: "modify", label: tr("Modify"), hint: tr("change records, add revisions and attachments") },
+  { id: "delete", label: tr("Delete"), hint: tr("remove records") },
+  { id: "approve", label: tr("Approve"), hint: tr("approve and publish documents, see confidential ones") },
+  { id: "admin", label: tr("Administer"), hint: tr("manage members and roles (robot); administrator rights (personal)") },
 ];
 const RESOURCES: { id: TokenResource; label: string }[] = [
-  { id: "objects", label: "Equipment" },
-  { id: "tickets", label: "Tickets" },
-  { id: "documents", label: "Documents" },
+  { id: "objects", label: tr("Equipment") },
+  { id: "tickets", label: tr("Tickets") },
+  { id: "documents", label: tr("Documents") },
 ];
 
 export interface Preset {
@@ -32,13 +33,13 @@ export interface Preset {
 }
 
 export const ROBOT_PRESETS: Preset[] = [
-  { label: "Daily logbook upload", scopes: ["read", "create", "modify"], resources: ["documents"] },
-  { label: "Read only", scopes: ["read"], resources: [] },
-  { label: "Data feed (read and write)", scopes: ["read", "create", "modify"], resources: [] },
+  { label: tr("Daily logbook upload"), scopes: ["read", "create", "modify"], resources: ["documents"] },
+  { label: tr("Read only"), scopes: ["read"], resources: [] },
+  { label: tr("Data feed (read and write)"), scopes: ["read", "create", "modify"], resources: [] },
 ];
 export const PERSONAL_PRESETS: Preset[] = [
-  { label: "Read only", scopes: ["read"], resources: [] },
-  { label: "Read and write", scopes: ["read", "create", "modify"], resources: [] },
+  { label: tr("Read only"), scopes: ["read"], resources: [] },
+  { label: tr("Read and write"), scopes: ["read", "create", "modify"], resources: [] },
 ];
 
 const DAYS = [30, 90, 180, 365];
@@ -89,13 +90,13 @@ export function TokenForm({
         ))}
       </div>
       <div>
-        <label className="block text-sm font-medium text-slate-700">Name</label>
+        <label className="block text-sm font-medium text-slate-700">{tr("Name")}</label>
         <input value={name} onChange={(e) => setName(e.target.value)}
-               placeholder={kind === "robot" ? "Logbook uploader — SPARC control room" : "My analysis scripts"}
+               placeholder={kind === "robot" ? tr("Logbook uploader — SPARC control room") : tr("My analysis scripts")}
                className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm" />
       </div>
       <fieldset>
-        <legend className="text-sm font-medium text-slate-700">May</legend>
+        <legend className="text-sm font-medium text-slate-700">{tr("May")}</legend>
         <div className="mt-1 grid gap-1 sm:grid-cols-2">
           {SCOPES.filter((s) => s.id !== "admin" || allowAdmin).map((s) => (
             <label key={s.id} className="flex items-start gap-2 text-sm">
@@ -107,7 +108,7 @@ export function TokenForm({
         </div>
       </fieldset>
       <fieldset>
-        <legend className="text-sm font-medium text-slate-700">On</legend>
+        <legend className="text-sm font-medium text-slate-700">{tr("On")}</legend>
         <div className="mt-1 flex flex-wrap gap-3">
           {RESOURCES.map((r) => (
             <label key={r.id} className="flex items-center gap-1.5 text-sm">
@@ -116,36 +117,35 @@ export function TokenForm({
               {r.label}
             </label>
           ))}
-          <span className="text-xs text-slate-500">{resources.length === 0 ? "none ticked: all of them" : ""}</span>
+          <span className="text-xs text-slate-500">{resources.length === 0 ? tr("none ticked: all of them") : ""}</span>
         </div>
       </fieldset>
       <div className="flex flex-wrap gap-4">
         {workspaces && (
           <div>
-            <label className="block text-sm font-medium text-slate-700">Workspace</label>
-            <select aria-label="Workspace" value={workspace} onChange={(e) => setWorkspace(e.target.value)}
+            <label className="block text-sm font-medium text-slate-700">{tr("Workspace")}</label>
+            <select aria-label={tr("Workspace")} value={workspace} onChange={(e) => setWorkspace(e.target.value)}
                     className="mt-1 rounded border border-slate-300 px-2 py-2 text-sm">
-              <option value="">All my workspaces</option>
+              <option value="">{tr("All my workspaces")}</option>
               {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           </div>
         )}
         <div>
-          <label className="block text-sm font-medium text-slate-700">Expires after</label>
-          <select aria-label="Expires after" value={days} onChange={(e) => setDays(e.target.value)}
+          <label className="block text-sm font-medium text-slate-700">{tr("Expires after")}</label>
+          <select aria-label={tr("Expires after")} value={days} onChange={(e) => setDays(e.target.value)}
                   className="mt-1 rounded border border-slate-300 px-2 py-2 text-sm">
-            {DAYS.map((d) => <option key={d} value={String(d)}>{d} days</option>)}
-            {kind === "robot" && <option value="730">2 years</option>}
-            {kind === "robot" && <option value="never">Never (not recommended)</option>}
+            {DAYS.map((d) => <option key={d} value={String(d)}>{tr("{d} days", { d })}</option>)}
+            {kind === "robot" && <option value="730">{tr("2 years")}</option>}
+            {kind === "robot" && <option value="never">{tr("Never (not recommended)")}</option>}
           </select>
         </div>
       </div>
       {kind === "personal" && (
         <p className="text-xs text-slate-500">
-          The token acts as you: it can never do more than your own roles allow, whatever is ticked here.
+          {tr("The token acts as you: it can never do more than your own roles allow, whatever is ticked here.")}
           {allowAdmin && !scopes.includes("admin") && (
-            <> As an administrator: without <i>Administer</i>, it reaches only the workspaces where you hold a
-              role, not those you reach as administrator.</>
+            <><Tr text="As an administrator: without <i>Administer</i>, it reaches only the workspaces where you hold a role, not those you reach as administrator." tags={{ i: (c) => <i>{c}</i> }} /></>
           )}
         </p>
       )}
@@ -153,7 +153,7 @@ export function TokenForm({
       <button type="button" disabled={!name.trim() || scopes.length === 0 || make.isPending}
               onClick={() => make.mutate()}
               className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
-        {make.isPending ? "Generating…" : kind === "robot" ? "Generate robot token" : "Generate token"}
+        {make.isPending ? tr("Generating…") : kind === "robot" ? tr("Generate robot token") : tr("Generate token")}
       </button>
     </div>
   );
@@ -165,20 +165,20 @@ function Reveal({ token, onDone }: { token: ApiTokenCreated; onDone: () => void 
   const header = token.kind === "personal" && !token.workspace_id ? ' \\\n  -H "X-Workspace-Id: <workspace>"' : "";
   return (
     <div className="space-y-2 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-      <p className="font-medium">Copy this token now: it is shown only once.</p>
+      <p className="font-medium">{tr("Copy this token now: it is shown only once.")}</p>
       <div className="flex items-center gap-2">
         <code className="flex-1 break-all rounded bg-white px-2 py-1 font-mono text-xs">{token.token}</code>
         <button type="button" className="rounded border border-amber-400 bg-white px-2 py-1 text-xs"
                 onClick={() => { void navigator.clipboard.writeText(token.token); setCopied(true); }}>
-          {copied ? "Copied" : "Copy"}
+          {copied ? tr("Copied") : tr("Copy")}
         </button>
       </div>
-      <p className="text-xs">Try it:</p>
+      <p className="text-xs">{tr("Try it:")}</p>
       <pre className="overflow-x-auto rounded bg-white p-2 text-xs">
 {`curl -H "Authorization: Bearer $ARGUS_TOKEN"${header} \\
   ${base.data || "https://<argus-api>"}/v1/me/profile`}
       </pre>
-      <button type="button" onClick={onDone} className="text-xs underline">I have stored it</button>
+      <button type="button" onClick={onDone} className="text-xs underline">{tr("I have stored it")}</button>
     </div>
   );
 }
@@ -192,19 +192,19 @@ export function TokenTable({
   onRevoke: (t: ApiTokenInfo) => void;
   showOwner?: boolean;
 }) {
-  if (tokens.length === 0) return <p className="text-sm text-slate-500">No tokens yet.</p>;
-  const date = (s: string | null) => (s ? new Date(s).toLocaleDateString() : "—");
+  if (tokens.length === 0) return <p className="text-sm text-slate-500">{tr("No tokens yet.")}</p>;
+  const date = (s: string | null) => (s ? new Date(s).toLocaleDateString(locale()) : "—");
   return (
     <div className="overflow-x-auto rounded border border-slate-200 bg-white">
       <table className="w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs text-slate-500">
           <tr>
-            <th className="px-3 py-2">Name</th>
-            {showOwner && <th className="px-3 py-2">Kind · owner</th>}
-            <th className="px-3 py-2">Workspace</th>
-            <th className="px-3 py-2">May</th>
-            <th className="px-3 py-2">Expires</th>
-            <th className="px-3 py-2">Last used</th>
+            <th className="px-3 py-2">{tr("Name")}</th>
+            {showOwner && <th className="px-3 py-2">{tr("Kind")}{" · "}{tr("owner")}</th>}
+            <th className="px-3 py-2">{tr("Workspace")}</th>
+            <th className="px-3 py-2">{tr("May")}</th>
+            <th className="px-3 py-2">{tr("Expires")}</th>
+            <th className="px-3 py-2">{tr("Last used")}</th>
             <th className="px-3 py-2" />
           </tr>
         </thead>
@@ -212,24 +212,24 @@ export function TokenTable({
           {tokens.map((t) => (
             <tr key={t.id} className={`border-t border-slate-100 ${t.status !== "active" ? "text-slate-400" : ""}`}>
               <td className="px-3 py-2">
-                <div className="font-medium">{t.name ?? "(unnamed)"}</div>
+                <div className="font-medium">{t.name ?? tr("(unnamed)")}</div>
                 <div className="font-mono text-xs text-slate-400">{t.prefix ? `${t.prefix}…` : `#${t.id}`}</div>
               </td>
               {showOwner && (
-                <td className="px-3 py-2 text-xs">{t.kind}{t.owner_email ? ` · ${t.owner_email}` : t.created_by ? ` · by ${t.created_by}` : ""}</td>
+                <td className="px-3 py-2 text-xs">{t.owner_email ? `${tr(t.kind)} · ${t.owner_email}` : t.created_by ? tr("{kind} · by {created_by}", { kind: tr(t.kind), created_by: t.created_by }) : tr(t.kind)}</td>
               )}
-              <td className="px-3 py-2 text-xs">{t.workspace_id ?? "all"}</td>
+              <td className="px-3 py-2 text-xs">{t.workspace_id ?? tr("all")}</td>
               <td className="px-3 py-2 text-xs">
                 {t.scopes.join(", ")}
-                {t.resources.length > 0 && <span className="text-slate-400"> on {t.resources.join(", ")}</span>}
+                {t.resources.length > 0 && <span className="text-slate-400">{tr("on {resources}", { resources: t.resources.join(", ") })}</span>}
               </td>
-              <td className="px-3 py-2 text-xs">{t.status === "active" ? (t.expires_at ? date(t.expires_at) : "never") : t.status}</td>
+              <td className="px-3 py-2 text-xs">{t.status === "active" ? (t.expires_at ? date(t.expires_at) : tr("never")) : t.status}</td>
               <td className="px-3 py-2 text-xs">{date(t.last_used_at)}</td>
               <td className="px-3 py-2 text-right">
                 {t.status === "active" && (
-                  <button type="button" onClick={async () => { if (await ask(`Revoke “${t.name}”? Anything using it stops working.`)) onRevoke(t); }}
+                  <button type="button" onClick={async () => { if (await ask(tr("Revoke “{name}”? Anything using it stops working.", { name: t.name }), { danger: true })) onRevoke(t); }}
                           className="text-xs text-red-600 hover:text-red-800">
-                    Revoke
+                    {tr("Revoke")}
                   </button>
                 )}
               </td>

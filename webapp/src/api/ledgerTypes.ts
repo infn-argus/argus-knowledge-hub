@@ -375,6 +375,8 @@ export interface NotificationView {
   issue_uid: string | null;
   detail: Record<string, unknown>;
   actor: string | null;
+  /** Who did it, by name. */
+  actor_name?: string | null;
   created_at: string;
   read: boolean;
   workspace_id?: string;

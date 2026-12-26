@@ -1,4 +1,3 @@
-import { language } from "../i18n";
 import { loadSession } from "./session";
 import type { SceneDocument } from "../scene/types";
 import type {
@@ -202,6 +201,7 @@ import type {
   TicketLinkView,
   FollowState,
 } from "./ledgerTypes";
+import { language } from "../i18n";
 
 /** What a refused request says to a person: the API's own message (`detail`, or its `error`/`message`), a
  *  validation's fields and reasons, else the status — never the JSON body itself. */
@@ -297,7 +297,7 @@ export async function checkToken(): Promise<boolean> {
 const json = (body: unknown) => JSON.stringify(body);
 
 function authHeaders(session: { token: string; workspaceId?: string }): HeadersInit {
-  const headers: Record<string, string> = { Authorization: `Bearer ${session.token}` };
+  const headers: Record<string, string> = { Authorization: `Bearer ${session.token}`, "X-ARGUS-Language": language() };
   if (session.workspaceId) headers["X-Workspace-Id"] = session.workspaceId;
   return headers;
 }
@@ -1796,6 +1796,7 @@ export async function streamChat(
   if (!session) throw new Error("Not signed in");
   const headers = new Headers({ "Content-Type": "application/json", Accept: "text/event-stream" });
   headers.set("Authorization", `Bearer ${session.token}`);
+  headers.set("X-ARGUS-Language", language());
   if (session.workspaceId) headers.set("X-Workspace-Id", session.workspaceId);
   const resp = await fetch(`${session.baseUrl}/v1/ai/chat`, {
     method: "POST",
@@ -4045,7 +4046,7 @@ async function portalUpload<T>(path: string, form: FormData): Promise<T> {
   if (!session) throw new Error("Not signed in");
   // A portal call names its site itself: no current workspace is sent with it.
   const resp = await fetch(`${session.baseUrl}${path}`, {
-    method: "POST", headers: { Authorization: `Bearer ${session.token}` }, body: form,
+    method: "POST", headers: { Authorization: `Bearer ${session.token}`, "X-ARGUS-Language": language() }, body: form,
   });
   const text = await resp.text();
   const data = text ? JSON.parse(text) : undefined;
@@ -4099,7 +4100,7 @@ export const portalApi = {
     const session = await loadSession();
     if (!session) throw new Error("Not signed in");
     const resp = await fetch(`${session.baseUrl}${site(siteId)}/requests/${uid}/attachments/${attachmentUid}`, {
-      headers: { Authorization: `Bearer ${session.token}` },
+      headers: { Authorization: `Bearer ${session.token}`, "X-ARGUS-Language": language() },
     });
     if (!resp.ok) throw new ApiError(resp.status, await resp.text());
     const url = URL.createObjectURL(await resp.blob());

@@ -5,11 +5,12 @@ import { problemText, reshapeApi, schemasApi, templatesApi } from "../../api/cli
 import type { ReshapeResult, TemplateListing, TemplateProblem } from "../../api/types";
 import { MarkdownView } from "../../components/MarkdownView";
 import { AiWorking } from "../../components/AiOrb";
+import { Tr, builtIn, locale, tr } from "../../i18n";
 
 const SCOPE: Record<string, { label: string; tone: string }> = {
-  official: { label: "official", tone: "bg-slate-100 text-slate-700" },
-  workspace: { label: "workspace", tone: "bg-sky-100 text-sky-800" },
-  personal: { label: "mine", tone: "bg-violet-100 text-violet-800" },
+  official: { label: tr("official"), tone: "bg-slate-100 text-slate-700" },
+  workspace: { label: tr("workspace"), tone: "bg-sky-100 text-sky-800" },
+  personal: { label: tr("mine"), tone: "bg-violet-100 text-violet-800" },
 };
 
 function Scope({ scope }: { scope: string }) {
@@ -38,17 +39,14 @@ export function DocumentTemplates() {
     <div className="max-w-5xl space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Document templates</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Document templates")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            What <Link to="/documents/reshape" className="text-indigo-600 hover:underline">Rework from raw text</Link>{" "}
-            produces for each type. Official templates ship with ARGUS and cannot be changed; a workspace variant
-            (made by those who approve documents) or your own copy starts from one and keeps where it came from.
-            Every publication is a new version; documents record the exact version that made them.
+            <Tr text="What <a>Rework from raw text</a> produces for each type. Official templates ship with ARGUS and cannot be changed; a workspace variant (made by those who approve documents) or your own copy starts from one and keeps where it came from. Every publication is a new version; documents record the exact version that made them." tags={{ a: (c) => <Link to="/documents/reshape" className="text-indigo-600 hover:underline">{c}</Link> }} />
           </p>
         </div>
       </div>
       {error && <p className="text-sm text-rose-700">{error}</p>}
-      {list.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+      {list.isLoading && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
       <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
         {byType.map(([type, rows]) => (
           <div key={type} className="px-4 py-3">
@@ -58,19 +56,19 @@ export function DocumentTemplates() {
                 <li key={t.ref} className="flex flex-wrap items-center gap-2 text-sm">
                   <Scope scope={t.scope} />
                   <Link to={`/documents/templates/${encodeURIComponent(t.ref)}`} className="text-indigo-700 hover:underline">
-                    {t.name}
+                    {builtIn(t.name)}
                   </Link>
-                  <span className="text-xs text-slate-500">{t.published ? `v${t.version}` : "not published"}</span>
-                  {t.active && <span className="rounded bg-emerald-100 px-1.5 text-[11px] text-emerald-800">default</span>}
+                  <span className="text-xs text-slate-500">{t.published ? `v${t.version}` : tr("not published")}</span>
+                  {t.active && <span className="rounded bg-emerald-100 px-1.5 text-[11px] text-emerald-800">{tr("default")}</span>}
                   {t.official_update && (
-                    <span className="rounded bg-amber-100 px-1.5 text-[11px] text-amber-900">official v{t.official_update} available</span>
+                    <span className="rounded bg-amber-100 px-1.5 text-[11px] text-amber-900">{tr("official v{official_update} available", { official_update: t.official_update })}</span>
                   )}
                   {t.scope === "official" && (
                     <span className="ml-auto flex gap-2 text-xs">
                       <button type="button" className="text-slate-600 hover:underline"
-                              onClick={() => make.mutate({ base: t.ref, scope: "workspace" })}>Make a workspace variant</button>
+                              onClick={() => make.mutate({ base: t.ref, scope: "workspace" })}>{tr("Make a workspace variant")}</button>
                       <button type="button" className="text-slate-600 hover:underline"
-                              onClick={() => make.mutate({ base: t.ref, scope: "personal" })}>Make my copy</button>
+                              onClick={() => make.mutate({ base: t.ref, scope: "personal" })}>{tr("Make my copy")}</button>
                     </span>
                   )}
                 </li>
@@ -97,18 +95,18 @@ function OfficialTemplateView({ refName }: { refName: string }) {
     onSuccess: (v) => navigate(`/documents/templates/${encodeURIComponent(v.ref)}`),
   });
   if (t.isError) return <p className="text-sm text-rose-700">{problemText(t.error)}</p>;
-  if (!t.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (!t.data) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
   return (
     <div className="max-w-5xl space-y-3">
-      <Link to="/documents/templates" className="text-xs text-slate-500">&larr; Templates</Link>
+      <Link to="/documents/templates" className="text-xs text-slate-500">{tr("← Templates")}</Link>
       <div className="flex flex-wrap items-baseline gap-2">
-        <h1 className="text-xl font-semibold text-slate-900">{t.data.name}</h1>
+        <h1 className="text-xl font-semibold text-slate-900">{builtIn(t.data.name)}</h1>
         <Scope scope="official" /> <span className="text-sm text-slate-500">v{t.data.latest_version} · {t.data.document_type}</span>
       </div>
-      <p className="text-sm text-slate-600">Shipped with ARGUS; it cannot be changed. Make a variant to adapt it.</p>
+      <p className="text-sm text-slate-600">{tr("Shipped with ARGUS; it cannot be changed. Make a variant to adapt it.")}</p>
       <div className="flex gap-2">
-        <button type="button" onClick={() => make.mutate("workspace")} className="rounded border border-slate-300 px-3 py-1.5 text-sm">Make a workspace variant</button>
-        <button type="button" onClick={() => make.mutate("personal")} className="rounded border border-slate-300 px-3 py-1.5 text-sm">Make my copy</button>
+        <button type="button" onClick={() => make.mutate("workspace")} className="rounded border border-slate-300 px-3 py-1.5 text-sm">{tr("Make a workspace variant")}</button>
+        <button type="button" onClick={() => make.mutate("personal")} className="rounded border border-slate-300 px-3 py-1.5 text-sm">{tr("Make my copy")}</button>
       </div>
       {make.isError && <p className="text-sm text-rose-700">{problemText(make.error)}</p>}
       <pre className="overflow-auto rounded border border-slate-200 bg-white p-3 text-xs">{t.data.source}</pre>
@@ -155,26 +153,24 @@ function VariantEditor({ refName }: { refName: string }) {
                              queryFn: () => templatesApi.compare(refName), enabled: showCompare });
 
   if (v.isError) return <p className="text-sm text-rose-700">{problemText(v.error)}</p>;
-  if (!v.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (!v.data) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
   const t = v.data;
   const errors = problems.filter((p) => p.severity === "error");
   const dirty = source !== t.draft_source;
 
   return (
     <div className="max-w-[1400px] space-y-3">
-      <Link to="/documents/templates" className="text-xs text-slate-500">&larr; Templates</Link>
+      <Link to="/documents/templates" className="text-xs text-slate-500">{tr("← Templates")}</Link>
       <div className="flex flex-wrap items-baseline gap-2">
-        <h1 className="text-xl font-semibold text-slate-900">{t.name}</h1>
+        <h1 className="text-xl font-semibold text-slate-900">{builtIn(t.name)}</h1>
         <Scope scope={t.scope} />
-        <span className="text-sm text-slate-500">{t.document_type} · {t.latest_version ? `v${t.latest_version} published` : "not published"}
-          {" "}· from official {t.base.id} v{t.base.version}</span>
-        {t.active && <span className="rounded bg-emerald-100 px-1.5 text-[11px] text-emerald-800">default {t.scope === "personal" ? "for you" : "in the workspace"}</span>}
+        <span className="text-sm text-slate-500">{t.document_type}{" · "}{t.latest_version ? tr("v{latest_version} published", { latest_version: t.latest_version }) : tr("not published")}{" · "}{tr("from official {id} v{version}", { id: t.base.id, version: t.base.version })}</span>
+        {t.active && <span className="rounded bg-emerald-100 px-1.5 text-[11px] text-emerald-800">{t.scope === "personal" ? tr("default for you") : tr("default in the workspace")}</span>}
       </div>
       {t.official_update && (
         <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          ARGUS ships official v{t.official_update}. Your variant is unchanged: open <b>Compare</b> to see what changed,
-          bring what you want into the draft, then{" "}
-          <button type="button" onClick={() => rebase.mutate()} className="underline">mark it as following v{t.official_update}</button>.
+          <Tr text={"ARGUS ships official v{official_update}. Your variant is unchanged: open <b>Compare</b> to see what changed, bring what you want into the draft, then"} values={{ official_update: t.official_update }} tags={{ b: (c) => <b>{c}</b> }} />{" "}
+          <button type="button" onClick={() => rebase.mutate()} className="underline">{tr("mark it as following v{official_update}", { official_update: t.official_update })}</button>.
         </p>
       )}
       {error && <p className="text-sm text-rose-700">{error}</p>}
@@ -185,48 +181,45 @@ function VariantEditor({ refName }: { refName: string }) {
           <ul className="mt-1 space-y-0.5 text-xs">
             {problems.map((p, i) => (
               <li key={i} className={p.severity === "error" ? "text-rose-700" : "text-amber-700"}>
-                {p.line ? `Line ${p.line}: ` : ""}{p.message}
+                {p.line ? tr("Line {line}: {message}", { line: p.line, message: p.message }) : `${p.message}`}
               </li>
             ))}
-            {problems.length === 0 && <li className="text-emerald-700">Valid.</li>}
+            {problems.length === 0 && <li className="text-emerald-700">{tr("Valid.")}</li>}
           </ul>
           <p className="mt-2 text-[11px] text-slate-500">
-            Placeholders: <code>{"{{field:key}}"}</code>, <code>{"{{section:key}}"}</code>, <code>{"{{meta:title}}"}</code>{" "}
-            (also document_date, source_date, event_date, template_id, template_version, reference_notice);{" "}
-            <code>{"{{#section:key}} … {{/section:key}}"}</code> for what is left out when empty. The rules every
-            template is applied under (nothing invented, sources quoted, no approval) cannot be changed here.
+            <Tr text={"Placeholders: <c>{{field:key}}</c>, <c>{{section:key}}</c>, <c>{{meta:title}}</c> (also document_date, source_date, event_date, template_id, template_version, reference_notice); <c>{{#section:key}} … {{/section:key}}</c> for what is left out when empty. The rules every template is applied under (nothing invented, sources quoted, no approval) cannot be changed here."} tags={{ c: (c) => <code>{c}</code> }} />
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending}
-                    className="rounded border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-40">Save draft</button>
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What changed (for the version)"
+                    className="rounded border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-40">{tr("Save draft")}</button>
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("What changed (for the version)")}
                    className="min-w-56 flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm" />
             <button type="button" onClick={() => publish.mutate()} disabled={errors.length > 0 || publish.isPending}
                     className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-40">
-              Publish v{t.latest_version + 1}
+              {tr("Publish v{latest_version}", { latest_version: t.latest_version + 1 })}
             </button>
             <button type="button" onClick={() => active.mutate(!t.active)} disabled={!t.latest_version}
                     className="rounded border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-40">
-              {t.active ? "Stop using by default" : t.scope === "personal" ? "Use it by default (me)" : "Use it by default (workspace)"}
+              {t.active ? tr("Stop using by default") : t.scope === "personal" ? tr("Use it by default (me)") : tr("Use it by default (workspace)")}
             </button>
             <button type="button" onClick={() => setShowCompare((s) => !s)} className="text-sm text-indigo-600 hover:underline">
-              {showCompare ? "Hide comparison" : "Compare"}
+              {showCompare ? tr("Hide comparison") : tr("Compare")}
             </button>
           </div>
           {showCompare && compare.data && (
             <div className="mt-3 space-y-2">
-              <Diff title={`Against official ${compare.data.base.id} v${compare.data.base.version}`} text={compare.data.against_base} />
+              <Diff title={tr("Against official {id} v{version}", { id: compare.data.base.id, version: compare.data.base.version })} text={compare.data.against_base} />
               {compare.data.official_update && (
-                <Diff title={`What the official template changed in v${compare.data.official_update.version}`}
+                <Diff title={tr("What the official template changed in v{version}", { version: compare.data.official_update.version })}
                       text={compare.data.official_update.changes} />
               )}
             </div>
           )}
           <div className="mt-3 text-xs text-slate-600">
-            <div className="font-medium">Versions</div>
+            <div className="font-medium">{tr("Versions")}</div>
             <ul>{t.versions.map((x) => (
-              <li key={x.version}>v{x.version} · {new Date(x.created_at).toLocaleString()}{x.note ? ` — ${x.note}` : ""}</li>
-            ))}{t.versions.length === 0 && <li className="text-slate-400">None yet.</li>}</ul>
+              <li key={x.version}>v{x.version} · {new Date(x.created_at).toLocaleString(locale())}{x.note ? ` — ${x.note}` : ""}</li>
+            ))}{t.versions.length === 0 && <li className="text-slate-400">{tr("None yet.")}</li>}</ul>
           </div>
         </div>
         <TryTemplate source={source} documentType={t.document_type} disabled={errors.length > 0} />
@@ -262,19 +255,19 @@ function TryTemplate({ source, documentType, disabled }: { source: string; docum
   });
   return (
     <div className="space-y-2">
-      <div className="text-sm font-semibold text-slate-900">Try it on sample text</div>
+      <div className="text-sm font-semibold text-slate-900">{tr("Try it on sample text")}</div>
       <textarea value={sample} onChange={(e) => setSample(e.target.value)} rows={8}
                 className="w-full rounded border border-slate-300 px-2 py-1.5 font-mono text-xs" />
       <button type="button" onClick={() => run.mutate()} disabled={disabled || !typeUid || run.isPending}
               className="rounded border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-40">
-        {run.isPending ? "Trying…" : "Try (nothing saved)"}
+        {run.isPending ? tr("Trying…") : tr("Try (nothing saved)")}
       </button>
-      <AiWorking active={run.isPending} state="writing" label="Trying the template on the sample" slowAfter={60} />
+      <AiWorking active={run.isPending} state="writing" label={tr("Trying the template on the sample")} slowAfter={60} />
       {run.isError && <p className="text-xs text-rose-700">{problemText(run.error)}</p>}
       {out && (
         <div className="rounded border border-slate-200 bg-white p-3">
           <MarkdownView markdown={out.markdown} />
-          {out.missing.length > 0 && <p className="mt-2 text-xs text-amber-800">To confirm: {out.missing.join(", ")}</p>}
+          {out.missing.length > 0 && <p className="mt-2 text-xs text-amber-800">{tr("To confirm: {missing}", { missing: out.missing.join(", ") })}</p>}
         </div>
       )}
     </div>

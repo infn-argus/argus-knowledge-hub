@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.i18n import tr
 from app.auth import get_identity
 from app.db import get_db
 from app.models.workspace import Workspace
@@ -31,7 +32,7 @@ log = logging.getLogger("argus.quotas")
 
 def _definitions(db: Session) -> list[dict]:
     d = quotas.defaults(db)
-    return [{"key": q.key, "label": q.label, "unit": q.unit, "what": q.what, "builtin": q.default,
+    return [{"key": q.key, "label": tr(q.label), "unit": q.unit, "what": tr(q.what), "builtin": q.default,
              "default": d[q.key], "scope": "installation" if q in quotas.INSTALLATION else "workspace"}
             for q in quotas.QUOTAS + quotas.INSTALLATION]
 

@@ -26,6 +26,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.i18n import LANGUAGES, language, tr
 from app.models.asset import Asset
 from app.models.attachment import Attachment
 from app.models.rack import RackCensus
@@ -297,6 +298,8 @@ def start_units_reading(db: Session, workspace_id: str, image: bytes, mime: str,
     types = [s.name for s in assist._visible_types(db, workspace_id, "objects")
              if s.name not in racks.RACK_TYPES and s.name not in racks.NOT_MOUNTED][:400]
     user = units_prompt(types, _hint(hint), known)
+    if language() != "en":
+        user += f"\nWrite every \"evidence\" in {LANGUAGES[language()]}."
     picture, kind = _smaller(image, mime or "image/jpeg")
     pool = ThreadPoolExecutor(max_workers=1)
     # A whole rack is a long answer: it may take longer than the usual wait (the ingress waits up to ten minutes).
@@ -791,13 +794,13 @@ def review(db: Session, workspace_id: str, uid: str) -> dict:
     rack_uid = _rack_uid(d)
     rv = d["rack"].get("values") or {}
     if not rack_uid:
-        for f, what in (("name", "the rack's name"), ("units", "how many units the rack has"),
-                        ("place_uid", "the room it is in")):
+        for f, what in (("name", tr("Say the rack's name.")), ("units", tr("Say how many units the rack has.")),
+                        ("place_uid", tr("Say the room it is in."))):
             if not rv.get(f):
-                missing.append({"item": None, "field": f, "message": f"Say {what}."})
+                missing.append({"item": None, "field": f, "message": what})
         if rv.get("plan_uid") and not rv.get("position_confirmed"):
             missing.append({"item": None, "field": "position_confirmed",
-                            "message": "Confirm the rack's point on the floor plan."})
+                            "message": tr("Confirm the rack's point on the floor plan.")})
     units = _units(db, d) or DEFAULT_UNITS
     slots = [s for s in (racks.current(db, rack_uid) if rack_uid else [])]
     was = {s.asset_uid: s for s in slots if s.asset_uid}
@@ -805,35 +808,36 @@ def review(db: Session, workspace_id: str, uid: str) -> dict:
     changes: list[str] = []
     to_create = 0
     for i, item in enumerate(d["items"], start=1):
-        label = _value(item, "name") or (item.get("proposals", {}).get("name") or {}).get("value") or f"unit {i}"
+        label = _value(item, "name") or (item.get("proposals", {}).get("name") or {}).get("value") or tr("unit {n}", n=i)
         decision = item.get("decision")
         if decision == "skip":
             continue
         if decision not in ("link", "create"):
             missing.append({"item": item["id"], "field": "decision",
-                            "message": f"{label}: link it to a record, make a new one, or leave it out."})
+                            "message": tr("{label}: link it to a record, make a new one, or leave it out.", label=label)})
             continue
         if decision == "link" and not item.get("asset_uid"):
-            missing.append({"item": item["id"], "field": "asset_uid", "message": f"{label}: choose the record."})
+            missing.append({"item": item["id"], "field": "asset_uid", "message": tr("{label}: choose the record.", label=label)})
             continue
         if decision == "create":
             to_create += 1
             for f in REQUIRED_NEW:
                 if not _value(item, f):
-                    missing.append({"item": item["id"], "field": f, "message": f"{label}: say its {f}."})
+                    missing.append({"item": item["id"], "field": f, "message": tr("{label}: say its type.", label=label) if f == "type"
+                                    else tr("{label}: say its name.", label=label) if f == "name" else f"{label}: say its {f}."})
             strong = [x for x in item.get("duplicates") or [] if x["strength"] in ("strong", "medium")]
             if strong and not item.get("duplicate_checked"):
                 missing.append({"item": item["id"], "field": "duplicate",
-                                "message": f"{label} may already be {strong[0]['key'] or strong[0]['name']} "
-                                           f"({strong[0]['why']}): link it, or say it is another one."})
+                                "message": tr("{label} may already be {record} ({why}): link it, or say it is another one.",
+                                              label=label, record=strong[0]["key"] or strong[0]["name"], why=strong[0]["why"])})
         start, height = _value(item, "start_u"), _value(item, "height_u")
         if start is None:
             missing.append({"item": item["id"], "field": "start_u",
-                            "message": f"{label}: its lowest unit was not read — type it."})
+                            "message": tr("{label}: its lowest unit was not read — type it.", label=label)})
             continue
         if height is None:
             missing.append({"item": item["id"], "field": "height_u",
-                            "message": f"{label}: how many units it takes was not read — type it."})
+                            "message": tr("{label}: how many units it takes was not read — type it.", label=label)})
             continue
         key = item.get("asset_uid") or f"new:{item['id']}"
         names[key] = label
@@ -841,8 +845,8 @@ def review(db: Session, workspace_id: str, uid: str) -> dict:
         slots.append(racks.Slot(uid=f"census:{item['id']}", asset_uid=key, kind="device", start_u=int(start),
                                 height_u=int(height), face=_value(item, "face") or "front"))
         at = (f"U{start}" + (f"–U{int(start) + int(height) - 1}" if int(height) > 1 else "")
-              + f" {_value(item, 'face') or 'front'}")
-        changes.append(f"{label}: stays at {at}" if _unchanged(was.get(key), item) else f"{label}: {at}")
+              + f" {racks.side_name(_value(item, 'face') or 'front')}")
+        changes.append(tr("{label}: stays at {at}", label=label, at=at) if _unchanged(was.get(key), item) else f"{label}: {at}")
     for s in slots:
         if s.asset_uid and s.asset_uid not in names:
             a = db.get(Asset, s.asset_uid)

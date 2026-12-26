@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.i18n import tr
 from app.auth import get_identity, require_permission
 from app.db import get_db
 from app.models.attachment import Attachment
@@ -57,7 +58,7 @@ def request_type_form(site_id: str, uid: str, identity=Depends(get_identity), db
     portal.portal_site(db, user, site_id)
     svc, rt = portal.find_request_type(db, site_id, uid)
     if not portal.usable(db, svc, rt):
-        raise portal.problem(404, "not_found", "Request type not found")
+        raise portal.problem(404, "not_found", tr("Request type not found"))
     out = portal.request_type_out(db, rt, with_form=True)
     out["service"] = {"uid": svc.uid, "name": svc.name, "description": svc.description, "hours": svc.hours,
                       "contact": svc.contact, "category": svc.category}
@@ -75,7 +76,7 @@ def route_preview(site_id: str, body: PortalPreviewIn, identity=Depends(get_iden
     user = portal.requester_of(identity)
     _, _, origins = portal.portal_site(db, user, site_id)
     if body.origin_workspace_id and body.origin_workspace_id not in {w.id for w in origins}:
-        raise portal.problem(422, "origin", "Choose where you are reporting from among your workspaces at this site.")
+        raise portal.problem(422, "origin", tr("Choose where you are reporting from among your workspaces at this site."))
     preview = portal.route(db, site_id, body.request_type_uid)
     # What a requester needs to review: the service and team by name, not the destination's internals.
     return {k: preview[k] for k in ("request_type_uid", "request_type_name", "service_name", "team_name",
@@ -95,7 +96,7 @@ async def submit_request(site_id: str, request: Request, payload: str = Form(...
         data = json.loads(payload)
         assert isinstance(data, dict)
     except (ValueError, AssertionError):
-        raise portal.problem(422, "payload", "payload must be a JSON object")
+        raise portal.problem(422, "payload", tr("payload must be a JSON object"))
     loaded = [(f.filename or "file", f.content_type, await f.read()) for f in files or []]
     try:
         created_request, created = portal.submit(db, user, site_id, data, loaded)
@@ -155,12 +156,12 @@ async def add_file_to_my_request(site_id: str, uid: str, file: UploadFile, ident
     user = portal.requester_of(identity, write=True)
     request, issue = portal.owned(db, user, site_id, uid)
     if portal._restricted_for(db, user, issue):
-        raise portal.problem(403, "restricted", "This request is handled confidentially.")
+        raise portal.problem(403, "restricted", tr("This request is handled confidentially."))
     contents = await file.read()
     portal.check_files([(file.filename or "file", file.content_type, contents)])
     existing = db.scalars(select(Attachment).where(Attachment.issue_uid == issue.uid)).all()
     if len([a for a in existing if a.author == user.id]) >= portal.MAX_FILES * 3:
-        raise portal.problem(422, "too_many_files", "This request has as many of your files as it can take.")
+        raise portal.problem(422, "too_many_files", tr("This request has as many of your files as it can take."))
     attachment = portal.store_file(issue, contents, file.filename or "file", file.content_type, user.id, "requester")
     db.add(attachment)
     request.public_activity_at = request.requester_seen_at = portal.now()
@@ -181,10 +182,10 @@ def download_my_request_file(site_id: str, uid: str, attachment_uid: str, identi
     attachment = db.get(Attachment, attachment_uid)
     if attachment is None or attachment.issue_uid != issue.uid or attachment.audience != "requester" \
             or portal._restricted_for(db, user, issue):
-        raise portal.problem(404, "not_found", "File not found")
+        raise portal.problem(404, "not_found", tr("File not found"))
     import os
     if not os.path.exists(attachment.storage_path):
-        raise portal.problem(404, "not_found", "File not found")
+        raise portal.problem(404, "not_found", tr("File not found"))
     return FileResponse(attachment.storage_path, filename=attachment.filename,
                         media_type=attachment.mime_type or "application/octet-stream")
 
@@ -238,9 +239,9 @@ def assist(site_id: str, body: PortalAssistIn, identity=Depends(get_identity), d
     user = portal.requester_of(identity)
     site, settings, origins = portal.portal_site(db, user, site_id)
     if not settings or not settings.assistance:
-        raise portal.problem(404, "not_found", "Assistance is not offered on this portal.")
+        raise portal.problem(404, "not_found", tr("Assistance is not offered on this portal."))
     if body.origin_workspace_id not in {w.id for w in origins}:
-        raise portal.problem(422, "origin", "Choose where you are reporting from among your workspaces at this site.")
+        raise portal.problem(422, "origin", tr("Choose where you are reporting from among your workspaces at this site."))
     return portal_assist.assist(db, user, site, settings, body.origin_workspace_id, body.text, body.use_ai)
 
 
@@ -297,16 +298,16 @@ def _desk(db: Session, site_id: str) -> dict:
 def _service(db: Session, site_id: str, uid: str) -> ServiceOffering:
     svc = db.get(ServiceOffering, uid)
     if svc is None or svc.site_id != site_id:
-        raise portal.problem(404, "not_found", "Service not found")
+        raise portal.problem(404, "not_found", tr("Service not found"))
     return svc
 
 
 def _unique_slug(db: Session, model, scope_col, scope: str, wanted: str, own_uid: Optional[str] = None) -> str:
     if not portal.SLUG.match(wanted):
-        raise portal.problem(422, "slug", "A short name uses lower-case letters, digits and dashes.")
+        raise portal.problem(422, "slug", tr("A short name uses lower-case letters, digits and dashes."))
     clash = db.scalar(select(model).where(scope_col == scope, model.slug == wanted))
     if clash is not None and clash.uid != own_uid:
-        raise portal.problem(409, "slug_taken", f"{wanted} is already used here.")
+        raise portal.problem(409, "slug_taken", tr("{wanted} is already used here.", wanted=wanted))
     return wanted
 
 
@@ -357,8 +358,7 @@ def put_service_desk_settings(site_id: str, body: PortalSettingsIn, identity=Dep
         if not portal.usable(db, svc, rt):
             db.rollback()
             problems = portal.request_type_problems(db, svc, rt) if svc and rt else []
-            raise portal.problem(422, "helpdesk_required", "Before opening the portal, choose a published helpdesk "
-                                 "request type for \"I'm not sure\".", problems=problems)
+            raise portal.problem(422, "helpdesk_required", tr("Before opening the portal, choose a published helpdesk request type for \"I'm not sure\"."), problems=problems)
     for k, v in body.model_dump().items():
         setattr(settings, k, (v.strip() or None) if isinstance(v, str) else v)
     settings.updated_by = user.id
@@ -413,10 +413,9 @@ def authorize_service(site_id: str, uid: str, identity=Depends(get_identity), db
     from app.auth import OidcIdentity
     svc = _service(db, site_id, uid)
     if not isinstance(identity, OidcIdentity) or identity.token is not None:
-        raise portal.problem(403, "forbidden", "Authorise a destination while signed in.")
+        raise portal.problem(403, "forbidden", tr("Authorise a destination while signed in."))
     if not portal.may_authorize_destination(db, identity.user, svc.provider_workspace_id):
-        raise portal.problem(403, "destination_authority", "Only someone who manages the destination workspace's "
-                             "access, or an installation administrator, can authorise tickets into it.")
+        raise portal.problem(403, "destination_authority", tr("Only someone who manages the destination workspace's access, or an installation administrator, can authorise tickets into it."))
     svc.authorized_by, svc.authorized_at = identity.user.id, portal.now()
     portal.bump(svc)
     db.commit()
@@ -432,7 +431,7 @@ def revoke_service_authorization(site_id: str, uid: str, identity=Depends(get_id
     if not isinstance(identity, OidcIdentity) or not (
             portal.may_authorize_destination(db, identity.user, svc.provider_workspace_id)
             or portal.may_manage_user(db, identity.user, site_id)):
-        raise portal.problem(403, "forbidden", "Not permitted")
+        raise portal.problem(403, "forbidden", tr("Not permitted"))
     svc.authorized_by, svc.authorized_at, svc.active = None, None, False
     portal.bump(svc)
     db.commit()
@@ -466,21 +465,21 @@ def publish_service(site_id: str, uid: str, identity=Depends(get_identity), db: 
         if not portal.may_authorize_destination(db, user, svc.provider_workspace_id):
             ws = db.get(Workspace, svc.provider_workspace_id)
             raise portal.problem(403, "destination_authority",
-                                 f"Tickets into {ws.name if ws else svc.provider_workspace_id} need the authorisation "
-                                 "of someone who manages that workspace's access (or an installation administrator): "
-                                 "ask them to authorise this service, then publish it.")
+                                 tr("Tickets into {workspace} need the authorisation of someone who manages that workspace's access "
+                                    "(or an installation administrator): ask them to authorise this service, then "
+                                    "publish it.", workspace=ws.name if ws else svc.provider_workspace_id))
         svc.authorized_by, svc.authorized_at = user.id, portal.now()
         db.flush()
     problems = portal.service_problems(db, svc)
     types = db.scalars(select(ServiceRequestType).where(ServiceRequestType.service_uid == svc.uid,
                                                         ServiceRequestType.active.is_(True))).all()
     if not types:
-        problems.append("Add at least one request type first.")
+        problems.append(tr("Add at least one request type first."))
     for rt in types:
         problems += [p for p in portal.request_type_problems(db, svc, rt) if p not in problems]
     if problems:
         db.rollback()
-        raise portal.problem(422, "not_publishable", "This service cannot take requests yet.", problems=problems)
+        raise portal.problem(422, "not_publishable", tr("This service cannot take requests yet."), problems=problems)
     svc.active = True
     portal.bump(svc)
     db.commit()
@@ -495,8 +494,7 @@ def unpublish_service(site_id: str, uid: str, identity=Depends(get_identity), db
     settings = db.get(SiteServiceSettings, site_id)
     helpdesk = portal.helpdesk_type(db, settings)
     if settings and settings.enabled and helpdesk and helpdesk.service_uid == svc.uid:
-        raise portal.problem(409, "helpdesk_in_use", "This is the open portal's helpdesk: choose another helpdesk, "
-                             "or close the portal, first.")
+        raise portal.problem(409, "helpdesk_in_use", tr("This is the open portal's helpdesk: choose another helpdesk, or close the portal, first."))
     svc.active = False
     portal.bump(svc)
     db.commit()
@@ -512,12 +510,12 @@ def _apply_request_type(db: Session, svc: ServiceOffering, rt: ServiceRequestTyp
     if rt.schema_uid:
         schema = db.get(Schema, rt.schema_uid)
         if schema is None or schema.applies_to != "tickets":
-            raise portal.problem(422, "ticket_type", "Choose a ticket type.")
+            raise portal.problem(422, "ticket_type", tr("Choose a ticket type."))
         problems = portal.field_problems(db, schema, rt.fields)
         if problems:
             raise portal.problem(422, "fields", problems[0], problems=problems)
     elif rt.fields:
-        raise portal.problem(422, "fields", "Requester fields come from a ticket type: choose one first.")
+        raise portal.problem(422, "fields", tr("Requester fields come from a ticket type: choose one first."))
 
 
 @admin_router.post("/{site_id}/service-desk/services/{uid}/request-types", status_code=201)
@@ -540,8 +538,7 @@ def update_request_type(site_id: str, uid: str, body: PortalRequestTypeIn, ident
     svc, rt = portal.find_request_type(db, site_id, uid)
     settings = db.get(SiteServiceSettings, site_id)
     if not body.active and settings and settings.enabled and settings.helpdesk_request_type_uid == rt.uid:
-        raise portal.problem(409, "helpdesk_in_use", "This is the open portal's helpdesk: choose another helpdesk, "
-                             "or close the portal, first.")
+        raise portal.problem(409, "helpdesk_in_use", tr("This is the open portal's helpdesk: choose another helpdesk, or close the portal, first."))
     _apply_request_type(db, svc, rt, body)
     portal.bump(rt)
     db.commit()

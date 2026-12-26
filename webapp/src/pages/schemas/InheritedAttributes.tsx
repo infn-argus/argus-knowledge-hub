@@ -1,4 +1,5 @@
 import { AppSchema, SchemaAttribute } from "../../api/types";
+import { builtIn, tr, word } from "../../i18n";
 
 interface Inherited { attr: SchemaAttribute; from: string }
 
@@ -53,23 +54,23 @@ export function InheritedAttributes({ parentUid, schemas }: { parentUid: string 
   const groups = chain.map((s) => ({ name: s.name, attrs: items.filter((i) => i.from === s.name).map((i) => i.attr) }))
     .filter((g) => g.attrs.length);
   return (
-    <section aria-label="Inherited attributes" className="mt-3 rounded border border-slate-200 bg-slate-50 p-3">
+    <section aria-label={tr("Inherited attributes")} className="mt-3 rounded border border-slate-200 bg-slate-50 p-3">
       <p className="text-xs font-semibold uppercase text-slate-500">
-        Inherited from {chain[0].name} ({items.length})
+        {tr("Inherited from {name} ({n})", { name: builtIn(chain[0].name), n: items.length })}
       </p>
       {items.length === 0 ? (
-        <p className="mt-1 text-xs text-slate-500">{chain[0].name} and the types above it add no attribute.</p>
+        <p className="mt-1 text-xs text-slate-500">{tr("{name} and the types above it add no attribute.", { name: builtIn(chain[0].name) })}</p>
       ) : (
         <div className="mt-2 space-y-2">
           {groups.map((g) => (
             <div key={g.name}>
-              <p className="text-xs text-slate-600">from <span className="font-medium">{g.name}</span></p>
+              <p className="text-xs text-slate-600">{tr("from")}{" "}<span className="font-medium">{builtIn(g.name)}</span></p>
               <ul className="mt-0.5 flex flex-wrap gap-1">
                 {g.attrs.map((a) => (
-                  <li key={a.key ?? a.name} title={a.description ?? undefined}
+                  <li key={a.key ?? a.name} title={a.description ? builtIn(a.description) : undefined}
                       className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700">
-                    {a.name} <span className="text-slate-400">· {a.type}{a.unit ? ` · ${a.unit}` : ""}</span>
-                    {a.required && <span className="ml-1 text-amber-700">required</span>}
+                    {builtIn(a.name)} <span className="text-slate-400">· {word(a.type)}{a.unit ? ` · ${a.unit}` : ""}</span>
+                    {a.required && <span className="ml-1 text-amber-700">{tr("required")}</span>}
                   </li>
                 ))}
               </ul>

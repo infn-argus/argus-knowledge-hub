@@ -123,7 +123,7 @@ def test_a_pull_request_waits_for_the_person_and_then_opens_as_a_draft(world, ch
     assert "propose_ioc_pull_request" in sent[0]["tools"]
     proposal = next(e["action"] for e in evs if e["type"] == "proposal")
     assert proposal["kind"] == "pull_request" and proposal["status"] == "proposed"
-    assert "ibek-templates" in proposal["summary"] and "1 file" in proposal["summary"]
+    assert "ibek-templates" in proposal["summary"] and "files: 1" in proposal["summary"]
     assert github == []                                                  # nothing has left ARGUS yet
 
     cid = evs[0]["id"]

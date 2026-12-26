@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, packagesApi, type UpgradeEverywhereResult } from "../../api/client";
 import { PackageManager } from "../workspace/Packages";
+import { tr, trn } from "../../i18n";
 
 function problem(e: unknown): string {
   if (e instanceof ApiError) {
@@ -10,15 +11,15 @@ function problem(e: unknown): string {
     if (d && typeof d === "object" && "error" in d) return String((d as { error: string }).error);
     if (typeof d === "string") return d;
   }
-  return "It could not be done.";
+  return tr("It could not be done.");
 }
 
 const STATUS: Record<string, { label: string; tone: string }> = {
-  ready: { label: "ready — no decision to make", tone: "text-emerald-700" },
-  upgraded: { label: "upgraded", tone: "text-emerald-700" },
-  after_catalogue: { label: "after its shared catalogue", tone: "text-slate-600" },
-  needs_decisions: { label: "needs decisions — upgrade it on its own", tone: "text-amber-800" },
-  refused: { label: "refused", tone: "text-red-700" },
+  ready: { label: tr("ready — no decision to make"), tone: "text-emerald-700" },
+  upgraded: { label: tr("upgraded"), tone: "text-emerald-700" },
+  after_catalogue: { label: tr("after its shared catalogue"), tone: "text-slate-600" },
+  needs_decisions: { label: tr("needs decisions — upgrade it on its own"), tone: "text-amber-800" },
+  refused: { label: tr("refused"), tone: "text-red-700" },
 };
 
 /** One package behind in some workspaces: preview the upgrade everywhere, then apply it where no decision is
@@ -46,12 +47,12 @@ function Everywhere({ id, name, version, behind, onOpen }: {
           <span className="font-medium text-slate-900">{name}</span>{" "}
           <span className="font-mono text-xs text-slate-500">{id} {version}</span>
           <p className="text-xs text-slate-500">
-            Behind in {behind.length} workspace{behind.length === 1 ? "" : "s"}: {behind.join(", ")}
+            {trn(behind.length, "Behind in {n} workspace: {behind}", "Behind in {n} workspaces: {behind}", { behind: behind.join(", ") })}
           </p>
         </div>
         <button type="button" disabled={preview.isPending || apply.isPending} onClick={() => preview.mutate()}
                 className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50 disabled:opacity-50">
-          {preview.isPending ? "Working it out…" : "Preview upgrade everywhere"}
+          {preview.isPending ? tr("Working it out…") : tr("Preview upgrade everywhere")}
         </button>
       </div>
       {preview.isError && <p className="mt-2 text-sm text-red-600">{problem(preview.error)}</p>}
@@ -69,8 +70,8 @@ function Everywhere({ id, name, version, behind, onOpen }: {
                 </span>
                 {(w.steps ?? []).filter((s) => s.package_id !== id).length > 0 && (
                   <span className="text-xs text-slate-500">
-                    with {(w.steps ?? []).filter((s) => s.package_id !== id)
-                      .map((s) => `${s.package_id} ${s.version}`).join(", ")}
+                    {tr("with {value}", { value: (w.steps ?? []).filter((s) => s.package_id !== id)
+                      .map((s) => `${s.package_id} ${s.version}`).join(", ") })}
                   </span>
                 )}
                 {w.error && <span className="basis-full text-xs text-red-700">{w.error}</span>}
@@ -80,7 +81,7 @@ function Everywhere({ id, name, version, behind, onOpen }: {
           {!applied && ready > 0 && (
             <button type="button" disabled={apply.isPending} onClick={() => apply.mutate()}
                     className="rounded bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
-              {apply.isPending ? "Upgrading…" : `Upgrade ${ready} workspace${ready === 1 ? "" : "s"}`}
+              {apply.isPending ? tr("Upgrading…") : trn(ready, "Upgrade {n} workspace", "Upgrade {n} workspaces")}
             </button>
           )}
           {apply.isError && <p className="text-sm text-red-600">{problem(apply.error)}</p>}
@@ -109,35 +110,33 @@ export function AdminPackagesPage() {
   return (
     <div className="max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Packages</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Packages")}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          The template packages of every workspace. Upgrade a package everywhere it is behind, or open a
-          workspace to upgrade, go back to a version it had, or add a package — each previewed first.
+          {tr("The template packages of every workspace. Upgrade a package everywhere it is behind, or open a workspace to upgrade, go back to a version it had, or add a package — each previewed first.")}
         </p>
       </div>
       {every.isError && <p className="text-sm text-red-600">{problem(every.error)}</p>}
-      {every.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+      {every.isLoading && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
 
       {every.data && (
-        <section aria-label="Upgrades available">
-          <h2 className="mb-2 text-sm font-semibold text-slate-900">Upgrades available</h2>
+        <section aria-label={tr("Upgrades available")}>
+          <h2 className="mb-2 text-sm font-semibold text-slate-900">{tr("Upgrades available")}</h2>
           {behind.length === 0
-            ? <p className="text-sm text-slate-500">Every workspace has the version of each package this installation ships.</p>
+            ? <p className="text-sm text-slate-500">{tr("Every workspace has the version of each package this installation ships.")}</p>
             : <ul className="space-y-2">
                 {behind.map((p) => <Everywhere key={p.id} {...p} onOpen={openWorkspace} />)}
               </ul>}
           <p className="mt-2 text-xs text-slate-500">
-            Shared catalogues are upgraded before the workspaces that hang from them. A workspace whose upgrade
-            needs a decision is left as it is: open it and decide there.
+            {tr("Shared catalogues are upgraded before the workspaces that hang from them. A workspace whose upgrade needs a decision is left as it is: open it and decide there.")}
           </p>
         </section>
       )}
 
       {every.data && (
-        <section aria-label="Workspaces">
+        <section aria-label={tr("Workspaces")}>
           <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-900">Workspaces</h2>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a workspace"
+            <h2 className="text-sm font-semibold text-slate-900">{tr("Workspaces")}</h2>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Find a workspace")}
                    className="w-56 rounded border border-slate-300 px-2 py-1 text-sm" />
           </div>
           <ul className="divide-y divide-slate-100 rounded border border-slate-200 bg-white">
@@ -153,8 +152,8 @@ export function AdminPackagesPage() {
                       <span className="font-mono text-xs text-slate-400">{w.id}</span>
                     </span>
                     <span className="text-xs text-slate-500">
-                      {w.packages.length} package{w.packages.length === 1 ? "" : "s"}
-                      {upgrades > 0 && <span className="ml-2 text-amber-700">{upgrades} upgrade{upgrades === 1 ? "" : "s"}</span>}
+                      {trn(w.packages.length, "{n} package", "{n} packages")}
+                      {upgrades > 0 && <span className="ml-2 text-amber-700">{trn(upgrades, "{n} upgrade", "{n} upgrades")}</span>}
                       <span className="ml-2" aria-hidden>{isOpen ? "▾" : "▸"}</span>
                     </span>
                   </button>
@@ -163,7 +162,7 @@ export function AdminPackagesPage() {
                       <PackageManager workspaceId={w.id} compact />
                       <Link to={`/workspaces/${encodeURIComponent(w.id)}/packages`}
                             className="mt-2 inline-block text-xs text-sky-800 underline">
-                        Its packages page, with checksums and history
+                        {tr("Its packages page, with checksums and history")}
                       </Link>
                     </div>
                   )}

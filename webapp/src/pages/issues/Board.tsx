@@ -6,6 +6,7 @@ import { Issue } from "../../api/types";
 import { PriorityBadge, SearchBox, ViewSwitch } from "../../components/browse/Browse";
 import { typeFamily } from "../../components/browse/TypeExplorer";
 import { QueueFilters, ticketMatches, useTicketFilters } from "./List";
+import { builtIn, tr, word } from "../../i18n";
 
 const STATE_ORDER = ["new", "in_progress", "pending", "resolved", "closed"];
 
@@ -61,14 +62,14 @@ export function IssueBoard() {
 
   const labelFor = (key: string, value: string | null) => {
     if (groupBy === "state") {
-      return statusOptions.find((o) => o.id === key)?.value ?? key;
+      return builtIn(statusOptions.find((o) => o.id === key)?.value ?? key);
     }
     if (groupBy === "priority") {
       return value === null
-        ? "No priority"
-        : priorityOptions.find((o) => o.id === key)?.value ?? key;
+        ? tr("No priority")
+        : word(priorityOptions.find((o) => o.id === key)?.value ?? key);
     }
-    if (value === null) return "Unassigned";
+    if (value === null) return tr("Unassigned");
     const member = members.data?.find((m) => m.user_id === key);
     return member?.name || member?.email || key;
   };
@@ -111,48 +112,48 @@ export function IssueBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [issues.data, groupBy, typeFilter, f.q, f.assignee, f.service, f.team, priorityOptions, statusOptions, members.data, schemas.data]);
 
-  if (issues.isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (issues.isLoading) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Tickets</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Tickets")}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {groupBy === "state"
-              ? "Drag a ticket to another column to change its state."
-              : "Grouped for viewing — drag to move only when grouped by state."}
+              ? tr("Drag a ticket to another column to change its state.")
+              : tr("Grouped for viewing — drag to move only when grouped by state.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <SearchBox value={f.q} onChange={(v) => f.set({ q: v })} label="Search tickets" placeholder="Search by title…" />
+          <SearchBox value={f.q} onChange={(v) => f.set({ q: v })} label={tr("Search tickets")} placeholder={tr("Search by title…")} />
           <QueueFilters f={f} queues={queues.data} />
           <select
-            aria-label="Ticket type"
+            aria-label={tr("Ticket type")}
             value={typeFilter}
             onChange={(e) => f.set({ type: e.target.value })}
             className="rounded border border-slate-300 px-2 py-1.5 text-sm"
           >
-            <option value="">All ticket types</option>
+            <option value="">{tr("All ticket types")}</option>
             {ticketTypes.map((t) => (
               <option key={t.uid} value={t.uid}>
-                {t.name}
+                {builtIn(t.name)}
               </option>
             ))}
           </select>
           <select
-            aria-label="Group by"
+            aria-label={tr("Group by")}
             value={groupBy}
             onChange={(e) => setGroupBy(e.target.value as GroupBy)}
             className="rounded border border-slate-300 px-2 py-1.5 text-sm"
           >
-            <option value="state">Group by state</option>
-            <option value="priority">Group by priority</option>
-            <option value="assignee">Group by assignee</option>
+            <option value="state">{tr("Group by state")}</option>
+            <option value="priority">{tr("Group by priority")}</option>
+            <option value="assignee">{tr("Group by assignee")}</option>
           </select>
           <ViewSwitch views={[
-            { label: "List", to: "/tickets", current: false },
-            { label: "Board", to: "/tickets/board", current: true },
+            { label: tr("List"), to: "/tickets", current: false },
+            { label: tr("Board"), to: "/tickets/board", current: true },
           ]} />
         </div>
       </div>
@@ -228,7 +229,7 @@ export function IssueBoard() {
                   </Link>
                 ))}
                 {items.length === 0 && (
-                  <p className="px-1 py-4 text-center text-xs text-slate-400">Nothing here</p>
+                  <p className="px-1 py-4 text-center text-xs text-slate-400">{tr("Nothing here")}</p>
                 )}
               </div>
             </div>
@@ -237,7 +238,7 @@ export function IssueBoard() {
       </div>
 
       <p className="shrink-0 text-xs text-slate-400">
-        Moving a ticket changes it here only — nothing is written back to Jira.
+        {tr("Moving a ticket changes it here only — nothing is written back to Jira.")}
       </p>
     </div>
   );

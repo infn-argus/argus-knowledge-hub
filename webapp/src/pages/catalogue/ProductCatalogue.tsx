@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { catalogueCollectionsApi, glpiMatchesApi, workspacesApi, type CatalogueDomainNode, type GlpiMatchReport } from "../../api/client";
 import { problem } from "./catalogueText";
+import { Tr, tr, trn } from "../../i18n";
 
-const STATUS: Record<string, string> = { catalogue: "From a collection", local: "Local", retired: "Retired" };
+const STATUS: Record<string, string> = { catalogue: tr("From a collection"), local: tr("Local"), retired: tr("Retired") };
 
 function Facet({ label, value, counts, onChange, names }: {
   label: string; value: string; counts: Record<string, number> | undefined; onChange: (v: string) => void;
@@ -16,7 +17,7 @@ function Facet({ label, value, counts, onChange, names }: {
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)}
               className="mt-0.5 block w-44 rounded border border-slate-300 px-2 py-1 text-sm text-slate-900">
-        <option value="">All</option>
+        <option value="">{tr("All")}</option>
         {entries.map(([k, n]) => <option key={k} value={k === "—" ? "" : k}>{names?.[k] ?? k} ({n})</option>)}
       </select>
     </label>
@@ -30,39 +31,36 @@ export function GlpiMatches({ workspaceId }: { workspaceId?: string } = {}) {
   const run = useMutation({ mutationFn: () => glpiMatchesApi.run(workspaceId), onSuccess: setReport });
   const unmatched = report?.unmatched;
   return (
-    <section aria-label="GLPI devices" className="rounded border border-slate-200 bg-white p-3">
+    <section aria-label={tr("GLPI devices")} className="rounded border border-slate-200 bg-white p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">GLPI devices in {workspaceId ?? "this workspace"}</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{tr("GLPI devices in {workspaceId}", { workspaceId: workspaceId ?? tr("this workspace") })}</h2>
           <p className="text-xs text-slate-500">
-            Proposes the catalogue model GLPI's manufacturer and model name, for each device that has none. Each
-            proposal waits in the <Link to="/review" className="text-sky-800 underline">review queue</Link> until someone
-            accepts or rejects it.
+            <Tr text="Proposes the catalogue model GLPI's manufacturer and model name, for each device that has none. Each proposal waits in the <a>review queue</a> until someone accepts or rejects it." tags={{ a: (c) => <Link to="/review" className="text-sky-800 underline">{c}</Link> }} />
           </p>
         </div>
         <button type="button" disabled={run.isPending} onClick={() => run.mutate()}
                 className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50">
-          {run.isPending ? "Matching…" : "Propose models"}
+          {run.isPending ? tr("Matching…") : tr("Propose models")}
         </button>
       </div>
       {run.isError && <p className="mt-2 whitespace-pre-line text-sm text-red-600">{problem(run.error)}</p>}
       {report && (
         <div className="mt-2 space-y-1 text-sm">
           <p>
-            {report.proposals} proposal{report.proposals === 1 ? "" : "s"} ({report.exact} exact, {report.near} near)
-            {report.status === "unchanged" && " — the same as last time"}.
+            {trn(report.proposals, "{n} proposal ({exact} exact, {near} near)", "{n} proposals ({exact} exact, {near} near)", { exact: report.exact, near: report.near })}
+            {report.status === "unchanged" && " " + tr("— the same as last time")}.
           </p>
           {report.ambiguous.length > 0 && (
             <p className="text-amber-800">
-              Not proposed, two models fit equally:{" "}
-              {report.ambiguous.map((a) => `${a.manufacturer} ${a.model} (${a.candidates.join(" or ")})`).join("; ")}
+              {tr("Not proposed, two models fit equally: {value}", { value: report.ambiguous.map((a) => `${a.manufacturer} ${a.model} (${a.candidates.join(" or ")})`).join("; ") })}
             </p>
           )}
           {unmatched && unmatched.length > 0 && (
             <div>
-              <p className="text-slate-600">No catalogue model matches these — candidates for new entries:</p>
+              <p className="text-slate-600">{tr("No catalogue model matches these — candidates for new entries:")}</p>
               <ul className="text-xs text-slate-600">
-                {unmatched.map((u) => <li key={`${u.manufacturer}|${u.model}`}>{u.manufacturer} {u.model}: {u.units} unit{u.units === 1 ? "" : "s"}</li>)}
+                {unmatched.map((u) => <li key={`${u.manufacturer}|${u.model}`}>{trn(u.units, "{manufacturer} {model}: {n} unit", "{manufacturer} {model}: {n} units", { manufacturer: u.manufacturer, model: u.model })}</li>)}
               </ul>
             </div>
           )}
@@ -83,11 +81,11 @@ export function ModelNavigator({ nodes, domain, deviceClass, vendor, onPick }: {
     `flex w-full items-center justify-between gap-2 rounded px-1.5 py-0.5 text-left text-xs ${
       active ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`;
   return (
-    <nav aria-label="Models by domain" className="rounded border border-slate-200 bg-white p-2">
-      <p className="mb-1 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Domains</p>
+    <nav aria-label={tr("Models by domain")} className="rounded border border-slate-200 bg-white p-2">
+      <p className="mb-1 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tr("Domains")}</p>
       <button type="button" onClick={() => onPick({ domain: "", deviceClass: "", vendor: "" })}
               className={row(!domain && !deviceClass && !vendor)}>
-        <span>Every model</span>
+        <span>{tr("Every model")}</span>
       </button>
       <ul className="mt-0.5 space-y-px">
         {nodes.map((d) => {
@@ -95,7 +93,7 @@ export function ModelNavigator({ nodes, domain, deviceClass, vendor, onPick }: {
           return (
             <li key={d.domain}>
               <div className="flex items-center">
-                <button type="button" aria-label={`${isOpen ? "Close" : "Open"} ${d.name}`} onClick={() => toggle(d.domain)}
+                <button type="button" aria-label={isOpen ? tr("Close {name}", { name: d.name }) : tr("Open {name}", { name: d.name })} onClick={() => toggle(d.domain)}
                         className="w-4 shrink-0 text-xs text-slate-400">{isOpen ? "▾" : "▸"}</button>
                 <button type="button" onClick={() => { onPick({ domain: d.domain, deviceClass: "", vendor: "" }); setOpen((s) => new Set(s).add(d.domain)); }}
                         className={row(domain === d.domain && !deviceClass && !vendor)}>
@@ -152,41 +150,37 @@ export function ProductCataloguePage() {
     <div className="max-w-6xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Product catalogue</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Product catalogue")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            The Product Models every workspace can point at. A model from a collection carries its catalogue id;
-            a local one was made here, and can be proposed for a collection.
+            {tr("The Product Models every workspace can point at. A model from a collection carries its catalogue id; a local one was made here, and can be proposed for a collection.")}
           </p>
         </div>
         {(me.data?.is_admin || me.data?.catalogue_maintainer) && (
-          <Link to="/admin/catalogue" className="text-sm font-medium text-sky-800 underline">Collections and updates</Link>
+          <Link to="/admin/catalogue" className="text-sm font-medium text-sky-800 underline">{tr("Collections and updates")}</Link>
         )}
       </div>
 
       <div className="flex flex-wrap items-end gap-3 rounded border border-slate-200 bg-white p-3">
         <label className="text-xs text-slate-500">
-          Search
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, code, vendor, catalogue id"
+          {tr("Search")}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Name, code, vendor, catalogue id")}
                  className="mt-0.5 block w-64 rounded border border-slate-300 px-2 py-1 text-sm text-slate-900" />
         </label>
-        <Facet label="Device class" value={deviceClass} onChange={setDeviceClass} counts={found.data?.facets.device_class} />
-        <Facet label="Vendor" value={vendor} onChange={setVendor} counts={found.data?.facets.vendor} />
-        <Facet label="Source" value={status} onChange={setStatus} counts={found.data?.facets.status} names={STATUS} />
-        <Facet label="Collection" value={collection} onChange={setCollection} counts={found.data?.facets.collection} />
-        <Facet label="Domain" value={domain} onChange={setDomain} counts={found.data?.facets.domain}
+        <Facet label={tr("Device class")} value={deviceClass} onChange={setDeviceClass} counts={found.data?.facets.device_class} />
+        <Facet label={tr("Vendor")} value={vendor} onChange={setVendor} counts={found.data?.facets.vendor} />
+        <Facet label={tr("Source")} value={status} onChange={setStatus} counts={found.data?.facets.status} names={STATUS} />
+        <Facet label={tr("Collection")} value={collection} onChange={setCollection} counts={found.data?.facets.collection} />
+        <Facet label={tr("Domain")} value={domain} onChange={setDomain} counts={found.data?.facets.domain}
                names={found.data?.domain_names} />
       </div>
 
       {found.isError && (/no catalogue workspace/.test(problem(found.error)) ? (
         // A new installation has none yet: say what that means and where it is set, not only that it is missing.
         <div className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="no-catalogue">
-          No shared product catalogue yet. Vendors and product models live in one catalogue workspace that every
-          workspace reads; an administrator of the installation designates it in{" "}
-          <Link to="/admin/catalogue" className="font-medium underline">Administration → Catalogue</Link>. Until then,
-          models are recorded per workspace as text (manufacturer and model as written).
+          <Tr text="No shared product catalogue yet. Vendors and product models live in one catalogue workspace that every workspace reads; an administrator of the installation designates it in <a>Administration → Catalogue</a>. Until then, models are recorded per workspace as text (manufacturer and model as written)." tags={{ a: (c) => <Link to="/admin/catalogue" className="font-medium underline">{c}</Link> }} />
         </div>
       ) : <p className="whitespace-pre-line text-sm text-red-600">{problem(found.error)}</p>)}
-      {found.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+      {found.isLoading && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
       {found.data && (
         <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
           <div className="md:sticky md:top-2 md:self-start">
@@ -194,23 +188,23 @@ export function ProductCataloguePage() {
                             onPick={(p) => { setDomain(p.domain); setDeviceClass(p.deviceClass); setVendor(p.vendor); }} />
           </div>
           <div className="min-w-0 space-y-2">
-          <p className="text-xs text-slate-500">{found.data.total} model{found.data.total === 1 ? "" : "s"}</p>
+          <p className="text-xs text-slate-500">{trn(found.data.total, "{n} model", "{n} models")}</p>
           <div className="overflow-x-auto">
           <table className="w-full rounded border border-slate-200 bg-white text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr><th className="px-3 py-2">Model</th><th className="px-3 py-2">Vendor</th>
-                <th className="px-3 py-2">Model code</th><th className="px-3 py-2">Device class</th>
-                <th className="px-3 py-2">Source</th><th className="px-3 py-2 text-right">Units</th></tr>
+              <tr><th className="px-3 py-2">{tr("Model")}</th><th className="px-3 py-2">{tr("Vendor")}</th>
+                <th className="px-3 py-2">{tr("Model code")}</th><th className="px-3 py-2">{tr("Device class")}</th>
+                <th className="px-3 py-2">{tr("Source")}</th><th className="px-3 py-2 text-right">{tr("Units")}</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {found.data.models.length === 0 && (
-                <tr><td colSpan={6} className="px-3 py-3 text-slate-500">No model matches.</td></tr>
+                <tr><td colSpan={6} className="px-3 py-3 text-slate-500">{tr("No model matches.")}</td></tr>
               )}
               {found.data.models.map((m) => (
                 <tr key={m.uid}>
                   <td className="px-3 py-2">
                     <Link to={`/catalogue/models/${m.uid}`} className="font-medium text-sky-800 hover:underline">{m.name}</Link>
-                    {m.review && <span className="ml-1 text-xs text-amber-700" title="Waiting for review">● review</span>}
+                    {m.review && <span className="ml-1 text-xs text-amber-700" title={tr("Waiting for review")}>{tr("● review")}</span>}
                     <span className="block font-mono text-xs text-slate-400">{m.key}</span>
                   </td>
                   <td className="px-3 py-2 text-slate-700">{m.vendor ?? "—"}</td>
@@ -220,8 +214,8 @@ export function ProductCataloguePage() {
                     {m.catalogue_id
                       ? <><span className="font-mono text-xs">{m.catalogue_id}</span>
                           <span className="block text-xs text-slate-500">{m.collection} {m.version}
-                            {m.status === "retired" && <span className="ml-1 text-red-700">retired</span>}</span></>
-                      : <span className="text-xs text-slate-500">{m.status === "retired" ? "retired" : "local"}</span>}
+                            {m.status === "retired" && <span className="ml-1 text-red-700">{tr("retired")}</span>}</span></>
+                      : <span className="text-xs text-slate-500">{m.status === "retired" ? tr("retired") : tr("local")}</span>}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{m.units}</td>
                 </tr>

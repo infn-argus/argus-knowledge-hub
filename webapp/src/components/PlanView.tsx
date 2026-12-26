@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { CircleMarker, ImageOverlay, MapContainer, Marker, Polygon, Polyline, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import { indoorApi } from "../api/client";
+import { tr } from "../i18n";
 
 /** The plan's picture, fetched signed in; the URL is let go when the plan is no longer shown. `width`: pixels enough
  *  for where it is shown (a preview, a map from afar); left out, the picture as it is. */
@@ -89,7 +90,7 @@ function Fit({ width, height, focus }: { width: number; height: number; focus?: 
 /** True north on a plan placed on the map: an arrow turned as the drawing has north. */
 export function NorthArrow({ deg, className = "" }: { deg: number; className?: string }) {
   return (
-    <div role="img" aria-label={`North: ${Math.round(deg)}° clockwise from the plan's top`} title="True north"
+    <div role="img" aria-label={tr("North: {Math}° clockwise from the plan's top", { Math: Math.round(deg) })} title={tr("True north")}
          className={`pointer-events-none flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white/90 shadow-sm ${className}`}>
       <svg viewBox="-12 -12 24 24" width="30" height="30" style={{ transform: `rotate(${deg}deg)` }} aria-hidden="true">
         <polygon points="0,-10 5,4 0,1 -5,4" fill="#dc2626" />
@@ -119,7 +120,7 @@ export function PlanView({ planUid, width, height, pins = [], lines = [], shapes
   return (
     <div className={`${className} relative isolate overflow-hidden rounded border border-slate-200 bg-slate-50`}>
       {northDeg != null && <NorthArrow deg={northDeg} className="absolute right-2 top-2 z-10" />}
-      {image.isError ? <p className="p-3 text-xs text-red-600">The plan could not be loaded.</p> : (
+      {image.isError ? <p className="p-3 text-xs text-red-600">{tr("The plan could not be loaded.")}</p> : (
         <MapContainer crs={L.CRS.Simple} bounds={bounds} minZoom={-6} maxZoom={4} zoomSnap={0.25} className="h-full w-full"
                       attributionControl={false}>
           <Fit width={width} height={height} focus={focus} />

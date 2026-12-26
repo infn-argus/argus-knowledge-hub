@@ -3,13 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { iconsApi } from "../api/client";
 import { useCurrentWorkspaceId } from "../api/useCurrentWorkspaceId";
 import { AuthenticatedImage } from "./AuthenticatedImage";
+import { tr } from "../i18n";
 
 /** Search-as-you-type over the shared icon library, each row showing a
  * thumbnail — the same interaction as RecordPicker, with pictures instead
  * of plain text since picking the wrong-looking icon is the whole risk. */
 export function IconPicker({
   onPick,
-  placeholder = "Search icons…",
+  placeholder = tr("Search icons…"),
 }: {
   onPick: (uid: string) => void;
   placeholder?: string;
@@ -63,12 +64,12 @@ export function IconPicker({
               <span className="text-slate-800">{i.name}</span>
               {i.is_global && (
                 <span className="ml-1 rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-700">
-                  global
+                  {tr("global")}
                 </span>
               )}
               {currentWorkspaceId && i.workspace_id !== currentWorkspaceId && (
                 <span className="ml-1 rounded bg-slate-100 px-1 py-0.5 text-[10px] text-slate-500">
-                  ws {i.workspace_id.slice(0, 8)}
+                  {tr("ws {workspace_id}", { workspace_id: i.workspace_id.slice(0, 8) })}
                 </span>
               )}
             </button>

@@ -5,11 +5,12 @@ import { jqlApi, type JqlEntity, type JqlResult } from "../../api/client";
 import { useShowKeys } from "../../api/displayPrefs";
 import { openInWorkspace } from "../../api/session";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
+import { Tr, locale, tr, word } from "../../i18n";
 
 const ENTITIES: { id: JqlEntity; label: string }[] = [
-  { id: "tickets", label: "Tickets" },
-  { id: "assets", label: "Equipment" },
-  { id: "documents", label: "Documents" },
+  { id: "tickets", label: tr("Tickets") },
+  { id: "assets", label: tr("Equipment") },
+  { id: "documents", label: tr("Documents") },
 ];
 
 const EXAMPLES: Record<JqlEntity, string[]> = {
@@ -90,10 +91,9 @@ export function AdvancedSearch() {
   return (
     <div className="max-w-6xl space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Advanced query</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Advanced query")}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Fields, operators and functions, written as Jira's searches are, so a query copied from Jira works here.
-          Without <code>project = …</code> a query searches this workspace and what is shared with every workspace.
+          <Tr text="Fields, operators and functions, written as Jira's searches are, so a query copied from Jira works here. Without <c>project = …</c> a query searches this workspace and what is shared with every workspace." tags={{ c: (c) => <code>{c}</code> }} />
         </p>
       </div>
 
@@ -125,11 +125,11 @@ export function AdvancedSearch() {
         )}
         <div className="flex items-center gap-3">
           <button type="submit" className="rounded bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800">
-            Search
+            {tr("Search")}
           </button>
-          <span className="text-xs text-slate-400">Ctrl/⌘ + Enter</span>
+          <span className="text-xs text-slate-400">{tr("Ctrl/⌘ + Enter")}</span>
           <button type="button" onClick={() => setShowFields(!showFields)} className="ml-auto text-xs text-indigo-700 hover:underline">
-            {showFields ? "Hide" : "Show"} fields and syntax
+            {showFields ? tr("Hide fields and syntax") : tr("Show fields and syntax")}
           </button>
         </div>
       </form>
@@ -137,21 +137,21 @@ export function AdvancedSearch() {
       {showFields && (
         <div className="grid gap-4 rounded border border-slate-200 bg-white p-4 text-sm md:grid-cols-2">
           <div>
-            <h2 className="mb-2 font-semibold text-slate-900">Fields of {ENTITIES.find((x) => x.id === entity)?.label.toLowerCase()}</h2>
+            <h2 className="mb-2 font-semibold text-slate-900">{tr("Fields of {label}", { label: ENTITIES.find((x) => x.id === entity)?.label.toLowerCase() })}</h2>
             <ul className="space-y-0.5">
               {(fields.data?.[entity] ?? []).map((f) => (
                 <li key={f.field}><code className="text-indigo-800">{f.field}</code> <span className="text-slate-500">— {f.help}</span></li>
               ))}
-              <li className="text-slate-500">Any other name is an attribute: <code>serial</code>, <code>cf[voltage_max]</code>, <code>"Field name"</code>.</li>
+              <li className="text-slate-500"><Tr text={"Any other name is an attribute: <c>serial</c>, <c>cf[voltage_max]</c>, <c>\"Field name\"</c>."} tags={{ c: (c) => <code>{c}</code> }} /></li>
             </ul>
           </div>
           <div className="space-y-1 text-slate-600">
-            <h2 className="mb-2 font-semibold text-slate-900">Syntax</h2>
+            <h2 className="mb-2 font-semibold text-slate-900">{tr("Syntax")}</h2>
             <p><code>= != ~ !~ &gt; &gt;= &lt; &lt;=</code>, <code>IN (a, b)</code>, <code>NOT IN</code>, <code>IS EMPTY</code>, <code>IS NOT EMPTY</code></p>
-            <p><code>AND</code>, <code>OR</code>, <code>NOT</code>, parentheses, then <code>ORDER BY field ASC|DESC, …</code></p>
-            <p>Dates: <code>2026-10-01</code>, <code>"2026-10-01 14:00"</code>, <code>-7d</code>, <code>-2w</code>, <code>-4h</code></p>
-            <p>Functions: <code>currentUser()</code>, <code>now()</code>, <code>startOfDay(-1)</code>, <code>endOfWeek()</code>, <code>startOfMonth("-1M")</code>, <code>startOfYear()</code></p>
-            <p><code>~</code> contains every word; <code>text ~</code> searches everything written.</p>
+            <p><Tr text="<c>AND</c>, <c>OR</c>, <c>NOT</c>, parentheses, then <c>ORDER BY field ASC|DESC, …</c>" tags={{ c: (c) => <code>{c}</code> }} /></p>
+            <p><Tr text="Dates: <c/>, <c2/>, <c3/>, <c4/>," tags={{ c: () => <code>2026-10-01</code>, c2: () => <code>"2026-10-01 14:00"</code>, c3: () => <code>-7d</code>, c4: () => <code>-2w</code> }} />{" "}<code>-4h</code></p>
+            <p><Tr text={"Functions: <c>currentUser()</c>, <c>now()</c>, <c>startOfDay(-1)</c>, <c>endOfWeek()</c>, <c>startOfMonth(\"-1M\")</c>, <c>startOfYear()</c>"} tags={{ c: (c) => <code>{c}</code> }} /></p>
+            <p><code>~</code>{" "}<Tr text="contains every word; <c>text ~</c> searches everything written." tags={{ c: (c) => <code>{c}</code> }} /></p>
           </div>
         </div>
       )}
@@ -159,7 +159,7 @@ export function AdvancedSearch() {
       {!params.has("jql") && (
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <h2 className="mb-1 text-sm font-semibold text-slate-900">Examples</h2>
+            <h2 className="mb-1 text-sm font-semibold text-slate-900">{tr("Examples")}</h2>
             <ul className="space-y-1">
               {EXAMPLES[entity].map((x) => (
                 <li key={x}><button type="button" onClick={() => run(x)} className="text-left font-mono text-xs text-indigo-700 hover:underline">{x}</button></li>
@@ -168,14 +168,14 @@ export function AdvancedSearch() {
           </div>
           {recent().length > 0 && (
             <div>
-              <h2 className="mb-1 text-sm font-semibold text-slate-900">Recent</h2>
+              <h2 className="mb-1 text-sm font-semibold text-slate-900">{tr("Recent")}</h2>
               <ul className="space-y-1">
                 {recent().map((k) => {
                   const [e, q] = k.split("\u0000") as [JqlEntity, string];
                   return (
                     <li key={k}>
                       <button type="button" onClick={() => run(q, e)} className="text-left font-mono text-xs text-indigo-700 hover:underline">
-                        <span className="mr-1 text-slate-400">{e}:</span>{q || "(everything)"}
+                        <span className="mr-1 text-slate-400">{e}:</span>{q || tr("(everything)")}
                       </button>
                     </li>
                   );
@@ -186,12 +186,12 @@ export function AdvancedSearch() {
         </div>
       )}
 
-      {result.isFetching && <p className="text-sm text-slate-500">Searching…</p>}
+      {result.isFetching && <p className="text-sm text-slate-500">{tr("Searching…")}</p>}
       {result.data && (
         <div className="rounded border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2 text-sm">
             <span className="font-medium text-slate-900">
-              {result.data.capped ? "At least " : ""}{result.data.total} found
+              {result.data.capped ? tr("At least {total} found", { total: result.data.total }) : tr("{total} found", { total: result.data.total })}
             </span>
             {result.data.total > PAGE && (
               <span className="flex items-center gap-2 text-xs">
@@ -208,17 +208,17 @@ export function AdvancedSearch() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
-                {showKeys && <th className="px-4 py-2">{entity === "documents" ? "Code" : "Key"}</th>}
-                <th className="px-4 py-2">{entity === "assets" ? "Name" : "Title"}</th>
-                <th className="px-4 py-2">{entity === "assets" ? "Type" : "State"}</th>
-                {entity === "tickets" && <th className="px-4 py-2">Priority</th>}
-                <th className="px-4 py-2">Workspace</th>
-                <th className="px-4 py-2">Updated</th>
+                {showKeys && <th className="px-4 py-2">{entity === "documents" ? tr("Code") : tr("Key")}</th>}
+                <th className="px-4 py-2">{entity === "assets" ? tr("Name") : tr("Title")}</th>
+                <th className="px-4 py-2">{entity === "assets" ? tr("Type") : tr("State")}</th>
+                {entity === "tickets" && <th className="px-4 py-2">{tr("Priority")}</th>}
+                <th className="px-4 py-2">{tr("Workspace")}</th>
+                <th className="px-4 py-2">{tr("Updated")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {result.data.items.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-4 text-slate-500">Nothing matches.</td></tr>
+                <tr><td colSpan={6} className="px-4 py-4 text-slate-500">{tr("Nothing matches.")}</td></tr>
               )}
               {result.data.items.map((i) => {
                 const path = entity === "tickets" ? `/tickets/${i.uid}` : entity === "assets" ? `/assets/${i.uid}` : `/documents/${i.uid}`;
@@ -234,9 +234,9 @@ export function AdvancedSearch() {
                       </Link>
                     </td>
                     <td className="px-4 py-2 text-slate-500">{entity === "assets" ? i.type : i.state}</td>
-                    {entity === "tickets" && <td className="px-4 py-2 text-slate-500">{i.priority}</td>}
+                    {entity === "tickets" && <td className="px-4 py-2 text-slate-500">{word(i.priority ?? "")}</td>}
                     <td className="px-4 py-2 text-slate-500">{i.workspace_name ?? i.workspace_id}</td>
-                    <td className="px-4 py-2 text-slate-500">{i.updated_at ? new Date(i.updated_at).toLocaleDateString() : ""}</td>
+                    <td className="px-4 py-2 text-slate-500">{i.updated_at ? new Date(i.updated_at).toLocaleDateString(locale()) : ""}</td>
                   </tr>
                 );
               })}

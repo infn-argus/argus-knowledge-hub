@@ -1,4 +1,5 @@
 import { DocumentStep } from "../api/types";
+import { tr } from "../i18n";
 
 export function StepsEditor({
   steps,
@@ -32,7 +33,7 @@ export function StepsEditor({
                 onChange(next);
               }}
             />
-            checklist
+            {tr("checklist")}
           </label>
           <label className="mt-1.5 flex shrink-0 items-center gap-1 text-xs text-red-500">
             <input
@@ -44,14 +45,14 @@ export function StepsEditor({
                 onChange(next);
               }}
             />
-            critical
+            {tr("critical")}
           </label>
           <button
             type="button"
             onClick={() => onChange(steps.filter((_, idx) => idx !== i))}
             className="mt-1 shrink-0 text-xs text-red-500 hover:text-red-700"
           >
-            Remove
+            {tr("Remove")}
           </button>
         </div>
       ))}
@@ -60,7 +61,7 @@ export function StepsEditor({
         onClick={() => onChange([...steps, { testo: "" }])}
         className="text-xs text-slate-600 hover:text-slate-900"
       >
-        + Add step
+        {tr("+ Add step")}
       </button>
     </div>
   );

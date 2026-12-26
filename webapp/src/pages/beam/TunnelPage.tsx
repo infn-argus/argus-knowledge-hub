@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { beamModelApi, type TunnelElement, type TunnelView } from "../../api/client";
+import { Tr, builtIn, tr, word } from "../../i18n";
 
 /** Colour and height of an element's glyph by its kind; anything else is a plain grey block. */
 const GLYPH: Record<string, { c: string; h: number }> = {
@@ -60,29 +61,29 @@ export function TunnelPage() {
     <div className="flex flex-col gap-3 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Tunnel</h1>
-          <p className="text-sm text-slate-600">The beam model along s, and the hardware installed at each element: where it is, its rack, what powers it.</p>
+          <h1 className="text-lg font-semibold text-slate-900">{tr("Tunnel")}</h1>
+          <p className="text-sm text-slate-600">{tr("The beam model along s, and the hardware installed at each element: where it is, its rack, what powers it.")}</p>
         </div>
         <label className="text-sm">
-          <span className="sr-only">Beam path</span>
+          <span className="sr-only">{tr("Beam path")}</span>
           <select value={pathUid} onChange={(e) => navigate(`/tunnel/${e.target.value}`)}
                   className="rounded border border-slate-300 bg-white px-2 py-1 text-sm">
-            {paths.length === 0 && <option value="">no beam path</option>}
+            {paths.length === 0 && <option value="">{tr("no beam path")}</option>}
             {paths.map((p) => <option key={p.uid} value={p.uid}>{p.system} · {p.name}</option>)}
           </select>
         </label>
       </div>
       {systems.isSuccess && paths.length === 0 && (
-        <p className="text-sm text-slate-500">No beam model in this workspace. <Link to="/beam-model/new" className="text-indigo-700 underline">Import one</Link>.</p>
+        <p className="text-sm text-slate-500"><Tr text="No beam model in this workspace. <a>Import one</a>." tags={{ a: (c) => <Link to="/beam-model/new" className="text-indigo-700 underline">{c}</Link> }} /></p>
       )}
-      {t.isLoading && <p className="text-sm text-slate-500">Loading the tunnel…</p>}
-      {t.isError && <p className="text-sm text-red-600">The tunnel could not be loaded.</p>}
+      {t.isLoading && <p className="text-sm text-slate-500">{tr("Loading the tunnel…")}</p>}
+      {t.isError && <p className="text-sm text-red-600">{tr("The tunnel could not be loaded.")}</p>}
       {t.data && (
         <div className="grid gap-3 xl:grid-cols-[1fr_22rem]">
           <div className="min-w-0 space-y-2">
             <Strip v={t.data} selected={selected} onPick={pick} />
             <Legend />
-            {!t.data.with_s && <p className="text-xs text-amber-700">Some elements have no s in this dataset: they are listed, not drawn.</p>}
+            {!t.data.with_s && <p className="text-xs text-amber-700">{tr("Some elements have no s in this dataset: they are listed, not drawn.")}</p>}
             <Rooms v={t.data} />
           </div>
           <Detail v={t.data} uid={selected} onClose={() => pick(null)} />
@@ -123,13 +124,13 @@ function Strip({ v, selected, onPick }: { v: TunnelView; selected: string | null
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={tool} onClick={() => setZoom((z) => Math.min(z * 1.6, 40))} aria-label="Zoom in">＋</button>
-        <button type="button" className={tool} onClick={() => setZoom((z) => Math.max(z / 1.6, 1))} aria-label="Zoom out">－</button>
-        <button type="button" className={tool} onClick={() => setZoom(1)}>Whole path</button>
-        <span className="text-xs text-slate-500">{v.path.name} · {total.toFixed(1)} m · {v.elements.length} elements</span>
+        <button type="button" className={tool} onClick={() => setZoom((z) => Math.min(z * 1.6, 40))} aria-label={tr("Zoom in")}>＋</button>
+        <button type="button" className={tool} onClick={() => setZoom((z) => Math.max(z / 1.6, 1))} aria-label={tr("Zoom out")}>－</button>
+        <button type="button" className={tool} onClick={() => setZoom(1)}>{tr("Whole path")}</button>
+        <span className="text-xs text-slate-500">{v.path.name}{" · "}{total.toFixed(1)}{" m"}{" · "}{tr("{n} elements", { n: v.elements.length })}</span>
       </div>
       <div ref={wrap} className="overflow-x-auto rounded border border-slate-200 bg-white">
-        <svg width={W} height={H} role="img" aria-label={`Tunnel of ${v.path.name} along s`} style={{ display: "block" }}>
+        <svg width={W} height={H} role="img" aria-label={tr("Tunnel of {name} along s", { name: v.path.name })} style={{ display: "block" }}>
           {v.rooms.map((r, i) => (
             <g key={`${r.uid}-${i}`}>
               <rect x={X(r.from_s)} y={ROOM} width={Math.max((r.to_s - r.from_s) * k, 2)} height={TOP - ROOM - 8}
@@ -156,8 +157,8 @@ function Strip({ v, selected, onPick }: { v: TunnelView; selected: string | null
                 <text x={lx[i]} y={LBL} fontSize={11} fontWeight={sel ? 700 : 500} fill={sel ? "#1d4ed8" : "#334155"}
                       transform={`rotate(90 ${lx[i]} ${LBL})`} dominantBaseline="middle">{e.name}</text>
                 <circle cx={lx[i]} cy={DOTS} r={4} fill={DOT[st]}>
-                  <title>{st === "none" ? "no hardware installed" : st === "unplaced" ? "hardware not placed in a room" :
-                          st === "tickets" ? "open tickets" : "hardware placed"}</title>
+                  <title>{st === "none" ? tr("no hardware installed") : st === "unplaced" ? tr("hardware not placed in a room") :
+                          st === "tickets" ? tr("open tickets") : tr("hardware placed")}</title>
                 </circle>
               </g>
             );
@@ -180,7 +181,7 @@ function Legend() {
       {(Object.keys(DOT) as (keyof typeof DOT)[]).map((k) => (
         <li key={k} className="flex items-center gap-1">
           <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: DOT[k] }} />
-          {k === "none" ? "no hardware installed" : k === "unplaced" ? "hardware without a room" : k === "tickets" ? "open tickets" : "hardware placed"}
+          {k === "none" ? tr("no hardware installed") : k === "unplaced" ? tr("hardware without a room") : k === "tickets" ? tr("open tickets") : tr("hardware placed")}
         </li>
       ))}
     </ul>
@@ -188,10 +189,10 @@ function Legend() {
 }
 
 function Rooms({ v }: { v: TunnelView }) {
-  if (v.rooms.length === 0) return <p className="text-xs text-slate-500">No room known for the hardware along this path.</p>;
+  if (v.rooms.length === 0) return <p className="text-xs text-slate-500">{tr("No room known for the hardware along this path.")}</p>;
   return (
     <p className="text-xs text-slate-600">
-      Crosses:{" "}
+      {tr("Crosses:")}{" "}
       {v.rooms.map((r, i) => (
         <span key={`${r.uid}-${i}`}>{i > 0 && " → "}<Link to={`/assets/${r.uid}`} className="text-indigo-700 hover:underline">{r.name}</Link>
           {" "}<span className="text-slate-400">({r.from_s.toFixed(1)}–{r.to_s.toFixed(1)} m)</span></span>
@@ -202,41 +203,40 @@ function Rooms({ v }: { v: TunnelView }) {
 
 function Detail({ v, uid, onClose }: { v: TunnelView; uid: string | null; onClose: () => void }) {
   const e = v.elements.find((x) => x.uid === uid);
-  if (!e) return <p className="text-sm text-slate-500">Click an element to see the hardware installed there and where it is.</p>;
+  if (!e) return <p className="text-sm text-slate-500">{tr("Click an element to see the hardware installed there and where it is.")}</p>;
   return (
-    <section aria-label="Element" className="space-y-2 rounded border border-slate-200 bg-white p-3 text-sm">
+    <section aria-label={tr("Element")} className="space-y-2 rounded border border-slate-200 bg-white p-3 text-sm">
       <div className="flex items-start justify-between gap-2">
         <div>
           <Link to={`/assets/${e.uid}`} className="font-semibold text-indigo-700 hover:underline">{e.name}</Link>
           <div className="text-xs text-slate-500">
-            {e.element_kind ?? "element"}{e.s != null && ` · s ${e.s} m`}{e.length ? ` · ${e.length} m long` : ""}
+            {e.element_kind ? word(e.element_kind) : tr("element")}{e.s != null && ` · s ${e.s} m`}{e.length ? " · " + tr("{n} m long", { n: e.length }) : ""}
           </div>
         </div>
-        <button type="button" onClick={onClose} className="text-xs text-slate-500 hover:underline">Close</button>
+        <button type="button" onClick={onClose} className="text-xs text-slate-500 hover:underline">{tr("Close")}</button>
       </div>
-      {e.hardware.length === 0 && <p className="text-slate-500">No hardware is installed at this position.</p>}
+      {e.hardware.length === 0 && <p className="text-slate-500">{tr("No hardware is installed at this position.")}</p>}
       {e.hardware.map((h) => (
         <div key={h.uid} className="space-y-1 border-t border-slate-100 pt-2">
           <div>
             <Link to={`/assets/${h.uid}`} className="font-medium text-indigo-700 hover:underline">{h.key || h.name}</Link>
-            <span className="text-xs text-slate-500"> · {h.type}{h.serial ? ` · s/n ${h.serial}` : ""}</span>
+            <span className="text-xs text-slate-500"> · {builtIn(h.type ?? "")}{h.serial ? ` · s/n ${h.serial}` : ""}</span>
           </div>
           <ul className="space-y-0.5 text-xs text-slate-700">
-            <li>Room: {h.room ? <Link to={`/assets/${h.room.uid}`} className="text-indigo-700 hover:underline">{h.room.name}</Link>
-                                 : <span className="text-amber-700">not known</span>}</li>
-            {h.rack && <li>Rack: <Link to={`/racks/${h.rack.uid}?unit=${h.uid}`} className="text-indigo-700 hover:underline">{h.rack.key || h.rack.name}</Link></li>}
-            <li>Plan: {h.spot ? <Link to={`/plans/${h.spot.plan.uid}?focus=${h.uid}`} className="text-indigo-700 hover:underline">
-                         {h.spot.plan.name}{h.spot.via ? ` (where its ${h.spot.via.type.toLowerCase()} is)` : ""}</Link>
-                               : <span className="text-slate-500">not on a floor plan</span>}</li>
+            <li>{tr("Room:")}{" "}{h.room ? <Link to={`/assets/${h.room.uid}`} className="text-indigo-700 hover:underline">{h.room.name}</Link>
+                                 : <span className="text-amber-700">{tr("not known")}</span>}</li>
+            {h.rack && <li>{tr("Rack:")}{" "}<Link to={`/racks/${h.rack.uid}?unit=${h.uid}`} className="text-indigo-700 hover:underline">{h.rack.key || h.rack.name}</Link></li>}
+            <li>{tr("Plan:")}{" "}{h.spot ? <Link to={`/plans/${h.spot.plan.uid}?focus=${h.uid}`} className="text-indigo-700 hover:underline">
+                         {h.spot.plan.name}{h.spot.via ? " " + tr("(where its {type} is)", { type: builtIn(h.spot.via.type).toLowerCase() }) : ""}</Link>
+                               : <span className="text-slate-500">{tr("not on a floor plan")}</span>}</li>
             {h.supplies.map((s) => (
-              <li key={s.uid}>Powered by <Link to={`/assets/${s.uid}`} className="text-indigo-700 hover:underline">{s.key || s.name}</Link>
-                {s.rack && <> in rack <Link to={`/racks/${s.rack.uid}?unit=${s.uid}`} className="text-indigo-700 hover:underline">{s.rack.key || s.rack.name}</Link></>}
+              <li key={s.uid}>{s.rack ? <Tr text="Powered by <a/> in rack <a2/>" tags={{ a: () => <Link to={`/assets/${s.uid}`} className="text-indigo-700 hover:underline">{s.key || s.name}</Link>, a2: () => <Link to={`/racks/${s.rack!.uid}?unit=${s.uid}`} className="text-indigo-700 hover:underline">{s.rack!.key || s.rack!.name}</Link> }} /> : <Tr text="Powered by <a/>" tags={{ a: () => <Link to={`/assets/${s.uid}`} className="text-indigo-700 hover:underline">{s.key || s.name}</Link> }} />}
                 {s.room && <span className="text-slate-500"> ({s.room.name})</span>}
               </li>
             ))}
             {h.tickets.map((tk) => (
-              <li key={tk.uid}><Link to={`/tickets/${tk.uid}`} className="text-red-700 hover:underline">{tk.key ?? "Ticket"}</Link> {tk.title}
-                <span className="text-slate-500"> ({tk.state})</span></li>
+              <li key={tk.uid}><Link to={`/tickets/${tk.uid}`} className="text-red-700 hover:underline">{tk.key ?? tr("Ticket")}</Link> {tk.title}
+                <span className="text-slate-500"> ({word(tk.state ?? "")})</span></li>
             ))}
           </ul>
         </div>

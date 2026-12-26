@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { MemberDirectoryEntry } from "../api/types";
+import { tr } from "../i18n";
 
 function displayName(u: MemberDirectoryEntry): string {
   return u.name || u.email;
@@ -12,7 +13,7 @@ export function UserPicker({
   value,
   onChange,
   disabled,
-  placeholder = "Search members…",
+  placeholder = tr("Search members…"),
 }: {
   members: MemberDirectoryEntry[];
   value?: string | null;
@@ -61,7 +62,7 @@ export function UserPicker({
               e.preventDefault();
               onChange(null);
             }}
-            title="Clear"
+            title={tr("Clear")}
             className="text-xs text-slate-400 hover:text-slate-700"
           >
             ×
@@ -87,7 +88,7 @@ export function UserPicker({
             </button>
           ))}
           {matches.length === 0 && (
-            <p className="px-2 py-1.5 text-sm text-slate-400">No matching members.</p>
+            <p className="px-2 py-1.5 text-sm text-slate-400">{tr("No matching members.")}</p>
           )}
         </div>
       )}

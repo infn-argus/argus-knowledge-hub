@@ -1,4 +1,5 @@
 import type { AppSchema } from "../api/types";
+import { builtIn } from "../i18n";
 
 /* The type hierarchy as a tree, for the type explorer of the browse pages (components/browse/TypeExplorer)
    and the schema browser. */
@@ -33,7 +34,7 @@ export function filterTree(nodes: TreeNode[], query: string): TreeNode[] {
   const q = query.toLowerCase();
   const walk = (node: TreeNode): TreeNode | null => {
     const children = node.children.map(walk).filter((n): n is TreeNode => n !== null);
-    if (node.schema.name.toLowerCase().includes(q) || children.length > 0) {
+    if (node.schema.name.toLowerCase().includes(q) || builtIn(node.schema.name).toLowerCase().includes(q) || children.length > 0) {
       return { schema: node.schema, children };
     }
     return null;

@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.i18n import built_in, tr
 from app.models.asset import Asset
 from app.models.document import Document
 from app.models.issue import Issue
@@ -12,6 +13,12 @@ from app.models.schema import Schema
 from app.models.user import User
 
 AttributeOwner = Union[Type[Asset], Type[Issue], Type[Document]]
+
+
+def is_required(message: str) -> bool:
+    """Whether a problem found by check_attributes is only that a value is not given yet, in any language."""
+    before, after = tr("{name} is required").split("{name}")
+    return message.startswith(before) and message.endswith(after)
 
 
 def _descendant_schema_uids(db: Session, root_uid: str) -> set[str]:
@@ -167,23 +174,23 @@ def _check_single_attribute(
     is_empty = value is None or value == "" or (isinstance(value, list) and len(value) == 0)
 
     if attr.get("required") and is_empty:
-        return f"{name} is required"
+        return tr("{name} is required", name=built_in(name))
     if is_empty:
         return None
 
     if multi and not isinstance(value, list):
-        return f"{name} must be given as a list of values"
+        return tr("{name} must be given as a list of values", name=built_in(name))
     if not multi and isinstance(value, list):
-        return f"{name} does not allow multiple values"
+        return tr("{name} does not allow multiple values", name=built_in(name))
 
     if multi:
         count = len(value)
         min_c = attr.get("minCardinality")
         max_c = attr.get("maxCardinality")
         if min_c is not None and count < min_c:
-            return f"{name} requires at least {min_c} value(s)"
+            return tr("{name} requires at least {n} value(s)", name=built_in(name), n=min_c)
         if max_c is not None and count > max_c:
-            return f"{name} allows at most {max_c} value(s)"
+            return tr("{name} allows at most {n} value(s)", name=built_in(name), n=max_c)
 
     values = value if isinstance(value, list) else [value]
     attr_type = attr.get("type")
@@ -197,7 +204,7 @@ def _check_single_attribute(
         if pattern is not None:
             for v in values:
                 if not pattern.search(str(v)):
-                    return f"{name} does not match the required format"
+                    return tr("{name} does not match the required format", name=built_in(name))
 
     if attr.get("validator"):
         # A check a package names by id and ARGUS implements (app/packages/validators.py). An id this release
@@ -215,7 +222,7 @@ def _check_single_attribute(
         if allowed_values:
             for v in values:
                 if str(v).lower() not in allowed_values:
-                    return f"{name} must be one of the configured choices"
+                    return tr("{name} must be one of the configured choices", name=built_in(name))
 
     if attr_type == "reference" and not skip_reference:
         ref_schema_uid = attr.get("referenceSchemaUid")
@@ -226,25 +233,25 @@ def _check_single_attribute(
             for v in values:
                 target = db.get(Asset, v)
                 if target is None or (target.schema_uid not in allowed and not _same_shared_type(db, attr, target)):
-                    return f"{name} must reference an object of the correct type"
+                    return tr("{name} must reference an object of the correct type", name=built_in(name))
                 if not _is_reference_visible(db, target, workspace_id):
-                    return f"{name} references an object that is not accessible"
+                    return tr("{name} references an object that is not accessible", name=built_in(name))
 
     if attr_type == "user":
         for v in values:
             if db.get(User, v) is None:
-                return f"{name} must reference a registered user"
+                return tr("{name} must reference a registered user", name=built_in(name))
 
     if attr_type == "group":
         from app.models.group import Group
         for v in values:
             if db.get(Group, v) is None:
-                return f"{name} must reference a group"
+                return tr("{name} must reference a group", name=built_in(name))
 
     if attr.get("unique") and not skip_unique:
         for v in values:
             if _is_duplicate(db, owner, schema_uid, key, v, exclude_uid, schema_uid_attr):
-                return f"{name} must be unique: this value is already in use"
+                return tr("{name} must be unique: this value is already in use", name=built_in(name))
 
     return None
 

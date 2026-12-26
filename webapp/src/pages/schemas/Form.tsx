@@ -14,11 +14,12 @@ import { getActiveProfile } from "../../api/session";
 import { AppSchema, ATTRIBUTE_TYPES, SchemaAttribute, SchemaInput } from "../../api/types";
 import { SchemaPicker } from "../../components/SchemaPicker";
 import { InheritedAttributes, inheritedKeys } from "./InheritedAttributes";
+import { Tr, builtIn, tr, word } from "../../i18n";
 
 const BUILT_IN_FIELDS: Record<"objects" | "tickets" | "documents", string> = {
-  objects: "Every object already has: Name, Key, Type, and creation/update timestamps — no need to redefine them here.",
-  tickets: "Every ticket already has: Title, Description, State, Priority, Assignee, Due date, and creation timestamps — no need to redefine them here.",
-  documents: "Every document already has: Code, Title, Owner, Responsible service, Authority level, Confidentiality, Source, and its full revision history — no need to redefine them here.",
+  objects: tr("Every object already has: Name, Key, Type, and creation/update timestamps — no need to redefine them here."),
+  tickets: tr("Every ticket already has: Title, Description, State, Priority, Assignee, Due date, and creation timestamps — no need to redefine them here."),
+  documents: tr("Every document already has: Code, Title, Owner, Responsible service, Authority level, Confidentiality, Source, and its full revision history — no need to redefine them here."),
 };
 
 function AttributeRow({
@@ -56,7 +57,7 @@ function AttributeRow({
       <div className="flex items-center gap-2">
         <input
           {...register(`attributes.${index}.name` as const, { required: true })}
-          placeholder="Name"
+          placeholder={tr("Name")}
           className="w-1/3 rounded border border-slate-300 px-2 py-1 text-sm"
         />
         <select
@@ -65,41 +66,40 @@ function AttributeRow({
         >
           {ATTRIBUTE_TYPES.map((t) => (
             <option key={t} value={t}>
-              {t}
+              {word(t)}
             </option>
           ))}
         </select>
         <label className="flex items-center gap-1 text-xs text-slate-500">
           <input type="checkbox" {...register(`attributes.${index}.required` as const)} />
-          required
+          {tr("required")}
         </label>
         <label className="flex items-center gap-1 text-xs text-slate-500">
           <input type="checkbox" {...register(`attributes.${index}.unique` as const)} />
-          unique
+          {tr("unique")}
         </label>
         <label className="flex items-center gap-1 text-xs text-slate-500">
           <input type="checkbox" {...register(`attributes.${index}.multiValue` as const)} />
-          multi-value
+          {tr("multi-value")}
         </label>
         <button
           type="button"
           onClick={onRemove}
           className="ml-auto text-xs text-red-500 hover:text-red-700"
         >
-          Remove
+          {tr("Remove")}
         </button>
       </div>
       {inherited && (
         <p role="note" className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">
-          {inherited.from} already gives this type “{inherited.name}” ({inherited.type}): this one replaces it here.
-          Remove it to keep the inherited one.
+          {tr("{from} already gives this type “{name}” ({type}): this one replaces it here. Remove it to keep the inherited one.", { from: builtIn(inherited.from), name: builtIn(inherited.name), type: word(inherited.type) })}
         </p>
       )}
 
       {watched?.multiValue && (
         <div className="flex items-center gap-2 pl-1 text-xs text-slate-500">
           <label className="flex items-center gap-1">
-            Min values
+            {tr("Min values")}
             <input
               type="number"
               min={0}
@@ -110,7 +110,7 @@ function AttributeRow({
             />
           </label>
           <label className="flex items-center gap-1">
-            Max values
+            {tr("Max values")}
             <input
               type="number"
               min={0}
@@ -125,7 +125,7 @@ function AttributeRow({
 
       {(watched?.type === "string" || watched?.type === "text") && (
         <div className="flex items-center gap-2 pl-1">
-          <label className="text-xs text-slate-500">Regex pattern</label>
+          <label className="text-xs text-slate-500">{tr("Regex pattern")}</label>
           <input
             {...register(`attributes.${index}.regex` as const)}
             placeholder="e.g. ^[A-Z]{3}-\\d+$"
@@ -137,13 +137,13 @@ function AttributeRow({
       {watched?.type === "enumeration" && (
         <div className="space-y-1 pl-1">
           <div className="flex items-center justify-between">
-            <label className="text-xs text-slate-500">Choices</label>
+            <label className="text-xs text-slate-500">{tr("Choices")}</label>
             <button
               type="button"
               onClick={() => appendOption({ id: crypto.randomUUID(), value: "" })}
               className="text-xs text-slate-600 hover:text-slate-900"
             >
-              + Add choice
+              {tr("+ Add choice")}
             </button>
           </div>
           <div className="space-y-1">
@@ -153,7 +153,7 @@ function AttributeRow({
                   {...register(`attributes.${index}.options.${oi}.value` as const, {
                     required: true,
                   })}
-                  placeholder="Choice value"
+                  placeholder={tr("Choice value")}
                   className="flex-1 rounded border border-slate-300 px-2 py-1 text-sm"
                 />
                 <button
@@ -161,12 +161,12 @@ function AttributeRow({
                   onClick={() => removeOption(oi)}
                   className="text-xs text-red-500 hover:text-red-700"
                 >
-                  Remove
+                  {tr("Remove")}
                 </button>
               </div>
             ))}
             {optionFields.length === 0 && (
-              <p className="text-xs text-slate-400">No choices yet — any value will be accepted.</p>
+              <p className="text-xs text-slate-400">{tr("No choices yet — any value will be accepted.")}</p>
             )}
           </div>
         </div>
@@ -174,45 +174,45 @@ function AttributeRow({
 
       <details className="pl-1 text-xs text-slate-500" open={!!(watched?.description || watched?.unit || watched?.group
         || watched?.indexed || watched?.readOnly || watched?.validator)}>
-        <summary className="cursor-pointer">More: description, unit, group, search, check</summary>
+        <summary className="cursor-pointer">{tr("More: description, unit, group, search, check")}</summary>
         <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-          <label className="sm:col-span-2">Description <span className="text-slate-400">— shown under the field on forms</span>
-            <input {...register(`attributes.${index}.description` as const)} placeholder="What to write here, and where to find it"
+          <label className="sm:col-span-2"><Tr text="Description <s>— shown under the field on forms</s>" tags={{ s: (c) => <span className="text-slate-400">{c}</span> }} />
+            <input {...register(`attributes.${index}.description` as const)} placeholder={tr("What to write here, and where to find it")}
                    className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm" />
           </label>
           {(watched?.type === "integer" || watched?.type === "float") && (
-            <label>Unit
-              <input {...register(`attributes.${index}.unit` as const)} placeholder="kVA, TB, A…"
+            <label>{tr("Unit")}
+              <input {...register(`attributes.${index}.unit` as const)} placeholder={tr("kVA, TB, A…")}
                      className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm" />
             </label>
           )}
-          <label>Group <span className="text-slate-400">— fields shown together</span>
-            <input {...register(`attributes.${index}.group` as const)} placeholder="e.g. Power"
+          <label><Tr text="Group <s>— fields shown together</s>" tags={{ s: (c) => <span className="text-slate-400">{c}</span> }} />
+            <input {...register(`attributes.${index}.group` as const)} placeholder={tr("e.g. Power")}
                    className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm" />
           </label>
           {(watched?.type === "string" || watched?.type === "text") && (
-            <label>Check
+            <label>{tr("Check")}
               <select {...register(`attributes.${index}.validator` as const)}
                       className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm">
-                <option value="">— none —</option>
+                <option value="">{tr("— none —")}</option>
                 {checks.map((c) => <option key={c.id} value={c.id}>{c.checks}</option>)}
               </select>
             </label>
           )}
           <label className="flex items-center gap-1">
             <input type="checkbox" {...register(`attributes.${index}.indexed` as const)} />
-            searchable — found by the search box and filters
+            {tr("searchable — found by the search box and filters")}
           </label>
           <label className="flex items-center gap-1">
             <input type="checkbox" {...register(`attributes.${index}.readOnly` as const)} />
-            read-only — filled by an import, not typed
+            {tr("read-only — filled by an import, not typed")}
           </label>
         </div>
       </details>
 
       {watched?.type === "reference" && (
         <div className="flex items-center gap-2 pl-1">
-          <label className="shrink-0 text-xs text-slate-500">References</label>
+          <label className="shrink-0 text-xs text-slate-500">{tr("References")}</label>
           <SchemaPicker
             schemas={allSchemas}
             value={watched.referenceSchemaUid}
@@ -224,7 +224,7 @@ function AttributeRow({
           />
           <label className="flex shrink-0 items-center gap-1 text-xs text-slate-500">
             <input type="checkbox" {...register(`attributes.${index}.includeChildren` as const)} />
-            include subtypes
+            {tr("include subtypes")}
           </label>
         </div>
       )}
@@ -336,7 +336,7 @@ export function SchemaForm() {
   return (
     <div className="max-w-2xl">
       <h1 className="text-2xl font-semibold text-slate-900">
-        {isEditing ? "Edit schema" : "New schema"}
+        {isEditing ? tr("Edit schema") : tr("New schema")}
       </h1>
 
       <form
@@ -344,7 +344,7 @@ export function SchemaForm() {
         className="mt-6 space-y-5"
       >
         <div>
-          <label className="block text-sm font-medium text-slate-700">Name</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Name")}</label>
           <input
             {...register("name", { required: true })}
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
@@ -352,7 +352,7 @@ export function SchemaForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Description</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Description")}</label>
           <textarea
             {...register("description")}
             rows={2}
@@ -361,16 +361,16 @@ export function SchemaForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Applies to</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Applies to")}</label>
           <select
             {...register("applies_to", {
               onChange: () => setValue("parent_schema_uid", undefined),
             })}
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
           >
-            <option value="objects">Object type</option>
-            <option value="tickets">Ticket type</option>
-            <option value="documents">Document type</option>
+            <option value="objects">{tr("Object type")}</option>
+            <option value="tickets">{tr("Ticket type")}</option>
+            <option value="documents">{tr("Document type")}</option>
           </select>
           <p className="mt-1.5 rounded bg-slate-50 px-2.5 py-1.5 text-xs text-slate-500">
             {BUILT_IN_FIELDS[watchedAppliesTo]}
@@ -378,18 +378,16 @@ export function SchemaForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Parent type</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Parent type")}</label>
           <SchemaPicker
             schemas={parentCandidates}
             value={watchedParentUid}
             currentWorkspaceId={currentWorkspaceId}
-            placeholder="None — this is a root type"
+            placeholder={tr("None — this is a root type")}
             onChange={(schemaUid) => setValue("parent_schema_uid", schemaUid || undefined)}
           />
           <p className="mt-1.5 text-xs text-slate-500">
-            Leave empty to create a root type. Choosing a parent makes this a subtype — it
-            automatically inherits the parent's attributes (and its ancestors'), on top of
-            whatever you define below.
+            {tr("Leave empty to create a root type. Choosing a parent makes this a subtype — it automatically inherits the parent's attributes (and its ancestors'), on top of whatever you define below.")}
           </p>
           <InheritedAttributes parentUid={watchedParentUid} schemas={allSchemas.data ?? []} />
         </div>
@@ -397,20 +395,20 @@ export function SchemaForm() {
         <div className="flex items-center gap-2">
           <input type="checkbox" {...register("is_concrete")} id="is_concrete" />
           <label htmlFor="is_concrete" className="text-sm text-slate-700">
-            Concrete (assets can be created directly from this schema)
+            {tr("Concrete (assets can be created directly from this schema)")}
           </label>
         </div>
 
         <div className="flex items-center gap-2">
           <input type="checkbox" {...register("is_global")} id="is_global" />
           <label htmlFor="is_global" className="text-sm text-slate-700">
-            Global (visible, and its objects referenceable, from every workspace)
+            {tr("Global (visible, and its objects referenceable, from every workspace)")}
           </label>
         </div>
 
         <div>
           <div className="flex items-center justify-between">
-            <label className="block text-sm font-medium text-slate-700">Attributes</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Attributes")}</label>
             <button
               type="button"
               onClick={() =>
@@ -418,12 +416,12 @@ export function SchemaForm() {
               }
               className="text-sm text-slate-600 hover:text-slate-900"
             >
-              + Add attribute
+              {tr("+ Add attribute")}
             </button>
           </div>
 
           {watchedParentUid && (
-            <p className="mt-1 text-xs text-slate-500">Only what this type adds: the inherited attributes above come with it.</p>
+            <p className="mt-1 text-xs text-slate-500">{tr("Only what this type adds: the inherited attributes above come with it.")}</p>
           )}
           <div className="mt-2 space-y-2">
             {fields.map((field, index) => (
@@ -442,7 +440,7 @@ export function SchemaForm() {
               />
             ))}
             {fields.length === 0 && (
-              <p className="text-sm text-slate-400">No attributes yet.</p>
+              <p className="text-sm text-slate-400">{tr("No attributes yet.")}</p>
             )}
           </div>
         </div>
@@ -452,7 +450,7 @@ export function SchemaForm() {
           disabled={saveMutation.isPending}
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {saveMutation.isPending ? "Saving…" : "Save schema"}
+          {saveMutation.isPending ? tr("Saving…") : tr("Save schema")}
         </button>
       </form>
     </div>

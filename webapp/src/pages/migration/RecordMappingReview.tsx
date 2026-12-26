@@ -12,6 +12,7 @@ import type {
   PlanField,
   RecordProposal,
 } from "../../api/types";
+import { Tr, builtIn, builtInPath, tr } from "../../i18n";
 
 const SOURCE_STYLE: Record<string, string> = {
   rule: "bg-slate-100 text-slate-600",
@@ -24,7 +25,7 @@ function Badge({ source, confidence }: { source?: string; confidence?: number })
   return (
     <span
       className={`ml-1 rounded px-1 py-0.5 text-[10px] font-medium ${SOURCE_STYLE[source] ?? ""}`}
-      title={confidence !== undefined ? `${Math.round(confidence * 100)}% sure` : undefined}
+      title={confidence !== undefined ? tr("{Math}% sure", { Math: Math.round(confidence * 100) }) : undefined}
     >
       {source}
     </span>
@@ -82,8 +83,8 @@ function AlwaysSet({
   const chosen = byKey.get(key);
   return (
     <div className="mb-3">
-      <p className="text-xs font-medium uppercase text-slate-400">Always set</p>
-      {Object.keys(fixed).length === 0 && <p className="mt-1 text-xs text-slate-400">Nothing: rows hold only what the import says.</p>}
+      <p className="text-xs font-medium uppercase text-slate-400">{tr("Always set")}</p>
+      {Object.keys(fixed).length === 0 && <p className="mt-1 text-xs text-slate-400">{tr("Nothing: rows hold only what the import says.")}</p>}
       <div className="mt-1 flex flex-wrap gap-1">
         {Object.entries(fixed).map(([k, v]) => (
           <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700">
@@ -95,7 +96,7 @@ function AlwaysSet({
                 save.mutate(next);
               }}
               className="ml-1 text-slate-400 hover:text-red-600"
-              title="Remove"
+              title={tr("Remove")}
             >
               ×
             </button>
@@ -104,31 +105,31 @@ function AlwaysSet({
       </div>
       <div className="mt-1 flex items-center gap-1 text-xs">
         <select value={key} onChange={(e) => { setKey(e.target.value); setValue(""); }} className="rounded border border-slate-300 px-1.5 py-0.5">
-          <option value="">attribute…</option>
+          <option value="">{tr("attribute…")}</option>
           {attrs.map((a) => (
             <option key={a.key} value={a.key}>
-              {a.name}
+              {builtIn(a.name)}
             </option>
           ))}
         </select>
         {chosen?.type === "enumeration" ? (
           <select value={value} onChange={(e) => setValue(e.target.value)} className="rounded border border-slate-300 px-1.5 py-0.5">
-            <option value="">value…</option>
+            <option value="">{tr("value…")}</option>
             {chosen.options.map((o) => (
               <option key={o.id} value={o.value}>
-                {o.value}
+                {builtIn(o.value)}
               </option>
             ))}
           </select>
         ) : (
-          <input value={value} onChange={(e) => setValue(e.target.value)} placeholder="value" className="w-28 rounded border border-slate-300 px-1.5 py-0.5" />
+          <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={tr("value")} className="w-28 rounded border border-slate-300 px-1.5 py-0.5" />
         )}
         <button
           onClick={() => save.mutate({ ...fixed, [key]: value })}
           disabled={!key || !value || save.isPending}
           className="rounded bg-slate-900 px-2 py-0.5 text-white disabled:opacity-40"
         >
-          Set
+          {tr("Set")}
         </button>
       </div>
       {save.isError && <p className="mt-1 text-xs text-red-600">{(save.error as Error).message}</p>}
@@ -167,12 +168,12 @@ function Companions({
     },
   });
   const companions = Object.entries(entry.companions ?? {});
-  const main = entry.target_type?.name ?? "the record";
+  const main = entry.target_type?.name ?? tr("the record");
   return (
     <div className="mb-2">
-      <p className="text-xs font-medium uppercase text-slate-400">Linked records</p>
+      <p className="text-xs font-medium uppercase text-slate-400">{tr("Linked records")}</p>
       {companions.length === 0 && (
-        <p className="mt-1 text-xs text-slate-400">None: each row becomes one {main}.</p>
+        <p className="mt-1 text-xs text-slate-400">{tr("None: each row becomes one {main}.", { main })}</p>
       )}
       {companions.map(([cid, c]) => {
         const fields = Object.entries(entry.fields).filter(([, f]) => f.kind === "companion" && f.companion === cid);
@@ -180,14 +181,14 @@ function Companions({
           <div key={cid} className="mt-2 rounded border border-slate-200 p-2 text-xs">
             <div className="flex items-center gap-2">
               <span className="font-medium text-slate-800">{c.label}</span>
-              <span className="text-slate-400">{c.type.name}</span>
+              <span className="text-slate-400">{builtIn(c.type.name)}</span>
               <Badge source={c.source} />
               <button
                 onClick={() => save.mutate({ [cid]: null })}
                 className="ml-auto text-slate-400 hover:text-red-600"
-                title="Remove: its fields go to the description"
+                title={tr("Remove: its fields go to the description")}
               >
-                remove
+                {tr("remove")}
               </button>
             </div>
             <div className="mt-0.5 text-slate-500">
@@ -202,12 +203,12 @@ function Companions({
               )}
               {Object.keys(c.fixed).length > 0 && (
                 <span className="ml-1 text-slate-400">
-                  · always {Object.entries(c.fixed).map(([k, v]) => `${k} ${v}`).join(", ")}
+                  {" · "}{tr("always {value}", { value: Object.entries(c.fixed).map(([k, v]) => `${k} ${v}`).join(", ") })}
                 </span>
               )}
             </div>
             <div className="mt-0.5 text-slate-500">
-              {fields.length ? `gets ${fields.map(([k, f]) => `${k} → ${f.target}`).join(", ")}` : "no field goes here yet"}
+              {fields.length ? tr("gets {value}", { value: fields.map(([k, f]) => `${k} → ${f.target}`).join(", ") }) : tr("no field goes here yet")}
             </div>
             <label className="mt-0.5 flex items-center gap-1 text-slate-500">
               <input
@@ -215,7 +216,7 @@ function Companions({
                 checked={c.share}
                 onChange={(e) => save.mutate({ [cid]: { share: e.target.checked } })}
               />
-              shared with every workspace
+              {tr("shared with every workspace")}
             </label>
           </div>
         );
@@ -225,14 +226,14 @@ function Companions({
           <input
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder="Name, e.g. Serial port"
+            placeholder={tr("Name, e.g. Serial port")}
             className="w-full rounded border border-slate-300 px-1.5 py-0.5"
           />
           <select value={type} onChange={(e) => setType(e.target.value)} className="w-full rounded border border-slate-300 px-1.5 py-0.5">
-            <option value="">Type…</option>
+            <option value="">{tr("Type…")}</option>
             {vocabulary.types.map((t) => (
               <option key={t.uid} value={t.uid}>
-                {t.name}
+                {builtIn(t.name)}
               </option>
             ))}
           </select>
@@ -242,11 +243,11 @@ function Companions({
               onChange={(e) => setFromCompanion(e.target.value === "from")}
               className="rounded border border-slate-300 px-1.5 py-0.5"
             >
-              <option value="from">it → {main}</option>
-              <option value="to">{main} → it</option>
+              <option value="from">{tr("it → {main}", { main })}</option>
+              <option value="to">{tr("{main} → it", { main })}</option>
             </select>
             <select value={verb} onChange={(e) => setVerb(e.target.value)} className="flex-1 rounded border border-slate-300 px-1.5 py-0.5">
-              <option value="">relation…</option>
+              <option value="">{tr("relation…")}</option>
               {Object.entries(vocabulary.verbs).map(([v, note]) => (
                 <option key={v} value={v} title={note}>
                   {v}
@@ -270,16 +271,16 @@ function Companions({
               disabled={!type || !verb || save.isPending}
               className="rounded bg-slate-900 px-2 py-1 text-white disabled:opacity-40"
             >
-              Add
+              {tr("Add")}
             </button>
             <button onClick={() => setAdding(false)} className="text-slate-500">
-              Cancel
+              {tr("Cancel")}
             </button>
           </div>
         </div>
       ) : (
         <button onClick={() => setAdding(true)} className="mt-2 text-xs text-indigo-600 hover:underline">
-          + Add linked record
+          {tr("+ Add linked record")}
         </button>
       )}
       {save.isError && <p className="mt-1 text-xs text-red-600">{(save.error as Error).message}</p>}
@@ -374,7 +375,7 @@ function PlanCard({
 
   const verbOptions = (
     <>
-      <option value="">— no relation —</option>
+      <option value="">{tr("— no relation —")}</option>
       {Object.entries(vocabulary.verbs).map(([v, note]) => (
         <option key={v} value={v} title={note}>
           {v}
@@ -388,7 +389,7 @@ function PlanCard({
       <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3">
         <div>
           <span className="font-medium text-slate-900">{entry.source_type}</span>{" "}
-          <span className="text-xs text-slate-400">{entry.count} records</span>
+          <span className="text-xs text-slate-400">{tr("{count} records", { count: entry.count })}</span>
           <div className="text-xs text-slate-400">e.g. {entry.profile.examples.slice(0, 3).join(", ")}</div>
         </div>
         <span className="text-slate-400">→</span>
@@ -400,11 +401,11 @@ function PlanCard({
           }}
           className="min-w-[16rem] rounded border border-slate-300 px-2 py-1 text-sm"
         >
-          <option value="">Choose a type…</option>
+          <option value="">{tr("Choose a type…")}</option>
           {vocabulary.types.map((t) => (
-            <option key={t.uid} value={t.uid} title={t.path}>
-              {t.name}
-              {t.shared ? " (shared)" : ""}
+            <option key={t.uid} value={t.uid} title={builtInPath(t.path)}>
+              {builtIn(t.name)}
+              {t.shared ? " " + tr("(shared)") : ""}
             </option>
           ))}
         </select>
@@ -417,7 +418,7 @@ function PlanCard({
         {entry.target_type && !typeChanged && (
           <label
             className="flex items-center gap-1.5 text-xs text-slate-600"
-            title="Shared records are visible from every workspace and edited only in this one"
+            title={tr("Shared records are visible from every workspace and edited only in this one")}
           >
             <input
               type="checkbox"
@@ -427,9 +428,9 @@ function PlanCard({
                 setDirty(true);
               }}
             />
-            Share with every workspace
+            {tr("Share with every workspace")}
             {vocabulary.types.find((t) => t.uid === entry.target_type?.uid)?.shared && (
-              <span className="text-slate-400">(shared type)</span>
+              <span className="text-slate-400">{tr("(shared type)")}</span>
             )}
           </label>
         )}
@@ -438,13 +439,13 @@ function PlanCard({
           disabled={!dirty || !targetType || save.isPending}
           className="ml-auto rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-40"
         >
-          {save.isPending ? "Saving…" : typeChanged ? "Use this type" : "Save plan"}
+          {save.isPending ? tr("Saving…") : typeChanged ? tr("Use this type") : tr("Save plan")}
         </button>
       </div>
       {save.isError && <p className="px-4 pt-2 text-sm text-red-600">{(save.error as Error).message}</p>}
       {typeChanged && (
         <p className="px-4 py-3 text-xs text-slate-500">
-          Save to see this type's attributes; the rules then propose where each field goes.
+          {tr("Save to see this type's attributes; the rules then propose where each field goes.")}
         </p>
       )}
 
@@ -453,8 +454,8 @@ function PlanCard({
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase text-slate-400">
               <tr>
-                <th className="pb-1">Field</th>
-                <th className="pb-1">Goes to</th>
+                <th className="pb-1">{tr("Field")}</th>
+                <th className="pb-1">{tr("Goes to")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 align-top">
@@ -467,8 +468,8 @@ function PlanCard({
                       <div className="font-mono text-xs text-slate-800">{k}</div>
                       <div className="max-w-[16rem] truncate text-xs text-slate-400" title={info?.samples?.join("; ")}>
                         {info?.link_to
-                          ? `link to ${Object.keys(info.link_to).join(", ")}`
-                          : `${info?.distinct ?? 0} values: ${(info?.samples ?? []).slice(0, 3).join("; ")}`}
+                          ? tr("link to {value}", { value: Object.keys(info.link_to).join(", ") })
+                          : tr("{distinct} values: {value}", { distinct: info?.distinct ?? 0, value: (info?.samples ?? []).slice(0, 3).join("; ") })}
                       </div>
                     </td>
                     <td className="py-1.5">
@@ -478,24 +479,24 @@ function PlanCard({
                           onChange={(e) => changeDestination(k, e.target.value)}
                           className="rounded border border-slate-300 px-1.5 py-0.5 text-xs"
                         >
-                          <option value="drop">— leave out —</option>
-                          <option value="description">the description</option>
-                          <option value="link">a relation</option>
+                          <option value="drop">{tr("— leave out —")}</option>
+                          <option value="description">{tr("the description")}</option>
+                          <option value="link">{tr("a relation")}</option>
                           {Object.entries(entry.companions ?? {}).map(([cid, c]) => (
                             <optgroup key={cid} label={`${c.label} (${c.type.name})`}>
                               {(vocabulary.attributes[c.type.uid] ?? [])
                                 .filter((a) => a.type !== "reference")
                                 .map((a) => (
                                   <option key={a.key} value={`comp:${cid}:${a.key}`}>
-                                    {c.label} → {a.name}
+                                    {c.label} → {builtIn(a.name)}
                                   </option>
                                 ))}
                             </optgroup>
                           ))}
                           {attrs.map((a) => (
                             <option key={a.key} value={`attr:${a.key}`}>
-                              {a.name}
-                              {a.type === "reference" ? ` → ${a.ref_type}` : ""}
+                              {builtIn(a.name)}
+                              {a.type === "reference" ? ` → ${builtIn(a.ref_type ?? "")}` : ""}
                             </option>
                           ))}
                         </select>
@@ -514,7 +515,7 @@ function PlanCard({
                                 checked={!!f.reverse}
                                 onChange={(e) => setField(k, { ...f, reverse: e.target.checked })}
                               />{" "}
-                              reversed
+                              {tr("reversed")}
                             </label>
                           </>
                         )}
@@ -522,22 +523,21 @@ function PlanCard({
                       </div>
                       {f.kind === "group" && (
                         <label className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
-                          matched to a group by name (case and accents ignored);
+                          {tr("matched to a group by name (case and accents ignored);")}
                           <input
                             type="checkbox"
                             checked={!!f.create_missing}
                             onChange={(e) => setField(k, { ...f, create_missing: e.target.checked })}
                           />
-                          create the missing ones
+                          {tr("create the missing ones")}
                         </label>
                       )}
                       {f.kind === "reference" && (
                         <div className="mt-0.5 text-[11px] text-slate-500">
-                          matched to a {f.ref_type} by name, code or old key
-                          {f.text_to ? `; the text also goes to ${byKey.get(f.text_to)?.name ?? f.text_to}` : ""}
+                          {f.text_to ? tr("matched to a {ref_type} by name, code or old key; the text also goes to {name}", { ref_type: f.ref_type, name: byKey.get(f.text_to)?.name ?? f.text_to }) : tr("matched to a {ref_type} by name, code or old key", { ref_type: f.ref_type })}
                           {(attr?.create_types.length ?? 0) > 0 && (
                             <div className="mt-0.5 flex items-center gap-1">
-                              if none matches:
+                              {tr("if none matches:")}
                               <select
                                 value={f.create_type?.uid ?? ""}
                                 onChange={(e) => {
@@ -546,10 +546,10 @@ function PlanCard({
                                 }}
                                 className="rounded border border-slate-300 px-1 py-0 text-[11px]"
                               >
-                                <option value="">keep the text, flag the row</option>
+                                <option value="">{tr("keep the text, flag the row")}</option>
                                 {attr?.create_types.map((c) => (
                                   <option key={c.uid} value={c.uid}>
-                                    create a {c.name}
+                                    {tr("create a {name}", { name: c.name })}
                                   </option>
                                 ))}
                               </select>
@@ -575,10 +575,10 @@ function PlanCard({
                                 }}
                                 className="rounded border border-slate-300 px-1 py-0 text-[11px]"
                               >
-                                <option value="">(keep in description)</option>
+                                <option value="">{tr("(keep in description)")}</option>
                                 {attr.options.map((o) => (
                                   <option key={o.id} value={o.id}>
-                                    {o.value}
+                                    {builtIn(o.value)}
                                   </option>
                                 ))}
                               </select>
@@ -596,13 +596,13 @@ function PlanCard({
           <div>
             <AlwaysSet mapping={mapping} typeUid={typeUid} entry={entry} vocabulary={vocabulary} onSaved={onSaved} />
             <Companions mapping={mapping} typeUid={typeUid} entry={entry} vocabulary={vocabulary} onSaved={onSaved} />
-            <p className="mt-4 text-xs font-medium uppercase text-slate-400">Links</p>
-            {Object.keys(relations).length === 0 && <p className="mt-1 text-xs text-slate-400">None.</p>}
+            <p className="mt-4 text-xs font-medium uppercase text-slate-400">{tr("Links")}</p>
+            {Object.keys(relations).length === 0 && <p className="mt-1 text-xs text-slate-400">{tr("None.")}</p>}
             {Object.entries(relations).map(([name, r]) => (
               <div key={name} className="mt-2 text-sm">
                 <div className="text-slate-800">
                   “{name}” <span className="text-xs text-slate-400">
-                    {entry.profile.relations[name]?.count} to {Object.keys(entry.profile.relations[name]?.to ?? {}).join(", ")}
+                    {tr("{count} to {value}", { count: entry.profile.relations[name]?.count, value: Object.keys(entry.profile.relations[name]?.to ?? {}).join(", ") })}
                   </span>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-1">
@@ -632,7 +632,7 @@ function PlanCard({
                         setDirty(true);
                       }}
                     />{" "}
-                    reversed
+                    {tr("reversed")}
                   </label>
                   <Badge source={r.source} confidence={r.confidence} />
                 </div>
@@ -640,7 +640,7 @@ function PlanCard({
               </div>
             ))}
             <p className="mt-3 text-[11px] text-slate-400">
-              A link becomes a relation once both of its records are mapped, even by a later mapping.
+              {tr("A link becomes a relation once both of its records are mapped, even by a later mapping.")}
             </p>
           </div>
         </div>
@@ -679,14 +679,14 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
   const acceptType = useMutation({
     mutationFn: (typeUid?: string) => catalogueMappingApi.decideMany(m.id, { min_confidence: 0.8, type_uid: typeUid }),
     onSuccess: (r) => {
-      setNotice(`${r.changed} rows accepted.`);
+      setNotice(tr("{changed} rows accepted.", { changed: r.changed }));
       refresh();
     },
   });
   const recheck = useMutation({
     mutationFn: () => catalogueMappingApi.recheck(m.id),
     onSuccess: (r) => {
-      setNotice(`${r.rows} open rows checked again; ${r.warnings} still have something to look at.`);
+      setNotice(tr("{rows} open rows checked again; {warnings} still have something to look at.", { rows: r.rows, warnings: r.warnings }));
       refresh();
     },
   });
@@ -695,7 +695,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
     mutationFn: () => catalogueMappingApi.shareReferences(m.id),
     onSuccess: (r) => {
       setRefused(null);
-      setNotice(`${r.shared} records shared with every workspace; the rows now point at them.`);
+      setNotice(tr("{shared} records shared with every workspace; the rows now point at them.", { shared: r.shared }));
       refresh();
     },
     onError: (e) => setNotice((e as Error).message),
@@ -704,8 +704,8 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
     mutationFn: () => catalogueMappingApi.fillReferences(m.id),
     onSuccess: (r) =>
       setNotice(
-        `${r.filled} references set on ${r.records} applied records.` +
-          (r.still_hidden ? ` ${r.still_hidden} still name records that are not shared.` : ""),
+        tr("{filled} references set on {records} applied records.", { filled: r.filled, records: r.records }) +
+          (r.still_hidden ? " " + tr("{still_hidden} still name records that are not shared.", { still_hidden: r.still_hidden }) : ""),
       ),
     onError: (e) => setNotice((e as Error).message),
   });
@@ -719,11 +719,11 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
     },
     onSuccess: (r) => {
       setNotice(
-        `${r.applied} records created or merged` +
-          (r.relations ? `, ${r.relations} relations made` : "") +
+        tr("{applied} records created or merged", { applied: r.applied }) +
+          (r.relations ? tr(", {relations} relations made", { relations: r.relations }) : "") +
           "." +
-          (r.failed.length ? ` Not applied: ${r.failed.map((f) => `${f.source_key} (${f.error})`).join("; ")}.` : "") +
-          (r.relations_failed?.length ? ` ${r.relations_failed.length} relations refused: ${r.relations_failed[0].error}` : ""),
+          (r.failed.length ? " " + tr("Not applied: {value}.", { value: r.failed.map((f) => `${f.source_key} (${f.error})`).join("; ") }) : "") +
+          (r.relations_failed?.length ? " " + tr("{n} relations refused: {error}", { n: r.relations_failed.length, error: r.relations_failed[0].error }) : ""),
       );
       refresh();
     },
@@ -731,7 +731,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
   const undo = useMutation({
     mutationFn: () => catalogueMappingApi.undo(m.id),
     onSuccess: (r) => {
-      setNotice(`Undone: ${r.retired} records retired, ${r.relations_removed ?? 0} relations removed.`);
+      setNotice(tr("Undone: {retired} records retired, {relations_removed} relations removed.", { retired: r.retired, relations_removed: r.relations_removed ?? 0 }));
       refresh();
     },
   });
@@ -761,46 +761,46 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
               tab === t ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"
             }`}
           >
-            {t === "plan" ? `Plan · ${Object.keys(plan).length} types` : `Rows · ${items.length}`}
+            {t === "plan" ? tr("Plan · {n} types", { n: Object.keys(plan).length }) : tr("Rows · {n}", { n: items.length })}
           </button>
         ))}
         {unplanned > 0 && (
-          <span className="text-xs text-amber-700">{unplanned} types have no target type yet.</span>
+          <span className="text-xs text-amber-700">{tr("{unplanned} types have no target type yet.", { unplanned })}</span>
         )}
         <div className="ml-auto flex items-center gap-2">
           <button
             onClick={() => recheck.mutate()}
             disabled={recheck.isPending}
-            title="Match references again, e.g. after the catalogue's records were shared"
+            title={tr("Match references again, e.g. after the catalogue's records were shared")}
             className="rounded border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            {recheck.isPending ? "Checking…" : "Recheck references"}
+            {recheck.isPending ? tr("Checking…") : tr("Recheck references")}
           </button>
           <button
             onClick={() => apply.mutate(false)}
             disabled={!accepted || apply.isPending}
             className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
           >
-            {apply.isPending ? "Applying…" : `Apply ${accepted} accepted`}
+            {apply.isPending ? tr("Applying…") : tr("Apply {accepted} accepted", { accepted })}
           </button>
           {applied > 0 && (
             <button
               onClick={() => fill.mutate()}
               disabled={fill.isPending}
-              title="Set the references applied records still lack, now that they resolve"
+              title={tr("Set the references applied records still lack, now that they resolve")}
               className="rounded border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              {fill.isPending ? "Filling in…" : "Fill in references"}
+              {fill.isPending ? tr("Filling in…") : tr("Fill in references")}
             </button>
           )}
           {applied > 0 && (
             <button
               onClick={async () => {
-                if (await ask(`Retire the ${applied} records this mapping created in ${m.target_workspace_id}?`)) undo.mutate();
+                if (await ask(tr("Retire the {applied} records this mapping created in {target_workspace_id}?", { applied, target_workspace_id: m.target_workspace_id }), { danger: true })) undo.mutate();
               }}
               className="rounded px-2 py-1.5 text-xs text-red-600 hover:bg-red-50"
             >
-              Undo applied
+              {tr("Undo applied")}
             </button>
           )}
         </div>
@@ -809,17 +809,14 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
         <div className="mt-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <div className="flex flex-wrap items-center gap-3">
             <span>
-              <strong>{m.hidden_references!.reduce((n, h) => n + h.rows, 0)} rows</strong> name{" "}
-              {m.hidden_references!.length} records that exist in{" "}
-              {[...new Set(m.hidden_references!.map((h) => h.workspace_id))].join(", ")} but are not shared with{" "}
-              {m.target_workspace_id}. Applied now, they would keep only the text.
+              <Tr text={"<b>{value} rows</b> name {n} records that exist in {value2} but are not shared with {target_workspace_id}. Applied now, they would keep only the text."} values={{ value: m.hidden_references!.reduce((n, h) => n + h.rows, 0), n: m.hidden_references!.length, value2: [...new Set(m.hidden_references!.map((h) => h.workspace_id))].join(", "), target_workspace_id: m.target_workspace_id }} tags={{ b: (c) => <strong>{c}</strong> }} />
             </span>
             <button
               onClick={() => shareRefs.mutate()}
               disabled={shareRefs.isPending}
               className="ml-auto rounded bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-50"
             >
-              {shareRefs.isPending ? "Sharing…" : "Share them and recheck"}
+              {shareRefs.isPending ? tr("Sharing…") : tr("Share them and recheck")}
             </button>
           </div>
           <p className="mt-1 text-xs text-amber-800">
@@ -839,13 +836,13 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
               onClick={() => shareRefs.mutate()}
               className="rounded bg-red-700 px-3 py-1 text-xs font-medium text-white hover:bg-red-800"
             >
-              Share them and recheck
+              {tr("Share them and recheck")}
             </button>
             <button
               onClick={() => apply.mutate(true)}
               className="rounded border border-red-300 px-3 py-1 text-xs text-red-800 hover:bg-red-100"
             >
-              Apply anyway, keeping the text
+              {tr("Apply anyway, keeping the text")}
             </button>
           </div>
         </div>
@@ -862,10 +859,9 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
       {tab === "plan" && (
         <div className="mt-4 space-y-4">
           <p className="text-sm text-slate-500">
-            One plan per imported type: what its records become, where each field goes, and what its links mean. Rows
-            follow their type's plan, except rows you changed yourself.
+            {tr("One plan per imported type: what its records become, where each field goes, and what its links mean. Rows follow their type's plan, except rows you changed yourself.")}
           </p>
-          {!vocabulary.data && <p className="text-sm text-slate-500">Loading the target's types…</p>}
+          {!vocabulary.data && <p className="text-sm text-slate-500">{tr("Loading the target's types…")}</p>}
           {vocabulary.data &&
             Object.entries(plan).map(([uid, entry]) => (
               <PlanCard key={uid} mapping={m} typeUid={uid} entry={entry} vocabulary={vocabulary.data} onSaved={refresh} />
@@ -881,7 +877,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
               onChange={(e) => setTypeFilter(e.target.value)}
               className="rounded border border-slate-300 px-2 py-1 text-sm"
             >
-              <option value="">Every type</option>
+              <option value="">{tr("Every type")}</option>
               {Object.entries(plan).map(([uid, e]) => (
                 <option key={uid} value={uid}>
                   {e.source_type} → {e.target_type?.name ?? "?"}
@@ -896,7 +892,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                   status === s ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"
                 }`}
               >
-                {s === "proposed" ? "To review" : s[0].toUpperCase() + s.slice(1)}{" "}
+                {s === "proposed" ? tr("To review") : s[0].toUpperCase() + s.slice(1)}{" "}
                 <span className="opacity-70">{s === "all" ? items.length : m.counts[s] ?? 0}</span>
               </button>
             ))}
@@ -905,17 +901,17 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
               disabled={acceptType.isPending}
               className="ml-auto rounded border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
             >
-              Accept {typeFilter ? "this type's" : "all"} rows ≥ 80%
+              {typeFilter ? tr("Accept this type's rows ≥ 80%") : tr("Accept all rows ≥ 80%")}
             </button>
           </div>
           <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="px-3 py-2">Imported</th>
-                  <th className="px-3 py-2">Becomes</th>
-                  <th className="px-3 py-2">Confidence</th>
-                  <th className="px-3 py-2 text-right">Decision</th>
+                  <th className="px-3 py-2">{tr("Imported")}</th>
+                  <th className="px-3 py-2">{tr("Becomes")}</th>
+                  <th className="px-3 py-2">{tr("Confidence")}</th>
+                  <th className="px-3 py-2 text-right">{tr("Decision")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -941,16 +937,16 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                         {p.type ? (
                           <>
                             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
-                              {p.action === "merge" ? `merge into ${p.merge_into?.name}` : p.type.name}
+                              {p.action === "merge" ? tr("merge into {name}", { name: p.merge_into?.name }) : p.type.name}
                             </span>
                             {p.action !== "merge" && p.share && (
                               <span className="ml-1 rounded bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-700">
-                                shared
+                                {tr("shared")}
                               </span>
                             )}
                           </>
                         ) : (
-                          <span className="text-xs text-amber-700">no type yet</span>
+                          <span className="text-xs text-amber-700">{tr("no type yet")}</span>
                         )}
                         <div className="mt-1 flex flex-wrap gap-1">
                           {Object.entries(p.attributes ?? {})
@@ -958,18 +954,18 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                             .map(([k, v]) => (
                               <span key={k} className="rounded bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-100">
                                 {k}: <span className="text-slate-900">{attrText(v)}</span>
-                                {v.create && <span className="ml-1 text-sky-700">new {v.create.type}</span>}
-                                {v.create_group && <span className="ml-1 text-sky-700">new group</span>}
-                                {v.hidden && <span className="ml-1 text-amber-700">not shared</span>}
+                                {v.create && <span className="ml-1 text-sky-700">{tr("new {type}", { type: v.create.type })}</span>}
+                                {v.create_group && <span className="ml-1 text-sky-700">{tr("new group")}</span>}
+                                {v.hidden && <span className="ml-1 text-amber-700">{tr("not shared")}</span>}
                               </span>
                             ))}
                           {(p.companions ?? []).map((c) => (
                             <span
                               key={c.id}
                               className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] text-indigo-700"
-                              title={`${c.from_companion ? `${c.name} —${c.verb}→ this` : `this —${c.verb}→ ${c.name}`}`}
+                              title={c.from_companion ? tr("{name} —{verb}→ this", { name: c.name, verb: c.verb }) : tr("this —{verb}→ {name}", { verb: c.verb, name: c.name })}
                             >
-                              + {c.type.name}{" "}
+                              + {builtIn(c.type.name)}{" "}
                               {Object.entries(c.attributes)
                                 .filter(([, a]) => a.from)
                                 .map(([k, a]) => `${k} ${String(a.value)}`)
@@ -978,7 +974,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                           ))}
                           {(p.links ?? []).filter((l) => l.verb).length > 0 && (
                             <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-700">
-                              {(p.links ?? []).filter((l) => l.verb).length} link(s)
+                              {tr("{n} link(s)", { n: (p.links ?? []).filter((l) => l.verb).length })}
                             </span>
                           )}
                         </div>
@@ -995,7 +991,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                         {item.status === "applied" ? (
                           item.result_uid && (
                             <Link to={`/assets/${item.result_uid}`} className="text-emerald-700 hover:underline">
-                              Applied ↗
+                              {tr("Applied ↗")}
                             </Link>
                           )
                         ) : (
@@ -1005,7 +1001,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                                 onClick={() => decide.mutate({ itemId: item.id, status: "accepted" })}
                                 className="mr-2 text-emerald-700 hover:underline"
                               >
-                                Accept
+                                {tr("Accept")}
                               </button>
                             )}
                             {item.status !== "skipped" && (
@@ -1013,7 +1009,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                                 onClick={() => decide.mutate({ itemId: item.id, status: "skipped" })}
                                 className="mr-2 text-slate-500 hover:underline"
                               >
-                                Skip
+                                {tr("Skip")}
                               </button>
                             )}
                             {item.status !== "proposed" && (
@@ -1021,7 +1017,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                                 onClick={() => decide.mutate({ itemId: item.id, status: "proposed" })}
                                 className="text-slate-500 hover:underline"
                               >
-                                Reopen
+                                {tr("Reopen")}
                               </button>
                             )}
                           </>
@@ -1033,7 +1029,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                 {shown.length === 0 && (
                   <tr>
                     <td colSpan={4} className="px-3 py-6 text-center text-slate-400">
-                      No rows here.
+                      {tr("No rows here.")}
                     </td>
                   </tr>
                 )}

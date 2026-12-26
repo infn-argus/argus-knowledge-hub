@@ -17,6 +17,8 @@ import html
 import json
 import re
 
+from app.i18n import tr
+
 MARK = "argus-demo-plan/2"
 FONT = "Helvetica, Arial, sans-serif"
 PX_PER_M = 10                                             # the demos' scale, written on every drawing
@@ -305,7 +307,7 @@ def draw(m: dict, avoid: dict | None = None) -> str:
         avail = bw - 18 - right
         title = m["title"]
         note = (m.get("note") if m.get("kind") == "drawn" else None) or (
-            "Drawn in ARGUS · schematic, not a survey" if m.get("kind") == "drawn"
+            tr("Drawn in ARGUS · schematic, not a survey") if m.get("kind") == "drawn"
             else "Synthetic demo plan · not a real building")
         tfs = max(7.0, min(15.0, band * 0.28, avail / max(len(title) * 0.56, 1)))
         nfs = max(5.5, min(tfs * 0.62, avail / max(len(note) * 0.5, 1)))

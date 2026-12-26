@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { ApiError, statisticsApi } from "../../api/client";
 import type { Statistics } from "../../api/types";
+import { Tr, locale, tr } from "../../i18n";
 
 const CLIENT_COLORS: Record<string, string> = {
   web: "bg-indigo-500",
@@ -10,9 +11,9 @@ const CLIENT_COLORS: Record<string, string> = {
   mcp: "bg-amber-500",
   api: "bg-slate-400",
 };
-const CLIENT_LABELS: Record<string, string> = { web: "Web", app: "Android app", mcp: "MCP (assistants)", api: "API & scripts" };
+const CLIENT_LABELS: Record<string, string> = { web: tr("Web"), app: tr("Android app"), mcp: tr("MCP (assistants)"), api: tr("API & scripts") };
 
-export const n = (v: number) => v.toLocaleString();
+export const n = (v: number) => v.toLocaleString(locale());
 export const bytes = (v: number | null | undefined): string => {
   if (v == null) return "—";
   if (v < 0) return `−${bytes(-v)}`;
@@ -23,8 +24,8 @@ export const bytes = (v: number | null | undefined): string => {
 };
 /** Growth a day in words: shrinking is said so, not as a negative number of bytes. */
 export const growth = (v: number | null | undefined) =>
-  v == null ? "—" : Math.abs(v) < 1024 ? "steady" : v < 0 ? `shrinking, ${bytes(-v)}/day` : `${bytes(v)}/day`;
-export const AREA_LABELS: Record<string, string> = { attachments: "Attachment files", database: "Database", portability: "Portability archives" };
+  v == null ? "—" : Math.abs(v) < 1024 ? tr("steady") : v < 0 ? tr("shrinking, {n}/day", { n: bytes(-v) }) : tr("{n}/day", { n: bytes(v) });
+export const AREA_LABELS: Record<string, string> = { attachments: tr("Attachment files"), database: tr("Database"), portability: tr("Portability archives") };
 const tokens = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)} M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)} k` : String(v));
 
 /** A bar per day, stacked by series. */
@@ -52,7 +53,7 @@ export function DayBars({ rows, series, height = 120 }: {
       </div>
       <div className="mt-1 flex justify-between text-[10px] text-slate-400">
         <span>{rows[0]?.day}</span>
-        <span>max {n(max)}</span>
+        <span>{tr("max {max}", { max: n(max) })}</span>
         <span>{rows[rows.length - 1]?.day}</span>
       </div>
       <div className="mt-1 flex flex-wrap gap-3 text-xs text-slate-600">
@@ -79,10 +80,10 @@ export function Card({ title, children, hint }: { title: string; children: React
 /** Up or down against the period before, in per cent. */
 function Delta({ now, before }: { now: number; before: number }) {
   if (!before && !now) return null;
-  if (!before) return <span className="ml-2 text-xs font-medium text-emerald-700" title="nothing in the period before">new</span>;
+  if (!before) return <span className="ml-2 text-xs font-medium text-emerald-700" title={tr("nothing in the period before")}>{tr("new")}</span>;
   const pct = Math.round(((now - before) / before) * 100);
   const tone = pct > 0 ? "text-emerald-700" : pct < 0 ? "text-rose-700" : "text-slate-500";
-  return <span className={`ml-2 text-xs font-medium ${tone}`} title={`${n(before)} in the period before`}>
+  return <span className={`ml-2 text-xs font-medium ${tone}`} title={tr("{before} in the period before", { before: n(before) })}>
     {pct > 0 ? "▲" : pct < 0 ? "▼" : "="} {Math.abs(pct)}%</span>;
 }
 
@@ -113,7 +114,7 @@ export function Table({ head, rows }: { head: string[]; rows: (string | number |
               </td>
             ))}</tr>
           ))}
-          {rows.length === 0 && <tr><td colSpan={head.length} className="py-2 text-xs text-slate-400">Nothing yet.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={head.length} className="py-2 text-xs text-slate-400">{tr("Nothing yet.")}</td></tr>}
         </tbody>
       </table>
     </div>
@@ -153,7 +154,7 @@ function TrendLines({ days, series, height = 160 }: {
         ))}
       </svg>
       <div className="mt-1 flex justify-between text-[10px] text-slate-400">
-        <span>{days[0]}</span><span>max {n(max)} a day · bold: 7-day average</span><span>{days[days.length - 1]}</span>
+        <span>{days[0]}</span><span>{tr("max {max} a day", { max: n(max) })}{" · "}{tr("bold: 7-day average")}</span><span>{days[days.length - 1]}</span>
       </div>
     </div>
   );
@@ -168,22 +169,22 @@ function Sparkline({ values }: { values: number[] }) {
   const color = second > first * 1.1 ? "#059669" : second < first * 0.9 ? "#e11d48" : "#64748b";
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="inline-block h-6 w-28" role="img"
-         aria-label={second > first ? "growing" : second < first ? "slowing" : "steady"}>
+         aria-label={second > first ? tr("growing") : second < first ? tr("slowing") : tr("steady")}>
       <polyline points={pts.join(" ")} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
 const TREND_SERIES: { id: string; label: string; color: string; of: (s: Statistics) => number[] }[] = [
-  { id: "requests", label: "Requests", color: "#6366f1", of: (s) => s.requests_per_day.map((d) => d.web + d.app + d.mcp + d.api) },
-  { id: "people", label: "People", color: "#e11d48", of: (s) => s.people_per_day.map((d) => d.all) },
-  { id: "objects_new", label: "New objects", color: "#059669", of: (s) => s.records_per_day.map((d) => d.objects_new) },
-  { id: "objects_changed", label: "Changed objects", color: "#6ee7b7", of: (s) => s.records_per_day.map((d) => d.objects_changed) },
-  { id: "tickets_new", label: "New tickets", color: "#d97706", of: (s) => s.records_per_day.map((d) => d.tickets_new) },
-  { id: "tickets_changed", label: "Changed tickets", color: "#fcd34d", of: (s) => s.records_per_day.map((d) => d.tickets_changed) },
-  { id: "documents_new", label: "New documents", color: "#4338ca", of: (s) => s.records_per_day.map((d) => d.documents_new) },
-  { id: "documents_changed", label: "Changed documents", color: "#a5b4fc", of: (s) => s.records_per_day.map((d) => d.documents_changed) },
-  { id: "questions", label: "Ask questions", color: "#0891b2", of: (s) => s.ask.questions_per_day.map((d) => d.questions) },
+  { id: "requests", label: tr("Requests"), color: "#6366f1", of: (s) => s.requests_per_day.map((d) => d.web + d.app + d.mcp + d.api) },
+  { id: "people", label: tr("People"), color: "#e11d48", of: (s) => s.people_per_day.map((d) => d.all) },
+  { id: "objects_new", label: tr("New objects"), color: "#059669", of: (s) => s.records_per_day.map((d) => d.objects_new) },
+  { id: "objects_changed", label: tr("Changed objects"), color: "#6ee7b7", of: (s) => s.records_per_day.map((d) => d.objects_changed) },
+  { id: "tickets_new", label: tr("New tickets"), color: "#d97706", of: (s) => s.records_per_day.map((d) => d.tickets_new) },
+  { id: "tickets_changed", label: tr("Changed tickets"), color: "#fcd34d", of: (s) => s.records_per_day.map((d) => d.tickets_changed) },
+  { id: "documents_new", label: tr("New documents"), color: "#4338ca", of: (s) => s.records_per_day.map((d) => d.documents_new) },
+  { id: "documents_changed", label: tr("Changed documents"), color: "#a5b4fc", of: (s) => s.records_per_day.map((d) => d.documents_changed) },
+  { id: "questions", label: tr("Ask questions"), color: "#0891b2", of: (s) => s.ask.questions_per_day.map((d) => d.questions) },
 ];
 
 /** Activity over time: pick what to compare. */
@@ -192,7 +193,7 @@ function TrendsCard({ s }: { s: Statistics }) {
   const days = s.records_per_day.map((d) => d.day);
   const toggle = (id: string) => setPicked((p) => { const q = new Set(p); if (q.has(id)) q.delete(id); else q.add(id); return q; });
   return (
-    <Card title="Trends" hint="Day by day (faint) and as a 7-day average (bold). Pick what to compare; each line is scaled with the others.">
+    <Card title={tr("Trends")} hint={tr("Day by day (faint) and as a 7-day average (bold). Pick what to compare; each line is scaled with the others.")}>
       <div className="mb-2 flex flex-wrap gap-1.5">
         {TREND_SERIES.map((t) => (
           <button key={t.id} type="button" onClick={() => toggle(t.id)}
@@ -202,7 +203,7 @@ function TrendsCard({ s }: { s: Statistics }) {
           </button>
         ))}
       </div>
-      {picked.size === 0 ? <p className="text-xs text-slate-400">Pick something to draw.</p> : (
+      {picked.size === 0 ? <p className="text-xs text-slate-400">{tr("Pick something to draw.")}</p> : (
         <TrendLines days={days} series={TREND_SERIES.filter((t) => picked.has(t.id))
           .map((t) => ({ label: t.label, color: t.color, values: t.of(s) }))} />
       )}
@@ -211,34 +212,34 @@ function TrendsCard({ s }: { s: Statistics }) {
 }
 
 const RECORD_KINDS = [
-  { key: "objects", label: "Objects", colors: ["bg-emerald-600", "bg-emerald-300"] },
-  { key: "tickets", label: "Tickets", colors: ["bg-amber-600", "bg-amber-300"] },
-  { key: "documents", label: "Documents", colors: ["bg-indigo-600", "bg-indigo-300"] },
+  { key: "objects", label: tr("Objects"), colors: ["bg-emerald-600", "bg-emerald-300"] },
+  { key: "tickets", label: tr("Tickets"), colors: ["bg-amber-600", "bg-amber-300"] },
+  { key: "documents", label: tr("Documents"), colors: ["bg-indigo-600", "bg-indigo-300"] },
 ] as const;
 
 /** Records created and changed each day, by kind. */
 function RecordsCard({ rows }: { rows: Statistics["records_per_day"] }) {
   const total = (k: string, op: string) => rows.reduce((t, r) => t + Number((r as Record<string, unknown>)[`${k}_${op}`] ?? 0), 0);
   return (
-    <Card title="New and changed records" hint="New: created that day, imports included (from the records themselves, so the whole history shows). Changed and deleted: edits, transitions, comments, revisions, links and deletions made through ARGUS (counted since version 1.35.37).">
+    <Card title={tr("New and changed records")} hint={tr("New: created that day, imports included (from the records themselves, so the whole history shows). Changed and deleted: edits, transitions, comments, revisions, links and deletions made through ARGUS (counted since version 1.35.37).")}>
       <div className="mb-3 grid grid-cols-3 gap-3">
         {RECORD_KINDS.map((k) => (
           <div key={k.key} className="rounded border border-slate-200 px-3 py-2">
             <div className="text-xs text-slate-500">{k.label}</div>
             <div className="text-sm tabular-nums text-slate-800">
-              <b>{n(total(k.key, "new"))}</b> new · <b>{n(total(k.key, "changed"))}</b> changed
-              {total(k.key, "deleted") > 0 && <> · {n(total(k.key, "deleted"))} deleted</>}
+              <Tr text="<b/> new" tags={{ b: () => <b>{n(total(k.key, "new"))}</b> }} />{" · "}<Tr text="<b/> changed" tags={{ b: () => <b>{n(total(k.key, "changed"))}</b> }} />
+              {total(k.key, "deleted") > 0 && <>{" · "}{tr("{value} deleted", { value: n(total(k.key, "deleted")) })}</>}
             </div>
           </div>
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div>
-          <div className="mb-1 text-xs font-medium text-slate-600">New</div>
+          <div className="mb-1 text-xs font-medium text-slate-600">{tr("New")}</div>
           <DayBars height={90} rows={rows} series={RECORD_KINDS.map((k) => ({ key: `${k.key}_new`, color: k.colors[0], label: k.label }))} />
         </div>
         <div>
-          <div className="mb-1 text-xs font-medium text-slate-600">Changed</div>
+          <div className="mb-1 text-xs font-medium text-slate-600">{tr("Changed")}</div>
           <DayBars height={90} rows={rows} series={RECORD_KINDS.map((k) => ({ key: `${k.key}_changed`, color: k.colors[1], label: k.label }))} />
         </div>
       </div>
@@ -248,9 +249,9 @@ function RecordsCard({ rows }: { rows: Statistics["records_per_day"] }) {
 
 /** How ARGUS is used, counted without saying by whom. Administrators. */
 const TABS = [
-  { id: "usage", label: "Usage" },
-  { id: "ai", label: "AI" },
-  { id: "nerds", label: "Nerds" },
+  { id: "usage", label: tr("Usage") },
+  { id: "ai", label: tr("AI") },
+  { id: "nerds", label: tr("Nerds") },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -269,7 +270,7 @@ function StatisticsBody() {
                        refetchInterval: 60_000 });
   if (q.isError) {
     const forbidden = q.error instanceof ApiError && q.error.status === 403;
-    return <p className="text-sm text-red-600">{forbidden ? "Admins only." : "Could not load the statistics."}</p>;
+    return <p className="text-sm text-red-600">{forbidden ? tr("Admins only.") : tr("Could not load the statistics.")}</p>;
   }
   const s: Statistics | undefined = q.data;
   const sum = (rows: Record<string, unknown>[], key: string) => rows.reduce((t, r) => t + Number(r[key] ?? 0), 0);
@@ -278,28 +279,28 @@ function StatisticsBody() {
     <div className="max-w-6xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Statistics</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Statistics")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            How ARGUS is used, counted without saying by whom: people are counted as a keyed hash, per five minutes.
+            {tr("How ARGUS is used, counted without saying by whom: people are counted as a keyed hash, per five minutes.")}
           </p>
         </div>
         <label className="text-sm text-slate-600">
-          Period{" "}
+          {tr("Period")}{" "}
           <select value={days} onChange={(e) => setDays(Number(e.target.value))}
                   className="rounded border border-slate-300 px-2 py-1 text-sm">
-            {[7, 30, 90, 365].map((d) => <option key={d} value={d}>last {d} days</option>)}
+            {[7, 30, 90, 365].map((d) => <option key={d} value={d}>{tr("last {d} days", { d })}</option>)}
           </select>
         </label>
       </div>
-      {!s && <p className="text-sm text-slate-500">Loading…</p>}
+      {!s && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
       {s && !s.counting && (
         <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Counting is switched off on this installation (ARGUS_USAGE_STATS=0): only what the records themselves say is shown.
+          {tr("Counting is switched off on this installation (ARGUS_USAGE_STATS=0): only what the records themselves say is shown.")}
         </p>
       )}
       {s && (
         <>
-          <nav className="flex flex-wrap gap-1 border-b border-slate-200" aria-label="Statistics">
+          <nav className="flex flex-wrap gap-1 border-b border-slate-200" aria-label={tr("Statistics")}>
             {TABS.map((t) => (
               <button key={t.id} type="button" onClick={() => setTab(t.id)}
                       className={`-mb-px rounded-t border px-3 py-1.5 text-sm ${tab === t.id
@@ -313,27 +314,27 @@ function StatisticsBody() {
           {tab === "usage" && (
             <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Figure label="Active now" value={s.now.active_5m} sub={`${s.now.active_15m} in 15 min · ${s.now.active_24h} in 24 h`} />
-            <Figure label="Peak at the same time" value={Math.max(0, ...s.people_per_day.map((d) => d.peak_at_once))}
-                    sub="most people in one five-minute slot" />
-            <Figure label="People in the period" value={s.current.people}
+            <Figure label={tr("Active now")} value={s.now.active_5m} sub={tr("{n} in 15 min · {m} in 24 h", { n: s.now.active_15m, m: s.now.active_24h })} />
+            <Figure label={tr("Peak at the same time")} value={Math.max(0, ...s.people_per_day.map((d) => d.peak_at_once))}
+                    sub={tr("most people in one five-minute slot")} />
+            <Figure label={tr("People in the period")} value={s.current.people}
                     before={{ now: s.current.people, before: s.previous.people }}
-                    sub={`${n(s.users.total)} signed up · ${s.users.signed_in_7d} in 7 days · ${s.users.new_in_period} new`} />
-            <Figure label="Records new / changed" value={`${n(s.current.records_new)} / ${n(s.current.records_changed)}`}
+                    sub={tr("{total} signed up · {signed_in_7d} in 7 days · {new_in_period} new", { total: n(s.users.total), signed_in_7d: s.users.signed_in_7d, new_in_period: s.users.new_in_period })} />
+            <Figure label={tr("Records new / changed")} value={`${n(s.current.records_new)} / ${n(s.current.records_changed)}`}
                     before={{ now: s.current.records_new + s.current.records_changed,
                               before: s.previous.records_new + s.previous.records_changed }}
-                    sub={`${n(s.current.requests)} requests · web ${n(sum(s.requests_per_day, "web"))} · app ${n(sum(s.requests_per_day, "app"))}`} />
+                    sub={tr("{n} requests · web {web} · app {app}", { n: n(s.current.requests), web: n(sum(s.requests_per_day, "web")), app: n(sum(s.requests_per_day, "app")) })} />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Requests per day" hint="By client: the web, the Android app, assistants through MCP, scripts and robots.">
+            <Card title={tr("Requests per day")} hint={tr("By client: the web, the Android app, assistants through MCP, scripts and robots.")}>
               <DayBars rows={s.requests_per_day}
                        series={Object.keys(CLIENT_COLORS).map((k) => ({ key: k, color: CLIENT_COLORS[k], label: CLIENT_LABELS[k] }))} />
             </Card>
-            <Card title="People per day" hint="Different people each day by client; the line under it is the peak at the same time.">
+            <Card title={tr("People per day")} hint={tr("Different people each day by client; the line under it is the peak at the same time.")}>
               <DayBars rows={s.people_per_day}
                        series={Object.keys(CLIENT_COLORS).map((k) => ({ key: k, color: CLIENT_COLORS[k], label: CLIENT_LABELS[k] }))} />
               <div className="mt-3">
-                <DayBars height={50} rows={s.people_per_day} series={[{ key: "peak_at_once", color: "bg-rose-400", label: "peak at the same time" }]} />
+                <DayBars height={50} rows={s.people_per_day} series={[{ key: "peak_at_once", color: "bg-rose-400", label: tr("peak at the same time") }]} />
               </div>
             </Card>
           </div>
@@ -341,8 +342,8 @@ function StatisticsBody() {
 
           <RecordsCard rows={s.records_per_day} />
 
-          <Card title="Activity in the workspaces" hint="New: records created in the period (imports included). Changed: edits, transitions, comments, revisions and links made through ARGUS.">
-            <Table head={["Workspace", "Trend", "Requests", "Objects new", "changed", "Tickets new", "changed", "Documents new", "changed", "Ask questions"]}
+          <Card title={tr("Activity in the workspaces")} hint={tr("New: records created in the period (imports included). Changed: edits, transitions, comments, revisions and links made through ARGUS.")}>
+            <Table head={[tr("Workspace"), tr("Trend"), tr("Requests"), tr("Objects new"), "changed", tr("Tickets new"), "changed", tr("Documents new"), "changed", tr("Ask questions")]}
                    rows={s.workspaces.map((w) => [
                      <span key={w.workspace} title={w.workspace}>{w.name}</span>,
                      <Sparkline key={`t${w.workspace}`} values={w.activity_per_day ?? []} />, w.requests,
@@ -356,67 +357,67 @@ function StatisticsBody() {
           {tab === "ai" && (
             <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Figure label="Model tokens" value={tokens(sum(s.llm.per_day, "prompt_tokens") + sum(s.llm.per_day, "completion_tokens"))}
+            <Figure label={tr("Model tokens")} value={tokens(sum(s.llm.per_day, "prompt_tokens") + sum(s.llm.per_day, "completion_tokens"))}
                     before={{ now: s.current.tokens, before: s.previous.tokens }}
                     sub={`${n(sum(s.llm.per_day, "calls"))} calls`} />
-            <Figure label="Ask questions" value={sum(s.ask.questions_per_day, "questions")}
+            <Figure label={tr("Ask questions")} value={sum(s.ask.questions_per_day, "questions")}
                     before={{ now: s.current.ask_questions, before: s.previous.ask_questions }}
-                    sub={s.ask.avg_seconds != null ? `${s.ask.avg_seconds} s an answer on average` : undefined} />
-            <Figure label="Rated useful" value={sum(s.feedback.per_day, "up")} sub="👍" />
-            <Figure label="Rated not useful" value={sum(s.feedback.per_day, "down")} sub="👎 each one a ticket" />
+                    sub={s.ask.avg_seconds != null ? tr("{avg_seconds} s an answer on average", { avg_seconds: s.ask.avg_seconds }) : undefined} />
+            <Figure label={tr("Rated useful")} value={sum(s.feedback.per_day, "up")} sub="👍" />
+            <Figure label={tr("Rated not useful")} value={sum(s.feedback.per_day, "down")} sub="👎 each one a ticket" />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Language model" hint="Tokens per day; calls whose provider reported none are estimated (about four characters a token).">
+            <Card title={tr("Language model")} hint={tr("Tokens per day; calls whose provider reported none are estimated (about four characters a token).")}>
               <DayBars rows={s.llm.per_day} series={[
-                { key: "prompt_tokens", color: "bg-sky-500", label: "prompt" },
-                { key: "completion_tokens", color: "bg-violet-500", label: "completion" },
+                { key: "prompt_tokens", color: "bg-sky-500", label: tr("prompt") },
+                { key: "completion_tokens", color: "bg-violet-500", label: tr("completion") },
               ]} />
               <div className="mt-3">
-                <Table head={["Model", "Calls", "Failed", "Prompt", "Completion", "Avg s"]}
+                <Table head={[tr("Model"), tr("Calls"), tr("Failed"), tr("Prompt"), tr("Completion"), tr("Avg s")]}
                        rows={s.llm.by_model.map((m) => [m.model, m.calls, m.failures, tokens(m.prompt_tokens), tokens(m.completion_tokens), m.avg_seconds])} />
               </div>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
-                <Table head={["For", "Calls", "Tokens"]}
+                <Table head={[tr("For"), tr("Calls"), tr("Tokens")]}
                        rows={s.llm.by_purpose.map((m) => [m.purpose, m.calls, tokens(m.prompt_tokens + m.completion_tokens)])} />
-                <Table head={["Workspace", "Calls", "Tokens"]}
+                <Table head={[tr("Workspace"), tr("Calls"), tr("Tokens")]}
                        rows={s.llm.by_workspace.map((m) => [m.workspace, m.calls, tokens(m.prompt_tokens + m.completion_tokens)])} />
               </div>
             </Card>
-            <Card title="Ask ARGUS" hint={`Questions per day and how the answers were rated. ${s.ask.avg_seconds != null ? `An answer takes ${s.ask.avg_seconds} s on average.` : ""}`}>
-              <DayBars rows={s.ask.questions_per_day} series={[{ key: "questions", color: "bg-indigo-400", label: "questions" }]} />
+            <Card title={tr("Ask ARGUS")} hint={s.ask.avg_seconds != null ? tr("Questions per day and how the answers were rated. An answer takes {avg_seconds} s on average.", { avg_seconds: s.ask.avg_seconds }) : tr("Questions per day and how the answers were rated.")}>
+              <DayBars rows={s.ask.questions_per_day} series={[{ key: "questions", color: "bg-indigo-400", label: tr("questions") }]} />
               <div className="mt-3">
                 <DayBars height={50} rows={s.feedback.per_day} series={[
-                  { key: "up", color: "bg-emerald-500", label: "👍 useful" },
-                  { key: "down", color: "bg-rose-500", label: "👎 not useful" },
+                  { key: "up", color: "bg-emerald-500", label: tr("👍 useful") },
+                  { key: "down", color: "bg-rose-500", label: tr("👎 not useful") },
                 ]} />
               </div>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
-                <Table head={["Answers", "Count"]} rows={Object.entries(s.ask.outcomes).map(([k, v]) => [k, v])} />
-                <Table head={["Lookup", "Used"]} rows={s.ask.tools.map((t) => [t.tool, t.count])} />
+                <Table head={[tr("Answers"), tr("Count")]} rows={Object.entries(s.ask.outcomes).map(([k, v]) => [k, v])} />
+                <Table head={[tr("Lookup"), tr("Used")]} rows={s.ask.tools.map((t) => [t.tool, t.count])} />
               </div>
               <div className="mt-3">
-                <Table head={["Model", "👍", "👎"]} rows={s.feedback.by_model.map((m) => [m.model, m.up, m.down])} />
+                <Table head={[tr("Model"), "👍", "👎"]} rows={s.feedback.by_model.map((m) => [m.model, m.up, m.down])} />
               </div>
             </Card>
           </div>
-          <Card title="Answers rated not useful" hint={`Each is a ticket in the ${s.feedback.workspace} workspace, assigned to ${s.feedback.assignee ?? "nobody"}. Who asked is not recorded.`}>
+          <Card title={tr("Answers rated not useful")} hint={tr("Each is a ticket in the {workspace} workspace, assigned to {assignee}. Who asked is not recorded.", { workspace: s.feedback.workspace, assignee: s.feedback.assignee ?? "nobody" })}>
             <ul className="divide-y divide-slate-100 text-sm">
               {s.feedback.recent_negative.map((f, i) => (
                 <li key={i} className="py-2">
                   <div className="text-slate-800">{f.question}</div>
                   {f.comment && <div className="mt-0.5 text-rose-700">“{f.comment}”</div>}
                   <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-slate-400">
-                    <span>{f.at ? new Date(f.at).toLocaleString() : ""}</span>
+                    <span>{f.at ? new Date(f.at).toLocaleString(locale()) : ""}</span>
                     <span>{f.workspace}</span>
                     <span>{f.model}</span>
                     <span>{f.client}</span>
                     {f.ticket_uid && (
-                      <Link to={`/tickets/${f.ticket_uid}?ws=${encodeURIComponent(s.feedback.workspace)}`} className="text-indigo-600 hover:underline">ticket</Link>
+                      <Link to={`/tickets/${f.ticket_uid}?ws=${encodeURIComponent(s.feedback.workspace)}`} className="text-indigo-600 hover:underline">{tr("ticket")}</Link>
                     )}
                   </div>
                 </li>
               ))}
-              {s.feedback.recent_negative.length === 0 && <li className="py-2 text-xs text-slate-400">None in this period.</li>}
+              {s.feedback.recent_negative.length === 0 && <li className="py-2 text-xs text-slate-400">{tr("None in this period.")}</li>}
             </ul>
           </Card>
 
@@ -425,26 +426,25 @@ function StatisticsBody() {
 
           {tab === "nerds" && (
             <>
-          <p className="text-sm text-slate-500">For whoever looks after ARGUS: which routes are called, how long they
-            take and which ones fail. Server errors are worth a look in the logs.</p>
+          <p className="text-sm text-slate-500">{tr("For whoever looks after ARGUS: which routes are called, how long they take and which ones fail. Server errors are worth a look in the logs.")}</p>
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Most used functions">
-              <Table head={["Function", "Calls", "Avg ms", "5xx"]}
+            <Card title={tr("Most used functions")}>
+              <Table head={[tr("Function"), tr("Calls"), tr("Avg ms"), "5xx"]}
                      rows={s.functions.top.map((f) => [f.function, f.count, f.avg_ms, f.errors])} />
             </Card>
             <div className="space-y-4">
-              <Card title="Slowest functions" hint="Average time to answer, among those called at least 20 times (the streamed chat left out).">
-                <Table head={["Function", "Avg ms", "Calls"]} rows={s.functions.slowest.map((f) => [f.function, f.avg_ms, f.count])} />
+              <Card title={tr("Slowest functions")} hint={tr("Average time to answer, among those called at least 20 times (the streamed chat left out).")}>
+                <Table head={[tr("Function"), tr("Avg ms"), tr("Calls")]} rows={s.functions.slowest.map((f) => [f.function, f.avg_ms, f.count])} />
               </Card>
-              <Card title="Functions that failed" hint="Server errors (5xx): worth a look in the logs.">
-                <Table head={["Function", "5xx", "Calls"]} rows={s.functions.failing.map((f) => [f.function, f.errors, f.count])} />
+              <Card title={tr("Functions that failed")} hint={tr("Server errors (5xx): worth a look in the logs.")}>
+                <Table head={[tr("Function"), "5xx", tr("Calls")]} rows={s.functions.failing.map((f) => [f.function, f.errors, f.count])} />
               </Card>
-              <Card title="Most used, by client">
+              <Card title={tr("Most used, by client")}>
                 <div className="grid gap-3 md:grid-cols-2">
                   {Object.entries(s.functions.by_client).map(([client, rows]) => (
                     <div key={client}>
                       <div className="mb-1 text-xs font-medium text-slate-600">{CLIENT_LABELS[client] ?? client}</div>
-                      <Table head={["Function", "Calls"]} rows={rows.map((f) => [f.function, f.count])} />
+                      <Table head={[tr("Function"), tr("Calls")]} rows={rows.map((f) => [f.function, f.count])} />
                     </div>
                   ))}
                 </div>

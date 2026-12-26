@@ -5,7 +5,7 @@ import { graphApi } from "../api/client";
 import { GraphCanvas, IN, OUT } from "./graph/GraphCanvas";
 import { edgeKey, nodeId, STEP, type GEdge, type GNode } from "./graph/model";
 import { useBranches } from "./graph/useBranches";
-import { tr } from "../i18n";
+import { builtIn, tr } from "../i18n";
 
 /* An asset's relations as a directed graph that grows on demand: what points at a node to its left, what it
    points at to its right. Double-clicking a node opens its branches on the same rule, and folds them again;
@@ -84,7 +84,7 @@ export function RelationGraph({ assetUid, onClose }: { assetUid: string; onClose
           {sel && (
             <aside className="w-72 shrink-0 overflow-y-auto border-l border-slate-200 p-3 text-sm">
               <div className="font-semibold text-slate-900">{sel.restricted ? tr("Restricted") : sel.label}</div>
-              <div className="text-xs text-slate-500">{sel.bundle ? tr("grouped by “{sub}”", { sub: sel.sub }) : sel.sub}</div>
+              <div className="text-xs text-slate-500">{sel.bundle ? tr("grouped by “{sub}”", { sub: builtIn(sel.sub ?? "") }) : builtIn(sel.sub ?? "")}</div>
               {sel.bundle ? (
                 <button onClick={() => graph.toggle(sel)} className="mt-2 rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">
                   {tr("Show all {n}", { n: sel.bundle.members.length })}
@@ -144,9 +144,9 @@ export function RelationList({
               <li key={edgeKey(e)} className="text-xs">
                 <button onClick={() => onPick(other)} className="text-left hover:underline">
                   {side === "in" ? (
-                    <><span className="text-slate-900">{name(other)}</span> <span className="text-slate-500">{e.relation} →</span> {tr("this")}</>
+                    <><span className="text-slate-900">{name(other)}</span> <span className="text-slate-500">{builtIn(e.relation)} →</span> {tr("this")}</>
                   ) : (
-                    <>{tr("this")} <span className="text-slate-500">{e.relation} →</span> <span className="text-slate-900">{name(other)}</span></>
+                    <>{tr("this")} <span className="text-slate-500">{builtIn(e.relation)} →</span> <span className="text-slate-900">{name(other)}</span></>
                   )}
                 </button>
               </li>

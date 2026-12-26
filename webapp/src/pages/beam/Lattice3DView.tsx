@@ -4,6 +4,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { elements3d, pipeLine, turnOfYaw } from "../../lib/lattice3d";
 import { elementParts } from "../../lib/scene3d";
 import type { Placed } from "./LatticeViews";
+import { tr, word } from "../../i18n";
 
 /** The beam path in 3D, from the beam model alone: the survey of its lengths and bends (or its dataset's
  *  geometry), each element as the simple shape of its kind, as long as it is, the beam pipe along the centre line,
@@ -54,7 +55,7 @@ export default function Lattice3DView({ placed, selected, onPick }: {
         if (pt.round) geo.rotateX(Math.PI / 2);
         const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: pt.colour, transparent: pt.opacity != null, opacity: pt.opacity ?? 1 }));
         m.position.set(pt.x, pt.y, pt.z);
-        m.userData = { uid: i.uid, text: `${i.key || i.name} · ${i.kind.replace(/_/g, " ")}` };
+        m.userData = { uid: i.uid, text: `${i.key || i.name} · ${word(i.kind)}` };
         pickable.push(m);
         g.add(m);
       }
@@ -154,13 +155,13 @@ export default function Lattice3DView({ placed, selected, onPick }: {
   }, [selected, placed]);
 
   return (
-    <div className="relative h-full min-h-[24rem] w-full" ref={host} aria-label="The beam path in 3D">
+    <div className="relative h-full min-h-[24rem] w-full" ref={host} aria-label={tr("The beam path in 3D")}>
       {hover && (
         <div className="pointer-events-none absolute rounded bg-slate-900/90 px-2 py-1 text-xs text-white"
              style={{ left: hover.x + 12, top: hover.y + 12 }}>{hover.text}</div>
       )}
       <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/80 px-2 py-1 text-[11px] text-slate-500">
-        Drag to turn · scroll to zoom · right-drag to move · click an element
+        {tr("Drag to turn")}{" · "}{tr("scroll to zoom")}{" · "}{tr("right-drag to move")}{" · "}{tr("click an element")}
       </p>
     </div>
   );

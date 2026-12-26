@@ -102,6 +102,7 @@ import { RobotTokensPage } from "./pages/workspace/RobotTokens";
 import { AdminTokensPage } from "./pages/admin/Tokens";
 import { AskEvaluationPage } from "./pages/admin/AskEvaluation";
 import { PrintPage } from "./pages/Print";
+import { tr } from "./i18n";
 
 /** Sends /imports/... to the workspace-scoped equivalent, keeping whatever
  * came after it. */
@@ -164,8 +165,8 @@ export function App() {
           <Route path="/racks/census/:uid" element={<CensusSurvey />} />
           <Route path="/racks/:uid" element={<RackEditor />} />
           <Route path="/plans/:uid" element={<PlanLayersPage />} />
-          <Route path="/plans/:uid/3d" element={<Suspense fallback={<p className="p-6 text-sm text-slate-500">Loading the 3D view…</p>}><Plan3DPage /></Suspense>} />
-          <Route path="/plans/:uid/ar" element={<Suspense fallback={<p className="p-6 text-sm text-slate-500">Loading the AR trial…</p>}><PlanARPage /></Suspense>} />
+          <Route path="/plans/:uid/3d" element={<Suspense fallback={<p className="p-6 text-sm text-slate-500">{tr("Loading the 3D view…")}</p>}><Plan3DPage /></Suspense>} />
+          <Route path="/plans/:uid/ar" element={<Suspense fallback={<p className="p-6 text-sm text-slate-500">{tr("Loading the AR trial…")}</p>}><PlanARPage /></Suspense>} />
           <Route path="/tunnel" element={<TunnelPage />} />
           <Route path="/tunnel/:pathUid" element={<TunnelPage />} />
           <Route path="/assets/new" element={<AssetForm />} />

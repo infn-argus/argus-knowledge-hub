@@ -7,11 +7,12 @@ import {
 } from "../../api/client";
 import { CatalogueProposals, SourceReleases } from "./CatalogueGit";
 import { CATEGORY, problem, shown } from "./catalogueText";
+import { Tr, locale, tr, trn } from "../../i18n";
 
 const FIELD_CHOICES: { v: CatalogueFieldDecision; label: string }[] = [
-  { v: "managed", label: "the collection's" },
-  { v: "local", label: "keep this record's" },
-  { v: "propose", label: "keep, and propose to Git" },
+  { v: "managed", label: tr("the collection's") },
+  { v: "local", label: tr("keep this record's") },
+  { v: "propose", label: tr("keep, and propose to Git") },
 ];
 
 function readText(f: File): Promise<string> {
@@ -47,15 +48,14 @@ export function CorrectionPatches() {
     <div className="mt-2">
       <button type="button" disabled={load.isPending} onClick={() => load.mutate()}
               className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50 disabled:opacity-50">
-        {load.isPending ? "Preparing…" : "Download the corrections as patches"}
+        {load.isPending ? tr("Preparing…") : tr("Download the corrections as patches")}
       </button>
       {load.isError && <p className="mt-1 whitespace-pre-line text-xs text-red-600">{problem(load.error)}</p>}
       {got && (
         <div className="mt-1 text-xs text-slate-600">
-          {got.patches.length === 0 ? <p>No correction is waiting to go back to Git.</p> : (
+          {got.patches.length === 0 ? <p>{tr("No correction is waiting to go back to Git.")}</p> : (
             <p>
-              {got.patches.map((p) => `${p.repo}-corrections.patch`).join(" and ")}: apply on a branch at the pinned
-              commit (<span className="font-mono">git apply</span>) and open a pull request.
+              <Tr text={"{value}: apply on a branch at the pinned commit (<s>git apply</s>) and open a pull request."} values={{ value: got.patches.map((p) => `${p.repo}-corrections.patch`).join(" and ") }} tags={{ s: (c) => <span className="font-mono">{c}</span> }} />
             </p>
           )}
           {skipped.length > 0 && (
@@ -110,11 +110,11 @@ function LinkDecision({ item, d, onChange }: {
   return (
     <div className="mt-1 rounded border border-amber-200 bg-amber-50/50 p-2 text-xs">
       <p>
-        <b>{item.record_name}</b> is already here and looks like the same {item.kind}.{" "}
+        <Tr text={"<b/> is already here and looks like the same {kind}."} values={{ kind: item.kind }} tags={{ b: () => <b>{item.record_name}</b> }} />{" "}
         <label className="ml-1"><input type="radio" name={`a:${item.catalogue_id}`} checked={d?.action === "link"}
-               onChange={() => onChange({ ...d, action: "link" })} /> link it (it keeps its id, key and references)</label>
+               onChange={() => onChange({ ...d, action: "link" })} />{" "}{tr("link it (it keeps its id, key and references)")}</label>
         <label className="ml-2"><input type="radio" name={`a:${item.catalogue_id}`} checked={d?.action === "create"}
-               onChange={() => onChange({ ...d, action: "create" })} /> create a separate one</label>
+               onChange={() => onChange({ ...d, action: "create" })} />{" "}{tr("create a separate one")}</label>
       </p>
       {d?.action === "link" && differing.length > 0 && (
         <table className="mt-1">
@@ -122,7 +122,7 @@ function LinkDecision({ item, d, onChange }: {
             {differing.map((f) => (
               <tr key={f.field} className="align-top">
                 <td className="pr-2 text-slate-500">{f.field}</td>
-                <td className="pr-2">here: {shown(f.record)}<br />collection: {shown(f.release)}</td>
+                <td className="pr-2">{tr("here: {record}", { record: shown(f.record) })}<br />{tr("collection: {release}", { release: shown(f.release) })}</td>
                 <td>
                   {FIELD_CHOICES.map((c) => (
                     <label key={c.v} className="mr-2 whitespace-nowrap">
@@ -153,11 +153,10 @@ function PlanView({ plan, decisions, setDecision, setMany, manifest }: {
         <div className="flex flex-wrap items-center gap-2 rounded border border-amber-200 bg-amber-50/50 p-2 text-xs">
           <button type="button" onClick={() => setMany(linkAllVendors(vendors))}
                   className="rounded border border-slate-300 bg-white px-3 py-1 font-medium hover:bg-slate-50">
-            Link all matching vendors ({vendors.length})
+            {tr("Link all matching vendors ({n})", { n: vendors.length })}
           </button>
           <span className="text-slate-600">
-            Links each vendor still waiting to the record that matches it, keeping this record's value of any field
-            that differs. Each can still be changed below.
+            {tr("Links each vendor still waiting to the record that matches it, keeping this record's value of any field that differs. Each can still be changed below.")}
           </span>
         </div>
       )}
@@ -165,12 +164,11 @@ function PlanView({ plan, decisions, setDecision, setMany, manifest }: {
         <div key={r.collection} className="rounded border border-slate-200 p-3">
           <h3 className="text-sm font-semibold text-slate-900">
             {r.collection} {r.from_version ? `${r.from_version} → ` : ""}{r.version}
-            {r.already_installed && <span className="ml-2 font-normal text-slate-500">already installed — nothing to do</span>}
+            {r.already_installed && <span className="ml-2 font-normal text-slate-500">{tr("already installed — nothing to do")}</span>}
           </h3>
           {Object.keys(r.not_stored).length > 0 && (
             <p className="text-xs text-slate-500">
-              Kept in the collection only, until the Product Model type has the fields:{" "}
-              {Object.entries(r.not_stored).map(([k, n]) => `${k} (${n})`).join(", ")}
+              {tr("Kept in the collection only, until the Product Model type has the fields: {value}", { value: Object.entries(r.not_stored).map(([k, n]) => `${k} (${n})`).join(", ") })}
             </p>
           )}
           <ul className="mt-1 space-y-1 text-sm">
@@ -192,12 +190,12 @@ function PlanView({ plan, decisions, setDecision, setMany, manifest }: {
                 ))}
                 {i.category === "link" && manifest && !undecided.has(i.catalogue_id) && (
                   <span className="ml-2 text-xs text-slate-600">
-                    {i.record_name}: linked as the migration manifest says
+                    {tr("{record_name}: linked as the migration manifest says", { record_name: i.record_name })}
                   </span>
                 )}
                 {i.category === "link" && !manifest && !i.needs_decision && !decisions[i.catalogue_id] && (
                   <span className="ml-2 text-xs text-emerald-800">
-                    {i.record_name}: linked, the same record, with the reviewed values
+                    {tr("{record_name}: linked, the same record, with the reviewed values", { record_name: i.record_name })}
                   </span>
                 )}
                 {i.category === "link" && (i.needs_decision || !!decisions[i.catalogue_id]) && (!manifest || undecided.has(i.catalogue_id)) && (
@@ -206,7 +204,7 @@ function PlanView({ plan, decisions, setDecision, setMany, manifest }: {
               </li>
             ))}
             {r.items.filter((i) => i.category === "unchanged").length > 0 && (
-              <li className="text-xs text-slate-500">{r.items.filter((i) => i.category === "unchanged").length} unchanged</li>
+              <li className="text-xs text-slate-500">{tr("{n} unchanged", { n: r.items.filter((i) => i.category === "unchanged").length })}</li>
             )}
           </ul>
         </div>
@@ -299,16 +297,16 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
                 setDecision={(id, d) => setDecisions({ ...decisions, [id]: d })}
                 setMany={(many) => setDecisions({ ...decisions, ...many })} />
       {plan.trial && plan.trial !== "ok" && (
-        <p className="text-sm text-red-700">A trial installation failed: {plan.trial.replace(/^failed: /, "")}</p>
+        <p className="text-sm text-red-700">{tr("A trial installation failed: {trial}", { trial: plan.trial.replace(/^failed: /, "") })}</p>
       )}
       {open.length > 0 && (
         <p className="text-sm text-amber-800">
-          {open.length} entr{open.length === 1 ? "y needs" : "ies need"} a decision before installing.
+          {trn(open.length, "{n} entry needs a decision before installing.", "{n} entries need a decision before installing.")}
         </p>
       )}
       <button type="button" disabled={!!nothing || open.length > 0 || install.isPending} onClick={() => install.mutate()}
               className="rounded bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
-        {install.isPending ? "Installing…" : nothing ? "Nothing to install" : "Install"}
+        {install.isPending ? tr("Installing…") : nothing ? tr("Nothing to install") : tr("Install")}
       </button>
       {install.isError && <p className="whitespace-pre-line text-sm text-red-600">{problem(install.error)}</p>}
     </div>
@@ -318,43 +316,41 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
     <div className="max-w-5xl space-y-6">
       {!embedded && <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Catalogue collections</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Catalogue collections")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Versioned Vendor and Product Model records, reviewed in Git and shipped with ARGUS. Installing a release
-            adds what is new, updates the values the collection manages, and never overwrites a value kept here.
+            {tr("Versioned Vendor and Product Model records, reviewed in Git and shipped with ARGUS. Installing a release adds what is new, updates the values the collection manages, and never overwrites a value kept here.")}
           </p>
         </div>
-        <Link to="/catalogue/models" className="text-sm font-medium text-sky-800 underline">Product catalogue</Link>
+        <Link to="/catalogue/models" className="text-sm font-medium text-sky-800 underline">{tr("Product catalogue")}</Link>
       </div>}
       {list.isError && <p className="whitespace-pre-line text-sm text-red-600">{problem(list.error)}</p>}
 
       {list.data && (
-        <section aria-label="Update the catalogue" className="rounded border border-slate-200 bg-white p-4">
+        <section aria-label={tr("Update the catalogue")} className="rounded border border-slate-200 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-slate-800">
               {(newer.data ?? []).length > 0
-                ? <>Release <b className="font-mono">{newer.data!.map((n) => n.tag).join(", ")}</b> is out.</>
+                ? <><Tr text="Release <b/> is out." tags={{ b: () => <b className="font-mono">{newer.data!.map((n) => n.tag).join(", ")}</b> }} /></>
                 : waiting.length > 0
-                  ? <>{waiting.length} collection{waiting.length === 1 ? " has" : "s have"} an update to install.</>
+                  ? <>{trn(waiting.length, "{n} collection has an update to install.", "{n} collections have an update to install.")}</>
                   : merged.size > 0
-                    ? "A proposal is merged: its release is offered here once the repository has made it."
-                    : "The catalogue is up to date."}
+                    ? tr("A proposal is merged: its release is offered here once the repository has made it.")
+                    : tr("The catalogue is up to date.")}
             </p>
             {((newer.data ?? []).length > 0 || waiting.length > 0) && (
               <button type="button" disabled={update.isPending} onClick={() => update.mutate()}
                       className="rounded bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50">
-                {update.isPending ? "Checking the release…" : "Review the update"}
+                {update.isPending ? tr("Checking the release…") : tr("Review the update")}
               </button>
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Reviewing checks the release and shows what would change. Nothing changes until you install.
+            {tr("Reviewing checks the release and shows what would change. Nothing changes until you install.")}
           </p>
           {update.isError && <p className="mt-2 whitespace-pre-line text-sm text-red-600">{problem(update.error)}</p>}
           {install.isSuccess && (
             <p role="status" className="mt-2 text-sm text-emerald-800">
-              Installed{Object.keys(install.data.counts).length > 0 &&
-                `: ${Object.entries(install.data.counts).map(([k, n]) => `${n} ${CATEGORY[k] ?? k}`).join(", ")}`}.
+              {Object.keys(install.data.counts).length > 0 ? tr("Installed: {value}.", { value: Object.entries(install.data.counts).map(([k, n]) => `${n} ${CATEGORY[k] ?? k}`).join(", ") }) : tr("Installed.")}
             </p>
           )}
           {fromUpdate && planBlock}
@@ -362,8 +358,8 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
       )}
 
       {(list.data?.sources ?? []).length > 0 && (
-        <section aria-label="Sources">
-          <h2 className="mb-1 text-sm font-semibold text-slate-900">Sources</h2>
+        <section aria-label={tr("Sources")}>
+          <h2 className="mb-1 text-sm font-semibold text-slate-900">{tr("Sources")}</h2>
           <ul className="space-y-1 text-sm text-slate-700">
             {list.data!.sources.map((s) => (
               <li key={s.id}>
@@ -371,16 +367,14 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
                    rel="noreferrer">{s.repo.replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, "")}</a>{" "}
                 <span className="font-mono text-xs">{s.ref ?? ""} @ {s.commit.slice(0, 12)}</span>
                 <span className="text-xs text-slate-500">
-                  {s.kind === "netbox-devicetype-library" ? ` · NetBox device types: ${(s.select ?? []).length} selected` : " · ARGUS collections"}
+                  {s.kind === "netbox-devicetype-library" ? " · " + tr("NetBox device types: {n} selected", { n: (s.select ?? []).length }) : " · " + tr("ARGUS collections")}
                 </span>
                 <SourceReleases source={s} />
               </li>
             ))}
           </ul>
           <p className="mt-1 text-xs text-slate-500">
-            Read at exactly these commits. ARGUS ships its pins in <span className="font-mono">backend/catalogue/sources.lock.yaml</span>;
-            a newer release of a source can be pinned here once the validator accepts it, and an ARGUS release that
-            ships a newer one takes over.
+            <Tr text="Read at exactly these commits. ARGUS ships its pins in <s>backend/catalogue/sources.lock.yaml</s>; a newer release of a source can be pinned here once the validator accepts it, and an ARGUS release that ships a newer one takes over." tags={{ s: (c) => <span className="font-mono">{c}</span> }} />
           </p>
         </section>
       )}
@@ -389,14 +383,14 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
 
       <table className="w-full rounded border border-slate-200 bg-white text-sm">
         <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-          <tr><th className="px-3 py-2"></th><th className="px-3 py-2">Collection</th><th className="px-3 py-2">Holds</th>
-            <th className="px-3 py-2">Shipped</th><th className="px-3 py-2">Installed</th></tr>
+          <tr><th className="px-3 py-2"></th><th className="px-3 py-2">{tr("Collection")}</th><th className="px-3 py-2">{tr("Holds")}</th>
+            <th className="px-3 py-2">{tr("Shipped")}</th><th className="px-3 py-2">{tr("Installed")}</th></tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {(list.data?.collections ?? []).map((c) => (
             <tr key={c.id} className="align-top">
               <td className="px-3 py-2">
-                <input type="checkbox" aria-label={`Choose ${c.name}`} checked={chosen.includes(c.id)}
+                <input type="checkbox" aria-label={tr("Choose {name}", { name: c.name })} checked={chosen.includes(c.id)}
                        disabled={c.problems.length > 0 || (!!c.installed_version && !c.upgrade_available)}
                        onChange={() => toggle(c.id)} />
               </td>
@@ -410,8 +404,8 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
               <td className="px-3 py-2 text-slate-600">{c.summary}</td>
               <td className="px-3 py-2 font-mono">{c.version}</td>
               <td className="px-3 py-2 font-mono">
-                {c.installed_version ?? <span className="font-sans text-slate-400">not installed</span>}
-                {c.upgrade_available && <span className="block font-sans text-xs text-amber-700">upgrade available</span>}
+                {c.installed_version ?? <span className="font-sans text-slate-400">{tr("not installed")}</span>}
+                {c.upgrade_available && <span className="block font-sans text-xs text-amber-700">{tr("upgrade available")}</span>}
               </td>
             </tr>
           ))}
@@ -422,17 +416,17 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
         <div className="flex items-center gap-2">
           <button type="button" disabled={chosen.length === 0 || preview.isPending} onClick={() => preview.mutate()}
                   className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50">
-            {preview.isPending ? "Working it out…" : plan ? "Preview again" : "Preview"}
+            {preview.isPending ? tr("Working it out…") : plan ? tr("Preview again") : tr("Preview")}
           </button>
           <span className="text-xs text-slate-500">
-            {chosen.length ? `${chosen.join(", ")} (and the collections they require)` : "Choose the collections to install or upgrade."}
+            {chosen.length ? tr("{chosen} (and the collections they require)", { chosen: chosen.join(", ") }) : tr("Choose the collections to install or upgrade.")}
           </span>
         </div>
         <details className="mt-2 text-xs text-slate-600">
-          <summary className="cursor-pointer">Migrating existing records with a manifest</summary>
+          <summary className="cursor-pointer">{tr("Migrating existing records with a manifest")}</summary>
           <label className="mt-1 block">
-            Migration manifest (optional):{" "}
-            <input type="file" accept=".yaml,.yml" aria-label="Migration manifest"
+            {tr("Migration manifest (optional):")}{" "}
+            <input type="file" accept=".yaml,.yml" aria-label={tr("Migration manifest")}
                    onChange={async (e) => {
                      const f = e.target.files?.[0];
                      setManifest(f ? { name: f.name, text: await readText(f) } : null);
@@ -440,9 +434,8 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
                    }} />
           </label>
           <span className="block text-slate-500">
-            From <span className="font-mono">python -m app.catalogue export</span>: which existing record each
-            entry is, the duplicates merged into it, and the references checked after the install.
-            {manifest && <> Using <b>{manifest.name}</b>.</>}
+            <Tr text="From <s>python -m app.catalogue export</s>: which existing record each entry is, the duplicates merged into it, and the references checked after the install." tags={{ s: (c) => <span className="font-mono">{c}</span> }} />
+            {manifest && <><Tr text="Using <b/>." tags={{ b: () => <b>{manifest.name}</b> }} /></>}
           </span>
         </details>
         {preview.isError && <p className="mt-2 whitespace-pre-line text-sm text-red-600">{problem(preview.error)}</p>}
@@ -450,18 +443,18 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
       </div>
 
       <section>
-        <h2 className="mb-1 text-sm font-semibold text-slate-900">Waiting for review</h2>
+        <h2 className="mb-1 text-sm font-semibold text-slate-900">{tr("Waiting for review")}</h2>
         <CorrectionPatches />
-        {(review.data ?? []).length === 0 ? <p className="text-sm text-slate-500">Nothing.</p> : (
+        {(review.data ?? []).length === 0 ? <p className="text-sm text-slate-500">{tr("Nothing.")}</p> : (
           <ul className="space-y-1 text-sm">
             {review.data!.map((r) => (
               <li key={r.catalogue_id}>
                 <Link to={`/catalogue/models/${r.record_uid}`} className="font-medium text-sky-800 hover:underline">{r.name}</Link>{" "}
                 <span className="font-mono text-xs text-slate-500">{r.catalogue_id}</span>
                 <span className="text-xs text-slate-600">
-                  {Object.keys(r.conflicts).length > 0 && ` · release conflicts: ${Object.keys(r.conflicts).join(", ")}`}
-                  {r.edited.length > 0 && ` · edited here: ${r.edited.join(", ")}`}
-                  {Object.keys(r.corrections).length > 0 && ` · proposed to Git: ${Object.keys(r.corrections).join(", ")}`}
+                  {Object.keys(r.conflicts).length > 0 && " · " + tr("release conflicts: {value}", { value: Object.keys(r.conflicts).join(", ") })}
+                  {r.edited.length > 0 && " · " + tr("edited here: {edited}", { edited: r.edited.join(", ") })}
+                  {Object.keys(r.corrections).length > 0 && " · " + tr("proposed to Git: {value}", { value: Object.keys(r.corrections).join(", ") })}
                 </span>
               </li>
             ))}
@@ -470,11 +463,11 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
       </section>
 
       <section>
-        <h2 className="mb-1 text-sm font-semibold text-slate-900">History</h2>
+        <h2 className="mb-1 text-sm font-semibold text-slate-900">{tr("History")}</h2>
         <ul className="space-y-1 text-sm text-slate-600">
           {(list.data?.history ?? []).map((h, i) => (
             <li key={i}>
-              <span className="text-slate-400">{h.installed_at ? new Date(h.installed_at).toLocaleString() : ""}</span>{" "}
+              <span className="text-slate-400">{h.installed_at ? new Date(h.installed_at).toLocaleString(locale()) : ""}</span>{" "}
               <span className="font-mono">{h.collection_id}</span> {h.from_version ? `${h.from_version} → ` : ""}
               <span className="font-mono">{h.version}</span>
               {h.result?.counts && Object.keys(h.result.counts).length > 0 &&

@@ -1,4 +1,3 @@
-import { tr } from "../i18n";
 import { NumberedCodeBlock } from "./NumberedCodeBlock";
 import { codeBlockText, markBlockCode } from "../lib/codeBlockLines";
 import { PdfFileName, pdfLinkText } from "./PdfFileName";
@@ -18,6 +17,7 @@ import { useState } from "react";
 import { AuthenticatedImage } from "./AuthenticatedImage";
 import { intakeApi } from "../api/client";
 import { ImageLightbox } from "./ImageLightbox";
+import { tr } from "../i18n";
 
 /** An attachment URL written by the importer or the editor. The file is
  * behind the API's Bearer auth, so a plain <img src> can't fetch it. */

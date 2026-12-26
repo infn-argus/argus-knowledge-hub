@@ -1,5 +1,6 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import { isPdfFile } from "../lib/pdfFile";
+import { tr } from "../i18n";
 
 /** A decorative file icon: the visible filename remains the accessible link name. */
 export function PdfFileIcon({ className = "mr-1 inline-block h-5 w-4 shrink-0 align-text-bottom" }: { className?: string }) {
@@ -7,7 +8,7 @@ export function PdfFileIcon({ className = "mr-1 inline-block h-5 w-4 shrink-0 al
     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 28" className={`argus-pdf-icon ${className}`}>
       <path fill="#d92d20" d="M3 0h12l6 6v20a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Z" />
       <path fill="#fda29b" d="M15 0v6h6Z" />
-      <text x="11" y="20" fill="white" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="8">PDF</text>
+      <text x="11" y="20" fill="white" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="8">{tr("PDF")}</text>
     </svg>
   );
 }

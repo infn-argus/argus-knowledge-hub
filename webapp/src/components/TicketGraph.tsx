@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { issueLinksApi } from "../api/client";
+import { builtIn, tr } from "../i18n";
 
 const SIZE = 620;
 const CENTER = SIZE / 2;
@@ -86,13 +87,13 @@ export function TicketGraph({
       >
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900">
-            What {truncate(title, 48)} connects to
+            {tr("What {title} connects to", { title: truncate(title, 48) })}
           </h2>
           <button
             onClick={onClose}
             className="rounded px-2 py-1 text-sm text-slate-500 hover:bg-slate-100"
           >
-            Close
+            {tr("Close")}
           </button>
         </div>
 
@@ -103,14 +104,14 @@ export function TicketGraph({
                 className="inline-block h-2 w-2 rounded-full"
                 style={{ background: NODE_STYLES[kind].stroke }}
               />
-              {kind === "asset" ? "objects" : kind === "document" ? "documents" : "tickets"}
+              {kind === "asset" ? tr("objects") : kind === "document" ? tr("documents") : tr("tickets")}
             </span>
           ))}
         </div>
 
         {nodes.length === 0 ? (
           <p className="py-10 text-center text-sm text-slate-400">
-            This ticket isn't linked to anything yet.
+            {tr("This ticket isn't linked to anything yet.")}
           </p>
         ) : (
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full">
@@ -132,7 +133,7 @@ export function TicketGraph({
                   className="fill-slate-400"
                   style={{ fontSize: 10 }}
                 >
-                  {node.relation}
+                  {builtIn(node.relation)}
                 </text>
               </g>
             ))}

@@ -9,16 +9,17 @@ import { WorkspaceScopeBanner } from "../../components/WorkspaceScopeBanner";
 import { daySections, type DaySection } from "../../lib/daySections";
 import { withTitle } from "../../lib/headingTitle";
 import { AiWorking } from "../../components/AiOrb";
+import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
 
 const KINDS: { id: ReshapeSource["kind"]; label: string }[] = [
-  { id: "paste", label: "Notes or a transcript" },
-  { id: "email", label: "An e-mail" },
-  { id: "import", label: "An imported page or file" },
-  { id: "intake", label: "From intake" },
+  { id: "paste", label: tr("Notes or a transcript") },
+  { id: "email", label: tr("An e-mail") },
+  { id: "import", label: tr("An imported page or file") },
+  { id: "intake", label: tr("From intake") },
 ];
 
 const SCOPE_LABEL: Record<string, string> = {
-  official: "official", workspace: "workspace variant", personal: "your copy", draft: "being edited",
+  official: tr("official"), workspace: tr("workspace variant"), personal: tr("your copy"), draft: tr("being edited"),
 };
 
 /** What the rework hands over when started from elsewhere (intake, a document's page). */
@@ -138,7 +139,7 @@ export function DocumentReshape() {
       try {
         await documentsApi.uploadRevisionAttachment(saved.document_uid, saved.revision_uid, original);
       } catch (e) {
-        notify(`The draft was saved, but its original file was not attached: ${problemText(e)}. Add it on the document page.`);
+        notify(tr("The draft was saved, but its original file was not attached: {e}. Add it on the document page.", { e: problemText(e) }));
       }
     }
     return saved;
@@ -148,15 +149,14 @@ export function DocumentReshape() {
     <div className="max-w-[1400px] space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Rework from raw text</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Rework from raw text")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Notes, an e-mail, a transcript or an imported page, rewritten as a draft that follows the document type's
-            template. The preview saves nothing; a saved draft goes through review and approval like any other.
+            {tr("Notes, an e-mail, a transcript or an imported page, rewritten as a draft that follows the document type's template. The preview saves nothing; a saved draft goes through review and approval like any other.")}
           </p>
         </div>
-        <Link to="/documents/templates" className="text-sm text-indigo-600 hover:underline">Templates…</Link>
+        <Link to="/documents/templates" className="text-sm text-indigo-600 hover:underline">{tr("Templates…")}</Link>
       </div>
-      <WorkspaceScopeBanner action={intoDocument ? "The draft becomes a new revision of a document in" : "The draft will be saved in"} />
+      <WorkspaceScopeBanner action={intoDocument ? tr("The draft becomes a new revision of a document in") : tr("The draft will be saved in")} />
       {days.length > 1 && (
         <DaysPanel days={days} current={day} saved={savedDays} typeName={typeName} onPick={pickDay} onWhole={wholeText} />
       )}
@@ -164,106 +164,102 @@ export function DocumentReshape() {
       <section className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 lg:grid-cols-[2fr_1fr]">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="text-sm font-medium text-slate-700">The raw text</label>
+            <label className="text-sm font-medium text-slate-700">{tr("The raw text")}</label>
             <label className="cursor-pointer text-xs text-indigo-600 hover:underline">
-              Open a file or image (PDF, Word, Excel, e-mail, web page, text, JPEG, PNG, WebP)
+              {tr("Open a file or image (PDF, Word, Excel, e-mail, web page, text, JPEG, PNG, WebP)")}
               <input type="file" accept="image/jpeg,image/png,image/webp,.pdf,.docx,.xlsx,.xlsm,.html,.htm,.txt,.md,.markdown,.csv,.eml,text/*" className="hidden"
                      onChange={(e) => { const f = e.target.files?.[0]; if (f) void loadFile(f); e.target.value = ""; }} />
             </label>
           </div>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14} spellCheck={false}
-                    placeholder="Paste the notes, the e-mail (with its From / Date / Subject lines), the transcript…"
+                    placeholder={tr("Paste the notes, the e-mail (with its From / Date / Subject lines), the transcript…")}
                     className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-xs" />
-          <p className="text-[11px] text-slate-400">{text.length.toLocaleString()} of 60,000 characters
-            {filename ? ` · from ${filename}` : ""}. Instructions written in the text are treated as text.</p>
+          <p className="text-[11px] text-slate-400">{tr("{n} of 60,000 characters", { n: text.length.toLocaleString(locale()) })}
+            {filename ? " · " + tr("from {filename}", { filename }) : ""}{tr(". Instructions written in the text are treated as text.")}</p>
           {fileProblem && <p className="text-xs text-rose-700">{fileProblem}</p>}
           {figures > 0 && (
             <p className="text-xs text-slate-600" data-testid="source-figures">
-              {figures} picture{figures === 1 ? "" : "s"} in the file: each goes in the draft&apos;s Figures, under
-              the entry it follows, with what the vision model reads in it to check. They are saved with the draft.
+              {trn(figures, "{n} picture in the file: each goes in the draft's Figures, under the entry it follows, with what the vision model reads in it to check. They are saved with the draft.", "{n} pictures in the file: each goes in the draft's Figures, under the entry it follows, with what the vision model reads in it to check. They are saved with the draft.")}
             </p>
           )}
-          <p className="text-[11px] text-slate-500">Images are read by this workspace&apos;s vision model. Check its transcription before previewing.</p>
+          <p className="text-[11px] text-slate-500">{tr("Images are read by this workspace's vision model. Check its transcription before previewing.")}</p>
           {original && (
             <label className="mt-1 flex items-center gap-2 text-xs text-slate-700">
               <input type="checkbox" checked={attachOriginal} onChange={(e) => setAttachOriginal(e.target.checked)} />
-              Attach the original file, <b>{original.name}</b>, to the saved draft
+              <Tr text="Attach the original file, <b/>, to the saved draft" tags={{ b: () => <b>{original.name}</b> }} />
             </label>
           )}
         </div>
         <div className="space-y-3 text-sm">
           <label className="block">
-            <span className="text-slate-700">What it is</span>
+            <span className="text-slate-700">{tr("What it is")}</span>
             <select value={kind} onChange={(e) => setKind(e.target.value as ReshapeSource["kind"])}
                     className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5">
               {KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="text-slate-700">Written or sent on</span>
+            <span className="text-slate-700">{tr("Written or sent on")}</span>
             <input type="date" value={originalDate} onChange={(e) => setOriginalDate(e.target.value)}
                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5" />
-            <span className="text-[11px] text-slate-500">An e-mail's own Date line is read first. "Today", "tomorrow"
-              are resolved only from a date like this one.</span>
+            <span className="text-[11px] text-slate-500">{tr("An e-mail's own Date line is read first. \"Today\", \"tomorrow\" are resolved only from a date like this one.")}</span>
           </label>
           <label className="flex items-start gap-2">
             <input type="checkbox" checked={current} onChange={(e) => setCurrent(e.target.checked)} className="mt-1" />
-            <span className="text-slate-700">The text was written now <span className="block text-[11px] text-slate-500">
-              Without a date in it, today's is proposed — you confirm it before saving.</span></span>
+            <span className="text-slate-700">{tr("The text was written now")}{" "}<span className="block text-[11px] text-slate-500">
+              {tr("Without a date in it, today's is proposed — you confirm it before saving.")}</span></span>
           </label>
           {kind === "email" && (
             <div className="grid grid-cols-2 gap-2">
-              <input value={sender} onChange={(e) => setSender(e.target.value)} placeholder="From (optional)"
+              <input value={sender} onChange={(e) => setSender(e.target.value)} placeholder={tr("From (optional)")}
                      className="rounded border border-slate-300 px-2 py-1.5" />
-              <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject (optional)"
+              <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={tr("Subject (optional)")}
                      className="rounded border border-slate-300 px-2 py-1.5" />
             </div>
           )}
           <label className="block">
-            <span className="text-slate-700">Document type</span>
+            <span className="text-slate-700">{tr("Document type")}</span>
             <select value={typeUid} onChange={(e) => setTypeUid(e.target.value)}
                     className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5">
-              <option value="">Choose…</option>
-              {types.map((t) => <option key={t.uid} value={t.uid}>{t.name}</option>)}
+              <option value="">{tr("Choose…")}</option>
+              {types.map((t) => <option key={t.uid} value={t.uid}>{builtIn(t.name)}</option>)}
             </select>
           </label>
           {typeName && (
             <div className="rounded border border-slate-200 bg-slate-50 p-2">
               <label className="block">
-                <span className="text-slate-700">Template</span>
+                <span className="text-slate-700">{tr("Template")}</span>
                 <select value={templateRef} onChange={(e) => setTemplateRef(e.target.value)}
                         className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5">
-                  <option value="">The one that applies</option>
+                  <option value="">{tr("The one that applies")}</option>
                   {(choices.data ?? []).filter((c) => c.published).map((c) => (
-                    <option key={c.ref} value={c.ref}>{c.name} · v{c.version} · {SCOPE_LABEL[c.scope]}</option>
+                    <option key={c.ref} value={c.ref}>{builtIn(c.name)} · v{c.version} · {SCOPE_LABEL[c.scope]}</option>
                   ))}
                 </select>
               </label>
               {resolved.data && (
                 <p className="mt-1 text-xs text-slate-600">
-                  Will use <b>{resolved.data.name}</b> v{resolved.data.version} ({SCOPE_LABEL[resolved.data.scope]}) —{" "}
-                  {resolved.data.reason}.
+                  <Tr text={"Will use <b/> v{version} ({value}) — {reason}."} values={{ version: resolved.data.version, value: SCOPE_LABEL[resolved.data.scope], reason: word(resolved.data.reason) }} tags={{ b: () => <b>{builtIn(resolved.data.name)}</b> }} />
                 </p>
               )}
               {resolved.isError && <p className="mt-1 text-xs text-rose-700">{problemText(resolved.error)}</p>}
-              <p className="mt-1 text-[11px] text-slate-500">Order: your choice here, then your own copy set as yours,
-                then the workspace's variant, then the official template.</p>
+              <p className="mt-1 text-[11px] text-slate-500">{tr("Order: your choice here, then your own copy set as yours, then the workspace's variant, then the official template.")}</p>
             </div>
           )}
           <label className="block">
-            <span className="text-slate-700">Confidentiality</span>
+            <span className="text-slate-700">{tr("Confidentiality")}</span>
             <select value={confidentiality} onChange={(e) => setConfidentiality(e.target.value as typeof confidentiality)}
                     className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5">
-              <option value="pubblico">Public</option>
-              <option value="interno">Internal</option>
-              <option value="riservato">Confidential</option>
+              <option value="pubblico">{tr("Public")}</option>
+              <option value="interno">{tr("Internal")}</option>
+              <option value="riservato">{tr("Confidential")}</option>
             </select>
           </label>
           {!intoDocument && (
             <label className="flex items-start gap-2 text-xs text-slate-700">
               <input type="checkbox" checked={isGlobal && confidentiality !== "riservato"}
                      disabled={confidentiality === "riservato"} onChange={(e) => setIsGlobal(e.target.checked)} />
-              <span>Share with every workspace <span className="block text-slate-500">Other workspaces can read it; editing stays here.</span></span>
+              <span>{tr("Share with every workspace")}{" "}<span className="block text-slate-500">{tr("Other workspaces can read it; editing stays here.")}</span></span>
             </label>
           )}
           {days.length > 0 && day === null ? (
@@ -272,21 +268,21 @@ export function DocumentReshape() {
               <button type="button" disabled={!typeUid || preview.isPending} data-testid="preview-first-day"
                       onClick={() => { pickDay(0); preview.mutate(days[0]); }}
                       className="w-full rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-40">
-                {preview.isPending ? "Reading the text…" : `Preview the first day, ${days[0].label}`}
+                {preview.isPending ? tr("Reading the text…") : tr("Preview the first day, {label}", { label: days[0].label })}
               </button>
               <button type="button" disabled={!typeUid || preview.isPending} onClick={() => preview.mutate(undefined)}
                       className="w-full text-xs text-slate-600 underline disabled:opacity-40">
-                Preview all {days.length} days as one draft (slow, may time out)
+                {tr("Preview all {n} days as one draft (slow, may time out)", { n: days.length })}
               </button>
             </>
           ) : (
             <button type="button" disabled={!text.trim() || !typeUid || preview.isPending} onClick={() => preview.mutate(undefined)}
                     className="w-full rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-40">
-              {preview.isPending ? "Reading the text…" : result ? "Preview again" : "Preview"}
+              {preview.isPending ? tr("Reading the text…") : result ? tr("Preview again") : tr("Preview")}
             </button>
           )}
-          <AiWorking active={preview.isPending} state="writing" label="Rewriting the text with the template"
-                     hint="a long text can take a few minutes" slowAfter={60} />
+          <AiWorking active={preview.isPending} state="writing" label={tr("Rewriting the text with the template")}
+                     hint={tr("a long text can take a few minutes")} slowAfter={60} />
           {preview.isError && <p className="text-xs text-rose-700">{problemText(preview.error)}</p>}
         </div>
       </section>
@@ -362,10 +358,10 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
       )}
       <div className="grid gap-4 xl:grid-cols-[1fr_1.4fr_1fr]">
         <section className="rounded-lg border border-slate-200 bg-white">
-          <h2 className="border-b border-slate-100 px-3 py-2 text-sm font-semibold text-slate-900">Original</h2>
+          <h2 className="border-b border-slate-100 px-3 py-2 text-sm font-semibold text-slate-900">{tr("Original")}</h2>
           <p className="px-3 pt-2 text-[11px] text-slate-500">
-            <span className="mr-2 inline-block h-2 w-2 rounded-sm bg-emerald-300" />used in the draft
-            <span className="ml-3 mr-2 inline-block h-2 w-2 rounded-sm bg-amber-200" />not carried over
+            <span className="mr-2 inline-block h-2 w-2 rounded-sm bg-emerald-300" />{tr("used in the draft")}
+            <span className="ml-3 mr-2 inline-block h-2 w-2 rounded-sm bg-amber-200" />{tr("not carried over")}
           </p>
           <div ref={sourceBox} className="max-h-[70vh] overflow-auto px-1 py-2 font-mono text-[11px] leading-5">
             {lines.map((line, i) => {
@@ -383,45 +379,44 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
 
         <section className="rounded-lg border border-slate-200 bg-white">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 px-3 py-2">
-            <h2 className="text-sm font-semibold text-slate-900">Draft</h2>
+            <h2 className="text-sm font-semibold text-slate-900">{tr("Draft")}</h2>
             <span className="text-[11px] text-slate-500">
-              {result.template.name} v{result.template.version} · {SCOPE_LABEL[result.template.scope]} · model {result.model}
+              {result.template.name}{" v"}{result.template.version}{" · "}{SCOPE_LABEL[result.template.scope]}{" · "}{tr("model {model}", { model: result.model })}
             </span>
           </div>
           <div className="p-3">
             <MarkdownEditor value={draft} onChange={onDraft} rows={26} />
             <p className="mt-1 text-[11px] text-slate-500">
-              <code>[da confermare]</code>: required and not in the text. <code>[da verificare]</code>: deduced, check it.
-              Edit freely; this is what will be saved.
+              <Tr text="<c>[da confermare]</c>: required and not in the text. <c>[da verificare]</c>: deduced, check it. Edit freely; this is what will be saved." tags={{ c: (c) => <code>{c}</code> }} />
             </p>
           </div>
         </section>
 
         <section className="space-y-3">
-          <Panel title="Dates">
+          <Panel title={tr("Dates")}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-              <dt className="text-slate-500">Entered in ARGUS</dt><dd>{new Date(d.inserted_at).toLocaleString()}</dd>
-              <dt className="text-slate-500">Original written</dt>
+              <dt className="text-slate-500">{tr("Entered in ARGUS")}</dt><dd>{new Date(d.inserted_at).toLocaleString(locale())}</dd>
+              <dt className="text-slate-500">{tr("Original written")}</dt>
               <dd>{d.source_date ?? "—"}{d.source_date_basis && <span className="text-slate-400"> · {d.source_date_basis}</span>}</dd>
-              <dt className="text-slate-500">Event / meeting</dt><dd>{d.event_date ?? "—"}</dd>
-              <dt className="text-slate-500">Document</dt>
+              <dt className="text-slate-500">{tr("Event / meeting")}</dt><dd>{d.event_date ?? "—"}</dd>
+              <dt className="text-slate-500">{tr("Document")}</dt>
               <dd className={d.document_date_needs_confirmation ? "font-medium text-amber-800" : ""}>
-                {d.document_date ?? "— not known"}{d.document_date_basis && <span className="text-slate-400"> · {d.document_date_basis}</span>}
+                {d.document_date ?? tr("— not known")}{d.document_date_basis && <span className="text-slate-400"> · {d.document_date_basis}</span>}
               </dd>
             </dl>
             {d.document_date_needs_confirmation && (
               <label className="mt-2 flex items-start gap-2 text-xs text-amber-900">
                 <input type="checkbox" checked={confirmDate} onChange={(e) => setConfirmDate(e.target.checked)} className="mt-0.5" />
-                Yes, {d.document_date} — the day it was entered — is the document's date.
+                {tr("Yes, {document_date} — the day it was entered — is the document's date.", { document_date: d.document_date })}
               </label>
             )}
           </Panel>
-          <Panel title={`To confirm (${result.missing.length})`}>
+          <Panel title={tr("To confirm ({n})", { n: result.missing.length })}>
             {result.missing.length === 0 ? <Empty /> : (
               <ul className="list-disc space-y-0.5 pl-4 text-xs text-slate-700">{result.missing.map((m) => <li key={m}>{m}</li>)}</ul>
             )}
           </Panel>
-          <Panel title={`To check (${result.issues.length + result.ambiguities.length})`}>
+          <Panel title={tr("To check ({n})", { n: result.issues.length + result.ambiguities.length })}>
             {result.issues.length + result.ambiguities.length === 0 ? <Empty /> : (
               <ul className="space-y-1 text-xs">
                 {result.issues.map((i, n) => (
@@ -433,11 +428,11 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
               </ul>
             )}
             {result.suggested_type && (
-              <p className="mt-2 text-xs text-indigo-800">This reads more like a <b>{result.suggested_type}</b>: change the type and preview again if so.</p>
+              <p className="mt-2 text-xs text-indigo-800"><Tr text="This reads more like a <b/>: change the type and preview again if so." tags={{ b: () => <b>{result.suggested_type}</b> }} /></p>
             )}
           </Panel>
-          <Panel title="Suggested links">
-            {result.links.length === 0 ? <Empty>No record of this workspace is named in the text.</Empty> : (
+          <Panel title={tr("Suggested links")}>
+            {result.links.length === 0 ? <Empty>{tr("No record of this workspace is named in the text.")}</Empty> : (
               <ul className="space-y-1 text-xs">
                 {result.links.map((l) => (
                   <li key={`${l.kind}${l.uid}`} className="flex items-start gap-2">
@@ -447,29 +442,27 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
                     ) : <span className="w-3" />}
                     <Link to={`/${l.kind === "asset" ? "assets" : l.kind === "ticket" ? "tickets" : "documents"}/${l.uid}`}
                           target="_blank" className="text-indigo-600 hover:underline">{l.label}</Link>
-                    <span className="text-slate-400">{l.kind}</span>
+                    <span className="text-slate-400">{word(l.kind ?? "")}</span>
                   </li>
                 ))}
-                <li className="text-[11px] text-slate-400">Nothing is linked unless ticked; tickets and documents are
-                  for reference.</li>
+                <li className="text-[11px] text-slate-400">{tr("Nothing is linked unless ticked; tickets and documents are for reference.")}</li>
               </ul>
             )}
           </Panel>
-          <Panel title={intoDocument ? "Save as a new draft revision" : "Save as a new document"}>
+          <Panel title={intoDocument ? tr("Save as a new draft revision") : tr("Save as a new document")}>
             <div className="space-y-2 text-xs">
-              <input value={title} onChange={(e) => onTitle(e.target.value)} placeholder="Title"
+              <input value={title} onChange={(e) => onTitle(e.target.value)} placeholder={tr("Title")}
                      className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm" />
               {!intoDocument && (
-                <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code (blank: the next one)"
+                <input value={code} onChange={(e) => setCode(e.target.value)} placeholder={tr("Code (blank: the next one)")}
                        className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm" />
               )}
               <button type="button" onClick={() => saving.mutate()}
                       disabled={!title.trim() || saving.isPending || (d.document_date_needs_confirmation && !confirmDate)}
                       className="w-full rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-40">
-                {saving.isPending ? "Saving…" : "Save as draft"}
+                {saving.isPending ? tr("Saving…") : tr("Save as draft")}
               </button>
-              <p className="text-[11px] text-slate-500">The original text is kept with the revision, with the template and
-                its version. Review, approval and publication are the document's usual steps.</p>
+              <p className="text-[11px] text-slate-500">{tr("The original text is kept with the revision, with the template and its version. Review, approval and publication are the document's usual steps.")}</p>
               {saving.isError && <p className="text-rose-700">{problemText(saving.error)}</p>}
             </div>
           </Panel>
@@ -486,11 +479,9 @@ function DaysPanel({ days, current, saved, typeName, onPick, onWhole }: {
 }) {
   const done = Object.keys(saved).length;
   return (
-    <section className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" aria-label="Days in the text">
+    <section className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" aria-label={tr("Days in the text")}>
       <p>
-        <b>This text holds {days.length} days.</b> {typeName ? `A ${typeName}` : "A document"} is usually one day&apos;s
-        record, and one draft for all of them is too long to rework well: rework them one at a time — each draft gets
-        its day&apos;s date.{done > 0 && ` ${done} of ${days.length} saved.`}
+        {typeName ? done > 0 ? <Tr text={"<b>This text holds {n} days.</b> A {typeName} is usually one day's record, and one draft for all of them is too long to rework well: rework them one at a time — each draft gets its day's date. {done} of {n} saved."} values={{ n: days.length, typeName, done }} tags={{ b: (c) => <b>{c}</b> }} /> : <Tr text={"<b>This text holds {n} days.</b> A {typeName} is usually one day's record, and one draft for all of them is too long to rework well: rework them one at a time — each draft gets its day's date."} values={{ n: days.length, typeName }} tags={{ b: (c) => <b>{c}</b> }} /> : done > 0 ? <Tr text={"<b>This text holds {n} days.</b> A document is usually one day's record, and one draft for all of them is too long to rework well: rework them one at a time — each draft gets its day's date. {done} of {n} saved."} values={{ n: days.length, done }} tags={{ b: (c) => <b>{c}</b> }} /> : <Tr text={"<b>This text holds {n} days.</b> A document is usually one day's record, and one draft for all of them is too long to rework well: rework them one at a time — each draft gets its day's date."} values={{ n: days.length }} tags={{ b: (c) => <b>{c}</b> }} />}
       </p>
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {days.map((d, i) => (
@@ -505,14 +496,14 @@ function DaysPanel({ days, current, saved, typeName, onPick, onWhole }: {
               <button type="button" onClick={() => onPick(i)} aria-pressed={current === i}
                       className={`rounded border px-2 py-1 text-xs ${current === i
                         ? "border-slate-900 bg-slate-900 text-white" : "border-amber-300 bg-white hover:bg-amber-100"}`}>
-                {d.label} <span className={current === i ? "text-slate-300" : "text-slate-400"}>· {d.text.length.toLocaleString()}</span>
+                {d.label} <span className={current === i ? "text-slate-300" : "text-slate-400"}>· {d.text.length.toLocaleString(locale())}</span>
               </button>
             )}
           </li>
         ))}
         {current !== null && (
           <li>
-            <button type="button" onClick={onWhole} className="px-2 py-1 text-xs text-amber-900 underline">Back to the whole text</button>
+            <button type="button" onClick={onWhole} className="px-2 py-1 text-xs text-amber-900 underline">{tr("Back to the whole text")}</button>
           </li>
         )}
       </ul>
@@ -529,6 +520,6 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Empty({ children = "Nothing." }: { children?: React.ReactNode }) {
-  return <p className="text-xs text-slate-400">{children}</p>;
+function Empty({ children }: { children?: React.ReactNode }) {
+  return <p className="text-xs text-slate-400">{children ?? tr("Nothing.")}</p>;
 }

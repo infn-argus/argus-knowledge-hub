@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { FullPageActions } from "./FullPage";
 import { ApiError, indoorApi, type PlanLayout, type PlanLayoutRoom, type PlaceLevel } from "../api/client";
+import { tr } from "../i18n";
 
 /** "Draw a plan" (docs/plan-drawing.md): when a place has no drawing to upload, its plan is drawn from the building's
  *  size and its rooms. Drag on the plan to add a room, drag a room to move it, type exact metres on the right; a room
@@ -49,7 +50,7 @@ export function PlanDrawer({ placeUid, placeName = "", levels, planUid, roomsHer
 }) {
   const existing = useQuery({ queryKey: ["plan-layout", planUid], queryFn: () => indoorApi.planLayout(planUid!),
                               enabled: !!planUid });
-  const [layout, setLayout] = useState<PlanLayout>({ title: placeName ? `${placeName} — plan` : "Ground floor plan", width_m: 40, depth_m: 20, rooms: [], north: true });
+  const [layout, setLayout] = useState<PlanLayout>({ title: placeName ? tr("{placeName} — plan", { placeName }) : tr("Ground floor plan"), width_m: 40, depth_m: 20, rooms: [], north: true });
   const [level, setLevel] = useState("");
   const [placeRooms, setPlaceRooms] = useState(true);
   const [selected, setSelected] = useState<number | null>(null);
@@ -125,7 +126,7 @@ export function PlanDrawer({ placeUid, placeName = "", levels, planUid, roomsHer
   };
   const onUp = () => {
     if (drag?.kind === "new" && ghost && ghost.w >= 1 && ghost.d >= 1) {
-      const room = { name: `Room ${layout.rooms.length + 1}`, number: "", ...ghost,
+      const room = { name: tr("Room {n}", { n: layout.rooms.length + 1 }), number: "", ...ghost,
                      w: Math.min(ghost.w, layout.width_m - ghost.x), d: Math.min(ghost.d, layout.depth_m - ghost.y) };
       if (!layout.rooms.some((r) => overlaps(r, room))) {
         setLayout((l) => ({ ...l, rooms: [...l.rooms, room] }));
@@ -136,8 +137,7 @@ export function PlanDrawer({ placeUid, placeName = "", levels, planUid, roomsHer
   };
 
   if (planUid && existing.data && !existing.data.editable) {
-    return <p className="text-sm text-slate-600">This plan is an uploaded drawing, not one drawn in ARGUS: it cannot be
-      changed here. Upload a new drawing, or draw a plan.</p>;
+    return <p className="text-sm text-slate-600">{tr("This plan is an uploaded drawing, not one drawn in ARGUS: it cannot be changed here. Upload a new drawing, or draw a plan.")}</p>;
   }
   const used = new Set(layout.rooms.map((r) => r.record).filter(Boolean));
   const num = (v: string) => (v.trim() === "" ? 0 : Number(v));
@@ -145,9 +145,9 @@ export function PlanDrawer({ placeUid, placeName = "", levels, planUid, roomsHer
   return (
     <div className="grid gap-4 text-sm lg:grid-cols-[1fr_22rem]">
       <div>
-        <p className="mb-1 text-xs text-slate-500">Drag on the plan to add a room; drag a room to move it. Half a metre a step.</p>
+        <p className="mb-1 text-xs text-slate-500">{tr("Drag on the plan to add a room; drag a room to move it. Half a metre a step.")}</p>
         <div className="relative w-full rounded border border-slate-200 bg-slate-50" style={{ aspectRatio: `${W} / ${H}` }}>
-          {preview.url && <img src={preview.url} alt="The plan as it will be drawn" className="absolute inset-0 h-full w-full" />}
+          {preview.url && <img src={preview.url} alt={tr("The plan as it will be drawn")} className="absolute inset-0 h-full w-full" />}
           <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full touch-none select-none"
                data-testid="plan-drawer" onPointerDown={(e) => onDown(e)} onPointerMove={onMove} onPointerUp={onUp}>
             {layout.rooms.map((r, i) => (
@@ -166,64 +166,64 @@ export function PlanDrawer({ placeUid, placeName = "", levels, planUid, roomsHer
 
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <label className="col-span-2">Title
+          <label className="col-span-2">{tr("Title")}
             <input value={layout.title} onChange={(e) => setLayout({ ...layout, title: e.target.value })}
                    className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1" /></label>
-          <label>Building width (m)
+          <label>{tr("Building width (m)")}
             <input type="number" min={2} value={layout.width_m} onChange={(e) => setLayout({ ...layout, width_m: num(e.target.value) })}
                    className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1" /></label>
-          <label>Depth (m)
+          <label>{tr("Depth (m)")}
             <input type="number" min={2} value={layout.depth_m} onChange={(e) => setLayout({ ...layout, depth_m: num(e.target.value) })}
                    className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1" /></label>
           {!planUid && (
-            <label className="col-span-2">Floor
+            <label className="col-span-2">{tr("Floor")}
               <select value={level} onChange={(e) => setLevel(e.target.value)} className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1">
-                <option value="">the whole place</option>
+                <option value="">{tr("the whole place")}</option>
                 {levels.map((l) => <option key={l.uid} value={l.uid}>{l.name}</option>)}
               </select></label>
           )}
         </div>
 
         {sel && selected != null && (
-          <div className="space-y-1 rounded border border-indigo-200 bg-indigo-50/40 p-2 text-xs" aria-label="The selected room">
-            <input value={sel.name} onChange={(e) => setRoom(selected, { name: e.target.value })} aria-label="Room name"
+          <div className="space-y-1 rounded border border-indigo-200 bg-indigo-50/40 p-2 text-xs" aria-label={tr("The selected room")}>
+            <input value={sel.name} onChange={(e) => setRoom(selected, { name: e.target.value })} aria-label={tr("Room name")}
                    className="w-full rounded border border-slate-300 px-2 py-1 font-medium" />
             <div className="grid grid-cols-5 gap-1">
-              <input value={sel.number ?? ""} onChange={(e) => setRoom(selected, { number: e.target.value })} placeholder="no."
-                     aria-label="Room number" className="rounded border border-slate-300 px-1 py-1" />
+              <input value={sel.number ?? ""} onChange={(e) => setRoom(selected, { number: e.target.value })} placeholder={tr("no.")}
+                     aria-label={tr("Room number")} className="rounded border border-slate-300 px-1 py-1" />
               {(["x", "y", "w", "d"] as const).map((k) => (
-                <input key={k} type="number" step={STEP} value={sel[k]} aria-label={`Room ${k}`} title={{ x: "from the left, m", y: "from the top, m", w: "width, m", d: "depth, m" }[k]}
+                <input key={k} type="number" step={STEP} value={sel[k]} aria-label={tr("Room {k}", { k })} title={{ x: tr("from the left, m"), y: tr("from the top, m"), w: tr("width, m"), d: tr("depth, m") }[k]}
                        onChange={(e) => setRoom(selected, { [k]: num(e.target.value) })} className="rounded border border-slate-300 px-1 py-1" />
               ))}
             </div>
             <div className="flex items-center gap-2">
               <select value={sel.record ?? ""} onChange={(e) => setRoom(selected, { record: e.target.value || null })}
-                      aria-label="The room record it stands for" className="min-w-0 flex-1 rounded border border-slate-300 px-1 py-1">
-                <option value="">— no room record —</option>
+                      aria-label={tr("The room record it stands for")} className="min-w-0 flex-1 rounded border border-slate-300 px-1 py-1">
+                <option value="">{tr("— no room record —")}</option>
                 {roomsHere.filter((r) => r.uid === sel.record || !used.has(r.uid)).map((r) => (
                   <option key={r.uid} value={r.uid}>{r.key || r.name} · {r.name}</option>
                 ))}
               </select>
-              <button type="button" onClick={() => removeRoom(selected)} className="text-red-600 underline">remove</button>
+              <button type="button" onClick={() => removeRoom(selected)} className="text-red-600 underline">{tr("remove")}</button>
             </div>
           </div>
         )}
 
         <div className="text-xs">
-          <p className="font-semibold uppercase text-slate-500">Rooms ({layout.rooms.length})</p>
+          <p className="font-semibold uppercase text-slate-500">{tr("Rooms ({n})", { n: layout.rooms.length })}</p>
           <ul className="mt-1 max-h-48 space-y-0.5 overflow-auto">
             {layout.rooms.map((r, i) => (
               <li key={i}>
                 <button type="button" onClick={() => setSelected(i)}
                         className={`w-full rounded px-1 text-left ${i === selected ? "bg-indigo-100" : "hover:bg-slate-100"}`}>
-                  {r.name} <span className="text-slate-500">{r.number} · {r.w} × {r.d} m{r.record ? " · record" : ""}</span>
+                  {r.name} <span className="text-slate-500">{r.number} · {r.w} × {r.d} m{r.record ? " · " + tr("record") : ""}</span>
                 </button>
               </li>
             ))}
           </ul>
           {roomsHere.some((r) => !used.has(r.uid)) && (
             <div className="mt-2">
-              <p className="text-slate-500">Rooms recorded in this place — add one:</p>
+              <p className="text-slate-500">{tr("Rooms recorded in this place — add one:")}</p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {roomsHere.filter((r) => !used.has(r.uid)).map((r) => (
                   <button key={r.uid} type="button" onClick={() => addRoom({ name: r.name, number: "", record: r.uid, w: 6, d: 5 })}
@@ -232,22 +232,21 @@ export function PlanDrawer({ placeUid, placeName = "", levels, planUid, roomsHer
               </div>
             </div>
           )}
-          <button type="button" onClick={() => addRoom({ name: `Room ${layout.rooms.length + 1}`, number: "", w: 6, d: 5 })}
-                  className="mt-2 rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-50">+ a room</button>
+          <button type="button" onClick={() => addRoom({ name: tr("Room {n}", { n: layout.rooms.length + 1 }), number: "", w: 6, d: 5 })}
+                  className="mt-2 rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-50">{tr("+ a room")}</button>
         </div>
 
         <label className="flex items-center gap-2 text-xs">
           <input type="checkbox" checked={placeRooms} onChange={(e) => setPlaceRooms(e.target.checked)} />
-          Place the room records at their room's centre
+          {tr("Place the room records at their room's centre")}
         </label>
         <FullPageActions className="flex items-center gap-2">
           {save.isError && <span className="text-xs text-red-600">{problem(save.error)}</span>}
           <button type="button" disabled={save.isPending || !!preview.error || !layout.title.trim()} onClick={() => save.mutate()}
                   className="rounded bg-slate-900 px-3 py-1 text-xs text-white disabled:opacity-40">
-            {save.isPending ? "Saving…" : planUid ? "Save the plan" : "Create the plan"}</button>
+            {save.isPending ? tr("Saving…") : planUid ? tr("Save the plan") : tr("Create the plan")}</button>
         </FullPageActions>
-        <p className="text-xs text-slate-500">A schematic plan at 1 m = 10 px, not a survey. Records are then placed on it like on
-          any other plan; redrawing it keeps their points.</p>
+        <p className="text-xs text-slate-500">{tr("A schematic plan at 1 m = 10 px, not a survey. Records are then placed on it like on any other plan; redrawing it keeps their points.")}</p>
       </div>
     </div>
   );

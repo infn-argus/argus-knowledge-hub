@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { indoorApi } from "../../api/client";
 import { apart, farthest, fit, markables, median, missOf, scaleOf, type Alignment, type Markable, type Miss, type Sighting } from "../../scene/ar/align";
 import { arSupported, startAr, type Aim, type ArView } from "../../scene/ar/session";
+import { Tr, builtIn, locale, tr } from "../../i18n";
 
 const cm = (m: number) => `${Math.round(m * 100)} cm`;
 /** Marks farther apart than the plan says by more than this are worth a word. */
@@ -20,12 +21,12 @@ function kept(plan: string): Outcome | null {
 export function textOf(plan: string, o: Outcome): string {
   const real = o.checks.filter((c) => !c.again);
   return [
-    `AR trial · ${plan} · ${new Date(o.at).toLocaleString()}`,
-    `Marked: ${o.refs.join(" and ")}: ${o.measured.toFixed(2)} m apart, ${o.planned.toFixed(2)} m on the plan`,
-    ...(o.anywhere ? ["Laid from the first mark only (not in the real room)"] : []),
-    ...o.checks.map((c) => `${c.name}${c.again ? " (marked again: the phone's drift)" : ""}: ${cm(c.off)} off (${cm(c.right)} right, ${cm(c.down)} down on the plan)`),
+    `AR trial · ${plan} · ${new Date(o.at).toLocaleString(locale())}`,
+    tr("Marked: {refs}: {measured} m apart, {planned} m on the plan", { refs: o.refs.join(` ${tr("and")} `), measured: o.measured.toFixed(2), planned: o.planned.toFixed(2) }),
+    ...(o.anywhere ? [tr("Laid from the first mark only (not in the real room)")] : []),
+    ...o.checks.map((c) => c.again ? tr("{name} (marked again: the phone's drift): {off} off ({right} right, {down} down on the plan)", { name: c.name, off: cm(c.off), right: cm(c.right), down: cm(c.down) }) : tr("{name}: {off} off ({right} right, {down} down on the plan)", { name: c.name, off: cm(c.off), right: cm(c.right), down: cm(c.down) })),
     ...(real.length ? [`Middle ${cm(median(real.map((c) => c.off)))}, worst ${cm(Math.max(...real.map((c) => c.off)))}`] : []),
-    ...(o.fitted !== null && o.scale !== null ? [`Best fit of all the marks: middle ${cm(o.fitted)}; the room is ${((o.scale - 1) * 100).toFixed(1)}% larger than the plan`] : []),
+    ...(o.fitted !== null && o.scale !== null ? [tr("Best fit of all the marks: middle {fitted}; the room is {value}% larger than the plan", { fitted: cm(o.fitted), value: ((o.scale - 1) * 100).toFixed(1) })] : []),
   ].join("\n");
 }
 
@@ -94,12 +95,12 @@ export default function PlanARPage() {
     try {
       setView(await startAr(doc, overlay.current, {
         aim: setAim,
-        jumped: () => setNote("The phone lost its place and may have jumped: start over if the drawing moved."),
+        jumped: () => setNote(tr("The phone lost its place and may have jumped: start over if the drawing moved.")),
         ended: () => setView(null),
       }));
     } catch (e) {
-      setFailed((e as Error).name === "NotAllowedError" ? "The camera was not allowed: allow it for this site and try again."
-        : `AR did not start: ${(e as Error).message}`);
+      setFailed((e as Error).name === "NotAllowedError" ? tr("The camera was not allowed: allow it for this site and try again.")
+        : tr("AR did not start: {message}", { message: (e as Error).message }));
     } finally {
       setStarting(false);
     }
@@ -109,18 +110,18 @@ export default function PlanARPage() {
   const mark = () => {
     if (!view || !wanted) return;
     const seen = view.mark();
-    if (!seen) { setNote("Hold the phone still on the spot, then mark it."); return; }
+    if (!seen) { setNote(tr("Hold the phone still on the spot, then mark it.")); return; }
     const s: Sighting = { uid: wanted.uid, plan: wanted.plan, seen };
-    if (refs.length === 1 && apart(refs[0].seen, seen) < 0.5) { setNote("That is too near the first mark: it says no direction."); return; }
+    if (refs.length === 1 && apart(refs[0].seen, seen) < 0.5) { setNote(tr("That is too near the first mark: it says no direction.")); return; }
     setNote("");
     if (refs.length < 2) setRefs([...refs, s]);
     else { setChecks([...checks.filter((c) => c.uid !== s.uid), s]); setTarget(null); }
   };
 
-  if (q.isLoading) return <p className="p-6 text-sm text-slate-500">Loading the plan…</p>;
+  if (q.isLoading) return <p className="p-6 text-sm text-slate-500">{tr("Loading the plan…")}</p>;
   if (q.isError || !doc) return (
-    <p className="p-6 text-sm text-red-600">The plan could not be loaded.{" "}
-      <button type="button" onClick={() => q.refetch()} className="underline">Try again</button></p>
+    <p className="p-6 text-sm text-red-600">{tr("The plan could not be loaded.")}{" "}
+      <button type="button" onClick={() => q.refetch()} className="underline">{tr("Try again")}</button></p>
   );
 
   const choose = (k: 0 | 1, id: string) => {
@@ -137,71 +138,70 @@ export default function PlanARPage() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 p-4 sm:p-6">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">{doc.scene.name} · AR trial</h1>
-        <p className="text-sm text-slate-600"><Link to={`/plans/${uid}/3d`} className="text-indigo-700 hover:underline">Back to the 3D view</Link></p>
+        <h1 className="text-lg font-semibold text-slate-900">{doc.scene.name}{" · "}{tr("AR trial")}</h1>
+        <p className="text-sm text-slate-600"><Link to={`/plans/${uid}/3d`} className="text-indigo-700 hover:underline">{tr("Back to the 3D view")}</Link></p>
       </div>
-      {!pair ? <p className="text-sm text-slate-600">This plan needs two records placed on it, at least half a metre apart, to be laid over the room.</p> : <>
-        <p className="text-sm text-slate-700">Mark two of these on the real floor, and the plan is laid over the room at its real size. Then aim at
-          others and mark where they really are: the page says how far off each is drawn. Nothing on the hub is changed.</p>
+      {!pair ? <p className="text-sm text-slate-600">{tr("This plan needs two records placed on it, at least half a metre apart, to be laid over the room.")}</p> : <>
+        <p className="text-sm text-slate-700">{tr("Mark two of these on the real floor, and the plan is laid over the room at its real size. Then aim at others and mark where they really are: the page says how far off each is drawn. Nothing on the hub is changed.")}</p>
         {([0, 1] as const).map((k) => (
-          <label key={k} className="block text-sm text-slate-700">{k ? "Second mark" : "First mark"}
+          <label key={k} className="block text-sm text-slate-700">{k ? tr("Second mark") : tr("First mark")}
             <select value={pair[k].uid} onChange={(e) => choose(k, e.target.value)} className="mt-1 block w-full rounded border border-slate-300 px-2 py-2">
-              {list.map((m) => <option key={m.uid} value={m.uid}>{m.name} · {m.type}</option>)}
+              {list.map((m) => <option key={m.uid} value={m.uid}>{m.name} · {builtIn(m.type)}</option>)}
             </select>
           </label>
         ))}
-        <p className="text-sm text-slate-600">They are {planned.toFixed(2)} m apart on the plan. The farther apart, the better.</p>
-        {doc.frame.scale.from !== "map" && <p className="text-sm text-amber-700">The plan is not placed on the map: its scale is a guess, and so will be what you see.</p>}
+        <p className="text-sm text-slate-600">{tr("They are {planned} m apart on the plan. The farther apart, the better.", { planned: planned.toFixed(2) })}</p>
+        {doc.frame.scale.from !== "map" && <p className="text-sm text-amber-700">{tr("The plan is not placed on the map: its scale is a guess, and so will be what you see.")}</p>}
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" checked={anywhere} onChange={(e) => setAnywhere(e.target.checked)} className="mt-1" />
-          <span>I am not in that room, just trying it: the first mark is where it starts, the second only which way it goes.</span>
+          <span>{tr("I am not in that room, just trying it: the first mark is where it starts, the second only which way it goes.")}</span>
         </label>
-        {can === false && <p role="alert" className="text-sm text-amber-700">This browser cannot do AR. Open this page in Chrome on an Android phone with Google Play Services for AR.</p>}
+        {can === false && <p role="alert" className="text-sm text-amber-700">{tr("This browser cannot do AR. Open this page in Chrome on an Android phone with Google Play Services for AR.")}</p>}
         {failed && <p role="alert" className="text-sm text-rose-700">{failed}</p>}
         <button type="button" disabled={!can || starting} onClick={() => void start()} className={`${big} bg-slate-900 text-white disabled:opacity-40`}>
-          {starting ? "Starting…" : "Start AR"}</button>
+          {starting ? tr("Starting…") : tr("Start AR")}</button>
       </>}
       {outcome && (
-        <section aria-label="Last trial" className="rounded border border-slate-200 bg-white p-3">
-          <h2 className="text-sm font-medium text-slate-900">Last trial in this browser</h2>
+        <section aria-label={tr("Last trial")} className="rounded border border-slate-200 bg-white p-3">
+          <h2 className="text-sm font-medium text-slate-900">{tr("Last trial in this browser")}</h2>
           <pre className="mt-2 whitespace-pre-wrap font-sans text-xs text-slate-700">{textOf(doc.scene.name ?? "", outcome)}</pre>
           <button type="button" className="mt-2 text-xs text-indigo-700 underline"
-                  onClick={() => void navigator.clipboard.writeText(textOf(doc.scene.name ?? "", outcome)).then(() => setCopied(true))}>{copied ? "Copied" : "Copy"}</button>
+                  onClick={() => void navigator.clipboard.writeText(textOf(doc.scene.name ?? "", outcome)).then(() => setCopied(true))}>{copied ? tr("Copied") : tr("Copy")}</button>
         </section>
       )}
 
       {/* Over the camera while the session runs. */}
-      <div ref={overlay} aria-label="AR controls" className={view ? "fixed inset-0 z-50 flex flex-col justify-between p-4 text-white" : "hidden"}>
+      <div ref={overlay} aria-label={tr("AR controls")} className={view ? "fixed inset-0 z-50 flex flex-col justify-between p-4 text-white" : "hidden"}>
         <Panel>
-          {!aim.tracking ? <p>Move the phone slowly, looking at the floor, until it finds its place.</p>
+          {!aim.tracking ? <p>{tr("Move the phone slowly, looking at the floor, until it finds its place.")}</p>
             : refs.length < 2 ? <>
-              <p>{anywhere ? (refs.length ? "Walk a few steps the way it should go, and mark the floor there."
-                                         : "Mark the floor where it should start.")
-                : <>Put the ring on the floor right under <b>{wanted?.name}</b>, from close by, and mark it.</>}</p>
-              <p className="mt-1 text-xs text-slate-300">Mark {refs.length + 1} of 2{aim.floor ? "" : " · no floor found here yet"}</p>
-            </> : target ? <p>Put the ring on the floor under the real <b>{target.name}</b>, from close by, and mark it.</p>
+              <p>{anywhere ? (refs.length ? tr("Walk a few steps the way it should go, and mark the floor there.")
+                                         : tr("Mark the floor where it should start."))
+                : <><Tr text="Put the ring on the floor right under <b/>, from close by, and mark it." tags={{ b: () => <b>{wanted?.name}</b> }} /></>}</p>
+              <p className="mt-1 text-xs text-slate-300">{tr("Mark {n} of 2", { n: refs.length + 1 })}{aim.floor ? "" : " · " + tr("no floor found here yet")}</p>
+            </> : target ? <p><Tr text="Put the ring on the floor under the real <b/>, from close by, and mark it." tags={{ b: () => <b>{target.name}</b> }} /></p>
               : <>
-                <p>{seenOver ? <b>{seenOver.name}</b> : aim.over ? <b>{aim.over.name || aim.over.key}</b> : "Aim at something drawn to see its name."}
-                  {aim.over && <span className="text-slate-300"> · {aim.over.type}</span>}</p>
-                {last && <p className="mt-1">{byUid.get(last.uid)?.name}: <b>{cm(last.off)}</b> off</p>}
+                <p>{seenOver ? <b>{seenOver.name}</b> : aim.over ? <b>{aim.over.name || aim.over.key}</b> : tr("Aim at something drawn to see its name.")}
+                  {aim.over && <span className="text-slate-300"> · {builtIn(aim.over.type)}</span>}</p>
+                {last && <p className="mt-1"><Tr text={"{name}: <b/> off"} values={{ name: byUid.get(last.uid)?.name }} tags={{ b: () => <b>{cm(last.off)}</b> }} /></p>}
                 {!anywhere && Math.abs(measured - planned) > DOUBT_M && (
-                  <p className="mt-1 text-xs text-amber-300">The two marks are {measured.toFixed(2)} m apart, {planned.toFixed(2)} m on the plan: a mark, or the plan, is off.</p>
+                  <p className="mt-1 text-xs text-amber-300">{tr("The two marks are {measured} m apart, {planned} m on the plan: a mark, or the plan, is off.", { measured: measured.toFixed(2), planned: planned.toFixed(2) })}</p>
                 )}
               </>}
           {note && <p role="status" className="mt-2 text-xs text-amber-300">{note}</p>}
         </Panel>
         <div className="flex flex-wrap justify-center gap-2">
-          {wanted && aim.tracking && <button type="button" disabled={!aim.floor} onClick={mark} className={`${big} w-full bg-amber-500 text-slate-900 disabled:opacity-40`}>Mark</button>}
+          {wanted && aim.tracking && <button type="button" disabled={!aim.floor} onClick={mark} className={`${big} w-full bg-amber-500 text-slate-900 disabled:opacity-40`}>{tr("Mark")}</button>}
           {refs.length === 2 && !target && seenOver && (
             <button type="button" onClick={() => { setNote(""); setTarget(seenOver); }} className={`${big} w-full bg-white text-slate-900`}>
-              {refs.some((r) => r.uid === seenOver.uid) ? `Mark ${seenOver.name} again` : `Check ${seenOver.name}`}</button>
+              {refs.some((r) => r.uid === seenOver.uid) ? tr("Mark {name} again", { name: seenOver.name }) : tr("Check {name}", { name: seenOver.name })}</button>
           )}
-          {target && <button type="button" onClick={() => setTarget(null)} className={`${big} bg-slate-900/80`}>Cancel</button>}
-          {refs.length > 0 && !target && <button type="button" onClick={over} className={`${big} bg-slate-900/80`}>Start over</button>}
+          {target && <button type="button" onClick={() => setTarget(null)} className={`${big} bg-slate-900/80`}>{tr("Cancel")}</button>}
+          {refs.length > 0 && !target && <button type="button" onClick={over} className={`${big} bg-slate-900/80`}>{tr("Start over")}</button>}
           {laid && !target && doc.layers.some((l) => l.id === "walls") && (
-            <button type="button" aria-pressed={walls} onClick={() => setWalls(!walls)} className={`${big} ${walls ? "bg-white text-slate-900" : "bg-slate-900/80"}`}>Walls</button>
+            <button type="button" aria-pressed={walls} onClick={() => setWalls(!walls)} className={`${big} ${walls ? "bg-white text-slate-900" : "bg-slate-900/80"}`}>{tr("Walls")}</button>
           )}
-          <button type="button" onClick={() => view?.stop()} className={`${big} bg-slate-900/80`}>Finish</button>
+          <button type="button" onClick={() => view?.stop()} className={`${big} bg-slate-900/80`}>{tr("Finish")}</button>
         </div>
       </div>
     </div>

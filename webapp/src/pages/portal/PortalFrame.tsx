@@ -5,6 +5,7 @@ import { workspacesApi } from "../../api/client";
 import { signOut } from "../../api/signOut";
 import type { PortalStatus } from "../../api/portalTypes";
 import { LinkedText } from "../../components/LinkedText";
+import { locale, tr } from "../../i18n";
 
 /** A site's portal: a help-centre band with the site's name, the way back to its services, and the person's own
  *  requests always one click away. The emergency text is shown as configured, never from a model's answer. */
@@ -24,21 +25,21 @@ export function PortalFrame({ siteId, siteName, crumbs = [], emergency, children
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       <a href="#portal-main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm">
-        Skip to content
+        {tr("Skip to content")}
       </a>
       <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900 text-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Link to={home} className="flex min-w-0 items-center gap-2 font-semibold">
             <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded bg-white/15 text-sm">A</span>
-            <span className="truncate">{siteName ? `${siteName} · Help centre` : "ARGUS Help centre"}</span>
+            <span className="truncate">{siteName ? tr("{siteName} · Help centre", { siteName }) : tr("ARGUS Help centre")}</span>
           </Link>
-          <nav aria-label="Service portal" className="ml-auto flex items-center gap-1 text-sm">
-            {hub && <Link to="/" className="rounded px-3 py-1.5 hover:bg-white/10">← Knowledge Hub</Link>}
-            {siteId && <Link to={home} className="rounded px-3 py-1.5 hover:bg-white/10">Services</Link>}
+          <nav aria-label={tr("Service portal")} className="ml-auto flex items-center gap-1 text-sm">
+            {hub && <Link to="/" className="rounded px-3 py-1.5 hover:bg-white/10">{tr("← Knowledge Hub")}</Link>}
+            {siteId && <Link to={home} className="rounded px-3 py-1.5 hover:bg-white/10">{tr("Services")}</Link>}
             {siteId && (
               <Link to={`/support/${siteId}/requests`}
                     className="rounded bg-white px-3 py-1.5 font-medium text-slate-900 hover:bg-slate-100">
-                My requests
+                {tr("My requests")}
               </Link>
             )}
             <AccountMenu />
@@ -49,13 +50,13 @@ export function PortalFrame({ siteId, siteName, crumbs = [], emergency, children
       {emergency && (
         <div role="note" className="border-b border-red-200 bg-red-50">
           <p className="mx-auto max-w-5xl px-4 py-2 text-sm text-red-800 sm:px-6">
-            <span className="font-semibold">Emergency?</span> <LinkedText text={emergency} />
+            <span className="font-semibold">{tr("Emergency?")}</span> <LinkedText text={emergency} />
           </p>
         </div>
       )}
       <main id="portal-main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
         {crumbs.length > 0 && (
-          <nav aria-label="Breadcrumb" className="mb-4 text-sm text-slate-500">
+          <nav aria-label={tr("Breadcrumb")} className="mb-4 text-sm text-slate-500">
             <ol className="flex flex-wrap items-center gap-1">
               {crumbs.map((c, i) => (
                 <li key={i} className="flex items-center gap-1">
@@ -70,7 +71,7 @@ export function PortalFrame({ siteId, siteName, crumbs = [], emergency, children
         {children}
       </main>
       <footer className="border-t border-slate-200 bg-white">
-        <p className="mx-auto max-w-5xl px-4 py-3 text-xs text-slate-400 sm:px-6">ARGUS Knowledge Hub · Help centre</p>
+        <p className="mx-auto max-w-5xl px-4 py-3 text-xs text-slate-400 sm:px-6">{tr("ARGUS Knowledge Hub")}{" · "}{tr("Help centre")}</p>
       </footer>
     </div>
   );
@@ -90,7 +91,7 @@ function AccountMenu() {
     window.addEventListener("keydown", esc);
     return () => { window.removeEventListener("mousedown", close); window.removeEventListener("keydown", esc); };
   }, [open]);
-  const name = me.data?.name || me.data?.email || "Account";
+  const name = me.data?.name || me.data?.email || tr("Account");
   const works = (mine.data?.length ?? 0) > 0;
   return (
     <div className="relative" ref={ref}>
@@ -99,15 +100,15 @@ function AccountMenu() {
         <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-xs font-semibold">
           {name.slice(0, 1).toUpperCase()}
         </span>
-        <span className="sr-only">Account: {name}</span>
+        <span className="sr-only">{tr("Account: {name}", { name })}</span>
       </button>
       {open && (
         <div role="menu" className="absolute right-0 z-40 mt-1 w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm text-slate-700 shadow-lg">
           <p className="truncate px-3 py-2 text-xs text-slate-500">{name}</p>
-          {works && <Link role="menuitem" to="/" className="block px-3 py-2 hover:bg-slate-50">Open ARGUS</Link>}
-          <Link role="menuitem" to="/support" className="block px-3 py-2 hover:bg-slate-50">All help centres</Link>
+          {works && <Link role="menuitem" to="/" className="block px-3 py-2 hover:bg-slate-50">{tr("Open ARGUS")}</Link>}
+          <Link role="menuitem" to="/support" className="block px-3 py-2 hover:bg-slate-50">{tr("All help centres")}</Link>
           <button role="menuitem" type="button" onClick={() => signOut()} className="block w-full px-3 py-2 text-left hover:bg-slate-50">
-            Sign out
+            {tr("Sign out")}
           </button>
         </div>
       )}
@@ -138,4 +139,4 @@ export function PortalMessage({ tone = "info", children }: { tone?: "info" | "er
     {children}</div>;
 }
 
-export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString() : "");
+export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString(locale()) : "");

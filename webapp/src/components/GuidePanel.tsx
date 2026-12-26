@@ -8,6 +8,7 @@ import { AiOrb } from "./AiOrb";
 import { MarkdownView } from "./MarkdownView";
 import { ProposedChanges, TOOL_WORDS } from "./ProposedChanges";
 import { VoiceChoice } from "./VoiceChoice";
+import { tr } from "../i18n";
 
 interface Said { question: string; answer: string; looking: string | null; lookups: number; actions: AskAction[]; live: boolean; problem: string | null }
 
@@ -59,7 +60,7 @@ export function GuidePanel({ now, touring, mayEdit, onView }: {
       else if (ev.type === "view") onView(ev.view);
       else if (ev.type === "done") {
         answer = ev.answer || answer;
-        change((s) => ({ ...s, live: false, looking: null, answer, problem: ev.error ?? (answer ? null : "No answer came back.") }));
+        change((s) => ({ ...s, live: false, looking: null, answer, problem: ev.error ?? (answer ? null : tr("No answer came back.")) }));
       }
     };
     try {
@@ -90,23 +91,23 @@ export function GuidePanel({ now, touring, mayEdit, onView }: {
         try {
           const type = rec.mimeType.split(";")[0] || "audio/webm";
           const { text: heard } = await aiApi.transcribe(new File(pieces, `question.${type.includes("mp4") ? "m4a" : "webm"}`, { type }));
-          if (heard.trim()) await ask(heard, true); else setProblem("Nothing was heard.");
+          if (heard.trim()) await ask(heard, true); else setProblem(tr("Nothing was heard."));
         } catch (e) { setProblem(why(e)); } finally { setHearing(false); }
       };
       rec.start();
       recorder.current = rec;
       setRecording(rec);
     } catch {
-      setProblem("The microphone is not available, or not allowed for this site.");
+      setProblem(tr("The microphone is not available, or not allowed for this site."));
     }
   };
-  const starters = touring ? ["Tell me more about this", ...(mayEdit ? ["Make this tour shorter"] : [])]
-    : ["What am I looking at?", "What has open tickets here?", ...(mayEdit ? ["Make a tour of this floor"] : [])];
+  const starters = touring ? [tr("Tell me more about this"), ...(mayEdit ? [tr("Make this tour shorter")] : [])]
+    : [tr("What am I looking at?"), tr("What has open tickets here?"), ...(mayEdit ? [tr("Make a tour of this floor")] : [])];
   const small = "rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-40";
   return (
-    <section aria-label="Ask ARGUS here" className="rounded border border-slate-200 bg-white p-3 text-xs">
-      <h2 className="flex items-baseline font-semibold text-slate-900">Ask ARGUS here
-        {conversation && <Link to={`/ask?c=${conversation}`} className="ml-auto font-normal text-indigo-700 underline">Whole conversation</Link>}</h2>
+    <section aria-label={tr("Ask ARGUS here")} className="rounded border border-slate-200 bg-white p-3 text-xs">
+      <h2 className="flex items-baseline font-semibold text-slate-900">{tr("Ask ARGUS here")}
+        {conversation && <Link to={`/ask?c=${conversation}`} className="ml-auto font-normal text-indigo-700 underline">{tr("Whole conversation")}</Link>}</h2>
       {!turns.length && (
         <div className="mt-2 flex flex-wrap gap-1">
           {starters.map((q) => <button key={q} type="button" disabled={busy} onClick={() => void ask(q)} className={small}>{q}</button>)}
@@ -119,26 +120,26 @@ export function GuidePanel({ now, touring, mayEdit, onView }: {
             {s.answer && <div className="mt-1 text-slate-800"><MarkdownView markdown={s.answer} /></div>}
             {s.live && !s.answer && <AiOrb state={s.looking ? "looking" : "thinking"} label={s.looking ?? undefined} slowAfter={45} />}
             {s.problem && <p role="alert" className="mt-1 text-red-700">{s.problem}</p>}
-            {!s.live && s.answer && !s.lookups && <p className="mt-1 text-amber-800">Nothing was looked up for this answer.</p>}
+            {!s.live && s.answer && !s.lookups && <p className="mt-1 text-amber-800">{tr("Nothing was looked up for this answer.")}</p>}
             {s.actions.length > 0 && <div className="-mx-3 mt-1"><ProposedChanges actions={s.actions.map((a) => latest.get(a.id) ?? a)} conversationId={conversation} /></div>}
             {!s.live && s.answer && canSpeak() && (
               <div className="mt-1 flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => { setRead(k); void speak(s.answer); }} className="text-slate-600 underline">Read aloud</button>
+                <button type="button" onClick={() => { setRead(k); void speak(s.answer); }} className="text-slate-600 underline">{tr("Read aloud")}</button>
                 {read === k && <VoiceChoice lang={langOf(s.answer)} onChange={() => void speak(s.answer)} className="border border-slate-300 bg-white" />}
               </div>)}
           </li>
         ))}
       </ol>
       {problem && <p role="alert" className="mt-2 text-red-700">{problem}</p>}
-      {hearing && !busy && <AiOrb state="reading" label="Working out what was said" />}
+      {hearing && !busy && <AiOrb state="reading" label={tr("Working out what was said")} />}
       <form className="mt-2 flex gap-1" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} disabled={!!recording} aria-label="Ask about what you see"
-               placeholder={recording ? "Listening…" : "Ask, or say where to go"} className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-xs" />
+        <input value={text} onChange={(e) => setText(e.target.value)} disabled={!!recording} aria-label={tr("Ask about what you see")}
+               placeholder={recording ? tr("Listening…") : tr("Ask, or say where to go")} className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-xs" />
         {status.data?.has_asr && typeof MediaRecorder !== "undefined" && !busy && (
           <button type="button" onClick={() => void listen()} disabled={hearing} aria-pressed={!!recording} className={recording ? "rounded bg-red-600 px-2 py-1 text-xs text-white" : small}>
-            {recording ? "Done" : "Speak"}</button>)}
-        {busy ? <button type="button" onClick={() => abort.current?.abort()} className={small}>Stop</button>
-          : <button type="submit" disabled={!text.trim() || !!recording} className="rounded bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-40">Ask</button>}
+            {recording ? tr("Done") : tr("Speak")}</button>)}
+        {busy ? <button type="button" onClick={() => abort.current?.abort()} className={small}>{tr("Stop")}</button>
+          : <button type="submit" disabled={!text.trim() || !!recording} className="rounded bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-40">{tr("Ask")}</button>}
       </form>
     </section>
   );

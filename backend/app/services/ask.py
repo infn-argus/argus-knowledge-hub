@@ -22,6 +22,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from app.i18n import tr
 from app.services.llm import Endpoint, LLMError, LLMRepeating, converse, converse_stream
 from app.services.mcp_tools import BY_NAME, LOOKUP_GUIDE, catalogue
 from app.services.ask_scope import explicit_scope, scoped_arguments
@@ -211,19 +212,19 @@ def _summary(name: str, text: str, error: Optional[str]) -> str:
     if not isinstance(data, dict):
         return ""
     if data.get("available") is False:
-        return "not available here"
+        return tr("not available here")
     if data.get("body") and data.get("slug"):
-        return "1 guide topic"
+        return tr("1 guide topic")
     if isinstance(data.get("results"), list):
-        return f"{len(data['results'])} passages"
+        return tr("{n} passages", n=len(data["results"]))
     if isinstance(data.get("total"), int):
-        return f"{data['total']} found"
+        return tr("{n} found", n=data["total"])
     if isinstance(data.get("nodes"), list):
-        return f"{len(data['nodes'])} connected records"
+        return tr("{n} connected records", n=len(data["nodes"]))
     if data.get("found") is False:
-        return "not found"
+        return tr("not found")
     if data.get("found") is True:
-        return "1 record"
+        return tr("1 record")
     return ""
 
 
@@ -393,7 +394,7 @@ def ask_events(db: Session, workspace_id: str, endpoint: Endpoint, question: str
                     "seconds": round(time.monotonic() - at, 1)}
             steps.append(step)
             yield {"type": "step", "index": index, **step,
-                   "summary": f"proposed A{proposal['number']}" if proposal else _summary(name, text, error)}
+                   "summary": tr("proposed A{n}", n=proposal["number"]) if proposal else _summary(name, text, error)}
             if proposal:
                 yield {"type": "proposal", "action": proposal}
             if view:

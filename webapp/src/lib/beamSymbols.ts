@@ -1,6 +1,7 @@
 /** A beamline on a floor plan: where the beam goes through the elements placed on it, and the symbol each is drawn
  *  with. Plain geometry in the plan's pixels (y down), shared by the plan and its 3D view. */
 import type { PlanLayerItem } from "../api/client";
+import { tr } from "../i18n";
 
 export type Pt = [number, number];
 type Element = Pick<PlanLayerItem, "x" | "y" | "rotation" | "turned" | "floor_m" | "element">;
@@ -11,18 +12,18 @@ const REACH_M = 4;
 /** The kinds drawn, as the legend names them. `across`: how wide the symbol is across the beam, in metres, larger than
  *  the real thing so that it is seen on a plan of the whole hall; `usual`: its length when its record gives none. */
 export const BEAM_KINDS: Record<string, { label: string; colour: string; across: number; usual: number }> = {
-  gun: { label: "Gun", colour: "#b45309", across: 0.7, usual: 0.3 },
-  cavity: { label: "Accelerating structure", colour: "#ea580c", across: 0.5, usual: 1 },
-  solenoid: { label: "Solenoid", colour: "#ca8a04", across: 0.95, usual: 0.2 },
-  quadrupole: { label: "Quadrupole", colour: "#dc2626", across: 1.1, usual: 0.15 },
-  corrector: { label: "Corrector", colour: "#2563eb", across: 0.8, usual: 0.08 },
-  dipole: { label: "Dipole", colour: "#0f766e", across: 1.3, usual: 0.4 },
-  bpm: { label: "Beam position monitor", colour: "#facc15", across: 0.34, usual: 0.06 },
-  charge: { label: "Charge monitor", colour: "#9333ea", across: 0.6, usual: 0.08 },
-  screen: { label: "Screen", colour: "#65a30d", across: 0.45, usual: 0.14 },
-  monitor: { label: "Other monitor", colour: "#84cc16", across: 0.4, usual: 0.1 },
-  dump: { label: "Beam dump", colour: "#475569", across: 0.9, usual: 0.8 },
-  element: { label: "Other element", colour: "#64748b", across: 0.5, usual: 0.2 },
+  gun: { label: tr("Gun"), colour: "#b45309", across: 0.7, usual: 0.3 },
+  cavity: { label: tr("Accelerating structure"), colour: "#ea580c", across: 0.5, usual: 1 },
+  solenoid: { label: tr("Solenoid"), colour: "#ca8a04", across: 0.95, usual: 0.2 },
+  quadrupole: { label: tr("Quadrupole"), colour: "#dc2626", across: 1.1, usual: 0.15 },
+  corrector: { label: tr("Corrector"), colour: "#2563eb", across: 0.8, usual: 0.08 },
+  dipole: { label: tr("Dipole"), colour: "#0f766e", across: 1.3, usual: 0.4 },
+  bpm: { label: tr("Beam position monitor"), colour: "#facc15", across: 0.34, usual: 0.06 },
+  charge: { label: tr("Charge monitor"), colour: "#9333ea", across: 0.6, usual: 0.08 },
+  screen: { label: tr("Screen"), colour: "#65a30d", across: 0.45, usual: 0.14 },
+  monitor: { label: tr("Other monitor"), colour: "#84cc16", across: 0.4, usual: 0.1 },
+  dump: { label: tr("Beam dump"), colour: "#475569", across: 0.9, usual: 0.8 },
+  element: { label: tr("Other element"), colour: "#64748b", across: 0.5, usual: 0.2 },
 };
 export const kindOf = (kind: string) => BEAM_KINDS[kind] ?? BEAM_KINDS.element;
 

@@ -15,7 +15,7 @@ import { errorText, INSTALLABLE, InstallationHistory, NOT_EQUIPMENT, ProvenanceP
 import { Card, DocumentRow, Empty, StatTile, Tabs, TicketRow, VIA_META } from "./ui";
 
 import { AssetDocumentLinker } from "../assets/AssetDocumentLinker";
-import { builtIn, tr, Tr, trn } from "../../i18n";
+import { Tr, builtIn, tr, trn, word } from "../../i18n";
 
 type AssetTab = "service" | "knowledge" | "connections" | "installations" | "equipment" | "provenance";
 const ASSET_TABS: AssetTab[] = ["service", "knowledge", "connections", "installations", "equipment", "provenance"];
@@ -57,7 +57,7 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
           )}
           {c.restricted && (
             <span className="rounded bg-red-50 px-2 py-0.5 text-xs text-red-800 ring-1 ring-inset ring-red-200">
-              {tr("Restricted: {restricted} — hidden from anyone without that grant", { restricted: c.restricted.replace(/_/g, " ") })}
+              {tr("Restricted: {restricted} — hidden from anyone without that grant", { restricted: word(c.restricted) })}
             </span>
           )}
         </div>
@@ -163,7 +163,7 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
                               t.summary
                             )}
                           </span>
-                          <span className="shrink-0 text-xs text-slate-500">{t.status}</span>
+                          <span className="shrink-0 text-xs text-slate-500">{word(t.status ?? "")}</span>
                         </li>
                       ))}
                     </ul>
@@ -350,7 +350,7 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
                 <li key={a.uid} className="flex items-center justify-between gap-2">
                   <span>
                     <Link to={`/assets/${a.uid}`} className="font-medium text-slate-900 hover:underline">{a.name}</Link>
-                    <span className="ml-2 text-xs text-slate-500">{tr("{type} · by {matched_on}", { type: builtIn(a.type), matched_on: a.matched_on })}</span>
+                    <span className="ml-2 text-xs text-slate-500">{tr("{type} · by {matched_on}", { type: builtIn(a.type), matched_on: word(a.matched_on) })}</span>
                   </span>
                   <button type="button" onClick={() => link.mutate(a.uid)} disabled={link.isPending}
                           className="rounded border border-indigo-300 bg-white px-2 py-0.5 text-xs text-indigo-700 hover:bg-indigo-50">
@@ -372,7 +372,7 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
                 <span>
                   <span className="mr-2 rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700">{tr("Type")}</span>
                   <Link to={`/schemas/${t.uid}`} className="font-medium text-slate-900 hover:underline">
-                    {t.name}
+                    {builtIn(t.name)}
                   </Link>
                 </span>
                 <span className="text-xs text-slate-500">{trn(t.assets, "{n} asset", "{n} assets")}</span>

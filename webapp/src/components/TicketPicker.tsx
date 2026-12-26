@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Issue } from "../api/types";
+import { tr } from "../i18n";
 
 /** Search-as-you-type ticket picker, for linking a ticket to its epic,
  * parent, or a related ticket. Matches on title and on the source key,
@@ -8,7 +9,7 @@ export function TicketPicker({
   options,
   excludeUid,
   onPick,
-  placeholder = "Search tickets…",
+  placeholder = tr("Search tickets…"),
   disabled,
 }: {
   options: Issue[];

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { viewHref } from "../../lib/viewLinks";
-import { tr } from "../../i18n";
+import { tr, word } from "../../i18n";
 
 /* The parts every browse page (Assets, Tickets, Documents) is made of, so the three read alike: a header with
    the title and the primary action, a contextual panel (the type explorer), a toolbar (search, filters, view,
@@ -345,8 +345,8 @@ export function Pager({ paging, noun }: { paging: ReturnType<typeof usePage<unkn
   const from = total === 0 ? 0 : (page - 1) * size + 1;
   const to = Math.min(total, page * size);
   return (
-    <nav aria-label={tr("Pages of {noun}", { noun })} className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-      <span aria-live="polite">{total === 0 ? tr("No {noun}", { noun }) : tr("{from}–{to} of {total} {noun}", { from, to, total, noun })}</span>
+    <nav aria-label={tr("Pages of {noun}", { noun: tr(noun) })} className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span aria-live="polite">{total === 0 ? tr("No {noun}", { noun: tr(noun) }) : tr("{from}–{to} of {total} {noun}", { from, to, total, noun: tr(noun) })}</span>
       {pages > 1 && (
         <span className="flex items-center gap-1">
           <button type="button" onClick={() => go(page - 1)} disabled={page <= 1} aria-label={tr("Previous page")}
@@ -379,7 +379,7 @@ const STATE: Record<string, { icon: string; cls: string }> = {
 /** A ticket state: a shape and the word, not only a colour. */
 export function StateBadge({ state, label }: { state: string; label?: string }) {
   const s = STATE[state] ?? { icon: "•", cls: "bg-slate-100 text-slate-700" };
-  const text = label ?? state.replace(/_/g, " ");
+  const text = label ?? word(state);
   return (
     <span className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${s.cls}`}>
       <span aria-hidden>{s.icon}</span>
@@ -410,7 +410,7 @@ export function PriorityBadge({ priority, label }: { priority: string | null | u
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap text-xs ${p.cls}`}>
       <span aria-hidden className="w-3 text-center">{p.icon}</span>
-      <span className="capitalize">{label ?? priority}</span>
+      <span className="capitalize">{word(label ?? priority)}</span>
     </span>
   );
 }
@@ -447,7 +447,7 @@ export function SelectAll({ rows, selection, noun }: {
   const on = rows.filter((r) => selection.selected.has(r)).length;
   useEffect(() => { if (ref.current) ref.current.indeterminate = on > 0 && on < rows.length; }, [on, rows.length]);
   return (
-    <input ref={ref} type="checkbox" checked={rows.length > 0 && on === rows.length} aria-label={tr("Select all {noun} on this page", { noun })}
+    <input ref={ref} type="checkbox" checked={rows.length > 0 && on === rows.length} aria-label={tr("Select all {noun} on this page", { noun: tr(noun) })}
            onChange={() => {
              const next = new Set(selection.selected);
              if (on === rows.length) rows.forEach((r) => next.delete(r)); else rows.forEach((r) => next.add(r));

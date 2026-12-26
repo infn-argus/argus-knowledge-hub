@@ -1,6 +1,8 @@
 """Pure navigation graph rules. No database, UI or source-content processing."""
 import re
 
+from app.i18n import tr
+
 
 def assert_parent_move(parents: dict, node: str, parent: str | None) -> None:
     seen = set()
@@ -92,7 +94,7 @@ def navigation_nodes(folders: list[dict], documents: list[dict], placements: lis
             else:
                 node["parent_id"] = "group:shared"
                 shared = True
-    for present, ident, title in ((unfiled, "group:unfiled", "Unfiled documents"), (shared, "group:shared", "Shared documents")):
+    for present, ident, title in ((unfiled, "group:unfiled", tr("Unfiled documents")), (shared, "group:shared", tr("Shared documents"))):
         if present:
             nodes[ident] = dict(id=ident, kind="group", uid=ident, title=title, parent_id=None)
     return sorted(nodes.values(), key=lambda n: (n["title"].casefold(), n["id"])), sorted(warnings)

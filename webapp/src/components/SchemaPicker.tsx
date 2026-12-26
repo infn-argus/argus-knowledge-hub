@@ -56,7 +56,8 @@ export function SchemaPicker({
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = q
-      ? withPath.filter((w) => w.path.toLowerCase().includes(q) || w.schema.name.toLowerCase().includes(q))
+      ? withPath.filter((w) => w.path.toLowerCase().includes(q) || w.schema.name.toLowerCase().includes(q)
+          || builtIn(w.schema.name).toLowerCase().includes(q))
       : withPath;
     return [...filtered].sort((a, b) => a.path.localeCompare(b.path));
   }, [withPath, query]);

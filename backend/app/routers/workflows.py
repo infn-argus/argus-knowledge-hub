@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.auth import OidcIdentity, get_identity, require_permission
 from app.db import get_db
+from app.i18n import notifications, tr
+from app.models.user import User
 from app.models.workflow import Notification, Workflow
 from app.services import notify, workflows
 
@@ -125,6 +127,12 @@ def _me(db: Session, identity, recipient: Optional[str]) -> list[str]:
     return [recipient]
 
 
+def _named(db: Session, actor: Optional[str]) -> Optional[str]:
+    """Who did it, by name: `actor` is the id of a person, or what an import or a robot is called."""
+    user = db.get(User, actor) if actor else None
+    return (user.name or user.email) if user else actor
+
+
 @notifications_router.get("")
 def my_notifications(unread: bool = False, recipient: Optional[str] = Query(None), identity=Depends(get_identity),
                      workspace_id: str = Depends(require_permission("read", resource="tickets")),
@@ -134,8 +142,9 @@ def my_notifications(unread: bool = False, recipient: Optional[str] = Query(None
     if unread:
         q = q.where(Notification.read_at.is_(None))
     rows = list(db.scalars(q.order_by(Notification.id.desc()).limit(100)))
-    return [{"id": n.id, "kind": n.kind, "title": n.title, "issue_uid": n.issue_uid, "detail": n.detail,
-             "actor": n.actor, "created_at": n.created_at, "read": n.read_at is not None} for n in rows]
+    return [{"id": n.id, "kind": n.kind, "title": notifications.said(n.title, n.kind, n.detail), "issue_uid": n.issue_uid, "detail": n.detail,
+             "actor": n.actor, "actor_name": _named(db, n.actor), "created_at": n.created_at,
+             "read": n.read_at is not None} for n in rows]
 
 
 @notifications_router.post("/{nid}/read")
@@ -227,7 +236,7 @@ def _preference_view(db: Session, user) -> dict:
     return {"email": pref.email if pref else "instant", "muted": list(pref.muted or []) if pref else [],
             "address": user.email, "email_configured": notify.email_configured(),
             "digest_hour": int(os.environ.get("NOTIFY_DIGEST_HOUR", "7")),
-            "categories": [{"key": k, "label": label} for k, (label, _) in notify.EMAIL_CATEGORIES.items()]}
+            "categories": [{"key": k, "label": tr(label)} for k, (label, _) in notify.EMAIL_CATEGORIES.items()]}
 
 
 @notifications_router.get("/preferences")
@@ -292,8 +301,9 @@ def my_notifications_everywhere(after: int = 0, include_read: bool = Query(False
             names[n.workspace_id] = ws.name if ws else n.workspace_id
         if allowed[n.workspace_id] or _shared_subject(db, identity, n):
             out.append({"id": n.id, "workspace_id": n.workspace_id, "workspace_name": names[n.workspace_id],
-                        "kind": n.kind, "title": n.title, "issue_uid": n.issue_uid, "detail": n.detail,
-                        "actor": n.actor, "created_at": n.created_at, "read": n.read_at is not None})
+                        "kind": n.kind, "title": notifications.said(n.title, n.kind, n.detail), "issue_uid": n.issue_uid, "detail": n.detail,
+                        "actor": n.actor, "actor_name": _named(db, n.actor), "created_at": n.created_at,
+                        "read": n.read_at is not None})
     return out
 
 

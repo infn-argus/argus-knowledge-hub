@@ -26,6 +26,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.i18n import tr
 from app.models.attachment import Attachment
 from app.models.group import Group, GroupMember
 from app.models.issue import Issue, IssueComment, IssueHistory
@@ -69,15 +70,15 @@ def requester_of(identity, *, write: bool = False) -> User:
     workspace (a site's portal spans several) and has the scopes the call needs. Never a robot token."""
     from app.auth import OidcIdentity
     if not isinstance(identity, OidcIdentity):
-        raise problem(403, "sign_in_required", "The service portal is for people, not robot tokens.")
+        raise problem(403, "sign_in_required", tr("The service portal is for people, not robot tokens."))
     scope = identity.token
     if scope is not None and (scope.workspace_id is not None or not scope.may("read", "tickets")
                               or (write and not scope.may("create", "tickets"))):
-        raise problem(403, "token_scope", "This token may not use the service portal: it needs no workspace limit, "
-                      "and read (and create, to send) on tickets.")
+        raise problem(403, "token_scope", tr("This token may not use the service portal: it needs no workspace limit, "
+                                               "and read (and create, to send) on tickets."))
     user = identity.user
     if not user.active or getattr(user, "removed_at", None) is not None:
-        raise problem(403, "inactive", "This account is not active.")
+        raise problem(403, "inactive", tr("This account is not active."))
     return user
 
 
@@ -108,13 +109,13 @@ def portal_site(db: Session, user: User, site_id: str, *, open_only: bool = True
     `open_only=False` keeps existing requests reachable while the portal is closed for new ones."""
     site = db.get(Workspace, site_id)
     if site is None or site.role != site_service.ROLE:
-        raise problem(404, "not_found", "Service portal not found")
+        raise problem(404, "not_found", tr("Service portal not found"))
     settings = settings_of(db, site_id)
     origins = eligible_origins(db, user, site_id)
     if not origins:
-        raise problem(404, "not_found", "Service portal not found")
+        raise problem(404, "not_found", tr("Service portal not found"))
     if open_only and (settings is None or not settings.enabled) and not may_manage_user(db, user, site_id):
-        raise problem(404, "not_found", "Service portal not found")
+        raise problem(404, "not_found", tr("Service portal not found"))
     return site, settings, origins
 
 
@@ -146,17 +147,17 @@ def manager_of(db: Session, identity, site_id: str) -> tuple[Workspace, User]:
     from app.auth import OidcIdentity
     site = db.get(Workspace, site_id)
     if site is None or site.role != site_service.ROLE:
-        raise problem(404, "not_found", "Site not found")
+        raise problem(404, "not_found", tr("Site not found"))
     if not isinstance(identity, OidcIdentity):
-        raise problem(403, "forbidden", "Site administrators only")
+        raise problem(403, "forbidden", tr("Site administrators only"))
     if identity.token is not None and identity.token.workspace_id not in (None, site_id):
         # Said as it is: the person may well administer the site, but not with a token kept to one workspace.
-        raise problem(403, "forbidden", "This token is kept to one workspace: administering a site needs your "
-                                        "sign-in (INFN or Google) or a personal token not bound to a workspace.")
+        raise problem(403, "forbidden", tr("This token is kept to one workspace: administering a site needs your "
+                                             "sign-in (INFN or Google) or a personal token not bound to a workspace."))
     if identity.token is not None and not identity.token.may("admin"):
-        raise problem(403, "forbidden", "Site administrators only")
+        raise problem(403, "forbidden", tr("Site administrators only"))
     if not may_manage_user(db, identity.user, site_id):
-        raise problem(403, "forbidden", "Site administrators only")
+        raise problem(403, "forbidden", tr("Site administrators only"))
     return site, identity.user
 
 
@@ -196,21 +197,21 @@ def service_problems(db: Session, svc: ServiceOffering) -> list[str]:
     if ws is None:
         return [f"The destination workspace {svc.provider_workspace_id} no longer exists."]
     if ws.id != svc.site_id and current_site(db, ws.id) != svc.site_id:
-        out.append(f"{ws.name} is no longer at this site.")
+        out.append(tr("{workspace} is no longer at this site.", workspace=ws.name))
     if ws.import_state is not None:
-        out.append(f"{ws.name} is being imported or holds read-only evidence.")
+        out.append(tr("{workspace} is being imported or holds read-only evidence.", workspace=ws.name))
     group = db.get(Group, svc.team_group_uid)
     if group is None or not group.active:
-        out.append("The responsible team is no longer an active group.")
+        out.append(tr("The responsible team is no longer an active group."))
     else:
         rights = team_ticket_rights(db, group.uid, ws.id)
         if not {"read", "modify"} <= rights:
-            out.append(f"The team {group.name} has no role in {ws.name} that reads and changes tickets.")
+            out.append(tr("The team {group} has no role in {workspace} that reads and changes tickets.", group=group.name, workspace=ws.name))
     authorizer = db.get(User, svc.authorized_by) if svc.authorized_by else None
     if svc.authorized_by is None:
-        out.append(f"Nobody who manages {ws.name} has authorised this service to send it tickets.")
+        out.append(tr("Nobody who manages {workspace} has authorised this service to send it tickets.", workspace=ws.name))
     elif not may_authorize_destination(db, authorizer, ws.id):
-        out.append(f"The person who authorised tickets into {ws.name} may no longer do so: authorise it again.")
+        out.append(tr("The person who authorised tickets into {workspace} may no longer do so: authorise it again.", workspace=ws.name))
     return out
 
 
@@ -219,13 +220,13 @@ def request_type_problems(db: Session, svc: ServiceOffering, rt: ServiceRequestT
     if rt.schema_uid:
         schema = db.get(Schema, rt.schema_uid)
         if schema is None or schema.applies_to != "tickets":
-            out.append(f"{rt.name}: its ticket type no longer exists.")
+            out.append(tr("{name}: its ticket type no longer exists.", name=rt.name))
         elif not (schema.is_global or schema.workspace_id == svc.provider_workspace_id):
-            out.append(f"{rt.name}: its ticket type {schema.name} cannot be used in the destination workspace.")
+            out.append(tr("{name}: its ticket type {type} cannot be used in the destination workspace.", name=rt.name, type=schema.name))
         else:
             out += [f"{rt.name}: {p}" for p in field_problems(db, schema, rt.fields or [])]
     elif rt.fields:
-        out.append(f"{rt.name}: requester fields need a ticket type to belong to.")
+        out.append(tr("{name}: requester fields need a ticket type to belong to.", name=rt.name))
     return out
 
 
@@ -238,11 +239,11 @@ def field_problems(db: Session, schema: Schema, fields: list[dict]) -> list[str]
     for f in fields:
         key = f.get("key")
         if key not in defs:
-            out.append(f"the field {key!r} is not a field of {schema.name}.")
+            out.append(tr("the field {field} is not a field of {type}.", field=repr(key), type=schema.name))
         elif key in restricted:
-            out.append(f"the field {key!r} is restricted and cannot be asked of requesters.")
+            out.append(tr("the field {field} is restricted and cannot be asked of requesters.", field=repr(key)))
         elif str(key).startswith("argus_"):
-            out.append(f"the field {key!r} is kept by ARGUS itself.")
+            out.append(tr("the field {field} is kept by ARGUS itself.", field=repr(key)))
     return out
 
 
@@ -356,7 +357,7 @@ def catalogue(db: Session, site: Workspace, settings: Optional[SiteServiceSettin
     return {
         "site": {"id": site.id, "name": site.name},
         "open": bool(settings and settings.enabled),
-        "headline": (settings.headline if settings else None) or "How can we help?",
+        "headline": (settings.headline if settings else None) or tr("How can we help?"),
         "welcome": settings.welcome if settings else None,
         "emergency": settings.emergency if settings else None,
         "assistance": bool(settings and settings.assistance),
@@ -369,7 +370,7 @@ def find_request_type(db: Session, site_id: str, uid: str) -> tuple[ServiceOffer
     rt = db.get(ServiceRequestType, uid)
     svc = db.get(ServiceOffering, rt.service_uid) if rt else None
     if rt is None or svc is None or svc.site_id != site_id:
-        raise problem(404, "not_found", "Request type not found")
+        raise problem(404, "not_found", tr("Request type not found"))
     return svc, rt
 
 
@@ -383,12 +384,12 @@ def route(db: Session, site_id: str, request_type_uid: Optional[str]) -> dict:
     helpdesk = helpdesk_type(db, settings)
     if request_type_uid is None:
         if helpdesk is None:
-            raise problem(409, "no_helpdesk", "This site has no helpdesk to send a request to.")
+            raise problem(409, "no_helpdesk", tr("This site has no helpdesk to send a request to."))
         svc, rt = find_request_type(db, site_id, helpdesk.uid)
-        reason = "You were not sure which service to ask: the site's helpdesk takes it and finds the right team."
+        reason = tr("You were not sure which service to ask: the site's helpdesk takes it and finds the right team.")
     else:
         svc, rt = find_request_type(db, site_id, request_type_uid)
-        reason = f"You chose {svc.name}: {rt.name}."
+        reason = tr("You chose {service}: {name}.", service=svc.name, name=rt.name)
     if not usable(db, svc, rt):
         fallback = None
         if helpdesk is not None and helpdesk.uid != rt.uid:
@@ -397,7 +398,7 @@ def route(db: Session, site_id: str, request_type_uid: Optional[str]) -> dict:
             except HTTPException:
                 fallback = None
         raise problem(409, "service_unavailable",
-                      f"{svc.name} cannot take requests at the moment. Nothing was sent.", fallback=fallback)
+                      tr("{service} cannot take requests at the moment. Nothing was sent.", service=svc.name), fallback=fallback)
     provider = db.get(Workspace, svc.provider_workspace_id)
     team = db.get(Group, svc.team_group_uid)
     version = hashlib.sha256(json.dumps([
@@ -415,15 +416,15 @@ def check_staff_routing(db: Session, issue: Issue, patch: dict) -> None:
     if patch.get("service_uid") not in (None, issue.service_uid):
         svc = db.get(ServiceOffering, patch["service_uid"])
         if svc is None or svc.provider_workspace_id != issue.workspace_id:
-            raise problem(422, "reroute", "A request can only move to another service of this same workspace.")
+            raise problem(422, "reroute", tr("A request can only move to another service of this same workspace."))
         if "assigned_group_uid" not in patch:
             patch["assigned_group_uid"] = svc.team_group_uid
     if "service_uid" in patch and patch["service_uid"] is None and issue.service_uid is not None:
-        raise problem(422, "reroute", "A portal request keeps a service: choose another one instead.")
+        raise problem(422, "reroute", tr("A portal request keeps a service: choose another one instead."))
     if patch.get("assigned_group_uid") not in (None, issue.assigned_group_uid):
         group = db.get(Group, patch["assigned_group_uid"])
         if group is None or not group.active:
-            raise problem(422, "team", "Choose an active group as the team.")
+            raise problem(422, "team", tr("Choose an active group as the team."))
 
 
 # --------------------------------------------------------------------------- submitting
@@ -443,7 +444,7 @@ def _clean_fields(db: Session, rt: ServiceRequestType, given: dict) -> tuple[dic
     allowed = {f["key"]: f for f in form_fields(db, rt)}
     extra = sorted(set(given or {}) - set(allowed))
     if extra:
-        raise problem(422, "field_not_allowed", f"These fields cannot be set from the portal: {', '.join(extra)}.")
+        raise problem(422, "field_not_allowed", tr("These fields cannot be set from the portal: {fields}.", fields=', '.join(extra)))
     attributes, shown = {}, []
     for key, f in allowed.items():
         value = (given or {}).get(key)
@@ -451,12 +452,12 @@ def _clean_fields(db: Session, rt: ServiceRequestType, given: dict) -> tuple[dic
             value = value.strip()[:MAX_TEXT]
         if value in (None, "", []):
             if f["required"]:
-                raise problem(422, "field_required", f"{f['label']} is required.", field=key)
+                raise problem(422, "field_required", tr("{field} is required.", field=f['label']), field=key)
             continue
         if not isinstance(value, (str, int, float, bool, list)):
-            raise problem(422, "field_value", f"{f['label']}: give a plain value.", field=key)
+            raise problem(422, "field_value", tr("{field}: give a plain value.", field=f['label']), field=key)
         if f["type"] == "place" and value not in {o["value"] for o in f["options"]}:
-            raise problem(422, "field_value", f"{f['label']}: choose one of the site's places.", field=key)
+            raise problem(422, "field_value", tr("{field}: choose one of the site's places.", field=f['label']), field=key)
         attributes[key] = value
         label = next((o["label"] for o in f["options"] if str(o["value"]) == str(value)), None)
         shown.append({"key": key, "label": f["label"], "value": label if label is not None else value})
@@ -477,10 +478,10 @@ def store_file(issue: Issue, contents: bytes, filename: str, mime: Optional[str]
 
 def check_files(files: list[tuple[str, Optional[str], bytes]]) -> None:
     if len(files) > MAX_FILES:
-        raise problem(422, "too_many_files", f"Attach at most {MAX_FILES} files.")
+        raise problem(422, "too_many_files", tr("Attach at most {n} files.", n=MAX_FILES))
     for name, _, contents in files:
         if len(contents) > MAX_FILE_BYTES:
-            raise problem(413, "file_too_large", f"{name} is larger than {MAX_FILE_BYTES // (1024 * 1024)} MB.")
+            raise problem(413, "file_too_large", tr("{name} is larger than {n} MB.", name=name, n=MAX_FILE_BYTES // (1024 * 1024)))
 
 
 def submit(db: Session, user: User, site_id: str, payload: dict,
@@ -488,33 +489,33 @@ def submit(db: Session, user: User, site_id: str, payload: dict,
     """One request, one ticket. Returns the request and whether it was made now (False: a retry of one made)."""
     submission_uid = str(payload.get("submission_uid") or "").strip()
     if not submission_uid or len(submission_uid) > 100:
-        raise problem(422, "submission_uid", "A submission needs its client-made submission_uid.")
+        raise problem(422, "submission_uid", tr("A submission needs its client-made submission_uid."))
     digest = submission_hash(payload, ((n, len(c)) for n, _, c in files))
     _, settings, origins = portal_site(db, user, site_id)
     previous = existing_submission(db, user, submission_uid)
     if previous is not None:
         if previous.request_hash != digest:
             raise problem(422, "idempotency_mismatch",
-                          "This submission id was already used for a different request.")
+                          tr("This submission id was already used for a different request."))
         return previous, False
     if settings is None or not settings.enabled:
-        raise problem(409, "portal_closed", "This site's portal is not taking requests yet.")
+        raise problem(409, "portal_closed", tr("This site's portal is not taking requests yet."))
     origin = payload.get("origin_workspace_id")
     if origin not in {w.id for w in origins}:
-        raise problem(422, "origin", "Choose where you are reporting from among your workspaces at this site.")
+        raise problem(422, "origin", tr("Choose where you are reporting from among your workspaces at this site."))
     title = (payload.get("title") or "").strip()
     if not title:
-        raise problem(422, "title_required", "Give your request a short summary.", field="title")
+        raise problem(422, "title_required", tr("Give your request a short summary."), field="title")
     if len(title) > MAX_TITLE:
-        raise problem(422, "title_too_long", f"Keep the summary under {MAX_TITLE} characters.", field="title")
+        raise problem(422, "title_too_long", tr("Keep the summary under {n} characters.", n=MAX_TITLE), field="title")
     description = (payload.get("description") or "").strip()[:MAX_TEXT] or None
     target = route(db, site_id, payload.get("request_type_uid"))
     if payload.get("route_version") and payload["route_version"] != target["version"]:
-        raise problem(409, "route_changed", "Where this request goes has changed since you reviewed it: "
-                      "check it again before sending.", preview=target)
+        raise problem(409, "route_changed", tr("Where this request goes has changed since you reviewed it: "
+                                                 "check it again before sending."), preview=target)
     svc, rt = find_request_type(db, site_id, target["request_type_uid"])
     if files and not rt.allow_attachments:
-        raise problem(422, "no_attachments", f"{rt.name} does not take attachments.")
+        raise problem(422, "no_attachments", tr("{name} does not take attachments.", name=rt.name))
     check_files(files)
     attributes, shown = _clean_fields(db, rt, payload.get("fields") or {})
 
@@ -601,7 +602,7 @@ def status_of(db: Session, issue: Issue) -> dict:
     wf = workflows.workflow_for(db, issue.workspace_id, issue.schema_uid)
     state = workflows.state_of(wf, issue.state) or {}
     category = state.get("category") or ("done" if issue.closed_at else "open")
-    return {"category": category, "label": REQUESTER_STATUS.get(category, "Open")}
+    return {"category": category, "label": tr(REQUESTER_STATUS.get(category, "Open"))}
 
 
 def on_transition(db: Session, issue: Issue, actor: Optional[str], before: str, after: str) -> None:
@@ -637,10 +638,10 @@ def owned(db: Session, user: User, site_id: str, uid: str) -> tuple[SupportReque
     portal_site(db, user, site_id, open_only=False)
     request = db.get(SupportRequest, uid)
     if request is None or request.requester_id != user.id or request.site_id != site_id:
-        raise problem(404, "not_found", "Request not found")
+        raise problem(404, "not_found", tr("Request not found"))
     issue = db.get(Issue, request.issue_uid)
     if issue is None or issue.deleted_at is not None:
-        raise problem(404, "not_found", "Request not found")
+        raise problem(404, "not_found", tr("Request not found"))
     return request, issue
 
 
@@ -720,15 +721,15 @@ def reply(db: Session, user: User, request: SupportRequest, issue: Issue, body: 
           comment_uid: Optional[str] = None) -> IssueComment:
     from app.services import notify
     if _restricted_for(db, user, issue):
-        raise problem(403, "restricted", "This request is handled confidentially.")
+        raise problem(403, "restricted", tr("This request is handled confidentially."))
     text = (body or "").strip()
     if not text:
-        raise problem(422, "empty", "Write a reply first.")
+        raise problem(422, "empty", tr("Write a reply first."))
     if comment_uid:
         existing = db.get(IssueComment, comment_uid)
         if existing is not None:
             if existing.issue_uid != issue.uid or existing.author != user.id:
-                raise problem(409, "conflict", "That reply id is taken.")
+                raise problem(409, "conflict", tr("That reply id is taken."))
             return existing
     comment = IssueComment(uid=comment_uid or str(uuid.uuid4()), issue_uid=issue.uid, author=user.id,
                            body=text[:MAX_TEXT], audience="requester")
@@ -744,11 +745,11 @@ def reply(db: Session, user: User, request: SupportRequest, issue: Issue, body: 
 def reopen(db: Session, user: User, request: SupportRequest, issue: Issue, body: Optional[str]) -> None:
     from app.services import notify
     if _restricted_for(db, user, issue):
-        raise problem(403, "restricted", "This request is handled confidentially.")
+        raise problem(403, "restricted", tr("This request is handled confidentially."))
     target = reopen_target(db, issue)
     if target is None:
         raise problem(409, "reopen_not_allowed",
-                      "This request cannot be reopened from the portal: add a reply and the team will see it.")
+                      tr("This request cannot be reopened from the portal: add a reply and the team will see it."))
     before = issue.state
     try:
         workflows.transition(db, issue, target["to"], user.id)
@@ -795,10 +796,10 @@ def service_admin_out(db: Session, svc: ServiceOffering) -> dict:
 def validate_destination(db: Session, site_id: str, provider: str, team: str) -> None:
     ws = db.get(Workspace, provider)
     if ws is None or provider not in site_workspaces(db, site_id):
-        raise problem(422, "destination", "Choose the site itself or one of its facilities as the destination.")
+        raise problem(422, "destination", tr("Choose the site itself or one of its facilities as the destination."))
     group = db.get(Group, team)
     if group is None or not group.active:
-        raise problem(422, "team", "Choose an active group as the responsible team.")
+        raise problem(422, "team", tr("Choose an active group as the responsible team."))
 
 
 def bump(row) -> None:

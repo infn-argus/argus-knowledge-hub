@@ -15,7 +15,7 @@ import {
 } from "../api/client";
 import { handRackPhoto, speaksOfRack } from "../lib/rackPhoto";
 import { AiWorking } from "./AiOrb";
-import { builtIn, locale, msg, tr, Tr } from "../i18n";
+import { builtIn, locale, msg, tr, word, Tr } from "../i18n";
 
 /** Guided entry (asset-model-revision §23): a checklist that keeps an entry
  * correct, and an assistant that fills the form from a description.
@@ -59,7 +59,7 @@ function fieldName(field: string): string {
       body_markdown: tr("content"),
       occurred_from: tr("when it happened"),
       location: tr("location"),
-    }[name] ?? lower(name.replace(/_/g, " "))
+    }[name] ?? word(lower(name.replace(/_/g, " ")))
   );
 }
 

@@ -5,6 +5,7 @@ import { iconsApi } from "../../api/client";
 import { ApiError } from "../../api/client";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { AuthenticatedImage } from "../../components/AuthenticatedImage";
+import { tr } from "../../i18n";
 
 /** The shared icon library, managed as a visual gallery — unlike every other
  * "pick one" control in the app, browsing icons by their picture rather
@@ -26,7 +27,7 @@ export function IconLibrary() {
       invalidate();
       setUploadName("");
     },
-    onError: () => notify("Upload failed."),
+    onError: () => notify(tr("Upload failed."), "error"),
   });
 
   const updateMutation = useMutation({
@@ -40,7 +41,7 @@ export function IconLibrary() {
     onSuccess: invalidate,
     onError: (err) => {
       const detail = err instanceof ApiError ? err.detail : null;
-      notify(detail ?? "Could not delete this icon.");
+      notify(detail ?? tr("Could not delete this icon."), "error");
     },
   });
 
@@ -50,10 +51,9 @@ export function IconLibrary() {
     <div className="max-w-4xl">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Icon library</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Icon library")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Pictures any object, ticket or document type can use — uploaded once, reused
-            everywhere. Removing one here only works once no type is using it anymore.
+            {tr("Pictures any object, ticket or document type can use — uploaded once, reused everywhere. Removing one here only works once no type is using it anymore.")}
           </p>
         </div>
       </div>
@@ -62,7 +62,7 @@ export function IconLibrary() {
         <input
           value={uploadName}
           onChange={(e) => setUploadName(e.target.value)}
-          placeholder="Name (optional)"
+          placeholder={tr("Name (optional)")}
           className="rounded border border-slate-300 px-2 py-1.5 text-sm"
         />
         <input
@@ -82,12 +82,12 @@ export function IconLibrary() {
           disabled={uploadMutation.isPending}
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {uploadMutation.isPending ? "Uploading…" : "Upload icon"}
+          {uploadMutation.isPending ? tr("Uploading…") : tr("Upload icon")}
         </button>
       </div>
 
-      {icons.isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
-      {icons.data && rows.length === 0 && <p className="mt-4 text-sm text-slate-400">No icons yet.</p>}
+      {icons.isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
+      {icons.data && rows.length === 0 && <p className="mt-4 text-sm text-slate-400">{tr("No icons yet.")}</p>}
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
         {rows.map((icon) => {
@@ -116,7 +116,7 @@ export function IconLibrary() {
                     }}
                     className="text-xs text-indigo-600 hover:text-indigo-800"
                   >
-                    Save
+                    {tr("Save")}
                   </button>
                 </div>
               ) : (
@@ -127,12 +127,12 @@ export function IconLibrary() {
               <div className="mt-1 flex items-center justify-center gap-1">
                 {icon.is_global && (
                   <span className="rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-700">
-                    global
+                    {tr("global")}
                   </span>
                 )}
                 {!owned && (
                   <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] text-slate-500">
-                    ws {icon.workspace_id.slice(0, 8)}
+                    {tr("ws {workspace_id}", { workspace_id: icon.workspace_id.slice(0, 8) })}
                   </span>
                 )}
               </div>
@@ -146,25 +146,25 @@ export function IconLibrary() {
                     }}
                     className="text-slate-500 hover:text-slate-800"
                   >
-                    Rename
+                    {tr("Rename")}
                   </button>
                   <button
                     type="button"
                     onClick={() => updateMutation.mutate({ uid: icon.uid, is_global: !icon.is_global })}
                     className="text-slate-500 hover:text-slate-800"
                   >
-                    {icon.is_global ? "Unshare" : "Share"}
+                    {icon.is_global ? tr("Unshare") : tr("Share")}
                   </button>
                   <button
                     type="button"
                     onClick={async () => {
-                      if (await ask(`Delete "${icon.name}"? This only works if no type is using it.`)) {
+                      if (await ask(tr("Delete \"{name}\"? This only works if no type is using it.", { name: icon.name }), { danger: true })) {
                         deleteMutation.mutate(icon.uid);
                       }
                     }}
                     className="text-red-500 hover:text-red-700"
                   >
-                    Delete
+                    {tr("Delete")}
                   </button>
                 </div>
               )}

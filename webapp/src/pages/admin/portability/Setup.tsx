@@ -4,6 +4,7 @@ import { portabilityApi, problemText } from "../../../api/client";
 import type { PortabilityConfig, PortabilitySetup, SetupRepository } from "../../../api/portabilityTypes";
 import { ActionButton } from "./shared";
 import { ProblemWithStepUp } from "./StepUp";
+import { Tr, tr } from "../../../i18n";
 
 /** Administration → Portability → Set-up: Git repositories (GitHub, GitLab, any server, or one copied onto
  *  this installation), this installation's signing key, and the keys an import trusts — registered here,
@@ -11,21 +12,19 @@ import { ProblemWithStepUp } from "./StepUp";
  *  shows only its public half; a token is written once and never shown again. */
 export function Setup({ c }: { c: PortabilityConfig }) {
   const setup = useQuery({ queryKey: ["portability-setup"], queryFn: portabilityApi.setup });
-  if (setup.isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (setup.isLoading) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
   if (setup.isError) return <p className="text-sm text-rose-700">{problemText(setup.error)}</p>;
   const s = setup.data!;
   return (
     <div className="space-y-6">
       {!s.enabled && (
         <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Setting up portability from the web app is <b>switched off</b> on this installation
-          (<code>ARGUS_PORTABILITY_UI_CONFIG=off</code>): repositories and keys come only from the deployment's
-          settings. What is listed below was registered before and is not used.
+          <Tr text="Setting up portability from the web app is <b>switched off</b> on this installation (<c>ARGUS_PORTABILITY_UI_CONFIG=off</c>): repositories and keys come only from the deployment's settings. What is listed below was registered before and is not used." tags={{ b: (c) => <b>{c}</b>, c: (c) => <code>{c}</code> }} />
         </div>
       )}
       {s.enabled && s.separation_of_duties && (
         <p className="text-sm text-slate-600">
-          The policy separates duties: what you register here waits for <b>another administrator</b> to approve it.
+          <Tr text="The policy separates duties: what you register here waits for <b>another administrator</b> to approve it." tags={{ b: (c) => <b>{c}</b> }} />
         </p>
       )}
       <Repositories s={s} />
@@ -61,7 +60,7 @@ function Copy({ text }: { text: string }) {
       <code className="block min-w-0 flex-1 break-all rounded bg-slate-50 px-2 py-1 text-[11px] text-slate-700">{text}</code>
       <button type="button" className="shrink-0 rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50"
               onClick={() => { void navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
-        {done ? "Copied" : "Copy"}
+        {done ? tr("Copied") : tr("Copy")}
       </button>
     </div>
   );
@@ -72,9 +71,9 @@ function Pending({ kind, id, by }: { kind: "repository" | "trusted_key" | "signi
   const approve = useMutation({ mutationFn: () => portabilityApi.approveSetup(kind, id), onSuccess: refresh });
   return (
     <span className="inline-flex items-center gap-2 text-xs text-amber-800">
-      waiting for approval (registered by {by})
-      <ActionButton label="Approve" busy={approve.isPending} onClick={() => approve.mutate()}
-                    confirm="Approve it? You cannot approve what you registered yourself." />
+      {tr("waiting for approval (registered by {by})", { by })}
+      <ActionButton label={tr("Approve")} busy={approve.isPending} onClick={() => approve.mutate()}
+                    confirm={tr("Approve it? You cannot approve what you registered yourself.")} />
       {approve.isError && <ProblemWithStepUp error={approve.error} />}
     </span>
   );
@@ -91,33 +90,32 @@ function Repositories({ s }: { s: PortabilitySetup }) {
   const [adding, setAdding] = useState(false);
   return (
     <Section
-      title="Git repositories"
-      intro={<>Where exports are published and imports fetched from. An exporting installation needs write access;
-        one that only imports, read access.</>}
+      title={tr("Git repositories")}
+      intro={<>{tr("Where exports are published and imports fetched from. An exporting installation needs write access; one that only imports, read access.")}</>}
     >
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-slate-500">
-          <tr><th className="py-1 pr-3">Name</th><th className="py-1 pr-3">Address</th><th className="py-1 pr-3">Access</th>
-            <th className="py-1 pr-3">State</th><th className="py-1" /></tr>
+          <tr><th className="py-1 pr-3">{tr("Name")}</th><th className="py-1 pr-3">{tr("Address")}</th><th className="py-1 pr-3">{tr("Access")}</th>
+            <th className="py-1 pr-3">{tr("State")}</th><th className="py-1" /></tr>
         </thead>
         <tbody>
           {s.deployment.repositories.map((n) => (
             <tr key={n} className="border-t border-slate-100 text-slate-600">
               <td className="py-2 pr-3 font-medium">{n}</td>
-              <td className="py-2 pr-3 text-xs" colSpan={3}>set by the deployment (read-only here)</td>
+              <td className="py-2 pr-3 text-xs" colSpan={3}>{tr("set by the deployment (read-only here)")}</td>
               <td />
             </tr>
           ))}
           {s.repositories.map((r) => <RepositoryRow key={r.name} r={r} enabled={s.enabled} />)}
           {s.deployment.repositories.length === 0 && s.repositories.length === 0 && (
-            <tr><td colSpan={5} className="py-2 text-xs text-slate-400">No repository yet.</td></tr>
+            <tr><td colSpan={5} className="py-2 text-xs text-slate-400">{tr("No repository yet.")}</td></tr>
           )}
         </tbody>
       </table>
       {s.enabled && (adding ? <AddRepository onDone={() => setAdding(false)} /> : (
         <button type="button" onClick={() => setAdding(true)}
                 className="mt-3 rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">
-          Add a repository
+          {tr("Add a repository")}
         </button>
       ))}
     </Section>
@@ -137,37 +135,33 @@ function AddRepository({ onDone }: { onDone: () => void }) {
   return (
     <div className="mt-3 space-y-3 rounded border border-slate-200 bg-slate-50 p-3 text-sm">
       <label className="block">
-        <span className="block text-xs font-medium text-slate-600">Name</span>
+        <span className="block text-xs font-medium text-slate-600">{tr("Name")}</span>
         <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-56 rounded border border-slate-300 px-2 py-1" />
-        <span className="mt-1 block text-xs text-slate-500">How exports and imports refer to it: lower case, e.g. <code>escrow</code>.</span>
+        <span className="mt-1 block text-xs text-slate-500"><Tr text="How exports and imports refer to it: lower case, e.g. <c>escrow</c>." tags={{ c: (c) => <code>{c}</code> }} /></span>
       </label>
       <label className="block">
-        <span className="block text-xs font-medium text-slate-600">Address</span>
+        <span className="block text-xs font-medium text-slate-600">{tr("Address")}</span>
         <input value={url} onChange={(e) => setUrl(e.target.value)} className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
-               placeholder="git@github.com:infn-argus/argus-escrow.git" />
+               placeholder={tr("git@github.com:infn-argus/argus-escrow.git")} />
         <span className="mt-1 block text-xs text-slate-500">
-          SSH (<code>git@github.com:org/repo.git</code>, <code>ssh://git@baltig.infn.it/group/repo.git</code>): ARGUS makes a
-          deploy key for it. HTTPS (<code>https://x-access-token@github.com/org/repo.git</code>, or
-          <code> https://oauth2@gitlab.example/group/repo.git</code>): give a token below. Or a path on this installation,
-          inside its portability area, for a repository copied here.
+          <Tr text="SSH (<c>git@github.com:org/repo.git</c>, <c>ssh://git@baltig.infn.it/group/repo.git</c>): ARGUS makes a deploy key for it. HTTPS (<c>https://x-access-token@github.com/org/repo.git</c>, or<c> https://oauth2@gitlab.example/group/repo.git</c>): give a token below. Or a path on this installation, inside its portability area, for a repository copied here." tags={{ c: (c) => <code>{c}</code> }} />
         </span>
       </label>
       {https && (
         <label className="block">
-          <span className="block text-xs font-medium text-slate-600">Token</span>
+          <span className="block text-xs font-medium text-slate-600">{tr("Token")}</span>
           <input type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off"
                  className="mt-1 w-full max-w-md rounded border border-slate-300 px-2 py-1"
-                 placeholder="Leave empty for a public repository (read only)" />
+                 placeholder={tr("Leave empty for a public repository (read only)")} />
           <span className="mt-1 block text-xs text-slate-500">
-            GitHub: a fine-grained token with <i>Contents: read and write</i> on this repository. GitLab: a project access
-            token with <i>write_repository</i>. Kept encrypted; never shown again.
+            <Tr text="GitHub: a fine-grained token with <i>Contents: read and write</i> on this repository. GitLab: a project access token with <i>write_repository</i>. Kept encrypted; never shown again." tags={{ i: (c) => <i>{c}</i> }} />
           </span>
         </label>
       )}
       <div className="flex items-center gap-2">
-        <ActionButton label="Register" busy={add.isPending} disabled={!name.trim() || !url.trim()} onClick={() => add.mutate()}
-                      confirm="Register this repository? Archives may then be published to it." />
-        <button type="button" onClick={onDone} className="text-sm text-slate-500 hover:underline">Cancel</button>
+        <ActionButton label={tr("Register")} busy={add.isPending} disabled={!name.trim() || !url.trim()} onClick={() => add.mutate()}
+                      confirm={tr("Register this repository? Archives may then be published to it.")} />
+        <button type="button" onClick={onDone} className="text-sm text-slate-500 hover:underline">{tr("Cancel")}</button>
         {add.isError && <ProblemWithStepUp error={add.error} />}
       </div>
     </div>
@@ -186,27 +180,27 @@ function RepositoryRow({ r, enabled }: { r: SetupRepository; enabled: boolean })
   const replace = m(() => portabilityApi.replaceToken(r.name, token));
   const remove = m(() => portabilityApi.removeRepository(r.name));
   const errors = [testRead, testWrite, rescan, confirmKeys, replace, remove].filter((x) => x.isError);
-  const state = r.status === "pending" ? "waiting for approval"
-    : r.auth === "ssh" && !r.host_keys_confirmed ? "confirm the server" : r.usable ? "in use" : "not usable";
+  const state = r.status === "pending" ? tr("waiting for approval")
+    : r.auth === "ssh" && !r.host_keys_confirmed ? tr("confirm the server") : r.usable ? "in use" : tr("not usable");
   return (
     <>
       <tr className="border-t border-slate-100 align-top">
         <td className="py-2 pr-3 font-medium text-slate-900">{r.name}</td>
         <td className="break-all py-2 pr-3 text-xs text-slate-600">{r.url}</td>
         <td className="py-2 pr-3 text-xs text-slate-600">
-          {r.auth === "ssh" ? "SSH deploy key" : r.auth === "https" ? "HTTPS token" : r.auth === "none" ? "public (read only)" : "on this installation"}
+          {r.auth === "ssh" ? tr("SSH deploy key") : r.auth === "https" ? tr("HTTPS token") : r.auth === "none" ? tr("public (read only)") : tr("on this installation")}
         </td>
         <td className={`py-2 pr-3 text-xs ${r.usable ? "text-emerald-700" : "text-amber-700"}`}>
           {state}
           {r.last_test && (
             <span className="block text-slate-500">
-              tested: read {r.last_test.read ? "✓" : "✕"}{r.last_test.write !== null && <>, write {r.last_test.write ? "✓" : "✕"}</>}
+              {r.last_test.read ? r.last_test.write !== null ? r.last_test.write ? tr("tested: read ✓, write ✓") : tr("tested: read ✓, write ✕") : tr("tested: read ✓") : r.last_test.write !== null ? r.last_test.write ? tr("tested: read ✕, write ✓") : tr("tested: read ✕, write ✕") : tr("tested: read ✕")}
             </span>
           )}
         </td>
         <td className="py-2 text-right">
           <button type="button" onClick={() => setOpen((v) => !v)} className="text-xs text-slate-500 underline">
-            {open ? "Hide" : "Details"}
+            {open ? tr("Hide") : tr("Details")}
           </button>
         </td>
       </tr>
@@ -217,28 +211,26 @@ function RepositoryRow({ r, enabled }: { r: SetupRepository; enabled: boolean })
               {r.status === "pending" && <Pending kind="repository" id={r.name} by={r.created_by} />}
               {r.auth === "ssh" && r.public_key && (
                 <div>
-                  <p className="font-medium text-slate-800">1. Add this deploy key to the repository</p>
+                  <p className="font-medium text-slate-800">{tr("1. Add this deploy key to the repository")}</p>
                   <p className="mt-1 text-slate-500">
-                    {r.provider === "github" ? <>GitHub: the repository's <i>Settings → Deploy keys → Add deploy key</i>; tick
-                      <b> Allow write access</b> if this installation exports to it.</>
-                      : r.provider === "gitlab" ? <>GitLab: the project's <i>Settings → Repository → Deploy keys → Add new key</i>;
-                        tick <b>Grant write permissions to this key</b> if this installation exports to it.</>
-                      : <>Add it to the repository as a deploy key, with write access if this installation exports to it.</>}
+                    {r.provider === "github" ? <><Tr text="GitHub: the repository's <i>Settings → Deploy keys → Add deploy key</i>; tick<b> Allow write access</b> if this installation exports to it." tags={{ i: (c) => <i>{c}</i>, b: (c) => <b>{c}</b> }} /></>
+                      : r.provider === "gitlab" ? <><Tr text="GitLab: the project's <i>Settings → Repository → Deploy keys → Add new key</i>; tick <b>Grant write permissions to this key</b> if this installation exports to it." tags={{ i: (c) => <i>{c}</i>, b: (c) => <b>{c}</b> }} /></>
+                      : <>{tr("Add it to the repository as a deploy key, with write access if this installation exports to it.")}</>}
                   </p>
                   <div className="mt-1"><Copy text={r.public_key} /></div>
                 </div>
               )}
               {r.auth === "ssh" && (
                 <div>
-                  <p className="font-medium text-slate-800">2. Confirm the server is the right one</p>
+                  <p className="font-medium text-slate-800">{tr("2. Confirm the server is the right one")}</p>
                   {r.host_keys.length === 0 ? (
-                    <p className="mt-1 text-amber-800">Its host keys could not be read (the server did not answer).</p>
+                    <p className="mt-1 text-amber-800">{tr("Its host keys could not be read (the server did not answer).")}</p>
                   ) : (
                     <>
                       <p className="mt-1 text-slate-500">
-                        Compare these fingerprints with the ones the provider publishes
-                        {FINGERPRINTS[r.provider] && <> (<a className="underline" href={FINGERPRINTS[r.provider]} target="_blank" rel="noreferrer">list</a>)</>}
-                        {r.provider === "other" && " (ask the server's administrators)"}; confirm only if they match.
+                        {tr("Compare these fingerprints with the ones the provider publishes")}
+                        {FINGERPRINTS[r.provider] && <> (<a className="underline" href={FINGERPRINTS[r.provider]} target="_blank" rel="noreferrer">{tr("list")}</a>)</>}
+                        {r.provider === "other" && " " + tr("(ask the server's administrators)")}{tr("; confirm only if they match.")}
                       </p>
                       <ul className="mt-1 font-mono">
                         {r.host_keys.map((k) => <li key={k.fingerprint}>{k.type} {k.fingerprint}</li>)}
@@ -248,13 +240,13 @@ function RepositoryRow({ r, enabled }: { r: SetupRepository; enabled: boolean })
                   {enabled && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       {!r.host_keys_confirmed && r.host_keys.length > 0 && (
-                        <ActionButton label="Confirm the fingerprints" busy={confirmKeys.isPending} onClick={() => confirmKeys.mutate()}
-                                      confirm="They match what the provider publishes?" />
+                        <ActionButton label={tr("Confirm the fingerprints")} busy={confirmKeys.isPending} onClick={() => confirmKeys.mutate()}
+                                      confirm={tr("They match what the provider publishes?")} />
                       )}
-                      {r.host_keys_confirmed && <span className="text-emerald-700">✓ confirmed and pinned</span>}
+                      {r.host_keys_confirmed && <span className="text-emerald-700">{tr("✓ confirmed and pinned")}</span>}
                       <button type="button" className="rounded border border-slate-300 px-2 py-1 hover:bg-white"
                               onClick={() => rescan.mutate()} disabled={rescan.isPending}>
-                        {rescan.isPending ? "Reading…" : "Read them again"}
+                        {rescan.isPending ? tr("Reading…") : tr("Read them again")}
                       </button>
                     </div>
                   )}
@@ -263,30 +255,30 @@ function RepositoryRow({ r, enabled }: { r: SetupRepository; enabled: boolean })
               {enabled && <EditRepository r={r} />}
               {r.auth === "https" && enabled && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span>Token stored; replace it:</span>
+                  <span>{tr("Token stored; replace it:")}</span>
                   <input type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off"
                          className="w-64 rounded border border-slate-300 px-2 py-1" />
-                  <ActionButton label="Replace" busy={replace.isPending} disabled={!token.trim()} onClick={() => replace.mutate()}
-                                confirm="Replace the token?" />
+                  <ActionButton label={tr("Replace")} busy={replace.isPending} disabled={!token.trim()} onClick={() => replace.mutate()}
+                                confirm={tr("Replace the token?")} />
                 </div>
               )}
               {enabled && (
                 <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
-                  <span className="font-medium text-slate-800">{r.auth === "ssh" ? "3. " : ""}Test it:</span>
+                  <span className="font-medium text-slate-800">{r.auth === "ssh" ? "3. " : ""}{tr("Test it:")}</span>
                   <button type="button" className="rounded border border-slate-300 px-2 py-1 hover:bg-white"
                           disabled={testRead.isPending || (r.auth === "ssh" && !r.host_keys_confirmed)} onClick={() => testRead.mutate()}>
-                    {testRead.isPending ? "Reading…" : "Read"}
+                    {testRead.isPending ? tr("Reading…") : tr("Read")}
                   </button>
                   <button type="button" className="rounded border border-slate-300 px-2 py-1 hover:bg-white"
                           disabled={testWrite.isPending || (r.auth === "ssh" && !r.host_keys_confirmed) || r.auth === "none"}
                           onClick={() => testWrite.mutate()}
-                          title="Pushes a branch argus-connection-test and deletes it at once">
-                    {testWrite.isPending ? "Writing…" : "Read and write"}
+                          title={tr("Pushes a branch argus-connection-test and deletes it at once")}>
+                    {testWrite.isPending ? tr("Writing…") : tr("Read and write")}
                   </button>
                   {r.last_test?.error && <span className="text-rose-700">{r.last_test.error}</span>}
                   <span className="flex-1" />
-                  <ActionButton label="Remove" danger busy={remove.isPending} onClick={() => remove.mutate()}
-                                confirm={`Remove ${r.name}? Exports already published there stay where they are.`} />
+                  <ActionButton label={tr("Remove")} danger busy={remove.isPending} onClick={() => remove.mutate()}
+                                confirm={tr("Remove {name}? Exports already published there stay where they are.", { name: r.name })} />
                 </div>
               )}
               {errors.map((x, i) => <p key={i}><ProblemWithStepUp error={x.error} /></p>)}
@@ -310,7 +302,7 @@ function EditRepository({ r }: { r: SetupRepository }) {
   if (!editing) {
     return (
       <button type="button" className="rounded border border-slate-300 px-2 py-1 hover:bg-white" onClick={() => setEditing(true)}>
-        Change address or provider
+        {tr("Change address or provider")}
       </button>
     );
   }
@@ -322,12 +314,12 @@ function EditRepository({ r }: { r: SetupRepository }) {
                 className="rounded border border-slate-300 px-2 py-1">
           {(["github", "gitlab", "other", "local"] as const).map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
-        <ActionButton label="Save" busy={save.isPending} onClick={() => save.mutate()}
-                      confirm="Save it? A new SSH server must be confirmed again, and under separation of duties the change is approved again." />
-        <button type="button" className="text-slate-500 hover:underline" onClick={() => setEditing(false)}>Cancel</button>
+        <ActionButton label={tr("Save")} busy={save.isPending} onClick={() => save.mutate()}
+                      confirm={tr("Save it? A new SSH server must be confirmed again, and under separation of duties the change is approved again.")} />
+        <button type="button" className="text-slate-500 hover:underline" onClick={() => setEditing(false)}>{tr("Cancel")}</button>
         {save.isError && <ProblemWithStepUp error={save.error} />}
       </div>
-      <p className="text-slate-500">The kind of access (SSH, HTTPS, or on this installation) stays: to change it, remove the repository and register it again.</p>
+      <p className="text-slate-500">{tr("The kind of access (SSH, HTTPS, or on this installation) stays: to change it, remove the repository and register it again.")}</p>
     </div>
   );
 }
@@ -343,14 +335,12 @@ function Stores({ s }: { s: PortabilitySetup }) {
   const remove = useMutation({ mutationFn: (n: string) => portabilityApi.removeStore(n), onSuccess: refresh });
   return (
     <Section
-      title="Artifact stores"
-      intro={<>Where an export's data (records, attachments) is kept when it does not travel in the repository: a directory
-        on this installation's portability volume. The importing installation then needs a copy of it, under the same name.
-        Simpler: choose <i>In the repository, with the archive</i> when exporting, and no store is needed.</>}
+      title={tr("Artifact stores")}
+      intro={<><Tr text="Where an export's data (records, attachments) is kept when it does not travel in the repository: a directory on this installation's portability volume. The importing installation then needs a copy of it, under the same name. Simpler: choose <i>In the repository, with the archive</i> when exporting, and no store is needed." tags={{ i: (c) => <i>{c}</i> }} /></>}
     >
       <ul className="space-y-2 text-sm">
         {s.deployment.stores.map((n) => (
-          <li key={n} className="text-slate-600"><b>{n}</b> <span className="text-xs">set by the deployment (read-only here)</span></li>
+          <li key={n} className="text-slate-600"><b>{n}</b> <span className="text-xs">{tr("set by the deployment (read-only here)")}</span></li>
         ))}
         {s.stores.map((x) => (
           <li key={x.name} className="flex flex-wrap items-center gap-2">
@@ -359,22 +349,22 @@ function Stores({ s }: { s: PortabilitySetup }) {
             {x.status === "pending" && <Pending kind="store" id={x.name} by={x.created_by} />}
             <span className="flex-1" />
             {s.enabled && (
-              <ActionButton label="Remove" danger busy={remove.isPending && remove.variables === x.name}
+              <ActionButton label={tr("Remove")} danger busy={remove.isPending && remove.variables === x.name}
                             onClick={() => remove.mutate(x.name)}
-                            confirm={`Unregister ${x.name}? Its files stay on the volume.`} />
+                            confirm={tr("Unregister {name}? Its files stay on the volume.", { name: x.name })} />
             )}
           </li>
         ))}
-        {s.deployment.stores.length === 0 && s.stores.length === 0 && <li className="text-xs text-slate-400">None.</li>}
+        {s.deployment.stores.length === 0 && s.stores.length === 0 && <li className="text-xs text-slate-400">{tr("None.")}</li>}
       </ul>
       {s.enabled && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-sm">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. vault"
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Name, e.g. vault")}
                  className="w-48 rounded border border-slate-300 px-2 py-1" />
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note"
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("Note")}
                  className="w-64 rounded border border-slate-300 px-2 py-1" />
-          <ActionButton label="Add the store" busy={add.isPending} disabled={!name.trim()} onClick={() => add.mutate()}
-                        confirm="Add this artifact store?" />
+          <ActionButton label={tr("Add the store")} busy={add.isPending} disabled={!name.trim()} onClick={() => add.mutate()}
+                        confirm={tr("Add this artifact store?")} />
           {add.isError && <ProblemWithStepUp error={add.error} />}
         </div>
       )}
@@ -392,17 +382,17 @@ function SigningKey({ s, c }: { s: PortabilitySetup; c: PortabilityConfig }) {
   const pending = s.signing_keys.filter((k) => k.status === "pending");
   return (
     <Section
-      title="This installation's signing key"
+      title={tr("This installation's signing key")}
       intro="Every export is signed with it. Give its public line to the installations that import from this one: they add it to their trusted keys."
     >
       {s.deployment.signing_key ? (
         <div className="space-y-1 text-sm">
           <p className="text-slate-600">
-            Set by the deployment: <b>{c.signing.principal}</b> · <code>{c.signing.key_id}</code> (read-only here).
+            <Tr text="Set by the deployment: <b/>" tags={{ b: () => <b>{c.signing.principal}</b> }} />{" · "}<Tr text="<c/> (read-only here)." tags={{ c: () => <code>{c.signing.key_id}</code> }} />
           </p>
           {c.signing.public_line && (
             <>
-              <p className="text-xs text-slate-500">Its public line, for the trusted keys of the installations that import from this one:</p>
+              <p className="text-xs text-slate-500">{tr("Its public line, for the trusted keys of the installations that import from this one:")}</p>
               <Copy text={c.signing.public_line} />
             </>
           )}
@@ -414,21 +404,21 @@ function SigningKey({ s, c }: { s: PortabilitySetup; c: PortabilityConfig }) {
               <p className="text-slate-600"><b>{active.principal}</b> · <code>{active.key_id}</code></p>
               <div className="mt-1"><Copy text={active.public_line} /></div>
             </div>
-          ) : <p className="text-amber-800">None yet: exports cannot be signed.</p>}
+          ) : <p className="text-amber-800">{tr("None yet: exports cannot be signed.")}</p>}
           {pending.map((k) => (
             <div key={k.id} className="space-y-1">
-              <p className="text-slate-600">New key <code>{k.key_id}</code>:</p>
+              <p className="text-slate-600"><Tr text="New key <c/>:" tags={{ c: () => <code>{k.key_id}</code> }} /></p>
               <Pending kind="signing_key" id={k.id} by={k.created_by} />
             </div>
           ))}
           {s.enabled && (
             <div className="flex flex-wrap items-center gap-2">
-              <input value={principal} onChange={(e) => setPrincipal(e.target.value)} placeholder="Name, e.g. argus-infn"
+              <input value={principal} onChange={(e) => setPrincipal(e.target.value)} placeholder={tr("Name, e.g. argus-infn")}
                      className="w-56 rounded border border-slate-300 px-2 py-1" />
-              <ActionButton label={active ? "Replace the key" : "Make a signing key"} busy={generate.isPending}
+              <ActionButton label={active ? tr("Replace the key") : tr("Make a signing key")} busy={generate.isPending}
                             onClick={() => generate.mutate()}
-                            confirm={active ? "Replace it? Installations that import from here will need the new public line."
-                              : "Make this installation's signing key?"} />
+                            confirm={active ? tr("Replace it? Installations that import from here will need the new public line.")
+                              : tr("Make this installation's signing key?")} />
               {generate.isError && <ProblemWithStepUp error={generate.error} />}
             </div>
           )}
@@ -447,11 +437,11 @@ function TrustedKeys({ s, c }: { s: PortabilitySetup; c: PortabilityConfig }) {
   const remove = useMutation({ mutationFn: (id: string) => portabilityApi.removeTrustedKey(id), onSuccess: refresh });
   return (
     <Section
-      title="Trusted keys"
+      title={tr("Trusted keys")}
       intro="An import is verified against these: the signing keys of the installations whose exports this one accepts."
     >
       {s.deployment.trusted_keys && (
-        <p className="mb-2 text-sm text-slate-600">The deployment's trusted keys also apply{c.ui_config?.sources.trusted_keys === "both" ? ", with these" : ""}.</p>
+        <p className="mb-2 text-sm text-slate-600">{c.ui_config?.sources.trusted_keys === "both" ? tr("The deployment's trusted keys also apply, with these.") : tr("The deployment's trusted keys also apply.")}</p>
       )}
       <ul className="space-y-2 text-sm">
         {s.trusted_keys.map((k) => (
@@ -461,23 +451,23 @@ function TrustedKeys({ s, c }: { s: PortabilitySetup; c: PortabilityConfig }) {
             {k.status === "pending" && <Pending kind="trusted_key" id={k.id} by={k.created_by} />}
             <span className="flex-1" />
             {s.enabled && (
-              <ActionButton label="Remove" danger busy={remove.isPending && remove.variables === k.id} onClick={() => remove.mutate(k.id)}
-                            confirm={`Stop trusting ${k.principal}'s exports?`} />
+              <ActionButton label={tr("Remove")} danger busy={remove.isPending && remove.variables === k.id} onClick={() => remove.mutate(k.id)}
+                            confirm={tr("Stop trusting {principal}'s exports?", { principal: k.principal })} />
             )}
           </li>
         ))}
-        {s.trusted_keys.length === 0 && <li className="text-xs text-slate-400">None registered here.</li>}
+        {s.trusted_keys.length === 0 && <li className="text-xs text-slate-400">{tr("None registered here.")}</li>}
       </ul>
       {s.enabled && (
         <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-sm">
           <textarea value={line} onChange={(e) => setLine(e.target.value)} rows={2}
-                    placeholder={'The other installation\'s public line (its Set-up → signing key → Copy): argus-dev namespaces="git,argus-archive" ssh-ed25519 AAAA…'}
+                    placeholder={tr("The other installation's public line (its Set-up → signing key → Copy): argus-dev namespaces=\"git,argus-archive\" ssh-ed25519 AAAA…")}
                     className="w-full rounded border border-slate-300 px-2 py-1 font-mono text-xs" />
           <div className="flex flex-wrap items-center gap-2">
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note, e.g. my laptop's ARGUS"
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("Note, e.g. my laptop's ARGUS")}
                    className="w-64 rounded border border-slate-300 px-2 py-1" />
-            <ActionButton label="Trust it" busy={add.isPending} disabled={!line.trim()} onClick={() => add.mutate()}
-                          confirm="Trust exports signed with this key?" />
+            <ActionButton label={tr("Trust it")} busy={add.isPending} disabled={!line.trim()} onClick={() => add.mutate()}
+                          confirm={tr("Trust exports signed with this key?")} />
             {add.isError && <ProblemWithStepUp error={add.error} />}
           </div>
         </div>
@@ -495,15 +485,15 @@ function TrustedNote({ id, note, enabled }: { id: string; note: string | null; e
     return (
       <span className="text-xs text-slate-500">
         {note ? `— ${note}` : ""}
-        {enabled && <button type="button" className="ml-1 underline" onClick={() => setEditing(true)}>{note ? "edit" : "add a note"}</button>}
+        {enabled && <button type="button" className="ml-1 underline" onClick={() => setEditing(true)}>{note ? tr("edit") : tr("add a note")}</button>}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 text-xs">
       <input value={text} onChange={(e) => setText(e.target.value)} className="w-56 rounded border border-slate-300 px-2 py-0.5" />
-      <button type="button" className="rounded bg-slate-900 px-2 py-0.5 text-white" onClick={() => save.mutate()} disabled={save.isPending}>Save</button>
-      <button type="button" className="text-slate-500" onClick={() => setEditing(false)}>Cancel</button>
+      <button type="button" className="rounded bg-slate-900 px-2 py-0.5 text-white" onClick={() => save.mutate()} disabled={save.isPending}>{tr("Save")}</button>
+      <button type="button" className="text-slate-500" onClick={() => setEditing(false)}>{tr("Cancel")}</button>
       {save.isError && <ProblemWithStepUp error={save.error} />}
     </span>
   );

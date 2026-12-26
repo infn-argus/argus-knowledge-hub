@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { globalValuesApi } from "../../api/client";
 import { ATTRIBUTE_TYPES } from "../../api/types";
+import { tr, word } from "../../i18n";
 
 export function GlobalValueForm() {
   const { uid } = useParams<{ uid: string }>();
@@ -58,7 +59,7 @@ export function GlobalValueForm() {
   return (
     <div className="max-w-lg">
       <h1 className="text-2xl font-semibold text-slate-900">
-        {isEditing ? "Edit global value" : "New global value"}
+        {isEditing ? tr("Edit global value") : tr("New global value")}
       </h1>
       <form
         onSubmit={(e) => {
@@ -68,7 +69,7 @@ export function GlobalValueForm() {
         className="mt-6 space-y-5"
       >
         <div>
-          <label className="block text-sm font-medium text-slate-700">Name</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Name")}</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -77,7 +78,7 @@ export function GlobalValueForm() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-700">Key</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Key")}</label>
           <input
             value={key}
             onChange={(e) => setKey(e.target.value)}
@@ -86,22 +87,22 @@ export function GlobalValueForm() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-700">Context</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Context")}</label>
           <select
             value={appliesTo}
             onChange={(e) => setAppliesTo(e.target.value as "objects" | "tickets" | "documents")}
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
           >
-            <option value="objects">Assets</option>
-            <option value="tickets">Tickets</option>
-            <option value="documents">Documents</option>
+            <option value="objects">{tr("Assets")}</option>
+            <option value="tickets">{tr("Tickets")}</option>
+            <option value="documents">{tr("Documents")}</option>
           </select>
           <p className="mt-1 text-xs text-slate-400">
-            The same name/key is allowed to exist independently in each context.
+            {tr("The same name/key is allowed to exist independently in each context.")}
           </p>
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-700">Type</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Type")}</label>
           <select
             value={type}
             onChange={(e) => setType(e.target.value)}
@@ -109,7 +110,7 @@ export function GlobalValueForm() {
           >
             {ATTRIBUTE_TYPES.filter((t) => t !== "user" && t !== "current_user" && t !== "group").map((t) => (
               <option key={t} value={t}>
-                {t}
+                {word(t)}
               </option>
             ))}
           </select>
@@ -117,12 +118,12 @@ export function GlobalValueForm() {
         {type === "enumeration" && (
           <div>
             <label className="block text-sm font-medium text-slate-700">
-              Options (comma-separated)
+              {tr("Options (comma-separated)")}
             </label>
             <input
               value={optionsText}
               onChange={(e) => setOptionsText(e.target.value)}
-              placeholder="Open, In Progress, Closed"
+              placeholder={tr("Open, In Progress, Closed")}
               className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
@@ -132,7 +133,7 @@ export function GlobalValueForm() {
           disabled={saveMutation.isPending}
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {saveMutation.isPending ? "Saving…" : "Save"}
+          {saveMutation.isPending ? tr("Saving…") : tr("Save")}
         </button>
       </form>
     </div>
