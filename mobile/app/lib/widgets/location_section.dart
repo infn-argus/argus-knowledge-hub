@@ -202,7 +202,7 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
     // Mounted in a rack, it is where its rack is: its own point on a plan or the map is not missing.
     final inRack = ref.watch(rackOfProvider(widget.uid)).value != null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHeader(tr('Location'), trailing: l.layer),
+      SectionHeader(tr('Location'), trailing: l.layer == null ? null : builtIn(l.layer!)),
       if (l.hidden)
         ListTile(leading: const Icon(Icons.lock_outline), title: Text(tr('Its location is restricted.')))
       else ...[

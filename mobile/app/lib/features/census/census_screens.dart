@@ -137,7 +137,7 @@ class _RecordPickerState extends ConsumerState<_RecordPicker> {
                 for (final a in _found)
                   ListTile(
                     title: Text(a.title ?? a.key ?? a.uid),
-                    subtitle: Text([a.key, a.subtitle].whereType<String>().join(' · ')),
+                    subtitle: Text([a.key, if (a.subtitle != null) builtIn(a.subtitle!)].whereType<String>().join(' · ')),
                     onTap: () => Navigator.of(context).pop(a),
                   ),
               ]),

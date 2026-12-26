@@ -307,7 +307,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               key: const Key('report-kind'),
               initialValue: _kind?.uid,
               decoration: InputDecoration(labelText: tr('Kind'), border: const OutlineInputBorder()),
-              items: [for (final k in kindList) DropdownMenuItem(value: k.uid, child: Text(k.name))],
+              items: [for (final k in kindList) DropdownMenuItem(value: k.uid, child: Text(builtIn(k.name)))],
               onChanged: (v) => setState(() => _kind = kindList.where((k) => k.uid == v).firstOrNull),
             ),
             const SizedBox(height: 12),
@@ -320,7 +320,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 items: [
                   const DropdownMenuItem(value: null, child: Text('—')),
                   for (final o in {for (final o in impact.options) o.value})
-                    DropdownMenuItem(value: o, child: Text(o)),
+                    DropdownMenuItem(value: o, child: Text(builtInOrWord(o))),
                 ],
                 onChanged: (v) => setState(() => _impact = v),
               ),

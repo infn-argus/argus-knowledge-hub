@@ -98,7 +98,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
             key: Key('nearby-${h.target.uid}'),
             leading: const Icon(Icons.place_outlined),
             title: Text(h.target.title ?? h.target.uid),
-            subtitle: Text(keyed(showKeys, h.target.key, [h.target.subtitle])),
+            subtitle: Text(keyed(showKeys, h.target.key, [if (h.target.subtitle != null) builtIn(h.target.subtitle!)])),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(_distance(h.distance)),
               IconButton(

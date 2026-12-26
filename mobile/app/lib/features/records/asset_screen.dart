@@ -326,7 +326,7 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
         ListTile(
           leading: const Icon(Icons.confirmation_number_outlined),
           title: Text(t.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text([t.state, if (t.priority != null) t.priority].join(' · ')),
+          subtitle: Text([word(t.state), if (t.priority != null) word(t.priority!)].join(' · ')),
           onTap: () => context.push('/ticket/${t.uid}'),
         ),
       SectionHeader(tr('Documents'), trailing: '${a.documents.length}'),
@@ -336,7 +336,7 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
           leading: Icon(d.reviewOverdue ? Icons.warning_amber : Icons.description_outlined,
               color: d.reviewOverdue ? theme.colorScheme.error : null),
           title: Text(keyed(ref.watch(showKeysProvider), d.code, [d.title]), maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text([d.state ?? tr('no revision'), if (d.reviewOverdue) tr('review overdue')].join(' · ')),
+          subtitle: Text([d.state == null ? tr('no revision') : word(d.state!), if (d.reviewOverdue) tr('review overdue')].join(' · ')),
           onTap: () => context.push('/document/${d.uid}'),
         ),
       Padding(
@@ -480,7 +480,7 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
         ListTile(
           leading: Icon(e.icon),
           title: Text(e.text, maxLines: 4, overflow: TextOverflow.ellipsis),
-          subtitle: Text([e.author, if (e.kind != null) e.kind!, if (e.at != null) formatWhenDate(e.at)].join(' · ')),
+          subtitle: Text([e.author, if (e.kind != null) word(e.kind!), if (e.at != null) formatWhenDate(e.at)].join(' · ')),
         ),
       ]),
     ]);

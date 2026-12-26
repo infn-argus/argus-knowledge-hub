@@ -486,7 +486,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           items: [
             const DropdownMenuItem(value: null, child: Text('—')),
             for (final t in p?.ticketTypes ?? const <Map<String, dynamic>>[])
-              DropdownMenuItem(value: '${t['uid']}', child: Text('${t['name']}', overflow: TextOverflow.ellipsis)),
+              DropdownMenuItem(value: '${t['uid']}', child: Text(builtIn('${t['name']}'), overflow: TextOverflow.ellipsis)),
           ],
           onChanged: (v) => setState(() => _typeUid = v),
         ),
@@ -498,7 +498,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           items: [
             const DropdownMenuItem(value: null, child: Text('—')),
             for (final o in p?.categories ?? const <Map<String, dynamic>>[])
-              DropdownMenuItem(value: '${o['id']}', child: Text('${o['value']}')),
+              DropdownMenuItem(value: '${o['id']}', child: Text(builtInOrWord('${o['value']}'))),
           ],
           onChanged: (v) => setState(() => _category = v),
         ),
@@ -510,7 +510,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           items: [
             const DropdownMenuItem(value: null, child: Text('—')),
             for (final o in p?.impacts ?? const <Map<String, dynamic>>[])
-              DropdownMenuItem(value: '${o['id']}', child: Text('${o['value']}')),
+              DropdownMenuItem(value: '${o['id']}', child: Text(builtInOrWord('${o['value']}'))),
           ],
           onChanged: (v) => setState(() => _impact = v),
         ),

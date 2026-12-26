@@ -6,6 +6,8 @@ library;
 import 'i18n.dart';
 
 final words = [
+  // A ticket's states on their buttons.
+  msg('Closed'),
   // Replacing a unit, a photographed rack.
   msg('incoming'), msg('front'), msg('rear'), msg('rack photo'), msg('activity'),
   msg('new'), msg('open'), msg('in progress'), msg('waiting'), msg('on hold'), msg('closed'), msg('done'),
@@ -22,7 +24,7 @@ final words = [
   msg('manage members'), msg('applied'), msg('failed'), msg('published'), msg('running'), msg('completed'),
   msg('succeeded'), msg('skipped'), msg('finalized'), msg('ready to publish'), msg('awaiting approval'),
   msg('awaiting mapping'), msg('verified'), msg('rolled back'), msg('reverted'), msg('ready to finalize'),
-  msg('dry run ready'), msg('unmatched'), msg('ambiguous'), msg('refused'), msg('ready'), msg('queued'),
+  msg('dry run ready'), msg('unmatched'), msg('ambiguous'), msg('refused'), msg('ready'), msg('queued'), msg('sending'), msg('conflict'),
   msg('quarantined'), msg('publishing'), msg('passed'), msg('inferred'), msg('discarded'), msg('verifying'),
   msg('transferring'), msg('stale'), msg('staging'), msg('requested'), msg('previewed'), msg('needs decisions'),
   msg('importing'), msg('generating'), msg('finished'), msg('expired'), msg('evidence'), msg('declined'),

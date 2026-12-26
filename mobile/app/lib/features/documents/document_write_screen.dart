@@ -194,7 +194,7 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
             decoration: InputDecoration(labelText: tr('Type')),
             items: [
               const DropdownMenuItem(value: null, child: Text('—')),
-              for (final t in types) DropdownMenuItem(value: t.uid, child: Text(t.name)),
+              for (final t in types) DropdownMenuItem(value: t.uid, child: Text(builtIn(t.name))),
             ],
             onChanged: (v) => setState(() => _type = v),
           ),

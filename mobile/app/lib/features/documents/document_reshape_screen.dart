@@ -351,7 +351,7 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
         initialValue: _type,
         decoration: InputDecoration(labelText: tr('Document type *')),
         items: [
-          for (final t in types) DropdownMenuItem(value: t.uid, child: Text(t.name, overflow: TextOverflow.ellipsis)),
+          for (final t in types) DropdownMenuItem(value: t.uid, child: Text(builtIn(t.name), overflow: TextOverflow.ellipsis)),
         ],
         onChanged: widget.documentUid != null
             ? null

@@ -17,6 +17,7 @@ class ProposalTile extends StatelessWidget {
         'schema_uid' => tr('Kind'),
         'name' => tr('Name'),
         'key' => tr('Key'),
+        'attributes.occurred_from' => tr('When it happened'),
         _ => field.startsWith('attributes.')
             ? upperFirst(builtInKey(field.substring(11).replaceAll('argus_', '')))
             : field,
@@ -34,7 +35,7 @@ class ProposalTile extends StatelessWidget {
     return ListTile(
       key: Key('proposal-${p.field}'),
       leading: Icon(p.weak ? Icons.help_outline : Icons.auto_awesome, color: p.weak ? scheme.tertiary : scheme.primary),
-      title: Text('${fieldName(p.field)}: ${p.display}', maxLines: 3, overflow: TextOverflow.ellipsis),
+      title: Text('${fieldName(p.field)}: ${const {'title', 'description', 'name', 'key'}.contains(p.field) ? p.display : builtIn(p.display)}', maxLines: 3, overflow: TextOverflow.ellipsis),
       subtitle: Text(how),
       trailing: TextButton(key: Key('take-${p.field}'), onPressed: onTake, child: Text(tr('Use'))),
     );

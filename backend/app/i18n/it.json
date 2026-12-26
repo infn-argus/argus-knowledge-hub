@@ -392,7 +392,7 @@
  "{name}: {value} is not one of its choices": "{name}: {value} non è una delle sue scelte",
  "{name}: {value} is not yes or no": "{name}: {value} non è sì o no",
  "{n} connected records": "{n} schede collegate",
- "{n} found": "{n} trovati",
+ "{n} found": "trovati: {n}",
  "{n} passages": "{n} brani",
  "{one} and {other} both take {where} ({side})": "{one} e {other} occupano entrambi {where} ({side})",
  "{rule} at {time}": "{rule} alle {time}",

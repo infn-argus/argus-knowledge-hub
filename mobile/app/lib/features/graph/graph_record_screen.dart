@@ -56,7 +56,7 @@ class GraphRecordScreen extends ConsumerWidget {
                       key: Key('connected-${l.target.uid}'),
                       leading: Icon(kindIcon(l.target.kind)),
                       title: Text(l.target.title ?? l.target.uid, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      subtitle: Text([l.relation, ?l.target.subtitle].join(' · ')),
+                      subtitle: Text([builtInKey(l.relation), if (l.target.subtitle != null) builtInOrWord(l.target.subtitle!)].join(' · ')),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: l.target.title == 'Restricted record' ? null : () => context.push(walk(l.target)),
                     ),

@@ -65,7 +65,7 @@ class OutboxScreen extends ConsumerWidget {
                 color: c.needsPerson ? theme.colorScheme.error : null),
             const SizedBox(width: 8),
             Expanded(child: Text(c.label, style: theme.textTheme.titleSmall)),
-            StatusChip(c.status.name, tone: c.needsPerson ? theme.colorScheme.error : null),
+            StatusChip(word(c.status.name), tone: c.needsPerson ? theme.colorScheme.error : null),
           ]),
           const SizedBox(height: 4),
           Text([

@@ -207,7 +207,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           leading: Icon(s.role == 'route' ? Icons.timeline : s.role == 'outline' ? Icons.crop_square : Icons.place_outlined,
               color: layerColour(f.layer)),
           title: Text(f.target.title ?? f.target.uid),
-          subtitle: Text(keyed(showKeys, f.target.key, [f.target.subtitle, what, f.status])),
+          subtitle: Text(keyed(showKeys, f.target.key, [if (f.target.subtitle != null) builtIn(f.target.subtitle!), what, if (f.status != null) word(f.status!)])),
           trailing: const Icon(Icons.chevron_right),
           onTap: () {
             Navigator.pop(sheet);
@@ -400,7 +400,7 @@ class _FindSheetState extends State<_FindSheet> {
                         key: Key('map-found-${f.target.uid}'),
                         leading: CircleAvatar(radius: 7, backgroundColor: layerColour(f.layer)),
                         title: Text(f.target.title ?? f.target.uid),
-                        subtitle: Text(keyed(widget.showKeys, f.target.key, [f.target.subtitle])),
+                        subtitle: Text(keyed(widget.showKeys, f.target.key, [if (f.target.subtitle != null) builtIn(f.target.subtitle!)])),
                         onTap: () => Navigator.pop(context, f),
                       ),
                   ]);

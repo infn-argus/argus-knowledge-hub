@@ -431,7 +431,7 @@ class _Results extends ConsumerWidget {
 
   Widget _hit(BuildContext context, LinkTarget t, IconData icon) => Consumer(
         builder: (context, ref, _) {
-          final sub = keyed(ref.watch(showKeysProvider), t.key, [t.subtitle]);
+          final sub = keyed(ref.watch(showKeysProvider), t.key, [if (t.subtitle != null) builtInOrWord(t.subtitle!)]);
           return ListTile(
             leading: Icon(icon),
             title: Text(t.title ?? t.uid, maxLines: 2, overflow: TextOverflow.ellipsis),
