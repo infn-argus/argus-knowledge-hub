@@ -148,7 +148,7 @@ class _TicketEditScreenState extends ConsumerState<TicketEditScreen> {
                     decoration: InputDecoration(labelText: tr('Priority')),
                     items: [
                       const DropdownMenuItem(value: null, child: Text('—')),
-                      for (final p in options) DropdownMenuItem(value: p, child: Text(p)),
+                      for (final p in options) DropdownMenuItem(value: p, child: Text(builtInOrWord(p))),
                     ],
                     onChanged: (v) => setState(() => _priority = v),
                   ),

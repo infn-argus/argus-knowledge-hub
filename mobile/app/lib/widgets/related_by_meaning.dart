@@ -88,7 +88,7 @@ class SemanticTile extends StatelessWidget {
         Text((link.score ?? 0).toStringAsFixed(2), style: theme.textTheme.bodySmall),
         if (t.subtitle != null) ...[
           const SizedBox(width: 8),
-          Expanded(child: Text(t.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)),
+          Expanded(child: Text(builtInOrWord(t.subtitle!), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall)),
         ],
       ]),
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

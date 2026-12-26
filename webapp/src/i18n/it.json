@@ -6537,7 +6537,7 @@
   "one": "{n} planimetria",
   "other": "{n} planimetrie"
  },
- "{n} found": "{n} trovati",
+ "{n} found": "trovati: {n}",
  "{n} found on this plan": "{n} trovati su questa planimetria",
  "{n} groups": {
   "one": "{n} gruppo",

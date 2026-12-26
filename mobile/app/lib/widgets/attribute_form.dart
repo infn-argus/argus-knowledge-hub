@@ -174,7 +174,7 @@ class _AttributeFieldsState extends ConsumerState<AttributeFields> {
         final labels = <String>{};
         final options = <DropdownMenuItem<String>>[];
         for (final o in def.options) {
-          if (labels.add(o.value)) options.add(DropdownMenuItem(value: o.value, child: Text(o.value)));
+          if (labels.add(o.value)) options.add(DropdownMenuItem(value: o.value, child: Text(builtInOrWord(o.value))));
         }
         if (current != null && labels.add(current)) {
           options.add(DropdownMenuItem(value: current, child: Text(tr('{current} (not in the current list)', {'current': current}))));

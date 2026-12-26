@@ -145,7 +145,7 @@ class _FoundByPartState extends ConsumerState<_FoundByPart> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text(tr('Found {name}', {'name': t.title ?? t.key ?? tr('a record')}), style: Theme.of(context).textTheme.titleLarge),
       if (t.subtitle != null || t.key != null)
-        Text([t.key, t.subtitle].whereType<String>().join(' · '), style: Theme.of(context).textTheme.bodySmall),
+        Text([t.key, if (t.subtitle != null) builtInOrWord(t.subtitle!)].whereType<String>().join(' · '), style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 12),
       Text(tr('by “{matchedPart}”, found inside this code. Remember the whole code on it, so the next scan opens '
           'it directly?', {'matchedPart': t.matchedPart})),
@@ -209,7 +209,7 @@ class _ChooseUnitState extends ConsumerState<_ChooseUnit> {
                         key: Key('remember-on-${a.uid}'),
                         leading: const Icon(Icons.memory),
                         title: Text(a.title ?? a.uid),
-                        subtitle: Text([a.key, a.subtitle].whereType<String>().join(' · ')),
+                        subtitle: Text([a.key, if (a.subtitle != null) builtIn(a.subtitle!)].whereType<String>().join(' · ')),
                         onTap: () => Navigator.pop(context, a),
                       ),
                     if (s.assets.isEmpty) ListTile(title: Text(tr('No unit found'))),
@@ -238,7 +238,7 @@ class _Candidates extends StatelessWidget {
             title: Text(c['name']?.toString() ?? c['key'].toString()),
             subtitle: Text([
               c['key'],
-              c['type'],
+              if (c['type'] != null) builtIn('${c['type']}'),
               if (c['workspace_id'] != null) tr('in {workspaceid}', {'workspaceid': c['workspace_id']}),
               ...((c['attributes'] as Map?) ?? const {}).entries.map((e) => '${e.key} ${e.value}'),
             ].whereType<Object>().join(' · ')),

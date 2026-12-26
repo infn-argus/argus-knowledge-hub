@@ -1,3 +1,5 @@
+import 'package:argus_field/domain/capture.dart';
+import 'package:argus_field/features/capture/proposal_tile.dart';
 import 'package:argus_field/i18n/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,5 +69,36 @@ void main() {
               caseSensitive: false).hasMatch(t));
       expect(english, isEmpty, reason: path);
     }
+  });
+
+  testWidgets('the states and layers ARGUS stores in English are shown in Italian', (tester) async {
+    final r = await _italian(tester);
+    await r.go('/asset/$ionPumpUid');
+    final shown = [for (final e in find.byType(Text, skipOffstage: false).evaluate()) (e.widget as Text).data ?? ''];
+    final stored = shown.where((t) => RegExp(r'^(new|open|closed|published|approved|draft|effective|equipment|places)( ·|$)').hasMatch(t));
+    expect(stored, isEmpty, reason: 'left in English');
+    expect(shown, contains('apparati'), reason: 'the layer of the map it is on');
+  });
+
+  test('what stands under a name is its type or its state', () async {
+    await loadLanguage('it');
+    expect(builtInOrWord('Ion Pump'), 'Pompa ionica');
+    expect(builtInOrWord('in_review'), 'in revisione');
+    expect(builtInOrWord('Something of theirs'), 'Something of theirs');
+  });
+
+  testWidgets('what the assistant proposes is named in Italian: the type, and when it happened', (tester) async {
+    await tester.runAsync(() => loadLanguage('it'));
+    Future<void> show(Proposal p) =>
+        tester.pumpWidget(MaterialApp(home: Scaffold(body: ProposalTile(p, onTake: () {}))));
+    await show(const Proposal(field: 'schema_uid', value: 'x', label: 'Problem'));
+    expect(find.text('Tipo: Problema'), findsOneWidget);
+    await show(const Proposal(field: 'attributes.category', value: 'Fault'));
+    expect(find.textContaining(': Guasto'), findsOneWidget);
+    await show(const Proposal(field: 'title', value: 'Fault'));
+    expect(find.text('Titolo: Fault'), findsOneWidget, reason: 'what a person will have written stays as written');
+    await show(const Proposal(
+        field: 'attributes.occurred_from', value: {'nominal': '2026-12-26T12:00:00', 'precision': 'day'}));
+    expect(find.text('Quando è successo: 26 dic 2026'), findsOneWidget);
   });
 }

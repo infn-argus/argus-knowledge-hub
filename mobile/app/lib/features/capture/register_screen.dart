@@ -332,7 +332,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               initialSelection: _type?.uid,
               dropdownMenuEntries: [
                 for (final t in [...types, if (_type != null && !types.any((t) => t.uid == _type!.uid)) _type!])
-                  DropdownMenuEntry(value: t.uid, label: t.name),
+                  DropdownMenuEntry(value: t.uid, label: builtIn(t.name)),
               ],
               onSelected: (v) => setState(() => _type = types.where((t) => t.uid == v).firstOrNull ?? _type),
             ),

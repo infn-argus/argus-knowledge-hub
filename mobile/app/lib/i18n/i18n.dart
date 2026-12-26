@@ -100,6 +100,12 @@ String builtIn(String name) {
   return has(name.replaceAll('-', ' ')) ?? name;
 }
 
+/// What stands under a record's name: its type, or its state, whichever ARGUS gave.
+String builtInOrWord(String value) {
+  final name = builtIn(value);
+  return name == value ? word(value) : name;
+}
+
 /// A relation or a field by its stored name ("powered_by"): as ARGUS's packages call it, or its words.
 String builtInKey(String key) {
   final said = key.replaceAll('_', ' ');

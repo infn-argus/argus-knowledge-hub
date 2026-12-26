@@ -454,7 +454,7 @@ class _MountTile extends StatelessWidget {
         leading: Icon(typeIcon(m.assetType ?? ''),
             color: highlighted ? Theme.of(context).colorScheme.error : null),
         title: Text(m.title),
-        subtitle: Text([m.face, ?m.assetType].join(' · ')),
+        subtitle: Text([m.face == 'both' ? tr('both faces') : word(m.face), if (m.assetType != null) builtIn(m.assetType!)].join(' · ')),
         onTap: m.assetUid == null ? null : () => context.push('/asset/${m.assetUid}'),
       );
 }
@@ -486,7 +486,7 @@ class RackOfTile extends ConsumerWidget {
       title: Text(tr('In rack {rackName}', {'rackName': at.rackName})),
       subtitle: Text([
         if (at.kind == 'zero_u') '0U' else unitsText(at.startU, at.heightU),
-        if (at.startU != null || at.kind == 'zero_u') at.face,
+        if (at.startU != null || at.kind == 'zero_u') at.face == 'both' ? tr('both faces') : word(at.face),
       ].where((x) => x.isNotEmpty).join(' · ')),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => context.push(Uri(path: '/rack/${at.rackUid}', queryParameters: {'unit': uid}).toString()),

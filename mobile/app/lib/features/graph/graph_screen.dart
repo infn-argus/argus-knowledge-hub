@@ -60,7 +60,7 @@ class _GraphScreenState extends ConsumerState<GraphScreen> {
                               key: Key('graph-start-${a.uid}'),
                               leading: Icon(kindIcon(a.kind)),
                               title: Text(a.title ?? a.uid),
-                              subtitle: a.subtitle == null ? null : Text(a.subtitle!),
+                              subtitle: a.subtitle == null ? null : Text(builtIn(a.subtitle!)),
                               onTap: () => context.push('/graph/${a.kind.name}/${Uri.encodeComponent(a.uid)}'
                                   '?title=${Uri.encodeComponent(a.title ?? a.uid)}'),
                             ),

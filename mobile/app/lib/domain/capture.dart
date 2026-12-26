@@ -63,12 +63,10 @@ class Proposal {
       // A time: shown in local time, to the precision it was read with.
       final at = DateTime.tryParse(v['nominal'] as String)?.toLocal();
       if (at == null) return '$v';
-      String two(int n) => n.toString().padLeft(2, '0');
-      final day = '${at.year}-${two(at.month)}-${two(at.day)}';
       return switch (v['precision']) {
-        'month' => '${at.year}-${two(at.month)}',
-        'day' => day,
-        _ => '$day ${two(at.hour)}:${two(at.minute)}',
+        'month' => shownMonth(at),
+        'day' => shownDay(at),
+        _ => '${shownDay(at)} ${shownTime(at)}',
       };
     }
     return '$v';
