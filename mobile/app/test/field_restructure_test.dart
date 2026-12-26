@@ -310,8 +310,6 @@ void main() {
         (tester) async {
       final (app, _) = await ask(tester);
       await app.go('/asset/$ionPumpUid');
-      await tester.scrollUntilVisible(find.byKey(const Key('asset-ask')), 300,
-          scrollable: find.descendant(of: find.byKey(const Key('asset-body-list')), matching: find.byType(Scrollable)).first);
       await app.tap('asset-ask');
       expect(find.text('About SLICE-20463F-IP-0001 — Ion pump gun area 2'), findsOneWidget);
 

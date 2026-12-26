@@ -14,6 +14,8 @@ import {
   type AssistResult,
 } from "../../api/client";
 import { finalFor, GuidedEntry } from "../../components/GuidedEntry";
+import { FormActions } from "../../components/FormActions";
+import { AiMark, wroteIt } from "../../components/AiMark";
 import { OccurrenceInput, type TemporalValue } from "../../components/OccurrenceInput";
 import { AssetMultiPicker } from "../../components/AssetMultiPicker";
 import { AttributeInput } from "../../components/AttributeInput";
@@ -58,6 +60,8 @@ export function IssueForm() {
   const [attributes, setAttributes] = useState<Record<string, unknown>>({});
   const [assisted, setAssisted] = useState<AssistResult | null>(null);
   const draft = { uid: uid ?? null, schema_uid: schemaUid, title, description, asset_uid: assetUids[0] ?? null, attributes };
+  /** What the assistant filled in: marked on each field until it is changed. */
+  const [written, setWritten] = useState<Record<string, unknown>>({});
 
   /** Values from the checklist or the assistant, by field name. */
   const apply = (values: Record<string, unknown>) => {
@@ -158,9 +162,7 @@ export function IssueForm() {
         {isEdit ? tr("Edit ticket") : tr("New ticket")}
       </h1>
       {!isEdit && (
-        <p className="mt-1 text-sm text-slate-500">
-          {tr("Say what happened in your own words and the ticket fills itself; the checklist makes sure it can be acted on.")}
-        </p>
+        <div className="mt-4"><GuidedEntry kind="ticket" part="describe" draft={draft} onApply={apply} onAssist={setAssisted} onFilled={setWritten} /></div>
       )}
       <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <form
@@ -171,7 +173,7 @@ export function IssueForm() {
         className="mt-6 space-y-5"
       >
         <div>
-          <label className="block text-sm font-medium text-slate-700">{tr("Type")}</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Type")}<AiMark on={wroteIt(written, "schema_uid", schemaUid)} /></label>
           <select
             aria-label={tr("Type")}
             value={schemaUid}
@@ -192,7 +194,7 @@ export function IssueForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">{tr("Title")}</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Title")}<AiMark on={wroteIt(written, "title", title)} /></label>
           <input
             aria-label={tr("Title")}
             value={title}
@@ -216,7 +218,7 @@ export function IssueForm() {
         />
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">{tr("Description")}</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Description")}<AiMark on={wroteIt(written, "description", description)} /></label>
           <textarea
             aria-label={tr("Description")}
             value={description}
@@ -238,7 +240,7 @@ export function IssueForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">{tr("Objects")}</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Objects")}<AiMark on={wroteIt(written, "asset_uid", assetUids[0])} /></label>
           <div className="mt-1">
             <AssetMultiPicker
               options={(assets.data ?? []).filter((a) => isLive(a) || assetUids.includes(a.uid))}
@@ -257,7 +259,7 @@ export function IssueForm() {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700">{tr("Priority")}</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Priority")}<AiMark on={wroteIt(written, "priority", priority)} /></label>
             <select
               aria-label={tr("Priority")}
               value={priority}
@@ -295,6 +297,7 @@ export function IssueForm() {
                   <label className="block text-xs font-medium text-slate-500">
                     {builtIn(attr.name)}
                     {attr.required && <span className="text-red-500"> *</span>}
+                    <AiMark on={wroteIt(written, `attributes.${attr.key ?? attr.name}`, attributes[attr.key ?? attr.name])} />
                   </label>
                   <div className="mt-1">
                     <AttributeInput
@@ -312,7 +315,7 @@ export function IssueForm() {
           </div>
         )}
 
-        <div className="-mx-2 border-t border-slate-200 bg-white/95 px-2 py-2 backdrop-blur sm:sticky sm:bottom-0 sm:z-10" data-form-actions="">
+        <FormActions>
         <button
           type="submit"
           disabled={saveMutation.isPending}
@@ -320,13 +323,13 @@ export function IssueForm() {
         >
           {saveMutation.isPending ? tr("Saving…") : isEdit ? tr("Save changes") : tr("Create ticket")}
         </button>
-        </div>
+        </FormActions>
         {saveMutation.isError && (
           <p className="text-sm text-red-600">{(saveMutation.error as Error).message}</p>
         )}
       </form>
       <aside className="lg:sticky lg:top-4 lg:self-start">
-        <GuidedEntry kind="ticket" draft={draft} onApply={apply} onAssist={setAssisted} />
+        <GuidedEntry kind="ticket" part={isEdit ? "both" : "checklist"} draft={draft} onApply={apply} onAssist={setAssisted} onFilled={setWritten} />
       </aside>
       </div>
     </div>

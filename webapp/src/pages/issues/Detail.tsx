@@ -9,6 +9,7 @@ import {
   attachmentsApi,
   globalValuesApi,
   documentsApi,
+  graphApi,
   issueLinksApi,
   issueSubresourcesApi,
   issuesApi,
@@ -24,20 +25,14 @@ import { AuthenticatedImage } from "../../components/AuthenticatedImage";
 import { TransferItemAction } from "../../components/TransferItemAction";
 import { effectiveAttributes } from "../../lib/schemaAttributes";
 import { TicketContextPanel } from "../../components/hub/ContextPanels";
-import { TicketWorkflowCard, WatchersCard } from "../../components/hub/WorkflowPanels";
+import { TicketSteps, WatchersCard } from "../../components/hub/WorkflowPanels";
 import { ExportMenu } from "../../components/ExportMenu";
+import { MENU_ITEM, MoreMenu } from "../../components/MoreMenu";
+import { TicketAttribution } from "../../components/hub/ConnectivityPanels";
 import { workflowApi } from "../../api/client";
 import { SemanticRelated } from "../../components/SemanticRelated";
 import { ServiceRequestCard } from "../../components/hub/ServiceRequestCard";
 import { Tr, builtIn, locale, tr, word } from "../../i18n";
-
-const STATE_STYLES: Record<string, string> = {
-  new: "bg-slate-100 text-slate-600",
-  in_progress: "bg-blue-100 text-blue-700",
-  pending: "bg-amber-100 text-amber-700",
-  resolved: "bg-green-100 text-green-700",
-  closed: "bg-slate-200 text-slate-500",
-};
 
 const PRIORITY_STYLES: Record<string, string> = {
   blocker: "text-red-700",
@@ -181,6 +176,8 @@ export function IssueDetail() {
   });
   const moves = useQuery({ queryKey: ["ticket-transitions", uid], queryFn: () => workflowApi.transitions(uid!),
                            enabled: !!uid });
+  // What SemanticRelated reads: with nothing found there is no box.
+  const related = useQuery({ queryKey: ["semantic", "ticket", uid], queryFn: () => graphApi.semantic("ticket", uid!), enabled: !!uid, staleTime: 60_000 });
   const comments = useQuery({
     queryKey: ["issue-comments", uid],
     queryFn: () => issuesApi.listComments(uid!),
@@ -211,7 +208,7 @@ export function IssueDetail() {
   const priorityOptions = ticketGlobals.find((gv) => gv.key === "priority")?.options ?? [];
 
   const updateMutation = useMutation({
-    mutationFn: (patch: { state?: string; priority?: string; assignee?: string | null }) =>
+    mutationFn: (patch: { priority?: string; assignee?: string | null }) =>
       issuesApi.update(uid!, patch),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["issues", uid] });
@@ -265,6 +262,7 @@ export function IssueDetail() {
   const allIssues = useQuery({ queryKey: ["issues"], queryFn: () => issuesApi.list() });
   const [ticketRelation, setTicketRelation] = useState("relates");
   const [showGraph, setShowGraph] = useState(false);
+  const [linking, setLinking] = useState(false);
 
   const invalidateLinks = () => {
     queryClient.invalidateQueries({ queryKey: ["issue-links", uid] });
@@ -321,14 +319,6 @@ export function IssueDetail() {
 
   const i = issue.data;
   const currentStatus = statusOptions.find((o) => o.id === i.state);
-  // The quick status menu offers only moves the workflow allows without
-  // extra input; the Workflow card handles the rest.
-  const quickMoves = moves.data
-    ? [
-        { id: i.state, value: moves.data.state_name },
-        ...moves.data.transitions.filter((t) => t.requires.length === 0).map((t) => ({ id: t.to, value: t.to_name })),
-      ]
-    : null;
   const assignedMember = members.data?.find((m) => m.user_id === i.assignee);
   // A person's name where we know them; otherwise what was recorded (an e-mail, an imported name).
   const who = (id: string | null | undefined) => {
@@ -409,53 +399,24 @@ export function IssueDetail() {
 
         {/* Wraps on a phone: four actions in a row ran off the edge ("Copy/Move…" cut, Delete unseen). */}
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={i.state}
-            onChange={(e) => updateMutation.mutate({ state: e.target.value })}
-            title={
-              currentStatus
-                ? currentStatus.responsible ? tr("Responsible: {responsible}. {meaning}", { responsible: builtIn(currentStatus.responsible), meaning: builtIn(currentStatus.meaning ?? "") }) : builtIn(currentStatus.meaning ?? "")
-                : undefined
-            }
-            className={`rounded border-0 px-2 py-1 text-xs font-medium ${STATE_STYLES[i.state] ?? "bg-slate-100 text-slate-600"}`}
-          >
-            {quickMoves ? (
-              quickMoves.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {builtIn(o.value)}
-                </option>
-              ))
-            ) : statusOptions.length > 0 ? (
-              statusOptions.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {builtIn(o.value)}
-                </option>
-              ))
-            ) : (
-              <option value={i.state}>{i.state}</option>
-            )}
-          </select>
           <Link
             to={`/tickets/${i.uid}/edit`}
             className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
           >
             {tr("Edit")}
           </Link>
-          <ExportMenu kind="ticket" uid={i.uid}
-                      className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50" />
-          <TransferItemAction
-            kind="issue"
-            uid={i.uid}
-            buttonClassName="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
-          />
-          <button
-            onClick={async () => {
-              if (await ask(tr("Delete this ticket?"), { danger: true })) deleteMutation.mutate();
-            }}
-            className="rounded border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
-          >
-            {tr("Delete")}
-          </button>
+          <MoreMenu>
+            {(close) => (
+              <>
+                <ExportMenu kind="ticket" uid={i.uid} inMenu />
+                <TransferItemAction kind="issue" uid={i.uid} buttonClassName={MENU_ITEM} />
+                <button type="button" role="menuitem" className={`${MENU_ITEM} !text-red-600 hover:!bg-red-50`}
+                        onClick={async () => { close(); if (await ask(tr("Delete this ticket?"), { danger: true })) deleteMutation.mutate(); }}>
+                  {tr("Delete")}
+                </button>
+              </>
+            )}
+          </MoreMenu>
         </div>
       </div>
 
@@ -464,15 +425,21 @@ export function IssueDetail() {
           <Tr text="Status at source: <s/>" tags={{ s: () => <span className="font-medium text-slate-500">{sourceStatus}</span> }} />
         </p>
       )}
-      {currentStatus?.meaning && (
-        <p className="mt-1 text-xs text-slate-400">
-          {builtIn(currentStatus.meaning)}
-          {currentStatus.responsible && " " + tr("— responsible: {responsible}", { responsible: builtIn(currentStatus.responsible) })}
-        </p>
-      )}
+      <TicketSteps ticketUid={i.uid} assignee={i.assignee ?? null}
+                   meaning={currentStatus?.meaning ? builtIn(currentStatus.meaning) + (currentStatus.responsible ? " " + tr("— responsible: {responsible}", { responsible: builtIn(currentStatus.responsible) }) : "") : null} />
 
       <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-4">
+          <Panel title={tr("Description")}>
+            {i.description ? (
+              <p className="whitespace-pre-wrap break-words text-sm text-slate-700">
+                {i.description}
+              </p>
+            ) : (
+              <p className="text-sm text-slate-400">{tr("No description.")}</p>
+            )}
+          </Panel>
+
           <Panel title={tr("Details")}>
             <dl>
               <FieldRow label={tr("Priority")}>
@@ -519,9 +486,6 @@ export function IssueDetail() {
               ) : undefined
             }
           >
-            <p className="mb-2 text-xs text-slate-500">
-              {tr("What this ticket is about. These are links, not fields — the same connection is visible from the object and from the document.")}
-            </p>
 
             <ul className="space-y-1 text-sm">
               {links.data?.assets.map((a) => (
@@ -584,11 +548,16 @@ export function IssueDetail() {
                 links.data.assets.length === 0 &&
                 links.data.documents.length === 0 &&
                 links.data.tickets.length === 0 && (
-                  <p className="text-slate-400">{tr("Nothing linked yet.")}</p>
+                  <p className="text-slate-500">{tr("Not linked to any equipment yet. Link it, and its procedures appear here and the ticket on its page.")}</p>
                 )}
             </ul>
+            <TicketAttribution ticketUid={i.uid} />
 
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+            {!linking && (
+              <button type="button" onClick={() => setLinking(true)} className="mt-3 text-xs text-indigo-600 hover:text-indigo-800">
+                {tr("+ Link an object, a document or a ticket")}</button>
+            )}
+            {linking && <><div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
               <PickFromList
                 id="link-object" placeholder={tr("Link an object: type its name or key…")}
                 options={(allAssets.data ?? []).map((a) => ({ id: a.uid, label: a.key ? `${a.name} (${a.key})` : a.name }))}
@@ -617,7 +586,7 @@ export function IssueDetail() {
                 onPick={(issueUid) => linkTicketMutation.mutate(issueUid)}
                 placeholder={tr("Link a ticket…")}
               />
-            </div>
+            </div></>}
             {(linkAssetMutation.isError ||
               linkDocumentMutation.isError ||
               linkTicketMutation.isError) && (
@@ -626,16 +595,6 @@ export function IssueDetail() {
                   linkDocumentMutation.error ??
                   linkTicketMutation.error) as ApiError)?.detail ?? tr("Could not link that.")}
               </p>
-            )}
-          </Panel>
-
-          <Panel title={tr("Description")}>
-            {i.description ? (
-              <p className="whitespace-pre-wrap break-words text-sm text-slate-700">
-                {i.description}
-              </p>
-            ) : (
-              <p className="text-sm text-slate-400">{tr("No description.")}</p>
             )}
           </Panel>
 
@@ -815,7 +774,6 @@ export function IssueDetail() {
 
         <div className="space-y-4">
           <ServiceRequestCard issue={i} />
-          <TicketWorkflowCard ticketUid={i.uid} />
           <WatchersCard ticketUid={i.uid} />
           <TicketContextPanel ticketUid={i.uid} />
           <Panel title={tr("People")}>
@@ -867,9 +825,9 @@ export function IssueDetail() {
             </dl>
           </Panel>
 
-          <Panel title={tr("Related by meaning")}>
+          {!!related.data?.edges.length && <Panel title={tr("Related by meaning")}>
             <SemanticRelated kind="ticket" uid={i.uid} />
-          </Panel>
+          </Panel>}
 
           <Panel title={tr("History")}>
             <ul className="space-y-2 text-sm">

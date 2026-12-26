@@ -14,12 +14,15 @@ export function ExportMenu({
   uid,
   revisionUid,
   className = "rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50",
+  inMenu = false,
 }: {
   kind: ExportKind;
   uid: string;
   /** For a document: the revision on screen, rather than the current one. */
   revisionUid?: string | null;
   className?: string;
+  /** Its three choices alone, for a "More" menu. */
+  inMenu?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +52,28 @@ export function ExportMenu({
   };
 
   const item = "block w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50";
+  const choices = (
+    <>
+      <button type="button" role="menuitem" onClick={() => download(exportApi.downloadMarkdown)} className={item}>
+        {tr("Markdown (.md)")}
+      </button>
+      <button type="button" role="menuitem" onClick={() => download(exportApi.downloadPdf)} className={item}>
+        {tr("PDF")}
+      </button>
+      <button type="button" role="menuitem" onClick={printView} className={item}>
+        {tr("Print")}
+      </button>
+    </>
+  );
+  if (inMenu) {
+    return (
+      <div role="group" aria-label={tr("Export")} className="border-b border-slate-100 py-1">
+        <p className="px-3 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tr("Export")}</p>
+        {choices}
+        {error && <p className="px-3 text-xs text-red-600">{error}</p>}
+      </div>
+    );
+  }
   return (
     <div ref={box} className="relative inline-block">
       <button type="button" onClick={() => setOpen((v) => !v)} className={className} aria-haspopup="menu">
@@ -56,15 +81,7 @@ export function ExportMenu({
       </button>
       {open && (
         <div role="menu" className="absolute right-0 z-20 mt-1 w-44 rounded border border-slate-200 bg-white py-1 shadow-lg">
-          <button type="button" role="menuitem" onClick={() => download(exportApi.downloadMarkdown)} className={item}>
-            {tr("Markdown (.md)")}
-          </button>
-          <button type="button" role="menuitem" onClick={() => download(exportApi.downloadPdf)} className={item}>
-            {tr("PDF")}
-          </button>
-          <button type="button" role="menuitem" onClick={printView} className={item}>
-            {tr("Print")}
-          </button>
+          {choices}
         </div>
       )}
       {error && <p className="absolute right-0 mt-1 whitespace-nowrap text-xs text-red-600">{error}</p>}

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CircleMarker, MapContainer, Polygon, TileLayer, Tooltip, useMapEvents } from "react-leaflet";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ApiError, MAP_TILES, indoorApi, placesApi, type ControlPoint, type FloorPlanView, type IndoorView, type PlanSpot, type PlaceLevel, type PlanLayersView, sitesApi, type PlacementEnding, type PlanOffer } from "../api/client";
+import { ApiError, MAP_TILES, indoorApi, placesApi, racksApi, type ControlPoint, type FloorPlanView, type IndoorView, type PlanSpot, type PlaceLevel, type PlanLayersView, sitesApi, type PlacementEnding, type PlanOffer } from "../api/client";
 import type { Asset } from "../api/types";
 import { AffineImage } from "../lib/affineOverlay";
 import { FitTo, pointsOf, type LatLng } from "../lib/geo";
@@ -14,6 +14,7 @@ import { LAYER_COLOUR, drawn, initialLayers } from "../pages/map/PlanLayersPage"
 import { FullPage, FullPageActions, useFullPage } from "./FullPage";
 import { PlanDrawer } from "./PlanDrawer";
 import { useMapHome } from "../lib/mapHome";
+import { unitsOf } from "./RackCard";
 import { builtIn, tr, Tr, trn, word } from "../i18n";
 
 /** A plan or map's height: modest on the page, the screen's in a full-page window. */
@@ -32,14 +33,15 @@ function problem(e: unknown): string {
 
 const levelName = (l: PlaceLevel | null | undefined) => (l ? l.name : "");
 
-/** Indoors, on a record's page: where it is inside — its place (a room, a hall), its floor, its point on a plan —
+/** The indoor part of "Where it is" (WhereCard): where a record is inside — its place (a room, a hall), its floor, its point on a plan —
  *  and the places that place is in; for a place, its floors, its floor plans (placed on the map by control
- *  points) and what is placed in it. */
+ *  points) and what is placed in it. Not placed, it says what its "Located in" or its rack says. */
 export function IndoorCard({ uid, editable }: { uid: string; editable: boolean }) {
   const queryClient = useQueryClient();
   const loc = useQuery({ queryKey: ["asset-location", uid], queryFn: () => placesApi.location(uid), retry: false });
   const view = useQuery({ queryKey: ["asset-indoors", uid], queryFn: () => indoorApi.indoors(uid), retry: false });
   const floors = useQuery({ queryKey: ["asset-levels", uid], queryFn: () => indoorApi.levels(uid), retry: false });
+  const mounted = useQuery({ queryKey: ["rack-of", uid], queryFn: () => racksApi.of(uid), retry: false });
   const [editing, setEditing] = useState(false);
   // Put on the plan of the place it is said to be in (the offer below, or the question asked once it is created).
   const [offered, setOffered] = useState<PlanOffer | null>(null);
@@ -69,21 +71,22 @@ export function IndoorCard({ uid, editable }: { uid: string; editable: boolean }
   const v = view.data;
   const p = v.placement;
   const spot = v.spot ?? null;
+  const rack = mounted.data ?? null;
+  const said = v.said_in && v.said_in.uid !== rack?.rack.uid ? v.said_in : null;
+  const known = !!(p || said || rack);
   const isPlace = loc.data?.map_layer === "places" || (floors.data?.levels.length ?? 0) > 0 ||
     (floors.data?.plans.length ?? 0) > 0 || v.contents.length > 0;
 
   return (
-    <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+    <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-semibold text-slate-900">{tr("Indoors")}</h2>
         {p ? (
-          <div className="mt-1 text-sm">
+          <div className="text-sm">
             <p>
               {p.place ? <Tr text="In <a>{name}</a>" values={{ name: p.place.name }}
                 tags={{ a: (c) => <Link to={`/assets/${p.place!.uid}`} className="text-indigo-700 hover:underline">{c}</Link> }} /> : tr("Placed")}
               {p.level && <>, {p.level.name}</>}
               {p.plan && <Tr text=" — on the plan <b>{name}</b>" values={{ name: p.plan.name }} tags={{ b: (c) => <span className="font-medium">{c}</span> }} />}
-              {p.plan && p.x != null && tr(" at {x}, {y}", { x: Math.round(p.x), y: Math.round(p.y ?? 0) })}
             </p>
             {v.in.length > 1 && (
               <p className="text-xs text-slate-500">
@@ -93,15 +96,28 @@ export function IndoorCard({ uid, editable }: { uid: string; editable: boolean }
               </p>
             )}
           </div>
-        ) : (
-          <p className="mt-1 text-sm text-slate-500">
-            {spot?.via ? <Tr text="Not placed itself, but it is in <a>{name}</a>." values={{ name: spot.path[0].name }}
-              tags={{ a: (c) => <Link to={`/assets/${spot.path[0].uid}`} className="text-indigo-700 hover:underline">{c}</Link> }} /> : tr("Not placed in a room or on a plan.")}
+        ) : said ? (
+          <p className="text-sm">
+            <Tr text="In <a>{name}</a>" values={{ name: said.name }}
+                tags={{ a: (c) => <Link to={`/assets/${said.uid}`} className="text-indigo-700 hover:underline">{c}</Link> }} />
+          </p>
+        ) : spot?.via && !rack ? (
+          <p className="text-sm text-slate-500">
+            <Tr text="Not placed itself, but it is in <a>{name}</a>." values={{ name: spot.path[0].name }}
+                tags={{ a: (c) => <Link to={`/assets/${spot.path[0].uid}`} className="text-indigo-700 hover:underline">{c}</Link> }} />
+          </p>
+        ) : null}
+        {rack && (
+          <p className="text-sm">
+            <Tr text="In the rack <a>{name}</a>" values={{ name: rack.rack.name }}
+                tags={{ a: (c) => <Link to={`/racks/${rack.rack.uid}`} className="text-indigo-700 hover:underline">{c}</Link> }} />
+            {" · "}{unitsOf(rack)} · {word(rack.face)}
           </p>
         )}
         {spot && (
           <div id="on-the-plan" className="mt-2 max-w-xl text-sm">
-            {spot.via && (
+            {/* With the offer below, which says it too, not twice. */}
+            {spot.via && !offer && (
               <p className="mb-1 text-xs text-slate-600">
                 <Tr text="No point of its own on a plan: shown where <a>{name}</a> ({type}) is, on the plan <b>{plan}</b>."
                     values={{ name: spot.via.name || spot.via.key, type: spot.via.type.toLowerCase(),
@@ -143,14 +159,14 @@ export function IndoorCard({ uid, editable }: { uid: string; editable: boolean }
         {editable && !editing && (
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => setEditing(true)} className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">
-              {p ? tr("Move it") : tr("Place it inside")}
+              {known ? tr("Move it") : tr("Say where it is")}
             </button>
             {p && <button type="button" onClick={async () => await ask(tr("Take it out of its place?"), { danger: true }) && remove.mutate()}
                           className="text-xs text-red-600 underline">{tr("remove")}</button>}
           </div>
         )}
         {editing && (
-          <FullPage open title={p ? tr("Move it") : tr("Place it inside")} onClose={() => setEditing(false)}>
+          <FullPage open title={known ? tr("Move it") : tr("Say where it is")} onClose={() => setEditing(false)}>
             <PlacementEditor uid={uid} current={v} start={offered}
                              onDone={() => { setEditing(false); setOffered(null); refresh(); }}
                              onCancel={() => { setEditing(false); setOffered(null); }} />
@@ -163,7 +179,7 @@ export function IndoorCard({ uid, editable }: { uid: string; editable: boolean }
                         editable={editable} onChanged={refresh} within={spot} />
       )}
       {isPlace && editable && <SiteSharing uid={uid} />}
-    </section>
+    </div>
   );
 }
 
@@ -271,7 +287,8 @@ function PlacementEditor({ uid, current, start = null, onDone, onCancel }: {
 }) {
   const [q, setQ] = useState("");
   const [place, setPlace] = useState<{ uid: string; name: string } | null>(
-    current.placement?.place ?? (start ? { uid: start.place.uid, name: start.place.name } : null));
+    current.placement?.place ?? (start ? { uid: start.place.uid, name: start.place.name }
+      : current.said_in ? { uid: current.said_in.uid, name: current.said_in.name } : null));
   const [planUid, setPlanUid] = useState<string | null>(current.placement?.plan?.uid ?? start?.plans[0]?.uid ?? null);
   const [point, setPoint] = useState<{ x: number; y: number } | null>(
     current.placement?.x != null ? { x: current.placement.x, y: current.placement.y ?? 0 } : null);

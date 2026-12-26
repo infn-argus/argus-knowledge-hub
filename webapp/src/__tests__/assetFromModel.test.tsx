@@ -35,7 +35,7 @@ describe("a unit of a Product model", () => {
     vi.spyOn(assetsApi, "get").mockResolvedValue(MODEL);
     vi.spyOn(intakeApi, "assist").mockResolvedValue({
       run_id: "r", dropped: [], hypotheses: [], message: null, guide: {} as never,
-      fields: { "attributes.product_model": { value: "m1", label: "Cisco 8011-12G12X4Y-A", confidence: 0.9 } },
+      fields: { "attributes.product_model": { value: "m1", label: "Cisco 8011-12G12X4Y-A", confidence: 0.9, grounded: true, evidence: "Cisco 8011", method: "model" } },
     } as never);
     renderWith(<Routes><Route path="/assets/new" element={<AssetForm />} /></Routes>,
                { path: "/assets/new?schema_uid=ws:switch", cache });
@@ -43,7 +43,9 @@ describe("a unit of a Product model", () => {
     expect(labels[0]).toHaveTextContent("Product model");                                  // first of its fields
     fireEvent.change(screen.getByTestId("guided-describe"), { target: { value: "a Cisco 8011 router" } });
     fireEvent.click(screen.getByTestId("guided-fill"));
-    fireEvent.click(await screen.findByText("Use all in empty fields"));
+    // What was read surely goes into the form by itself, marked; the person checks it.
+    expect(await screen.findByText(/1 field filled in/)).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-ai-mark]")).toHaveLength(1);
     expect(await screen.findByTestId("from-model")).toHaveTextContent("From Cisco 8011-12G12X4Y-A: Number of ports, Managed");
     await waitFor(() => expect(screen.getByDisplayValue("40")).toBeInTheDocument());
   });

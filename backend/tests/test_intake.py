@@ -94,6 +94,7 @@ def test_the_asset_guide_walks_a_person_to_a_correct_entry(world):
     assert key["level"] == "error" and key["links"][0]["uid"] == w["channel"]          # the key is taken
     assert "channel-name" in ids_of(pump, "warning")                                  # a channel is not a unit
     assert any(c["id"] == "ident-serial" and c["links"][0]["uid"] == w["pump"] for c in pump["checks"])
+    assert not next(s for s in pump["steps"] if s["id"] == "duplicates")["done"]       # not ticked beside that warning
 
     good = guide(w, "asset", {"schema_uid": w["types"]["Ion Pump"], "name": "Ion pump sector 3",
                               "key": f"{w['ws']}-IP-9", "attributes": {"serial": "99001", "manufacturer": "Agilent"}})
@@ -109,6 +110,7 @@ def test_a_serial_typed_without_its_manufacturer_is_not_called_missing_and_a_rep
     assert "No serial number" not in said and "Add the manufacturer" in said
     seen = next(c for c in r["checks"] if c["id"] == "serial-seen")
     assert seen["links"][0]["uid"] == w["pump"]
+    assert not next(s for s in r["steps"] if s["id"] == "duplicates")["done"]
     none = guide(w, "asset", {"schema_uid": w["types"]["Ion Pump"], "name": "Another pump", "key": f"{w['ws']}-IP-8"})
     assert any("No serial number" in c["message"] for c in none["checks"])
 

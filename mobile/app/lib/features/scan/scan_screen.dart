@@ -15,10 +15,13 @@ import '../../widgets/pick_photo.dart';
 /// plain values are looked up among every kind of label, QR codes first. Typing the label is always
 /// possible (a damaged label, no camera).
 class ScanScreen extends ConsumerStatefulWidget {
-  const ScanScreen({super.key, this.pick = false});
+  const ScanScreen({super.key, this.pick = false, this.title});
 
   /// Return what was read to the screen that asked, instead of opening it.
   final bool pick;
+
+  /// What the label is asked for, when it is not just to be looked up.
+  final String? title;
 
   @override
   ConsumerState<ScanScreen> createState() => _ScanScreenState();
@@ -158,7 +161,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final canRead = ref.watch(textReaderProvider).available;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scan label'),
+        title: Text(widget.title ?? 'Scan label'),
         actions: [
           IconButton(
             tooltip: 'Torch',

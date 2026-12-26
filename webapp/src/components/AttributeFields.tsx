@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SchemaAttribute } from "../api/types";
 import { AttributeInput } from "./AttributeInput";
+import { AiMark, wroteIt } from "./AiMark";
 import { builtIn, msg, tr } from "../i18n";
 
 const GROUP_NAMES: Record<string, string> = {
@@ -53,13 +54,14 @@ function Group({ open, summary, children }: { open: boolean; summary: React.Reac
   );
 }
 
-function Field({ attr, value, onChange }: { attr: SchemaAttribute; value: unknown; onChange: (v: unknown) => void }) {
+function Field({ attr, value, onChange, byAi }: { attr: SchemaAttribute; value: unknown; onChange: (v: unknown) => void; byAi: boolean }) {
   return (
     <div>
       <label className="block text-xs font-medium text-slate-500">
         {builtIn(attr.name)}
         {attr.unit && !attr.name.includes(attr.unit) && <span className="font-normal text-slate-400"> ({attr.unit})</span>}
         {attr.required && <span className="text-red-500"> *</span>}
+        <AiMark on={byAi} />
       </label>
       {attr.description && <p className="text-[11px] text-slate-400">{builtIn(attr.description)}</p>}
       <div className="mt-1">
@@ -71,10 +73,12 @@ function Field({ attr, value, onChange }: { attr: SchemaAttribute; value: unknow
 
 /** A record's fields, as a form shows them: grouped fields (the PBS naming, what was recorded beside the
  *  catalogue's model) folded together while empty — open when one has a value, or is required. */
-export function AttributeFields({ attrs, values, onChange }: {
+export function AttributeFields({ attrs, values, onChange, written = {} }: {
   attrs: SchemaAttribute[];
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
+  /** What the assistant filled in, by guide field name ("attributes.serial"). */
+  written?: Record<string, unknown>;
 }) {
   const hasModel = !empty(values.product_model);
   return (
@@ -86,7 +90,7 @@ export function AttributeFields({ attrs, values, onChange }: {
       {blocks(orderedFields(attrs.filter((a) => ((!a.readOnly && !a.hidden) || !empty(values[keyOf(a)]))
                                          && !(keyOf(a) === "glpi_url" && values.glpi_url === values.inventory_url)))).map((b, i) => {
         const fields = b.attrs.map((a) => (
-          <Field key={keyOf(a)} attr={a} value={values[keyOf(a)]} onChange={(v) => onChange(keyOf(a), v)} />
+          <Field key={keyOf(a)} attr={a} value={values[keyOf(a)]} byAi={wroteIt(written, `attributes.${keyOf(a)}`, values[keyOf(a)])} onChange={(v) => onChange(keyOf(a), v)} />
         ));
         if (b.group === null) return <div key={i} className="space-y-3">{fields}</div>;
         const filled = b.attrs.filter((a) => !empty(values[keyOf(a)])).length;

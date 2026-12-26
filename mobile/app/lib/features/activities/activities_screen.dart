@@ -90,7 +90,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
             actions: [
               IconButton(
                 key: const Key('activities-capture'),
-                tooltip: 'Capture by voice',
+                tooltip: 'Dictate',
                 icon: const Icon(Icons.mic),
                 onPressed: () => context.push('/capture'),
               ),

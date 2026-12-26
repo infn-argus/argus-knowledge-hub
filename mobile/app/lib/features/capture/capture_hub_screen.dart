@@ -10,7 +10,7 @@ class CaptureHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Capture and acquire')),
+        appBar: AppBar(title: const Text('Add something new')),
         body: ListView(
           key: const Key('capture-hub'),
           padding: const EdgeInsets.only(bottom: 24),
@@ -24,7 +24,7 @@ class CaptureHubScreen extends StatelessWidget {
             _option(context, 'acquire-survey', Icons.dns_outlined, 'Survey a rack',
                 'Photograph its units, identify them and review the survey', '/census'),
             const SectionHeader('Record work and knowledge'),
-            _option(context, 'acquire-voice', Icons.mic_none, 'Capture by voice',
+            _option(context, 'acquire-voice', Icons.mic_none, 'Dictate',
                 'Describe a fault or work done, then review what will be saved', '/capture'),
             _option(context, 'acquire-document', Icons.description_outlined, 'Dictate a document',
                 'Review the draft before saving it', '/documents/reshape?dictate=1'),

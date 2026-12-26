@@ -2617,6 +2617,8 @@ export interface FloorPlanShow {
 }
 export interface IndoorView {
   uid: string; placement: IndoorPlacementView | null;
+  /** Not placed, but said to be in this place, by its "Located in", a relation or its rack. */
+  said_in?: { uid: string; key: string; name: string; type: string } | null;
   spot?: PlanSpot | null;
   in: { uid: string; key: string; name: string; type: string }[];
   contents: { uid: string; key: string; name: string; type: string; level_uid: string | null; plan_uid: string | null }[];

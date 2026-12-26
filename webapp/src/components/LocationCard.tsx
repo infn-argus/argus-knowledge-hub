@@ -55,7 +55,8 @@ const SOURCE = (f: PlacedFeature) =>
  *  building, hall, room or zone — with heights, a volume), on a small map; setting them (typed, clicked or drawn
  *  on the map, or pasted as GeoJSON); their history; the field observations waiting for review; and what the
  *  shapes say about the others — what is inside it, what crosses it, what it is in. Shown for types their
- *  package places on the map. */
+ *  package places on the map, as the map's part of "Where it is" (WhereCard); with nothing on the map yet, only the
+ *  way to put it there. */
 export function LocationCard({ uid, editable }: { uid: string; editable: boolean }) {
   const queryClient = useQueryClient();
   const loc = useQuery({ queryKey: ["asset-location", uid], queryFn: () => placesApi.location(uid), retry: false });
@@ -108,10 +109,33 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
     setDraft({ kind, points: [], base: f?.base_m != null ? String(f.base_m) : "", top: f?.top_m != null ? String(f.top_m) : "", pasted: "" });
   };
 
+  const position = () => setDraft({ kind: "position",
+                                    lat: here?.latitude != null ? String(here.latitude) : derived ? String(derived.latitude) : "",
+                                    lon: here?.longitude != null ? String(here.longitude) : derived ? String(derived.longitude) : "", acc: "" });
+  const drawing = (
+    <>
+      <button type="button" onClick={() => startShape("route")} className="text-xs text-indigo-700 hover:underline">
+        {l.route ? tr("Redraw its route") : tr("Draw its route")}
+      </button>
+      <button type="button" onClick={() => startShape("outline")} className="text-xs text-indigo-700 hover:underline">
+        {l.outline ? tr("Redraw its outline") : tr("Draw its outline")}
+      </button>
+    </>
+  );
+  // Nothing on the map: an empty map of the whole site says nothing about this record, so only the way to put it there.
+  if (!l.hidden && !placed && !derived && !pending.length && !draft && !viewing && !l.history.length) {
+    return editable ? (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button type="button" onClick={position} className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">{tr("Set its position on the map")}</button>
+        {drawing}
+      </div>
+    ) : null;
+  }
+
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4">
+    <div>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold text-slate-900">{tr("Location")}</h2>
+        <h3 className="text-xs font-semibold uppercase text-slate-500">{tr("On the map")}</h3>
         <span className="flex items-baseline gap-3 text-xs text-slate-500">
           {(l.location || l.route || l.outline) && !l.hidden && (
             <Link to={`/map?focus=${encodeURIComponent(uid)}`} className="text-indigo-700 hover:underline">{tr("On the site map")}</Link>)}
@@ -121,7 +145,7 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
       {l.hidden ? (
         <p className="mt-2 text-sm text-slate-500">{tr("Its location is restricted.")}</p>
       ) : (
-        <FullPage open={!!draft || viewing} title={draft ? tr(DRAFT_TITLE[draft.kind]) : tr("Location")}
+        <FullPage open={!!draft || viewing} title={draft ? tr(DRAFT_TITLE[draft.kind]) : tr("On the map")}
                   onClose={() => { setDraft(null); setViewing(false); }}>
         <LocationLayout>
           <MapBox>
@@ -206,21 +230,11 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
               </div>
             )}
             {editable && !draft && (
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => setDraft({ kind: "position",
-                                                                 lat: here?.latitude != null ? String(here.latitude) : derived ? String(derived.latitude) : "",
-                                                                 lon: here?.longitude != null ? String(here.longitude) : derived ? String(derived.longitude) : "", acc: "" })}
-                        className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">
-                  {here ? tr("Move it") : tr("Set its position")}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <button type="button" onClick={position} className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">
+                  {here ? tr("Move it on the map") : tr("Set its position on the map")}
                 </button>
-                <button type="button" onClick={() => startShape("route")}
-                        className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">
-                  {l.route ? tr("Redraw its route") : tr("Draw its route")}
-                </button>
-                <button type="button" onClick={() => startShape("outline")}
-                        className="rounded border border-slate-300 px-3 py-1 text-xs hover:bg-slate-50">
-                  {l.outline ? tr("Redraw its outline") : tr("Draw its outline")}
-                </button>
+                {drawing}
                 {l.route && <button type="button" onClick={async () => await ask(tr("Remove its route?"), { danger: true }) && remove.mutate("route")}
                                     className="text-xs text-red-600 underline">{tr("remove route")}</button>}
                 {l.outline && <button type="button" onClick={async () => await ask(tr("Remove its outline?"), { danger: true }) && remove.mutate("outline")}
@@ -318,7 +332,7 @@ export function LocationCard({ uid, editable }: { uid: string; editable: boolean
         </FullPage>
       )}
       {ctx.data && <PlaceRelations ctx={ctx.data} />}
-    </section>
+    </div>
   );
 }
 

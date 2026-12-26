@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError, documentsApi, intakeApi, schemasApi, type AssistResult } from "../../api/client";
 import { finalFor, GuidedEntry } from "../../components/GuidedEntry";
+import { FormActions } from "../../components/FormActions";
 import { WebFolderImport } from "../../components/WebFolderImport";
 import { effectiveAttributes } from "../../lib/schemaAttributes";
 import { AttributeInput } from "../../components/AttributeInput";
@@ -383,7 +384,7 @@ export function DocumentForm() {
           </p>
         )}
 
-        <div className="-mx-2 border-t border-slate-200 bg-white/95 px-2 py-2 backdrop-blur sm:sticky sm:bottom-0 sm:z-10" data-form-actions="">
+        <FormActions>
         <button
           type="submit"
           disabled={createMutation.isPending}
@@ -395,7 +396,7 @@ export function DocumentForm() {
               ? tr("Save document")
               : tr("Create document")}
         </button>
-        </div>
+        </FormActions>
         </fieldset>
       </form>
       <aside className="xl:sticky xl:top-4 xl:self-start">

@@ -675,16 +675,11 @@ def placement_out(db: Session, p: IndoorPlacement) -> dict:
             "valid_from": p.valid_from, "valid_until": p.valid_until, "confirmed_by": p.confirmed_by}
 
 
-def container_of(db: Session, asset: Asset) -> Optional[str]:
-    """What a record is in, by whichever way it was said: placed inside a place, its location attribute, a
-    `located in` relation (derived or asserted), the rack it is mounted in, or — a module of a crate, a channel of
-    a power supply — what it is `part of`. A converter in a rack is usually only the located-in or the mounting;
-    a corrector channel of a crate in a rack is only `part of` the crate."""
+def said_in(db: Session, asset: Asset) -> Optional[str]:
+    """Where a record is said to be when nobody placed it: its location attribute, a `located in` relation (derived
+    or asserted), or the rack it is mounted in."""
     from app.models.asset import Relation
     from app.services.racks import mounting_of
-    p = current(db, asset.uid)
-    if p is not None and p.place_uid:
-        return p.place_uid
     loc = (asset.attributes or {}).get("argus_location")
     if isinstance(loc, str) and loc.strip():
         target = db.get(Asset, loc.strip()) or db.scalar(select(Asset).where(Asset.key == loc.strip()))
@@ -695,8 +690,20 @@ def container_of(db: Session, asset: Asset) -> Optional[str]:
     if located:
         return located
     mounted = mounting_of(db, asset.uid)
-    if mounted is not None:
-        return mounted.rack_uid
+    return mounted.rack_uid if mounted is not None else None
+
+
+def container_of(db: Session, asset: Asset) -> Optional[str]:
+    """What a record is in, by whichever way it was said: placed inside a place, said to be in one, or — a module of a
+    crate, a channel of a power supply — what it is `part of`. A converter in a rack is usually only the located-in
+    or the mounting; a corrector channel of a crate in a rack is only `part of` the crate."""
+    from app.models.asset import Relation
+    p = current(db, asset.uid)
+    if p is not None and p.place_uid:
+        return p.place_uid
+    said = said_in(db, asset)
+    if said:
+        return said
     return db.scalar(select(Relation.to_asset_uid).where(Relation.from_asset_uid == asset.uid,
                                                          Relation.relation_type == "part of").limit(1))
 

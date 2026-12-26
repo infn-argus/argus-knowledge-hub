@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { assetSubresourcesApi } from "../../api/client";
+import { useWriter } from "../../api/useWriter";
 import { AssetDescription } from "./AssetDescription";
 import { locale, tr } from "../../i18n";
 
@@ -13,7 +14,9 @@ export function AssetActivity({ assetUid, canModify, initial = "comments" }: {
 }) {
   const [tab, setTab] = useState(initial);
   const [text, setText] = useState("");
-  const [author, setAuthor] = useState("");
+  const writer = useWriter();
+  const [typed, setAuthor] = useState("");
+  const author = writer.name || typed;
   const client = useQueryClient();
   const comments = useQuery({queryKey:["asset-comments",assetUid],queryFn:()=>assetSubresourcesApi.comments(assetUid),enabled:tab==="comments"});
   const history = useQuery({queryKey:["asset-history",assetUid],queryFn:()=>assetSubresourcesApi.history(assetUid),enabled:tab==="history"});
@@ -36,9 +39,9 @@ export function AssetActivity({ assetUid, canModify, initial = "comments" }: {
       </li>)}</ul>
       {comments.data?.length===0&&<p className="text-sm text-slate-500">{tr("No comments yet.")}</p>}
       {canModify&&<form className="mt-4 space-y-2 border-t border-slate-100 pt-3" onSubmit={(e)=>{e.preventDefault();if(author.trim()&&text.trim())add.mutate();}}>
-        <label className="block text-xs font-medium text-slate-600">{tr("Comment author")}
+        {writer.asks&&<label className="block text-xs font-medium text-slate-600">{tr("Comment author")}
           <input required maxLength={160} value={author} onChange={(e)=>setAuthor(e.target.value)} className="mt-1 block w-full rounded border border-slate-300 px-2 py-1.5 text-sm"/>
-        </label>
+        </label>}
         <label className="block text-xs font-medium text-slate-600">{tr("Comment")}
           <textarea required value={text} onChange={(e)=>setText(e.target.value)} rows={3} className="mt-1 block w-full rounded border border-slate-300 px-2 py-1.5 text-sm"/>
         </label>

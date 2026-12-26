@@ -105,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('home-capture')), findsOneWidget);
     await app.tap('home-capture');
-    expect(find.text('Capture by voice'), findsWidgets);
+    expect(find.text('Dictate'), findsWidgets);
     expect(find.textContaining('only the text is sent to ARGUS'), findsOneWidget);
   });
 

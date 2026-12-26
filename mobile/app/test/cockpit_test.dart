@@ -19,6 +19,21 @@ void main() {
     r.toString();
   });
 
+  testWidgets('a problem is reported from the first screen: what has it is asked, then the report opens on it',
+      (tester) async {
+    final r = await start(tester);
+    r.server.labelLookups['IP-07'] = {
+      'kind': 'asset', 'uid': ionPumpUid, 'key': 'S7C415E:AST:IP-07', 'name': 'Ion pump 7', 'type': 'Ion Pump',
+    };
+    await r.tap('home-report');
+    expect(find.text('What has the problem?'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('scan-typed')), 'IP-07');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Report a problem'), findsOneWidget);
+    expect(find.byKey(const Key('home-report')), findsNothing);
+  });
+
   testWidgets('the workspace overview: the counts, hotspots, knowledge health, states and activity', (tester) async {
     final r = await start(tester, prepare: (s) => s.serveOverview = true);
     await r.tap('home-overview');

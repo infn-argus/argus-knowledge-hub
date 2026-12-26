@@ -3,10 +3,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AssetActivity } from "../components/assets/AssetActivity";
 const api=vi.hoisted(()=>({comments:vi.fn(),history:vi.fn(),addComment:vi.fn()}));
-vi.mock("../api/client",()=>({assetSubresourcesApi:api}));
+const me=vi.hoisted(()=>vi.fn());
+vi.mock("../api/client",()=>({assetSubresourcesApi:api,workspacesApi:{me}}));
 vi.mock("../components/assets/AssetDescription",()=>({AssetDescription:({value}:{value:string})=><p>{value}</p>}));
 function view(modify=true){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><AssetActivity assetUid="camera-uid" canModify={modify}/></QueryClientProvider>);}
-beforeEach(()=>{vi.clearAllMocks();api.comments.mockResolvedValue([]);api.history.mockResolvedValue([{uid:"h",timestamp:"2025-06-12T10:38:00Z",type:"Change Reference",author:"Riccardo",details:"Location: AB1"}]);api.addComment.mockResolvedValue({});});
+beforeEach(()=>{vi.clearAllMocks();me.mockResolvedValue({auth_type:"pat"});api.comments.mockResolvedValue([]);api.history.mockResolvedValue([{uid:"h",timestamp:"2025-06-12T10:38:00Z",type:"Change Reference",author:"Riccardo",details:"Location: AB1"}]);api.addComment.mockResolvedValue({});});
 describe("asset comments and imported history",()=>{
   it("shows source history details, not just provenance events",async()=>{
     view();fireEvent.click(screen.getByRole("button",{name:"Imported & local history"}));
@@ -17,6 +18,12 @@ describe("asset comments and imported history",()=>{
     view();fireEvent.change(screen.getByLabelText("Comment author"),{target:{value:"Georgios"}});
     fireEvent.change(screen.getByLabelText("Comment"),{target:{value:"Camera checked"}});fireEvent.click(screen.getByRole("button",{name:"Add comment"}));
     await waitFor(()=>expect(api.addComment).toHaveBeenCalledWith("camera-uid","Georgios","Camera checked"));
+  });
+  it("does not ask a signed-in person who they are",async()=>{
+    me.mockResolvedValue({auth_type:"oidc",name:"Sara Conti"});view();
+    await waitFor(()=>expect(screen.queryByLabelText("Comment author")).toBeNull());
+    fireEvent.change(screen.getByLabelText("Comment"),{target:{value:"Checked"}});fireEvent.click(screen.getByRole("button",{name:"Add comment"}));
+    await waitFor(()=>expect(api.addComment).toHaveBeenCalledWith("camera-uid","Sara Conti","Checked"));
   });
   it("does not show the write form for read-only access",()=>{view(false);expect(screen.queryByLabelText("Comment")).not.toBeInTheDocument();});
 });
