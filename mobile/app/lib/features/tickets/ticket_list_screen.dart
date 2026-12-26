@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
-import '../../core/problem.dart';
 import '../../domain/models.dart';
 import '../../data/browse_repository.dart';
 import '../../widgets/common.dart';
@@ -11,6 +10,7 @@ import '../../widgets/sort_menu.dart';
 import '../../widgets/type_tree.dart';
 import '../shell/app_shell.dart';
 import '../shell/section_header.dart';
+import 'start_report.dart';
 
 enum _Show { open, mine, all }
 
@@ -28,23 +28,6 @@ class _TicketListScreenState extends ConsumerState<TicketListScreen> {
   String _q = '';
   String? _type;
   ListOrder _order = ListOrder.byUpdate;
-
-  Future<void> _newTicket() async {
-    final path = await context.push<String>('/scan?pick=1');
-    if (path == null || !mounted) return;
-    try {
-      final target = await ref.read(lookupRepositoryProvider).resolveLink(path);
-      if (!mounted) return;
-      if (target.kind == RecordKind.ticket || target.kind == RecordKind.document || target.kind == RecordKind.review) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('That code is not on equipment or a position. Scan the one the ticket is about.')));
-        return;
-      }
-      context.push('/report/${target.recordUid ?? target.uid}');
-    } on Problem catch (p) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(p.message)));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +49,7 @@ class _TicketListScreenState extends ConsumerState<TicketListScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('tickets-new'),
         heroTag: 'tickets-new', // the tabs stay mounted together: each its own hero
-        onPressed: _newTicket,
+        onPressed: () => startReport(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('New ticket'),
       ),

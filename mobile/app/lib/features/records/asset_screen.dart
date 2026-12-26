@@ -136,14 +136,8 @@ class _AssetScreenState extends ConsumerState<AssetScreen> with TickerProviderSt
                 Tab(key: Key('asset-tab-history'), text: 'History'),
               ]),
       ),
-      floatingActionButton: r.value == null
-          ? null
-          : FloatingActionButton.extended(
-              key: const Key('asset-report'),
-              onPressed: () => context.push('/report/$uid'),
-              icon: const Icon(Icons.report_problem_outlined),
-              label: const Text('Report a problem'),
-            ),
+      // In a bar of their own, not floating over the text: what is done about a record, always under the thumb.
+      bottomNavigationBar: r.value == null ? null : _RecordActions(r.value!),
       body: r.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(assetDetailProvider(uid))),
@@ -155,6 +149,51 @@ class _AssetScreenState extends ConsumerState<AssetScreen> with TickerProviderSt
       ),
     );
   }
+}
+
+/// What is done about a record: report a problem with it, dictate work done on it, ask about it.
+class _RecordActions extends ConsumerWidget {
+  const _RecordActions(this.a);
+
+  final AssetDetail a;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Material(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: Row(children: [
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('asset-report'),
+                  onPressed: () => context.push('/report/${a.uid}'),
+                  icon: const Icon(Icons.report_problem_outlined),
+                  label: const Text('Report a problem'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                key: const Key('asset-capture'),
+                tooltip: 'Dictate a fault, or work done',
+                onPressed: () => context.push(Uri(path: '/capture', queryParameters: {
+                  'asset': a.uid,
+                  'label': [a.key, a.name].where((x) => x.isNotEmpty).join(' — '),
+                }).toString()),
+                icon: const Icon(Icons.mic),
+              ),
+              const SizedBox(width: 4),
+              IconButton.filledTonal(
+                key: const Key('asset-ask'),
+                tooltip: 'Ask ARGUS about it',
+                onPressed: () => askAbout(context, ref, a.uid),
+                icon: const Icon(Icons.smart_toy_outlined),
+              ),
+            ]),
+          ),
+        ),
+      );
 }
 
 /// Ask ARGUS about a record: Ask, with the record as its context — named there only once loaded from this
@@ -236,7 +275,7 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
             onRefresh: widget.onRefresh,
             child: ListView(
               key: Key(id == 'overview' ? 'asset-body-list' : 'asset-$id-list'),
-              padding: const EdgeInsets.only(bottom: 96),
+              padding: const EdgeInsets.only(bottom: 24),
               children: children,
             ),
           ),
@@ -280,9 +319,37 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
           ),
         ]),
       ),
-      LocationSection(uid: a.uid),
-      // A rack: its elevation; a unit: the rack it is mounted in, and where.
-      RackOfTile(uid: a.uid, isRack: a.type.toLowerCase().contains('rack') || a.typePath.contains('Rack')),
+      SectionHeader('Open tickets', trailing: '${openTickets.length} of ${a.tickets.length}'),
+      if (openTickets.isEmpty) const ListTile(title: Text('No open tickets.')),
+      for (final t in openTickets)
+        ListTile(
+          leading: const Icon(Icons.confirmation_number_outlined),
+          title: Text(t.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text([t.state, if (t.priority != null) t.priority].join(' · ')),
+          onTap: () => context.push('/ticket/${t.uid}'),
+        ),
+      SectionHeader('Documents', trailing: '${a.documents.length}'),
+      if (a.documents.isEmpty) const ListTile(title: Text('No documents apply.')),
+      for (final d in a.documents)
+        ListTile(
+          leading: Icon(d.reviewOverdue ? Icons.warning_amber : Icons.description_outlined,
+              color: d.reviewOverdue ? theme.colorScheme.error : null),
+          title: Text(keyed(ref.watch(showKeysProvider), d.code, [d.title]), maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text([d.state ?? 'no revision', if (d.reviewOverdue) 'review overdue'].join(' · ')),
+          onTap: () => context.push('/document/${d.uid}'),
+        ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('asset-write-document'),
+            onPressed: () => context.push('/documents/new?asset=${a.uid}'),
+            icon: const Icon(Icons.note_add_outlined),
+            label: const Text('Write a document about it'),
+          ),
+        ),
+      ),
       SectionHeader(a.isPosition ? 'Installed here now' : 'Installed at now'),
       if (current.isEmpty)
         ListTile(
@@ -304,64 +371,9 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
             ),
           ),
         ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.tonalIcon(
-            key: const Key('asset-capture'),
-            onPressed: () => context.push(Uri(path: '/capture', queryParameters: {
-              'asset': a.uid,
-              'label': [a.key, a.name].where((x) => x.isNotEmpty).join(' — '),
-            }).toString()),
-            icon: const Icon(Icons.mic),
-            label: const Text('Capture by voice: a fault, or work done'),
-          ),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('asset-write-document'),
-            onPressed: () => context.push('/documents/new?asset=${a.uid}'),
-            icon: const Icon(Icons.note_add_outlined),
-            label: const Text('Write a document about it'),
-          ),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('asset-ask'),
-            onPressed: () => askAbout(context, ref, a.uid),
-            icon: const Icon(Icons.smart_toy_outlined),
-            label: const Text('Ask ARGUS about it'),
-          ),
-        ),
-      ),
-      SectionHeader('Open tickets', trailing: '${openTickets.length} of ${a.tickets.length}'),
-      if (openTickets.isEmpty) const ListTile(title: Text('No open tickets.')),
-      for (final t in openTickets)
-        ListTile(
-          leading: const Icon(Icons.confirmation_number_outlined),
-          title: Text(t.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text([t.state, if (t.priority != null) t.priority].join(' · ')),
-          onTap: () => context.push('/ticket/${t.uid}'),
-        ),
-      SectionHeader('Documents', trailing: '${a.documents.length}'),
-      if (a.documents.isEmpty) const ListTile(title: Text('No documents apply.')),
-      for (final d in a.documents)
-        ListTile(
-          leading: Icon(d.reviewOverdue ? Icons.warning_amber : Icons.description_outlined,
-              color: d.reviewOverdue ? theme.colorScheme.error : null),
-          title: Text(keyed(ref.watch(showKeysProvider), d.code, [d.title]), maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text([d.state ?? 'no revision', if (d.reviewOverdue) 'review overdue'].join(' · ')),
-          onTap: () => context.push('/document/${d.uid}'),
-        ),
+      LocationSection(uid: a.uid),
+      // A rack: its elevation; a unit: the rack it is mounted in, and where.
+      RackOfTile(uid: a.uid, isRack: a.type.toLowerCase().contains('rack') || a.typePath.contains('Rack')),
       ]),
       tab('technical', [
       _Labels(asset: a),

@@ -6,6 +6,8 @@ import { assetsApi, intakeApi, schemasApi, type AssistResult } from "../../api/c
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { AttributeFields, empty } from "../../components/AttributeFields";
 import { finalFor, GuidedEntry } from "../../components/GuidedEntry";
+import { FormActions } from "../../components/FormActions";
+import { AiMark, wroteIt } from "../../components/AiMark";
 import { emptyAddress, emptyPort, fromProposals, macLooksRight, NETWORK_KEYS, NetworkPanel, NetworkPortSection } from "../../components/NetworkPortSection";
 import { portBody, ProposedPorts, type PortChoice } from "../../components/ProposedPorts";
 import { portsFromModel, valuesFromModel } from "../../lib/modelPorts";
@@ -70,6 +72,8 @@ export function AssetForm() {
   const [browsing, setBrowsing] = useState(false);
   const currentWorkspaceId = useCurrentWorkspaceId();
   const draft = { uid: uid ?? null, schema_uid: schemaUid, name, key, attributes };
+  /** What the assistant filled in: marked on each field until it is changed. */
+  const [written, setWritten] = useState<Record<string, unknown>>({});
 
   /** Values from the checklist or the assistant, by field name. */
   const apply = (values: Record<string, unknown>) => {
@@ -254,11 +258,8 @@ export function AssetForm() {
         {isEditing ? tr("Edit asset") : tr("New asset")}
       </h1>
       {!isEditing && (
-        <p className="mt-1 text-sm text-slate-500">
-          {tr("Describe it or photograph its nameplate, and the form fills itself; the checklist keeps the entry correct.")}
-        </p>
+        <div className="mt-4"><GuidedEntry kind="asset" part="describe" draft={draft} onApply={apply} onAssist={setAssisted} onFilled={setWritten} /></div>
       )}
-
       <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div>
       <form
@@ -270,7 +271,7 @@ export function AssetForm() {
       >
         <div>
           <div className="flex items-baseline justify-between">
-            <label className="block text-sm font-medium text-slate-700">{tr("Type")}</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Type")}<AiMark on={wroteIt(written, "schema_uid", schemaUid)} /></label>
             {!isEditing && (
               <button
                 type="button"
@@ -319,7 +320,7 @@ export function AssetForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">{tr("Name")}</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Name")}<AiMark on={wroteIt(written, "name", name)} /></label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -373,7 +374,7 @@ export function AssetForm() {
             <div className="mt-2 rounded border border-slate-200 p-3">
               <AttributeFields attrs={oneVendorField(attrDefs, attributes, "form")
                                        .filter((a) => !(NETWORK_KEYS as readonly string[]).includes(a.key ?? a.name))}
-                               values={attributes} onChange={(k, v) => {
+                               values={attributes} written={written} onChange={(k, v) => {
                 setAttributes((prev) => ({ ...prev, [k]: v }));
               }} />
               {fromModel && fromModel.fields.length > 0 && !empty(attributes.product_model) && (
@@ -407,7 +408,7 @@ export function AssetForm() {
                          onToggle={(i, on) => setPorts((all) => all.map((p, j) => (j === i ? { ...p, on } : p)))} />
         )}
 
-        <div className="-mx-2 border-t border-slate-200 bg-white/95 px-2 py-2 backdrop-blur sm:sticky sm:bottom-0 sm:z-10" data-form-actions="">
+        <FormActions>
         <button
           type="submit"
           disabled={saveMutation.isPending || !schemaUid || (unitNet ? !macLooksRight(netValue("mac"))
@@ -416,14 +417,14 @@ export function AssetForm() {
         >
           {saveMutation.isPending ? tr("Saving…") : tr("Save asset")}
         </button>
-        </div>
+        </FormActions>
         {saveMutation.isError && (
           <p className="text-sm text-red-600">{(saveMutation.error as Error).message}</p>
         )}
       </form>
       </div>
       <aside className="lg:sticky lg:top-4 lg:self-start">
-        <GuidedEntry kind="asset" draft={draft} onApply={apply} onAssist={setAssisted} />
+        <GuidedEntry kind="asset" part={isEditing ? "both" : "checklist"} draft={draft} onApply={apply} onAssist={setAssisted} onFilled={setWritten} />
       </aside>
       </div>
     </div>

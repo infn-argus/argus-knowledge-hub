@@ -17,7 +17,7 @@ import '../../widgets/photo_text.dart';
 
 const _draftPrefix = 'capture.draft.';
 
-/// Capture by voice: say what happened or what you will do; the assistant proposes a **ticket** or an
+/// Dictate: say what happened or what you will do; the assistant proposes a **ticket** or an
 /// **activity**, you correct it, and only your confirmation creates it (backend services/capture.py).
 ///
 /// The phone turns speech into text; only the text goes to ARGUS, and no audio is kept. Without the assistant
@@ -308,7 +308,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     final theme = Theme.of(context);
     final p = _proposal;
     return Scaffold(
-      appBar: AppBar(title: const Text('Capture by voice')),
+      appBar: AppBar(title: const Text('Dictate')),
       body: ListView(key: const Key('capture-list'), padding: const EdgeInsets.all(16), children: [
         if (_created != null) ..._createdView(context) else ...[
           NoticeBar(

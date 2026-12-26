@@ -15,15 +15,17 @@ import {
 } from "../api/client";
 import { handRackPhoto, speaksOfRack } from "../lib/rackPhoto";
 import { AiWorking } from "./AiOrb";
-import { builtIn, locale, msg, tr, word, Tr } from "../i18n";
+import { builtIn, locale, msg, tr, trn, word, Tr } from "../i18n";
 
 /** Guided entry (asset-model-revision §23): a checklist that keeps an entry
  * correct, and an assistant that fills the form from a description.
  *
  * The checklist needs no model: it runs as the person types and says what is
- * missing, what already exists, and what to answer next. The assistant only
- * suggests. Each suggestion shows where it was read and how sure the reading
- * is, and nothing reaches the form until the person uses it. */
+ * missing, what already exists, and what to answer next. The assistant fills
+ * the fields still empty with what it read surely, and the form marks them
+ * (AiMark) until the person changes them; what it is unsure of, or what differs
+ * from what the person wrote, is only suggested. Each reading shows where it
+ * was read. Nothing is saved until the person saves. */
 
 type Draft = Record<string, unknown>;
 
@@ -92,6 +94,10 @@ export function finalFor(result: AssistResult | null, draft: Draft): Draft {
   return out;
 }
 
+/** A reading worth filling in without asking: the person's own words, a text written for them, or one it can point to and
+ *  is fairly sure of. */
+export const sure = (s: IntakeSuggestion) => (s.confidence === null || s.confidence >= 0.5) && (s.grounded || s.method === "person" || s.method === "draft");
+
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
   useEffect(() => {
@@ -107,7 +113,9 @@ export function GuidedEntry({
   onApply,
   onAssist,
   onSource,
+  onFilled,
   describeHint,
+  part = "both",
 }: {
   kind: IntakeKind;
   draft: Draft;
@@ -118,6 +126,10 @@ export function GuidedEntry({
   /** For a document: the file it starts from (null when removed), for the form to attach as its source. */
   onSource?: (file: File | null) => void;
   describeHint?: string;
+  /** What the assistant put in the fields by itself, for the form to mark. */
+  onFilled?: (values: Draft) => void;
+  /** The description goes above a new record's form, the checklist beside it: one part each. */
+  part?: "both" | "describe" | "checklist";
 }) {
   const status = useQuery({ queryKey: ["ai-status"], queryFn: aiApi.status, staleTime: 60_000 });
   const ai = status.data;
@@ -168,6 +180,8 @@ export function GuidedEntry({
       if (autoFill.current) {
         autoFill.current = false;
         fillEmpty(r, Object.keys(r.fields).filter((f) => f !== "body_markdown"));
+      } else if (kind !== "document") {
+        onFilled?.(fillEmpty(r, Object.keys(r.fields).filter((f) => sure(r.fields[f]))));
       }
     },
   });
@@ -182,6 +196,16 @@ export function GuidedEntry({
     }
     onApply(values);
     setUsed((prev) => new Set([...prev, ...Object.keys(values)]));
+    return values;
+  };
+
+  /** Empties what was filled in, where it is still what was filled in. */
+  const undo = () => {
+    if (!result) return;
+    const back: Draft = {};
+    for (const f of used) if (JSON.stringify(valueOf(draft, f)) === JSON.stringify(result.fields[f]?.value)) back[f] = f === "asset_uid" ? null : "";
+    onApply(back);
+    setUsed(new Set());
   };
 
   /** What the document starts from: the file's text, or what was pasted. */
@@ -249,6 +273,8 @@ export function GuidedEntry({
 
   const g = guide.data;
   const suggestions = Object.entries(result?.fields ?? {});
+  const filled = suggestions.filter(([f]) => used.has(f));
+  const left = suggestions.filter(([f]) => !used.has(f));
 
   // A photo of a rack: its units are surveyed in the rack builder, which also makes the rack itself.
   const stagedPhoto = staged?.type.startsWith("image/") ? staged : null;
@@ -263,11 +289,56 @@ export function GuidedEntry({
     onError: (e) => setRackProblem(censusProblem(e)),
   });
 
+  const readings = (list: [string, IntakeSuggestion][]) => (
+                <ul className="divide-y divide-slate-100 rounded border border-slate-200 bg-white text-xs">
+                  {list.map(([f, s]) => (
+                    <li key={f} className="flex items-start gap-2 px-2 py-1.5">
+                      <div className="min-w-0 flex-1">
+                        <div>
+                          <span className="text-slate-500">{fieldName(f)}: </span>
+                          <span className="font-medium text-slate-900">{shown(s)}</span>
+                          {s.method === "person" && <span className="ml-1 text-[10px] text-slate-400">{tr("your words")}</span>}
+                          {s.method === "draft" && <span className="ml-1 text-[10px] text-slate-400">{tr("written for you — edit it")}</span>}
+                          {s.confidence !== null && (
+                            <span
+                              className={`ml-1 rounded px-1 text-[10px] ${
+                                s.confidence >= 0.8
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : s.confidence >= 0.5
+                                    ? "bg-amber-50 text-amber-700"
+                                    : "bg-slate-100 text-slate-500"
+                              }`}
+                            >
+                              {Math.round(s.confidence * 100)}%
+                            </span>
+                          )}
+                        </div>
+                        {s.evidence && (
+                          <div className="truncate text-[11px] text-slate-500">
+                            {s.grounded ? tr("from “{evidence}”", { evidence: s.evidence }) : tr("could not point to where it read this — check it")}
+                          </div>
+                        )}
+                        {!s.evidence && !s.grounded && (
+                          <div className="text-[11px] text-slate-500">{tr("no evidence given — check it")}</div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => use([f])}
+                        className="shrink-0 rounded border border-slate-300 px-2 py-0.5 text-[11px] hover:bg-slate-50"
+                      >
+                        {used.has(f) ? tr("Used") : tr("Use")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+  );
+
   return (
     <div className="space-y-4">
-      <section className="rounded-lg border border-slate-200 bg-white p-3">
+      {part !== "checklist" && <section className={`rounded-lg border bg-white ${part === "describe" ? "border-indigo-200 p-4 shadow-sm" : "border-slate-200 p-3"}`}>
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-800">{tr("Describe it")}</h2>
+          <h2 className={`font-semibold text-slate-800 ${part === "describe" ? "text-base" : "text-sm"}`}>{tr("Describe it")}</h2>
           {!canAssist && status.isSuccess && (
             <span className="text-[11px] text-slate-400" title={ai?.reason ?? undefined}>
               {tr("assistant unavailable — the checklist still works")}
@@ -428,7 +499,7 @@ export function GuidedEntry({
                   setRackProblem(null);
                 }}
               />
-              <span className="text-[11px] text-slate-400">{tr("suggestions only — you decide what is saved")}</span>
+              <span className="text-[11px] text-slate-400">{tr("nothing is saved until you save")}</span>
             </div>
             <AiWorking active={assist.isPending} state="reading" className="mt-2" testid="guided-orb"
                        label={staged ? (text.trim() ? tr("Reading {name} with your description", { name: staged.name }) : tr("Reading {name}", { name: staged.name }))
@@ -485,61 +556,33 @@ export function GuidedEntry({
                 {tr("{redacted} password or key removed before anything was sent.", { redacted: result.redacted })}
               </p>
             )}
-            {suggestions.length > 0 && (
+            {filled.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-violet-200 bg-violet-50 px-2 py-1.5 text-xs text-violet-950" role="status">
+                <span>{trn(filled.length, "{n} field filled in: {fields}. Check it, change what is wrong, then save.",
+                  "{n} fields filled in: {fields}. Check them, change what is wrong, then save.", { fields: filled.map(([f]) => fieldName(f)).join(", ") })}</span>
+                <button type="button" onClick={undo} className="text-violet-800 underline">{tr("Undo")}</button>
+              </div>
+            )}
+            {left.length > 0 && (
               <>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-slate-700">{tr("Suggested")}</p>
-                  <button
+                  <p className="text-xs font-medium text-slate-700">{kind === "document" ? tr("Suggested") : tr("Not filled in: less sure, or different from what is there")}</p>
+                  {kind === "document" && <button
                     type="button"
-                    onClick={() => use(suggestions.map(([f]) => f))}
+                    onClick={() => use(left.map(([f]) => f))}
                     className="text-xs text-indigo-700 hover:underline"
                   >
                     {tr("Use all in empty fields")}
-                  </button>
+                  </button>}
                 </div>
-                <ul className="divide-y divide-slate-100 rounded border border-slate-200 text-xs">
-                  {suggestions.map(([f, s]) => (
-                    <li key={f} className="flex items-start gap-2 px-2 py-1.5">
-                      <div className="min-w-0 flex-1">
-                        <div>
-                          <span className="text-slate-500">{fieldName(f)}: </span>
-                          <span className="font-medium text-slate-900">{shown(s)}</span>
-                          {s.method === "person" && <span className="ml-1 text-[10px] text-slate-400">{tr("your words")}</span>}
-                          {s.method === "draft" && <span className="ml-1 text-[10px] text-slate-400">{tr("written for you — edit it")}</span>}
-                          {s.confidence !== null && (
-                            <span
-                              className={`ml-1 rounded px-1 text-[10px] ${
-                                s.confidence >= 0.8
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : s.confidence >= 0.5
-                                    ? "bg-amber-50 text-amber-700"
-                                    : "bg-slate-100 text-slate-500"
-                              }`}
-                            >
-                              {Math.round(s.confidence * 100)}%
-                            </span>
-                          )}
-                        </div>
-                        {s.evidence && (
-                          <div className="truncate text-[11px] text-slate-500">
-                            {s.grounded ? tr("from “{evidence}”", { evidence: s.evidence }) : tr("could not point to where it read this — check it")}
-                          </div>
-                        )}
-                        {!s.evidence && !s.grounded && (
-                          <div className="text-[11px] text-slate-500">{tr("no evidence given — check it")}</div>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => use([f])}
-                        className="shrink-0 rounded border border-slate-300 px-2 py-0.5 text-[11px] hover:bg-slate-50"
-                      >
-                        {used.has(f) ? tr("Used") : tr("Use")}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                {readings(left)}
               </>
+            )}
+            {filled.length > 0 && (
+              <details className="text-xs text-slate-600">
+                <summary className="cursor-pointer">{tr("Where each was read")}</summary>
+                <div className="mt-1">{readings(filled)}</div>
+              </details>
             )}
             {result.hypotheses.length > 0 && (
               <div className="rounded border border-violet-200 bg-violet-50 px-2 py-1.5 text-xs text-violet-900">
@@ -573,9 +616,9 @@ export function GuidedEntry({
             )}
           </div>
         )}
-      </section>
+      </section>}
 
-      <section className="rounded-lg border border-slate-200 bg-white p-3">
+      {part !== "describe" && <section className="rounded-lg border border-slate-200 bg-white p-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-800">{tr("Checklist")}</h2>
           {g && (
@@ -663,7 +706,7 @@ export function GuidedEntry({
             </ul>
           </>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

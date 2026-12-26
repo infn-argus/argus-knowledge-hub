@@ -1,4 +1,6 @@
-vi.mock("../components/assets/AssetPreviewActions", () => ({AssetPreviewActions:()=>null}));
+vi.mock("../components/assets/AssetPreviewWhere", () => ({AssetPreviewWhere:()=>null}));
+vi.mock("../components/assets/AssetMenu", () => ({AssetMenu:()=>null}));
+vi.mock("../components/FollowButton", () => ({FollowButton:()=>null}));
 vi.mock("../components/assets/AssetActivity", () => ({AssetActivity:()=>null}));
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -21,7 +23,7 @@ describe("asset results and preview", () => {
     expect(within(preview).getByRole("heading", {name:"10.0.0.1"})).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation", {name:"Asset results"})).getByRole("button", {name:/Camera two/}));
     expect(within(preview).getByRole("heading", {name:"Camera two"})).toBeInTheDocument();
-    expect(within(preview).getByRole("link", {name:"Full record"})).toHaveAttribute("href", "/assets/b");
+    expect(within(preview).getByRole("link", {name:"Open its page"})).toHaveAttribute("href", "/assets/b");
     rerender(view("new category"));
     expect(within(preview).getByRole("heading", {name:"10.0.0.1"})).toBeInTheDocument();
   });

@@ -1,11 +1,10 @@
 import { PdfFileIcon } from "../../components/PdfFileName";
 import { isPdfFile } from "../../lib/pdfFile";
-import { ask, notify } from "../../lib/dialogs";
 import { OwnerBadge } from "../../components/OwnerBadge";
 import { SuggestFromFile } from "../../components/SuggestFromFile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   ApiError,
   assetSubresourcesApi,
@@ -24,25 +23,24 @@ import { ImageSlot } from "../../components/ImageSlot";
 import { isScannableType, LabelCode, printLabel } from "../../components/LabelCode";
 import { LabelScanner } from "../../components/LabelScanner";
 import { RelationGraph } from "../../components/RelationGraph";
-import { TransferItemAction } from "../../components/TransferItemAction";
-import { effectiveAttributes, inheritedKeys, oneVendorField } from "../../lib/schemaAttributes";
+import { effectiveAttributes, oneVendorField } from "../../lib/schemaAttributes";
 import { empty } from "../../components/AttributeFields";
 import { ModelComponents } from "../../components/ModelComponents";
 import { assetDisplayName } from "../../lib/assetPresentation";
 import { AssetContextPanel } from "../../components/hub/ContextPanels";
 import { SemanticRelated } from "../../components/SemanticRelated";
-import { LocationCard } from "../../components/LocationCard";
+import { WhereCard } from "../../components/WhereCard";
+import { AssetMenu } from "../../components/assets/AssetMenu";
+import { useWriter } from "../../api/useWriter";
 import { useRights } from "../../lib/permissions";
 import { AssetSharing } from "../../components/AssetSharing";
-import { IndoorCard } from "../../components/IndoorCard";
 import { SizeCard } from "../../components/SizeCard";
 import { RackCard } from "../../components/RackCard";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { openInWorkspace } from "../../api/session";
-import { ExportMenu } from "../../components/ExportMenu";
 import { FollowButton } from "../../components/FollowButton";
 import { useShowKeys } from "../../api/displayPrefs";
-import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
+import { Tr, builtIn, locale, tr, word } from "../../i18n";
 
 /** The records a relation's target text names: the list's label exactly, else a key or a name exactly (any case),
  *  else the one whose label holds the text. Several or none: the person picks from the list. */
@@ -71,6 +69,9 @@ function SectionCard({ title, children, action }: { title: string; children: Rea
   );
 }
 
+/** What can be added to a record from the row under its summary. */
+type Adding = "comment" | "attachment" | "relation" | "label" | "details";
+
 async function downloadAttachment(uid: string, filename: string) {
   const url = await attachmentsApi.fetchBlobUrl(uid);
   const a = document.createElement("a");
@@ -88,10 +89,13 @@ export function AssetDetail() {
   const showKeys = useShowKeys();
   const { uid } = useParams<{ uid: string }>();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [commentText, setCommentText] = useState("");
-  const [commentAuthor, setCommentAuthor] = useState("web-user");
+  const writer = useWriter();
+  const [commentAuthor, setCommentAuthor] = useState("");
+  // What is being added: a relation, a file, a label, a comment or details from a file have no box until there is one,
+  // or until it is asked for ("Add", under the summary).
+  const [adding, setAdding] = useState<Adding | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
   const [relationTarget, setRelationTarget] = useState("");
   const [relationType, setRelationType] = useState("");
@@ -153,14 +157,8 @@ export function AssetDetail() {
     enabled: !!asset.data && mine,
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: () => assetsApi.delete(uid!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assets"] });
-      navigate("/assets/search");
-    },
-    onError: () => notify(tr("Delete failed."), "error"),
-  });
+  // What SemanticRelated reads: with nothing found there is no box.
+  const related = useQuery({ queryKey: ["semantic", "asset", uid], queryFn: () => graphApi.semantic("asset", uid!), enabled: !!uid, staleTime: 60_000 });
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => attachmentsApi.upload(uid!, file),
@@ -191,9 +189,10 @@ export function AssetDetail() {
     onSuccess: invalidateAvatar,
   });
   const addCommentMutation = useMutation({
-    mutationFn: () => assetSubresourcesApi.addComment(uid!, commentAuthor, commentText),
+    mutationFn: () => assetSubresourcesApi.addComment(uid!, writer.name || commentAuthor.trim() || "web-user", commentText),
     onSuccess: () => {
       setCommentText("");
+      setAdding(null);
       queryClient.invalidateQueries({ queryKey: ["asset-comments", uid] });
     },
   });
@@ -204,6 +203,7 @@ export function AssetDetail() {
     onSuccess: () => {
       setRelationTarget("");
       setRelationTargetText("");
+      setAdding(null);
       queryClient.invalidateQueries({ queryKey: ["relations"] });
       queryClient.invalidateQueries({ queryKey: ["assets", uid] });
     },
@@ -221,6 +221,7 @@ export function AssetDetail() {
       }),
     onSuccess: () => {
       setLabelValue("");
+      setAdding(null);
       queryClient.invalidateQueries({ queryKey: ["asset-labels", uid] });
     },
   });
@@ -236,7 +237,6 @@ export function AssetDetail() {
   const type = mine ? schema.data : theirType.data?.[0];
   const allAttrDefs = effectiveAttributes(type, mine ? allSchemas.data : theirType.data);
   const attrDefs = oneVendorField(allAttrDefs, a.attributes, "page");
-  const inherited = inheritedKeys(type, allAttrDefs);
   // Only what has a value; the type's other fields one click away (a Switch need not list PBS segments).
   const filledDefs = attrDefs.filter((d) => !empty(a.attributes[d.key ?? d.name]));
   const assetName = (id: string) => allAssets.data?.find((x) => x.uid === id)?.name ?? id;
@@ -308,47 +308,41 @@ export function AssetDetail() {
           >
             {tr("Edit")}
           </Link>}
-          <ExportMenu kind="asset" uid={a.uid}
-                      className="rounded border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50" />
-          {(mine || a.is_global) && <TransferItemAction kind="asset" uid={a.uid} />}
-          {mine && <button
-            onClick={async () => {
-              // Say what hangs on it first: a ticket loses its subject, a procedure the thing it describes.
-              let hangs = "";
-              try {
-                const d = await assetsApi.dependents(a.uid);
-                const parts = [
-                  d.tickets ? trn(d.tickets, "{n} ticket ({open} open) will lose their object", "{n} tickets ({open} open) will lose their object", { open: d.open_tickets }) : "",
-                  d.documents ? trn(d.documents, "{n} document link will be removed", "{n} document links will be removed") : "",
-                  d.relations ? trn(d.relations, "{n} relation will go with it", "{n} relations will go with it") : "",
-                ].filter(Boolean);
-                if (parts.length) hangs = `\n\n${parts.join("; ")}.`;
-              } catch { /* the question is still asked, without the counts */ }
-              if (await ask(tr("Delete object \"{name}\"? This cannot be undone.", { name: a.name }) + hangs, { danger: true })) deleteMutation.mutate();
-            }}
-            disabled={deleteMutation.isPending}
-            className="rounded border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
-          >
-            {tr("Delete")}
-          </button>}
+          <AssetMenu asset={a} mine={mine} />
         </div>
       </div>
 
       <AssetContextPanel assetUid={a.uid} />
 
-      {/* Closed until wanted: open, it pushed the record's own attributes below the fold. */}
-      {mine && <details className="group mt-6 rounded-lg border border-slate-200 bg-white" data-testid="complete-from-file">
-        <summary className="cursor-pointer list-none px-4 py-3 text-sm">
-          <span className="font-medium text-slate-900">{tr("Complete from a file")}</span>
-          <span className="ml-2 text-slate-500">{tr("a datasheet, a nameplate photo or a note")}</span>
-          <span className="float-right text-slate-400 group-open:rotate-90">›</span>
-        </summary>
-        <div className="border-t border-slate-100 p-2">
-          <SuggestFromFile assetUid={a.uid} />
+      {/* What it does not have yet, one click away instead of an empty box each. */}
+      {mine && (
+        <div role="group" aria-label={tr("Add to this record")} className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-slate-500">{tr("Add")}</span>
+          {([["comment", tr("Comment")], ["attachment", tr("File or photo")], ["relation", tr("Relation")], ["label", tr("Label")],
+             ["details", tr("Details from a file")]] as [Adding, string][]).map(([k, name]) => (
+            <button key={k} type="button" aria-pressed={adding === k} onClick={() => (k === "attachment" ? fileInputRef.current?.click() : setAdding(adding === k ? null : k))}
+                    className={`rounded-full border px-3 py-1 text-xs ${adding === k ? "border-indigo-300 bg-indigo-50 text-indigo-800" : "border-slate-300 text-slate-700 hover:bg-slate-50"}`}>
+              + {name}</button>
+          ))}
         </div>
-      </details>}
+      )}
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) uploadMutation.mutate(file);
+          e.target.value = "";
+        }}
+      />
+      {uploadMutation.isPending && <p role="status" className="mt-2 text-sm text-slate-500">{tr("Uploading…")}</p>}
+      {uploadMutation.isError && <p role="alert" className="mt-2 text-sm text-red-600">{(uploadMutation.error as Error).message}</p>}
+      {mine && adding === "details" && <div className="mt-4" data-testid="complete-from-file"><SuggestFromFile assetUid={a.uid} /></div>}
 
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        {/* Two columns of their own height: what it is and what was said of it; where it is and what is around it. */}
+        <div className="min-w-0 space-y-4">
         <SectionCard title={tr("Attributes")}>
           {attrDefs.length === 0 ? (
             <p className="text-sm text-slate-400">{schema.isLoading || theirType.isLoading ? tr("Loading…") : tr("This schema has no attributes defined.")}</p>
@@ -362,11 +356,6 @@ export function AssetDetail() {
                 <div key={attr.id ?? attr.name} className={long ? "space-y-1" : "flex justify-between gap-4"}>
                   <dt className="text-slate-500">
                     {builtIn(attr.name)}
-                    {inherited.has(attr.key ?? attr.name) && (
-                      <span className="ml-1 text-[10px] uppercase tracking-wide text-slate-400">
-                        {tr("inherited")}
-                      </span>
-                    )}
                   </dt>
                   <dd className={long ? "text-slate-900" : "text-right text-slate-900"}>
                     {attr.key === "components" ? (
@@ -394,7 +383,7 @@ export function AssetDetail() {
           )}
         </SectionCard>
 
-        <SectionCard
+        {(outbound.length > 0 || inbound.length > 0 || adding === "relation") && <SectionCard
           title={tr("Relations")}
           action={
             (outbound.length > 0 || inbound.length > 0) && (
@@ -408,14 +397,14 @@ export function AssetDetail() {
           }
         >
           <div className="space-y-3 text-sm">
-            <RelationList title={tr("Outbound")} relations={outbound}
+            {outbound.length > 0 && <RelationList title={tr("Outbound")} relations={outbound}
                           other={(r) => r.to_asset_uid} name={assetName} outbound
-                          onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />
-            <RelationList title={tr("Inbound")} relations={inbound}
+                          onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />}
+            {inbound.length > 0 && <RelationList title={tr("Inbound")} relations={inbound}
                           other={(r) => r.from_asset_uid} name={assetName} outbound={false}
-                          onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />
+                          onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />}
           </div>
-          {mine && <form
+          {mine && adding === "relation" && <form
             onSubmit={(e) => {
               e.preventDefault();
               if (!relationType.trim()) { setRelationProblem(tr("Say which relation (e.g. part of, powers, located in).")); return; }
@@ -465,29 +454,9 @@ export function AssetDetail() {
               {tr("“{relationType}” is not a relation ARGUS knows the meaning of: it is kept as a plain link and does not count in impact or root-cause analysis. Pick one from the list for that.", { relationType: relationType.trim() })}
             </p>
           )}
-        </SectionCard>
+        </SectionCard>}
 
-        <SectionCard
-          title={tr("Attachments")}
-          action={
-            mine && <button
-              onClick={() => fileInputRef.current?.click()}
-              className="text-xs text-slate-600 hover:text-slate-900"
-            >
-              {tr("+ Upload")}
-            </button>
-          }
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) uploadMutation.mutate(file);
-              e.target.value = "";
-            }}
-          />
+        {visibleAttachments.length > 0 && <SectionCard title={tr("Attachments")}>
           <ul className="space-y-2 text-sm">
             {visibleAttachments.map((att) => {
               const isImage = (att.mime_type ?? "").startsWith("image/");
@@ -537,13 +506,10 @@ export function AssetDetail() {
                 </li>
               );
             })}
-            {visibleAttachments.length === 0 && (
-              <p className="text-slate-400">{tr("No attachments.")}</p>
-            )}
           </ul>
-        </SectionCard>
+        </SectionCard>}
 
-        {mine && <SectionCard title={tr("Labels")}>
+        {mine && (!!labels.data?.length || adding === "label") && <SectionCard title={tr("Labels")}>
           <ul className="space-y-3 text-sm">
             {labels.data?.map((l) => (
               <li key={l.uid} className="flex items-start gap-3">
@@ -576,14 +542,13 @@ export function AssetDetail() {
                 </span>
               </li>
             ))}
-            {labels.data?.length === 0 && <p className="text-slate-400">{tr("No labels yet.")}</p>}
           </ul>
           {addLabelMutation.isError && (
             <p className="mt-2 text-xs text-red-600">
               {(addLabelMutation.error as ApiError)?.detail ?? tr("Could not add this label.")}
             </p>
           )}
-          <form
+          {adding === "label" && <form
             onSubmit={(e) => {
               e.preventDefault();
               if (labelValue.trim()) addLabelMutation.mutate();
@@ -634,36 +599,10 @@ export function AssetDetail() {
             >
               {tr("Add")}
             </button>
-          </form>
+          </form>}
         </SectionCard>}
 
-        <LocationCard uid={a.uid} editable={a.workspace_id === currentWorkspaceForLocation} />
-        <IndoorCard uid={a.uid} editable={a.workspace_id === currentWorkspaceForLocation} />
-        <SizeCard uid={a.uid} />
-        <RackCard uid={a.uid} type={a.type} />
-        <AssetSharing uid={a.uid} canModify={canShare} />
-
-        <SectionCard title={tr("Related by meaning")}>
-          <SemanticRelated kind="asset" uid={a.uid} />
-        </SectionCard>
-
-        {mine && <SectionCard title={tr("History")}>
-          <ul className="space-y-2 text-sm">
-            {history.data?.map((h) => (
-              <li key={h.uid} className="border-l-2 border-slate-200 pl-2">
-                <p className="text-slate-900">
-                  {word(h.type)} — <span className="text-slate-500">{who(h.author)}</span>
-                </p>
-                <p className="text-xs text-slate-400">
-                  {new Date(h.timestamp).toLocaleString(locale())}
-                </p>
-              </li>
-            ))}
-            {history.data?.length === 0 && <p className="text-slate-400">{tr("No history yet.")}</p>}
-          </ul>
-        </SectionCard>}
-
-        {mine && <SectionCard title={tr("Comments")}>
+        {mine && (!!comments.data?.length || adding === "comment") && <SectionCard title={tr("Comments")}>
           <ul className="space-y-2 text-sm">
             {comments.data?.map((c) => (
               <li key={c.uid}>
@@ -673,7 +612,6 @@ export function AssetDetail() {
                 </p>
               </li>
             ))}
-            {comments.data?.length === 0 && <p className="text-slate-400">{tr("No comments yet.")}</p>}
           </ul>
           <form
             onSubmit={(e) => {
@@ -682,13 +620,14 @@ export function AssetDetail() {
             }}
             className="mt-3 space-y-2"
           >
-            <input
+            {writer.asks && <input
               value={commentAuthor}
               onChange={(e) => setCommentAuthor(e.target.value)}
               className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
               placeholder={tr("Your name")}
-            />
+            />}
             <textarea
+              autoFocus={adding === "comment"}
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               rows={2}
@@ -703,6 +642,35 @@ export function AssetDetail() {
             </button>
           </form>
         </SectionCard>}
+
+        {mine && !!history.data?.length && <SectionCard title={tr("History")}>
+          <ul className="space-y-2 text-sm">
+            {history.data?.map((h) => (
+              <li key={h.uid} className="border-l-2 border-slate-200 pl-2">
+                <p className="text-slate-900">
+                  {word(h.type)} — <span className="text-slate-500">{who(h.author)}</span>
+                </p>
+                <p className="text-xs text-slate-400">
+                  {new Date(h.timestamp).toLocaleString(locale())}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>}
+        </div>
+        <div className="min-w-0 space-y-4">
+        <WhereCard uid={a.uid} type={a.type} editable={a.workspace_id === currentWorkspaceForLocation} />
+
+        {a.type === "Rack" && <RackCard uid={a.uid} />}
+
+        <SizeCard uid={a.uid} />
+
+        <AssetSharing uid={a.uid} canModify={canShare} />
+
+        {!!related.data?.edges.length && <SectionCard title={tr("Related by meaning")}>
+          <SemanticRelated kind="asset" uid={a.uid} />
+        </SectionCard>}
+        </div>
       </div>
     </div>
   );

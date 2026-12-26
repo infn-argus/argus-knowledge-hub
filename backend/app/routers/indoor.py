@@ -403,12 +403,17 @@ def get_indoors(uid: str, workspace_id: str = Depends(require_permission("read")
                 identity=Depends(get_identity), db: Session = Depends(get_db)):
     """Where the record is inside (its place, floor and point on a plan), the places that place is in, its
     history, and — for a place — what is placed in it."""
-    _place(db, uid, workspace_id, grants)
+    asset = _place(db, uid, workspace_id, grants)
     now_ = indoor.current(db, uid)
     may = _viewer(db, identity, workspace_id)
+    said_uid = None if now_ is not None and now_.place_uid else indoor.said_in(db, asset)
+    said = db.get(Asset, said_uid) if said_uid else None
     contents = [{"uid": a.uid, "key": a.key, "name": a.name, "type": a.type, "level_uid": p.level_uid,
                  "plan_uid": p.plan_uid} for a, p in indoor.placed_in(db, uid) if may(a)]
     return {"uid": uid, "placement": indoor.placement_out(db, now_) if now_ else None,
+            # Not placed, but its "Located in", a relation or its rack says where it is: the page says the same.
+            "said_in": {"uid": said.uid, "key": said.key, "name": said.name, "type": said.type}
+                       if said is not None and said.deleted_at is None and said.uid != uid and may(said) else None,
             # Where to show it on a plan: its own point, or the nearest place it is in that has one.
             "spot": indoor.spot(db, uid, may),
             "in": [{"uid": c.uid, "key": c.key, "name": c.name, "type": c.type}

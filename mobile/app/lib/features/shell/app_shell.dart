@@ -168,8 +168,8 @@ class AppDrawer extends ConsumerWidget {
         const Divider(indent: 28, endIndent: 28),
         const _Section('App'),
         _Item('drawer-overview', Icons.insights_outlined, 'Workspace overview', () => open('/overview')),
-        _Item('drawer-acquire', Icons.add_a_photo_outlined, 'Capture and acquire', () => open('/acquire')),
-        _Item('drawer-capture', Icons.mic_none, 'Capture by voice', () => open('/capture')),
+        _Item('drawer-acquire', Icons.add_a_photo_outlined, 'Add something new', () => open('/acquire')),
+        _Item('drawer-capture', Icons.mic_none, 'Dictate', () => open('/capture')),
         _Item('drawer-query', Icons.manage_search, 'Advanced query', () => open('/query')),
         if (hasMap) ...[
           _Item('drawer-map', Icons.map_outlined, 'Map', () => open('/map')),

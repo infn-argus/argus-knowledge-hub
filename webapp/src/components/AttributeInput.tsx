@@ -8,7 +8,7 @@ import { LabelInput } from "./LabelInput";
 import { isLive } from "../lib/liveRecords";
 import { findOption } from "../lib/schemaAttributes";
 import { UserPicker } from "./UserPicker";
-import { builtIn, tr } from "../i18n";
+import { builtIn, msg, tr } from "../i18n";
 
 /** Which kind of record the attribute is being edited on — the vocabulary
  * of an indexed attribute is read per kind, since "Components" on a ticket
@@ -599,8 +599,8 @@ function IndexedMultiInput({
       value={values}
       onChange={onChange}
       suggestions={vocabulary.data ?? []}
-      placeholder={vocabulary.isLoading ? tr("Loading…") : tr("Add {name}…", { name: attribute.name.toLowerCase() })}
-      noun="values"
+      placeholder={vocabulary.isLoading ? tr("Loading…") : tr("Add {name}…", { name: builtIn(attribute.name).toLowerCase() })}
+      noun={msg("values")}
     />
   );
 }

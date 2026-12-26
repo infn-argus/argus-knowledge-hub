@@ -13,6 +13,7 @@ import '../../data/activity_repository.dart' show ActivityItem;
 import '../../widgets/field_action_grid.dart';
 import '../activities/activities_screen.dart';
 import '../shell/section_header.dart' show goToMode;
+import '../tickets/start_report.dart';
 import 'workspace_overview_screen.dart' show CockpitTile, EmptyLine;
 import '../shell/app_shell.dart';
 
@@ -186,10 +187,23 @@ class _Personal extends ConsumerWidget {
         const _PhoneNewsOffer(),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: FilledButton.icon(
+            key: const Key('home-report'),
+            onPressed: () => startReport(context, ref),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            icon: const Icon(Icons.report_problem_outlined),
+            label: const Text('Report a problem'),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           child: FieldActionGrid(children: [
-            FieldAction(key: const Key('home-capture'), icon: Icons.mic, label: 'Capture by voice',
+            FieldAction(key: const Key('home-capture'), icon: Icons.mic, label: 'Dictate',
                 onPressed: () => context.push('/capture')),
-            FieldAction(key: const Key('home-acquire'), icon: Icons.add_a_photo_outlined, label: 'Capture and acquire',
+            FieldAction(key: const Key('home-acquire'), icon: Icons.add_a_photo_outlined, label: 'Add something new',
                 onPressed: () => context.push('/acquire')),
             FieldAction(key: const Key('home-activities'), icon: Icons.event_note_outlined, label: 'Activities',
                 onPressed: () => goToMode(context, '/activities')),

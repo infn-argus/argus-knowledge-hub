@@ -8,7 +8,7 @@ import { isLive } from "../../lib/liveRecords";
 import { KIND_STYLE, LAYER_STYLE, LOSS_LABEL, nodeId, place, bundleEdges, openBundle, STEP, type GEdge, type GNode, type Neighbour } from "../../components/graph/model";
 import { useBranches } from "../../components/graph/useBranches";
 import { DirectionLegend, RelationList } from "../../components/RelationGraph";
-import { Tr, builtIn, tr } from "../../i18n";
+import { Tr, builtIn, tr, trn } from "../../i18n";
 
 /** The knowledge graph, three ways.
  *
@@ -48,8 +48,26 @@ function truncate(text: string, max: number) {
 
 /** The losses an affected object suffers, worst first. */
 function lossOf(losses: Record<string, number>): string {
-  for (const k of ["function", "permit", "control"]) if (losses[k]) return LOSS_LABEL[k];
+  for (const k of WORST_FIRST) if (k in losses) return LOSS_LABEL[k];
   return Object.keys(losses)[0] ?? "";
+}
+
+const LOSS_COUNT: Record<string, (n: number) => string> = {
+  function: (n) => trn(n, "{n} stops working", "{n} stop working"),
+  permit: (n) => trn(n, "{n} loses its permit", "{n} lose their permit"),
+  control: (n) => trn(n, "{n} loses its readout", "{n} lose their readout"),
+  degradation: (n) => trn(n, "{n} works only in part", "{n} work only in part"),
+};
+const WORST_FIRST = ["function", "permit", "control", "degradation"];
+/** How many are affected in each way, each object once, by the worst it suffers: one that both stops and works in part
+ *  was counted twice, and the parts said more than the whole. */
+export function worstLosses(affected: { losses: Record<string, number> }[]): [string, number][] {
+  const n = new Map<string, number>();
+  for (const a of affected) {
+    const worst = WORST_FIRST.find((k) => k in a.losses) ?? Object.keys(a.losses)[0];
+    if (worst) n.set(worst, (n.get(worst) ?? 0) + 1);
+  }
+  return [...n].sort((x, y) => y[1] - x[1]);
 }
 
 /** Impact as a graph: the failed object, then each affected one a column per hop, joined by the last step of
@@ -472,7 +490,8 @@ export function GraphExplorer() {
 
           {mode === "impact" && impact.data && (
             <div className="mb-3 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-900">
-              {Object.keys(impact.data.by_loss).length > 0 ? <Tr text={"If <b/> fails, <b2/> objects are affected: {value}."} values={{ value: Object.entries(impact.data.by_loss).map(([k, v]) => `${v} ${LOSS_LABEL[k] ?? k}`).join(", ") }} tags={{ b: () => <b>{impact.data.origin.name}</b>, b2: () => <b>{impact.data.count}</b> }} /> : <Tr text={"If <b/> fails, <b2/> objects are affected{value}."} values={{ value: Object.entries(impact.data.by_loss).map(([k, v]) => `${v} ${LOSS_LABEL[k] ?? k}`).join(", ") }} tags={{ b: () => <b>{impact.data.origin.name}</b>, b2: () => <b>{impact.data.count}</b> }} />}
+              <Tr text="If <b/> fails, <b2/> objects are affected:" tags={{ b: () => <b>{impact.data.origin.name}</b>, b2: () => <b>{impact.data.count}</b> }} />{" "}
+              {worstLosses(impact.data.affected).map(([k, n]) => LOSS_COUNT[k]?.(n) ?? `${n} ${k}`).join(", ")}.
               <ul className="mt-1 text-red-800">
                 {Object.entries(impact.data.by_type).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, n]) => <li key={t}>{n} × {builtIn(t)}</li>)}
               </ul>

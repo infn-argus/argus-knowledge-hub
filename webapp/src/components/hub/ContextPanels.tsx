@@ -7,12 +7,12 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { documentsApi, hubApi } from "../../api/client";
 import type { AssetContext, HubDocument } from "../../api/hubTypes";
-import { AccessPointPanel, InvolvedTickets, SegmentPortPanel, TicketAttribution } from "./ConnectivityPanels";
+import { AccessPointPanel, InvolvedTickets, SegmentPortPanel } from "./ConnectivityPanels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { auditApi } from "../../api/client";
 import { AuditTrail, EquipmentPanel, PositionSpares } from "./EquipmentPanels";
 import { errorText, INSTALLABLE, InstallationHistory, NOT_EQUIPMENT, ProvenancePanel } from "./LedgerPanels";
-import { Card, DocumentRow, Empty, StatTile, Tabs, TicketRow, VIA_META } from "./ui";
+import { Card, DocumentRow, Empty, Tabs, TicketRow, VIA_META } from "./ui";
 
 import { AssetDocumentLinker } from "../assets/AssetDocumentLinker";
 import { Tr, builtIn, tr, trn, word } from "../../i18n";
@@ -67,36 +67,22 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
           {tr("Type: {type_path}", { type_path: c.type_path.map(builtIn).join(" › ") })}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile
-          label={tr("Open tickets")}
-          value={c.access.tickets ? c.stats.open_tickets : "—"}
-          tone={c.stats.open_tickets ? "amber" : "slate"}
-          hint={c.access.tickets ? c.stats.external_tickets
-            ? tr("{n} in total, {archived} in Jira archive", { n: c.stats.tickets, archived: c.stats.external_tickets }) : tr("{n} in total", { n: c.stats.tickets }) : tr("No access to tickets")}
-        />
-        <StatTile
-          label={tr("Applicable documents")}
-          value={c.access.documents ? c.stats.documents : "—"}
-          tone="emerald"
-          hint={c.access.documents ? tr("This asset, its product and its type") : tr("No access to documents")}
-        />
-        <StatTile
-          label={tr("Reviews overdue")}
-          value={c.access.documents ? c.stats.documents_overdue : "—"}
-          tone={c.stats.documents_overdue ? "red" : "slate"}
-          hint={tr("Among its documents")}
-        />
-        <StatTile label={tr("Connections")} value={c.stats.relations} tone="indigo" hint={tr("Relations in the graph")} />
-      </div>
+      {/* Counts are on the tabs; only what needs someone is said here. */}
+      {c.access.documents && c.stats.documents_overdue > 0 && (
+        <button type="button" onClick={() => setTab("knowledge")}
+                className="mb-2 rounded border border-red-200 bg-red-50 px-3 py-1.5 text-left text-xs text-red-800 hover:bg-red-100">
+          {trn(c.stats.documents_overdue, "{n} of its documents is overdue for review", "{n} of its documents are overdue for review")}
+        </button>
+      )}
 
-      <div className="mt-4 rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2">
-          <Tabs<AssetTab>
+          {/* Beside the list the preview has its own row of sections: one section is shown here, without a second row. */}
+          {!initialTab && <Tabs<AssetTab>
             value={tab}
             onChange={setTab}
             tabs={[
-              { key: "service", label: tr("Service"), count: c.stats.open_tickets, alert: c.stats.open_tickets > 0 },
+              { key: "service", label: tr("Tickets"), count: c.stats.open_tickets, alert: c.stats.open_tickets > 0 },
               { key: "knowledge", label: tr("Documents"), count: c.stats.documents, alert: c.stats.documents_overdue > 0 },
               { key: "connections", label: tr("Connections"), count: c.stats.relations },
               {
@@ -115,7 +101,7 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
                 : [{ key: "equipment" as AssetTab, label: tr("Lifecycle & custody") }]),
               { key: "provenance", label: tr("Provenance") },
             ]}
-          />
+          />}
           <div className="flex gap-2 pb-2">
             <Link
               to={`/tickets/new?asset_uid=${encodeURIComponent(assetUid)}`}
@@ -259,34 +245,14 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
   );
 }
 
+/** Beside a ticket: the procedures for its equipment, and what else is open on it. The equipment itself is with what
+ *  the ticket affects, once. */
 export function TicketContextPanel({ ticketUid }: { ticketUid: string }) {
   const ctx = useQuery({ queryKey: ["hub-ticket", ticketUid], queryFn: () => hubApi.ticketContext(ticketUid) });
   if (!ctx.data) return null;
   const c = ctx.data;
   return (
     <div className="space-y-4">
-      <Card title={tr("Equipment")}>
-        {c.assets.length === 0 ? (
-          <Empty>
-            {tr("This ticket is not linked to any equipment. Linking it makes the procedures for that equipment appear here, and the ticket appear on the equipment.")}
-          </Empty>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {c.assets.map((a) => (
-              <li key={a.uid} className="py-2">
-                <Link to={`/assets/${a.uid}`} className="text-sm font-medium text-slate-900 hover:text-indigo-700">
-                  {a.name}
-                </Link>
-                <p className="text-xs text-slate-500">
-                  <span className="font-mono">{a.key}</span> · {builtIn(a.type)}
-                  {a.lifecycle ? ` · ${a.lifecycle}` : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-        <TicketAttribution ticketUid={ticketUid} />
-      </Card>
       {c.access.documents && c.assets.length > 0 && (
         <Card title={tr("Relevant knowledge")} action={<span className="text-xs text-slate-400">{tr("for this equipment")}</span>}>
           {c.suggested_documents.length === 0 ? (

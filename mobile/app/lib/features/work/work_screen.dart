@@ -35,7 +35,7 @@ class WorkScreen extends ConsumerWidget {
             icon: const Icon(Icons.playlist_add_check),
             onSelected: (path) => context.push(path),
             itemBuilder: (_) => [
-              const PopupMenuItem(value: '/acquire', key: Key('work-acquire'), child: Text('Capture and acquire')),
+              const PopupMenuItem(value: '/acquire', key: Key('work-acquire'), child: Text('Add something new')),
               const PopupMenuItem(value: '/capture', key: Key('work-capture'), child: Text('Capture work by voice')),
               const PopupMenuItem(value: '/reviews', key: Key('work-reviews'), child: Text('Review items')),
               if (hasMap)

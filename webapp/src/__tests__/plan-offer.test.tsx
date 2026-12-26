@@ -33,7 +33,7 @@ describe("a record said to be in a place that has a floor plan", () => {
     const banner = await screen.findByText(/which has a floor plan/);
     expect(banner).toHaveTextContent("Network Room (MDF)");
     fireEvent.click(screen.getByRole("button", { name: "Put it on the plan" }));
-    const dialog = await screen.findByRole("dialog", { name: "Place it inside" });
+    const dialog = await screen.findByRole("dialog", { name: "Say where it is" });
     expect(dialog).toHaveTextContent("Network Room (MDF)");
     await waitFor(() => expect(screen.getAllByRole("combobox").map((c) => (c as HTMLSelectElement).value)).toContain("pl"));
   });
@@ -44,7 +44,7 @@ describe("a record said to be in a place that has a floor plan", () => {
     expect(await screen.findByText(/Network Room \(MDF\) has a floor plan\. Put it on the floor plan Hub Building — ground floor now\?/))
       .toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
-    expect(await screen.findByRole("dialog", { name: "Place it inside" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Say where it is" })).toBeInTheDocument();
   });
 
   it("takes a point typed in pixels, and the way it faces, as what is saved", async () => {
@@ -75,7 +75,7 @@ describe("a record said to be in a place that has a floor plan", () => {
   it("is not offered it on a page that only reads", async () => {
     mocks();
     renderWith(<IndoorCard uid="sw" editable={false} />);
-    await screen.findByText("Indoors");
+    await waitFor(() => expect(indoorApi.levels).toHaveBeenCalled());
     expect(screen.queryByText(/which has a floor plan/)).toBeNull();
   });
 });

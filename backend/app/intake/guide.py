@@ -267,6 +267,9 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
                                         "owner before creating another.", label=label, value=shown),
                                      f"attributes.{ident}", id=f"ident-{ident}"))
         steps["identifiers"] = bool(ids) and not any(c["id"].startswith("ident-") for c in checks)
+        # The same number on another record is as much "already recorded" as the same name.
+        if any(c["id"].startswith("ident-") or c["id"] == "serial-seen" for c in checks):
+            steps["duplicates"] = False
 
     # 6. Probably already recorded.
     if name and schema is not None:

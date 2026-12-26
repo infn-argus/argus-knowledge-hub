@@ -134,7 +134,8 @@ describe("a record another workspace shares", () => {
     const { chain } = open("lnf");
     expect(await screen.findByText("Serial number")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Edit" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
     expect(chain).not.toHaveBeenCalled();
   });
 });

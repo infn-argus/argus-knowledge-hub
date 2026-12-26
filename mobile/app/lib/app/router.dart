@@ -160,7 +160,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   orElse: () => RecordKind.asset),
               uid: st.pathParameters['uid']!,
               title: st.uri.queryParameters['title'] ?? st.pathParameters['uid']!)),
-      GoRoute(path: '/scan', builder: (_, st) => ScanScreen(pick: st.uri.queryParameters['pick'] == '1')),
+      GoRoute(path: '/scan', builder: (_, st) => ScanScreen(pick: st.uri.queryParameters['pick'] == '1', title: st.uri.queryParameters['title'])),
       GoRoute(path: '/diagnostics', builder: (_, _) => const DiagnosticsScreen()),
       GoRoute(path: '/inbox', builder: (_, _) => const InboxScreen()),
       GoRoute(path: '/report/:uid', builder: (_, st) => ReportScreen(subjectUid: st.pathParameters['uid']!)),

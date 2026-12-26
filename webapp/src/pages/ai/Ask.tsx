@@ -63,14 +63,24 @@ function argsText(args: Record<string, unknown>): string {
     .join(" · ");
 }
 
+/** How a lookup was run, not what it looked for: said only when its row is opened. */
+const INTERNAL = /^(scope|limit|depth|max_.*|layers?|kinds?|mode|offset|include_.*|.*_uids?|uid|workspace.*|language|healthy)$/;
+/** What a lookup looked for, in the words given to it. */
+export function lookedFor(args: Record<string, unknown>): string {
+  return Object.entries(args)
+    .filter(([k, v]) => !INTERNAL.test(k) && (typeof v === "string" ? v !== "" : Array.isArray(v) && v.every((x) => typeof x === "string") && v.length > 0))
+    .map(([, v]) => (Array.isArray(v) ? v.join(", ") : String(v)))
+    .join(" · ");
+}
+
 function summaryOf(step: AskStep & { summary?: string }): string {
   if (step.summary !== undefined) return step.summary;
   if (step.error) return step.error;
   try {
     const data = JSON.parse(step.result) as Record<string, unknown>;
     if (data.available === false) return tr("not available here");
-    if (Array.isArray(data.results)) return `${data.results.length} passages`;
-    if (typeof data.total === "number") return `${data.total} found`;
+    if (Array.isArray(data.results)) return trn(data.results.length, "{n} passage", "{n} passages");
+    if (typeof data.total === "number") return tr("{n} found", { n: data.total });
     if (Array.isArray(data.nodes)) return tr("{n} connected records", { n: data.nodes.length });
     if (data.found === false) return tr("not found");
     if (data.found === true) return "1 record";
@@ -179,7 +189,7 @@ function StepRow({ step }: { step: Turn["steps"][number] }) {
           {step.running ? <Spinner /> : step.error ? "✕" : "✓"}
         </span>
         <span className="shrink-0 font-medium text-slate-700">{TOOL_WORDS[step.tool] ?? step.tool}</span>
-        <span className="min-w-0 flex-1 truncate text-slate-500">{argsText(step.arguments)}</span>
+        <span className="min-w-0 flex-1 truncate text-slate-500">{lookedFor(step.arguments)}</span>
         {/* A refusal can be long (it lists what would be accepted): cut to the row, whole on hover and when opened. */}
         {summary && <span title={step.error ? summary : undefined}
                           className={step.error ? "min-w-0 max-w-[60%] truncate text-rose-600" : "shrink-0 text-slate-500"}>{summary}</span>}
@@ -187,7 +197,7 @@ function StepRow({ step }: { step: Turn["steps"][number] }) {
       </button>
       {open && (
         <pre className="mx-2 mb-1 max-h-72 overflow-auto rounded bg-slate-50 px-2 py-1 text-[11px] leading-relaxed text-slate-700">
-          {step.result}
+          {argsText(step.arguments)}{"\n\n"}{step.result}
         </pre>
       )}
     </li>

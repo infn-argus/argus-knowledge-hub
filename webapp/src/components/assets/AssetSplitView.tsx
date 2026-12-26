@@ -8,7 +8,9 @@ import { AssetContextPanel } from "../hub/ContextPanels";
 import { AssetPicture, AssetPreviewPicture } from "./AssetPicture";
 import { AssetDescription } from "./AssetDescription";
 import { AssetActivity } from "./AssetActivity";
-import { AssetPreviewActions } from "./AssetPreviewActions";
+import { AssetPreviewWhere } from "./AssetPreviewWhere";
+import { AssetMenu } from "./AssetMenu";
+import { FollowButton } from "../FollowButton";
 import { builtIn, tr, word } from "../../i18n";
 
 function Summary({ asset, all }: { asset: Asset; all: Asset[] }) {
@@ -42,15 +44,14 @@ export function AssetSplitView({ rows, allAssets, scope, canModify, canComment =
   const [selection, setSelection] = useState<{ scope: string; uid: string } | null>(null);
   const asset = selectedAsset(rows, selection?.scope === scope ? selection.uid : null);
   const [tab, setTab] = useState("details");
-  const [activityStart, setActivityStart] = useState<"comments" | "history">("comments");
-  const [activityKey, setActivityKey] = useState(0);
   if (!asset) return <p className="rounded border border-slate-200 p-6 text-sm text-slate-500">{tr("No objects match.")}</p>;
   const title = assetDisplayName(asset);
   const owned = !workspaceId || asset.workspace_id === workspaceId;
   const editable = canModify && owned;
   const commentable = canComment && owned;
-  const tabs = [{ id: "details", label: tr("Details") }, { id: "knowledge", label: tr("Documents") },
-    { id: "connections", label: tr("Connections") }, { id: "activity", label: tr("Comments & history") }, { id: "provenance", label: tr("Provenance") }] as const;
+  // The names of its own page's sections, in the same order.
+  const tabs = [{ id: "details", label: tr("Details") }, { id: "service", label: tr("Tickets") }, { id: "knowledge", label: tr("Documents") },
+    { id: "connections", label: tr("Connections") }, { id: "activity", label: tr("Comments & history") }] as const;
   return <div className="grid items-start gap-3 xl:grid-cols-[minmax(200px,28%)_minmax(0,1fr)]">
     <nav aria-label={tr("Asset results")} className="max-h-[65vh] overflow-y-auto rounded-lg border border-slate-200 bg-white xl:sticky xl:top-2">
       {rows.map((row) => <button key={row.uid} type="button" aria-current={row.uid === asset.uid ? "true" : undefined}
@@ -69,23 +70,24 @@ export function AssetSplitView({ rows, allAssets, scope, canModify, canComment =
           <h2 className="break-words text-xl font-semibold text-slate-900">{title}</h2>
           {assetNeedsName(asset) && <p className="mt-1 text-xs text-amber-800">{tr("This object has no original name. Check its source or add a local alias.")}</p>}
         </div>
-        <div className="flex gap-2 text-xs">
-          <Link className="rounded border border-slate-300 px-3 py-2" to={`/assets/${asset.uid}`}>{tr("Full record")}</Link>
-          {editable && <Link className="rounded bg-slate-900 px-3 py-2 text-white" to={`/assets/${asset.uid}/edit`}>{tr("Edit")}</Link>}
+        {/* The page's own buttons, in the same order; the page itself first, as this is only a part of it. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50" to={`/assets/${asset.uid}`}>{tr("Open its page")}</Link>
+          <AssetPreviewWhere key={asset.uid} asset={asset} canModify={editable} />
+          <FollowButton subject="asset" uid={asset.uid} />
+          {editable && <Link className="rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800" to={`/assets/${asset.uid}/edit`}>{tr("Edit")}</Link>}
+          <AssetMenu key={`${asset.uid}:menu`} asset={asset} mine={editable} />
         </div>
       </header>
-      <AssetPreviewActions key={asset.uid} asset={asset} canModify={editable} canComment={commentable} onComment={()=>{
-        setActivityStart("comments");setActivityKey((v)=>v+1);setTab("activity");
-      }}/>
       <div role="group" aria-label={tr("Preview sections")} className="flex flex-wrap gap-1 border-b border-slate-100 p-2">
         {tabs.map((item) => <button key={item.id} type="button" aria-pressed={tab === item.id}
           className={`rounded px-3 py-2 text-sm ${tab === item.id ? "bg-indigo-50 font-medium text-indigo-800" : "text-slate-600 hover:bg-slate-50"}`}
           onClick={() => setTab(item.id)}>{item.label}</button>)}
       </div>
       {tab === "details" ? <Summary asset={asset} all={allAssets} />
-        : tab === "activity" ? <AssetActivity key={`${asset.uid}:${activityKey}`} assetUid={asset.uid} canModify={commentable} initial={activityStart}/>
+        : tab === "activity" ? <AssetActivity key={asset.uid} assetUid={asset.uid} canModify={commentable} />
         : <div className="px-3 pb-3"><AssetContextPanel key={`${asset.uid}:${tab}`} assetUid={asset.uid}
-            initialTab={tab as "knowledge" | "connections" | "provenance"} /></div>}
+            initialTab={tab as "service" | "knowledge" | "connections"} /></div>}
     </section>
   </div>;
 }

@@ -183,6 +183,10 @@ def test_a_record_said_to_be_in_a_place_with_a_plan_is_offered_that_plan_until_i
     assert client.get(f"/v1/assets/{unit}/indoors", headers=h).json()["plan_offer"] is None    # in a rack
     assert client.get(f"/v1/assets/{hall}/indoors", headers=h).json()["plan_offer"] is None    # in nothing
 
+    # Its page says the place it is said to be in, or its rack, though nobody placed it; and nothing for the building.
+    said = lambda uid: (client.get(f"/v1/assets/{uid}/indoors", headers=h).json()["said_in"] or {}).get("uid")
+    assert (said(pump), said(unit), said(hall)) == (room, rack, None)
+
     # A room with an outline of its own is drawn on the plan by it: no point offered.
     bunker = _unit(w, "Bunker O", "Room")
     db = SessionLocal()
@@ -208,6 +212,7 @@ def test_a_record_said_to_be_in_a_place_with_a_plan_is_offered_that_plan_until_i
     assert client.put(f"/v1/assets/{pump}/indoors", headers=h,
                       json={"place_uid": room, "plan_uid": plan["uid"], "x": 210, "y": 110}).status_code == 200
     assert client.get(f"/v1/assets/{pump}/indoors", headers=h).json()["plan_offer"] is None    # on it now
+    assert said(pump) is None                                                  # placed: the placement says it
 
     # A building with two floors, each with its plan: the floor the record is said to be on comes first, else the
     # lowest — not the first by name ("first floor" before "ground floor").

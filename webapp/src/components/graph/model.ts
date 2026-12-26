@@ -75,6 +75,7 @@ export const LOSS_LABEL: Record<string, string> = {
   control: tr("loses its readout"),
   function: tr("stops working"),
   permit: tr("loses its permit"),
+  degradation: tr("works only in part"),
 };
 
 /** Tops for `count` new boxes in a column: one block, as close as it fits to `nearY`. */

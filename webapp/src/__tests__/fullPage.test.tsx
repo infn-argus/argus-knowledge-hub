@@ -50,10 +50,11 @@ describe("a map operation in a full-page window (issue #13)", () => {
 
   it("opens setting a unit's position full page, and the page's map has a Full page button", async () => {
     vi.spyOn(placesApi, "location").mockResolvedValue({ uid: "u1", locatable: true, map_layer: null, hidden: false,
-      location: null, route: null, outline: null, history: [], observations: [] } as AssetLocationView);
+      location: { latitude: 41.8, longitude: 12.6, accuracy_m: null, source: "manual", geometry: { type: "Point", coordinates: [12.6, 41.8] } },
+      route: null, outline: null, history: [], observations: [] } as unknown as AssetLocationView);
     renderWith(<LocationCard uid="u1" editable />);
     expect(await screen.findByRole("button", { name: "Full page" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Set its position" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move it on the map" }));
     const dialog = await screen.findByRole("dialog", { name: "Set its position" });
     expect(dialog).toHaveTextContent("Click the map, or type WGS 84 coordinates.");
     expect(screen.getByRole("button", { name: "Save" }).closest("[data-full-page-actions]")).not.toBeNull();
