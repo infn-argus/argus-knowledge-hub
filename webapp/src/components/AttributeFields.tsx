@@ -63,7 +63,7 @@ function Field({ attr, value, onChange, byAi }: { attr: SchemaAttribute; value: 
         {attr.required && <span className="text-red-500"> *</span>}
         <AiMark on={byAi} />
       </label>
-      {attr.description && <p className="text-[11px] text-slate-400">{builtIn(attr.description)}</p>}
+      {attr.description && <p className="text-xs text-slate-400">{builtIn(attr.description)}</p>}
       <div className="mt-1">
         <AttributeInput attribute={attr} value={value} onChange={onChange} />
       </div>

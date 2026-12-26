@@ -12,7 +12,7 @@ that has the same domain packages.
 It is not the signed portable archive (**Export and import**): the archive moves a whole installation with its
 evidence ledger, signed and verified; a bundle copies one workspace's current content, readable by a person.
 
-Bundles are for **instance administrators** only: **Administration → Portability → Workspace bundles**.
+Bundles are for **instance administrators** only: **Settings → Portability → Workspace bundles**.
 
 ## What a bundle carries
 
@@ -21,14 +21,14 @@ records stand on them; outlines, routes and positions on the map; tickets with c
 documents with revisions and attachments; activities and series; beam models with their values and bindings;
 the workspace's own types and icons; the people the records name (by e-mail).
 
-**Never carried:** passwords, API keys and tokens (an AI endpoint or saved import arrives switched off, asking
+**Never carried:** passwords, API keys and tokens (an AI service or saved import arrives switched off, asking
 for its credential); the evidence ledger (use the signed archive); assistant conversations; the search index
-(index again under Administration → AI). The preview lists everything that is not carried, with the reason —
+(index again under Settings → AI settings). The preview lists everything that is not carried, with the reason —
 nothing is left out silently.
 
 ## Export a workspace
 
-1. **Administration → Portability → Workspace bundles → Export a workspace**: choose it, **Export**.
+1. **Settings → Portability → Workspace bundles → Export a workspace**: choose it, **Export**.
 2. **Download ZIP**. The ZIP is `<workspace>.argus-workspace.zip`.
 
 ## Import a bundle
@@ -59,7 +59,7 @@ Two fictional workspaces ship with ARGUS, under **Demo workspaces**:
   each consumer's utility requirements and the services that meet them (cooling water, compressed air,
   nitrogen, electrical distribution), RF, vacuum, controls, procurement, documents and issues.
 
-**Install as a new workspace…**, **Preview**, **Apply**. Their cockpit opens with **Start exploring**: a few
+**Install as a new workspace…**, **Preview**, **Apply**. Their home page opens with **Start exploring**: a few
 steps from the map to a building, a rack or the bunker, a record, its dependencies, an issue, planned work and a
 document. Every page of a demo workspace says it is **synthetic**: the organisations, people, figures and
 procedures are invented, and nothing in them is operating, safety or radiation-protection guidance.

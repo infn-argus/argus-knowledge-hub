@@ -30,8 +30,8 @@ export function AdminStoragePage() {
   return (
     <div className="max-w-6xl space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">{tr("Storage")}</h1>
-        <p className="text-sm text-slate-600"><Tr text="The whole installation. A workspace's own files are on its administration's Storage page; usage statistics are in <a>Statistics</a>." tags={{ a: (c) => <Link to="/admin/statistics" className="underline">{c}</Link> }} /></p>
+        <h1 className="text-lg font-semibold text-slate-900">{tr("Space used")}</h1>
+        <p className="text-sm text-slate-600"><Tr text={"The whole installation. A workspace's own files are on its settings, under Space used; usage statistics are in <a>Statistics</a>."} tags={{ a: (c) => <Link to="/admin/statistics" className="underline">{c}</Link> }} /></p>
       </div>
       <StorageSection storage={q.data} refreshing={refreshing} onRefresh={() => void measureNow()} />
       <PlannedRoom planned={q.data.planned} />
@@ -115,8 +115,8 @@ function StorageGauge({ a }: { a: StorageArea }) {
           {a.days_left == null ? "—" : a.days_left > 3650 ? tr("over 10 years") : tr("about {days_left} days", { days_left: n(a.days_left) })}
         </dd>
       </dl>
-      {diskBound && <p className="mt-1 text-[11px] text-rose-700">{tr("The disk under it has less free space than its planned room.")}</p>}
-      {a.area === "database" && <p className="mt-1 text-[11px] text-slate-400">{tr("On another node: only its planned room is known.")}</p>}
+      {diskBound && <p className="mt-1 text-xs text-rose-700">{tr("The disk under it has less free space than its planned room.")}</p>}
+      {a.area === "database" && <p className="mt-1 text-xs text-slate-400">{tr("On another node: only its planned room is known.")}</p>}
       {a.area === "portability" && <FreeRoom />}
     </div>
   );
@@ -124,7 +124,7 @@ function StorageGauge({ a }: { a: StorageArea }) {
 
 function StorageSection({ storage, refreshing, onRefresh }: { storage: StorageAdminReport; refreshing: boolean; onRefresh: () => void }) {
   return (
-    <Card title={tr("Storage")} hint={storage.measured_at ? tr("What is used, how much is left and how fast it grows. Measured hourly, last at {value}; a volume's planned room is set below (or by the deployment), and the disk under it can run out first.", { value: new Date(storage.measured_at).toLocaleString(locale()) }) : tr("What is used, how much is left and how fast it grows. Measured hourly; a volume's planned room is set below (or by the deployment), and the disk under it can run out first.")}>
+    <Card title={tr("Space used")} hint={storage.measured_at ? tr("What is used, how much is left and how fast it grows. Measured hourly, last at {value}; a volume's planned room is set below (or by the deployment), and the disk under it can run out first.", { value: new Date(storage.measured_at).toLocaleString(locale()) }) : tr("What is used, how much is left and how fast it grows. Measured hourly; a volume's planned room is set below (or by the deployment), and the disk under it can run out first.")}>
       <div className="mb-3 flex justify-end">
         <button type="button" onClick={onRefresh} disabled={refreshing}
                 className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-50">
@@ -202,7 +202,7 @@ function FreeRoom() {
                 <label className={`flex items-start gap-2 ${a.available ? "" : "text-slate-400"}`}>
                   <input type="checkbox" disabled={!a.available} checked={chosen.has(a.id)} onChange={() => toggle(a.id)} className="mt-0.5" />
                   <span className="flex-1">{a.label}{a.count != null && a.count > 0 ? ` (${a.count})` : ""}
-                    <span className="block text-[11px] text-slate-500">{a.note}</span></span>
+                    <span className="block text-xs text-slate-500">{a.note}</span></span>
                   <span className="tabular-nums">{a.frees_up_to ? tr("up to {frees_up_to}", { frees_up_to: bytes(a.frees_up_to) }) : "—"}</span>
                 </label>
               </li>

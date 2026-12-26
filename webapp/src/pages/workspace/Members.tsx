@@ -65,7 +65,7 @@ interface Group {
 }
 
 const GROUPS: readonly Group[] = [
-  { key: "assets", label: tr("Objects & Types"), flags: OBJECT_FLAGS, defaultFlags: DEFAULT_OBJECT_FLAGS },
+  { key: "assets", label: tr("Assets & Types"), flags: OBJECT_FLAGS, defaultFlags: DEFAULT_OBJECT_FLAGS },
   { key: "tickets", label: tr("Tickets"), flags: TICKET_FLAGS, defaultFlags: DEFAULT_TICKET_FLAGS },
   { key: "documents", label: tr("Documents"), flags: DOCUMENT_FLAGS, defaultFlags: DEFAULT_DOCUMENT_FLAGS },
 ];
@@ -203,7 +203,7 @@ export function WorkspaceMembers() {
           </>
         ) : (
           <>
-            <Tr text="Rights per area (objects & types, tickets, documents), given to one person at a time. They add to the roles on <a>Access</a>: a person can do whatever either allows, so taking a right away here does not remove what a role gives." tags={{ a: (c) => <Link to={`/workspaces/${workspaceId}/access`} className="text-indigo-600 hover:underline">{c}</Link> }} />
+            <Tr text={"Rights per area (assets & types, tickets, documents), given to one person at a time. They add to the roles on <a>Access</a>: a person can do whatever either allows, so taking a right away here does not remove what a role gives."} tags={{ a: (c) => <Link to={`/workspaces/${workspaceId}/access`} className="text-indigo-600 hover:underline">{c}</Link> }} />
           </>
         )}
       </p>

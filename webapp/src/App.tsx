@@ -101,6 +101,8 @@ import { AccountPage } from "./pages/account/Account";
 import { RobotTokensPage } from "./pages/workspace/RobotTokens";
 import { AdminTokensPage } from "./pages/admin/Tokens";
 import { AskEvaluationPage } from "./pages/admin/AskEvaluation";
+import { SettingsPage } from "./pages/settings/Settings";
+import { PlansPage } from "./pages/map/PlansPage";
 import { PrintPage } from "./pages/Print";
 import { tr } from "./i18n";
 
@@ -149,6 +151,7 @@ export function App() {
           <Route path="/" element={<Dashboard />} />
 
           <Route path="/ask" element={<Ask />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/help" element={<HelpPage />} />
           <Route path="/help/:slug" element={<HelpPage />} />
 
@@ -164,6 +167,7 @@ export function App() {
           <Route path="/racks/census" element={<CensusStart />} />
           <Route path="/racks/census/:uid" element={<CensusSurvey />} />
           <Route path="/racks/:uid" element={<RackEditor />} />
+          <Route path="/plans" element={<PlansPage />} />
           <Route path="/plans/:uid" element={<PlanLayersPage />} />
           <Route path="/plans/:uid/3d" element={<Suspense fallback={<p className="p-6 text-sm text-slate-500">{tr("Loading the 3D view…")}</p>}><Plan3DPage /></Suspense>} />
           <Route path="/plans/:uid/ar" element={<Suspense fallback={<p className="p-6 text-sm text-slate-500">{tr("Loading the AR trial…")}</p>}><PlanARPage /></Suspense>} />
@@ -182,7 +186,6 @@ export function App() {
           <Route path="/sites/:siteId/requests/:uid" element={<PortalRedirect />} />
           <Route path="/tickets" element={<IssueList />} />
           <Route path="/tickets/board" element={<IssueBoard />} />
-          <Route path="/tickets/workflows" element={<WorkflowsPage />} />
           <Route path="/tickets/search" element={<KeepQuery to="/tickets" />} />
           <Route path="/tickets/new" element={<IssueForm />} />
           <Route path="/tickets/:uid" element={<IssueDetail />} />
@@ -211,13 +214,10 @@ export function App() {
           <Route path="/migration" element={<Navigate to="/admin/migration" replace />} />
           <Route path="/migration/catalogue" element={<CatalogueMappingPage />} />
           <Route path="/control-bindings" element={<ControlBindingsPage />} />
-          <Route path="/catalogue/types" element={<TypeCataloguePage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/migration/catalogue/:id" element={<CatalogueMappingReview />} />
           <Route path="/bulk-changes" element={<BulkChangesPage />} />
-          <Route path="/catalogue/equipment-classes" element={<EquipmentClassesPage />} />
-          <Route path="/catalogue/models" element={<ProductCataloguePage />} />
           <Route path="/catalogue/models/:uid" element={<CatalogueModelPage />} />
           <Route path="/catalogue/collections" element={<Navigate to="/admin/catalogue" replace />} />
           <Route path="/lookup/*" element={<LookupPage />} />
@@ -227,9 +227,6 @@ export function App() {
 
           <Route path="/labels" element={<LabelList />} />
 
-          <Route path="/global-values" element={<GlobalValueList />} />
-          <Route path="/global-values/new" element={<GlobalValueForm />} />
-          <Route path="/global-values/:uid/edit" element={<GlobalValueForm />} />
 
           {/* Imports moved under the workspace's settings; old links and
               bookmarks still land in the right place. */}
@@ -237,6 +234,13 @@ export function App() {
         </Route>
 
         <Route element={<AdminShell />}>
+          <Route path="/tickets/workflows" element={<WorkflowsPage />} />
+          <Route path="/catalogue/types" element={<TypeCataloguePage />} />
+          <Route path="/catalogue/equipment-classes" element={<EquipmentClassesPage />} />
+          <Route path="/catalogue/models" element={<ProductCataloguePage />} />
+          <Route path="/global-values" element={<GlobalValueList />} />
+          <Route path="/global-values/new" element={<GlobalValueForm />} />
+          <Route path="/global-values/:uid/edit" element={<GlobalValueForm />} />
           <Route path="/workspaces/:workspaceId/imports" element={<ImportList />} />
           <Route path="/workspaces/:workspaceId/imports/new" element={<ImportConfigForm />} />
           <Route path="/workspaces/:workspaceId/imports/markdown" element={<MarkdownImport />} />

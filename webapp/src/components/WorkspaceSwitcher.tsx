@@ -84,7 +84,7 @@ export function WorkspaceSwitcher() {
         <div className="absolute left-2 right-2 top-full z-20 mt-1 rounded border border-slate-200 bg-white py-1 shadow-lg">
           {active?.authType === "oidc" && shown.length > 1 && (
             <>
-              <p className="px-3 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <p className="px-3 pt-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
                 {tr("Workspaces")}
               </p>
               {shown.map((ws) => (
@@ -106,7 +106,7 @@ export function WorkspaceSwitcher() {
             </>
           )}
 
-          <p className="px-3 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="px-3 pt-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
             {tr("Signed in as")}
           </p>
           {profiles.map((p) => (

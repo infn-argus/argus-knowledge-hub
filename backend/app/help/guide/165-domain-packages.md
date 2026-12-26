@@ -7,7 +7,7 @@ order: 165
 
 A workspace's types — the kinds of record, ticket and document it holds, with their fields, choices,
 workflows and suggested roles — come from **packages**. Every workspace has the **core**: tickets, documents,
-the review queue, permissions and history, and nothing of any one domain. Everything else is chosen.
+*To check*, permissions and history, and nothing of any one domain. Everything else is chosen.
 
 ## The packages
 
@@ -32,12 +32,12 @@ and no beam model — the menus show only what the workspace has. A workspace wi
 
 ## Choosing them
 
-When an administrator makes a workspace (*Administration › Workspaces › New*), they tick the packages it
+When an administrator makes a workspace (*Settings › Workspaces › New*), they tick the packages it
 starts from. **Preview the installation** shows each package that would go in, with what it needs, its exact
 version and checksum, and the types, kinds and workflows it creates. A new workspace is **private** — nobody
 but its creator sees it until roles are given — and holds **no records**, only their types.
 
-Packages can be added later on the workspace's **Packages** page (*Administration › Packages*, under the
+Packages can be added later on the workspace's **Ready-made sets of types** page (*Settings › Ready-made sets of types*, under the
 workspace): each package the workspace does not have is a card with what it holds and needs, and **Preview**
 shows what installing it would do before anything changes.
 
@@ -60,7 +60,7 @@ Every install, upgrade and revert is in the page's **History**, with who did it 
 
 ### Every workspace at once
 
-*Administration › Installation › Packages (all workspaces)* (administrators) lists each package that is behind somewhere and the workspaces
+*Settings › Packages (all workspaces)* (administrators) lists each package that is behind somewhere and the workspaces
 behind on it. **Preview upgrade everywhere** says, for each, whether it is ready (no decision to make), needs
 decisions, or is refused and why; **Upgrade** then upgrades the ready ones — shared catalogues first, then the
 workspaces that hang from them, each on its own, so one refusal leaves the others upgraded. A workspace that
@@ -79,7 +79,7 @@ upgrade, go-back and add buttons) and decide.
   — approving a permit to work, an access request, a procurement request — can only be taken by someone who may
   approve tickets in the workspace.
 - **Suggested roles** (a fire safety officer, a contract manager, a technology transfer officer…), offered as
-  role templates on *Access reviews*. Nothing is granted by installing a package.
+  role templates on *Access check*. Nothing is granted by installing a package.
 - **Restricted classes**: unpublished inventions, commercial terms, source security, physical security, licence
   keys. A field in one is hidden — in pages, search, the map, exports and Ask ARGUS — from anyone not given the
   class.

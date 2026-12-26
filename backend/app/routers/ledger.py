@@ -657,7 +657,7 @@ def swap(body: SwapIn, identity=Depends(get_identity),
                                        {"current_installations": current}, evidence=body.evidence)
             raise HTTPException(status_code=409, detail={
                 "error": "The Position's installation changed since you saw it. The replacement was not "
-                         "applied; it is waiting in the review queue with what you captured.",
+                         "applied; it is waiting under To check with what you captured.",
                 "code": "stale", "review_item": cid,
                 "current": {"installations": current}})
     try:
@@ -724,7 +724,7 @@ def replace(body: ReplaceIn, identity=Depends(get_identity), grants=Depends(get_
                                    evidence=body.evidence)
         raise HTTPException(status_code=409, detail={
             "error": "The Position's installation changed since you saw it. The replacement was not applied; "
-                     "it is waiting in the review queue with what you captured.",
+                     "it is waiting under To check with what you captured.",
             "code": "stale", "review_item": cid, "current": result["current"]})
     if errors:
         first = errors[0]

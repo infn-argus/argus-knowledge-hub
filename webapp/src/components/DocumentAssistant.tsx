@@ -17,7 +17,7 @@ function Mentions({ objects, onLink }: { objects: MentionedObject[]; onLink?: (u
   if (objects.length === 0) return null;
   return (
     <div className="mt-2 text-xs text-slate-600">
-      <p className="font-medium text-slate-700">{tr("Objects this text names:")}</p>
+      <p className="font-medium text-slate-700">{tr("Assets this text names:")}</p>
       <ul className="mt-1 space-y-0.5">
         {objects.map((o) => (
           <li key={o.uid} className="flex items-center gap-2">
@@ -25,7 +25,7 @@ function Mentions({ objects, onLink }: { objects: MentionedObject[]; onLink?: (u
               {o.name}
             </Link>
             {o.key && <span className="text-slate-400">{o.key}</span>}
-            <span className="text-[10px] uppercase tracking-wide text-slate-400">
+            <span className="text-xs uppercase tracking-wide text-slate-400">
               {tr("matched on {matched_on}", { matched_on: o.matched_on })}
             </span>
             {onLink && (
@@ -144,7 +144,7 @@ export function DocumentAssistant({
         >
           {review.isPending ? tr("Reading…") : tr("Review")}
         </button>
-        <span className="text-[11px] text-slate-500">
+        <span className="text-xs text-slate-500">
           {onDraft
             ? tr("A draft replaces what is in the editor; nothing is saved until you save it.")
             : tr("A published revision is read-only — a review changes nothing.")}

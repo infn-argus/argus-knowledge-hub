@@ -5,7 +5,7 @@ import { tr } from "../../i18n";
    A node keeps the place it was given; new ones go into the nearest free space of their column, beside the
    node that brought them in. Many neighbours of one kind arrive as one group node, opened on demand. */
 
-export const NODE_W = 184;
+export const NODE_W = 204;
 export const NODE_H = 44;
 export const COL_GAP = 128;
 export const ROW_GAP = 14;
@@ -48,7 +48,7 @@ export const edgeKey = (e: GEdge) => `${e.from}|${e.to}|${e.relation}`;
 export const nodeId = (kind: string, uid: string) => `${kind}:${uid}`;
 
 export const KIND_STYLE: Record<string, { fill: string; stroke: string; label: string }> = {
-  asset: { fill: "#eef2ff", stroke: "#818cf8", label: tr("Objects") },
+  asset: { fill: "#eef2ff", stroke: "#818cf8", label: tr("Assets") },
   ticket: { fill: "#fffbeb", stroke: "#f59e0b", label: tr("Tickets") },
   document: { fill: "#ecfdf5", stroke: "#10b981", label: tr("Documents") },
   group: { fill: "#f0f9ff", stroke: "#0ea5e9", label: tr("Groups") },

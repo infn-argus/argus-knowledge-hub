@@ -1,4 +1,4 @@
-"""Quotas: how much a workspace may hold and use, set in Administration → Quotas (docs/quotas.md).
+"""Quotas: how much a workspace may hold and use, set in Settings → Limits (docs/quotas.md).
 
 Per workspace, each with an installation-wide default an instance administrator sets, and an override per
 workspace (a number, or "unlimited"):
@@ -86,10 +86,10 @@ class QuotaExceeded(Exception):
             key, limit, used, adding, workspace_id, frees_at
         where = f" of {workspace_id}" if workspace_id else ""
         super().__init__(message or (
-            f"The {q.label.lower()} quota{where} is {fmt(q, limit)}: {fmt(q, used)} is used"
+            f"The {q.label.lower()} limit{where} is {fmt(q, limit)}: {fmt(q, used)} is used"
             + (f", and this would add {fmt(q, adding)}" if adding and q.key != "file_bytes" else "")
             + (f". It frees up from {frees_at.strftime('%Y-%m-%d %H:%M UTC')}" if frees_at else "")
-            + ". An instance administrator can raise it (Administration → Quotas)."))
+            + ". An instance administrator can raise it (Settings → Limits)."))
 
     def detail(self) -> dict:
         return {"error": str(self), "code": "quota_exceeded", "quota": self.key, "limit": self.limit,
@@ -291,7 +291,7 @@ def check_file(db: Session, ws: str, size: int) -> None:
         raise QuotaExceeded("file_bytes", lim["file_bytes"], size, 0, ws,
                             message=f"The file is {fmt(BY_KEY['file_bytes'], size)}; the largest file {ws} takes is "
                                     f"{fmt(BY_KEY['file_bytes'], lim['file_bytes'])}. An instance administrator can "
-                                    f"raise it (Administration → Quotas).")
+                                    f"raise it (Settings → Limits).")
     if lim["storage_bytes"] is not None:
         used = _storage_bytes(db, ws)
         if used + size > lim["storage_bytes"]:
@@ -342,7 +342,7 @@ def check_import_slot(db: Session) -> None:
     if len(open_) >= limit:
         raise QuotaExceeded("imports_at_once", limit, len(open_), 1, None, message=(
             f"{len(open_)} import(s) not over yet ({', '.join(open_[:3])}): finalize or discard "
-            f"{'it' if len(open_) == 1 else 'one'} first. At most {limit} at once (Administration → Quotas)."))
+            f"{'it' if len(open_) == 1 else 'one'} first. At most {limit} at once (Settings → Limits)."))
 
 
 # --------------------------------------------------------------------------- API operations (in memory)

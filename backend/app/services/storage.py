@@ -1,7 +1,7 @@
 """How full ARGUS's storage is, how fast it grows and how much room is left: the Statistics page's storage section.
 
 Three areas: the attachment files (ATTACHMENTS_DIR), the portability archives (ARGUS_PORTABILITY_ROOT) and the
-database. Each is measured against the room planned for it — what an administrator set (Administration → Storage,
+database. Each is measured against the room planned for it — what an administrator set (Settings → Space used,
 the app setting `storage.planned`), else the deployment's (ARGUS_STORAGE_*_SIZE, from the Helm chart), else the
 built-in default (portability 10 GiB) — and, for the two directories, against what the disk under them still has free: a local-path volume does
 not enforce its size, so either can run out first. The database lives on another node; only its planned size is

@@ -9,7 +9,7 @@ describe("an address with no page", () => {
   it("says so, instead of an empty screen", () => {
     renderWith(<NotFound />, { path: "/no-such-page" });
     expect(screen.getByTestId("not-found")).toHaveTextContent("There is no page at /no-such-page");
-    expect(screen.getByRole("link", { name: "Back to the cockpit" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/");
   });
 });
 

@@ -196,7 +196,7 @@ export function NotificationBell() {
       <button onClick={() => setOpen(!open)} className="relative rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label={tr("Notifications")}>
         🔔
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-600 px-1 text-[10px] font-medium text-white">{unread}</span>
+          <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-600 px-1 text-xs font-medium text-white">{unread}</span>
         )}
       </button>
       {open && (
@@ -227,7 +227,7 @@ export function NotificationBell() {
                 ) : (
                   n.title
                 )}
-                <span className="block text-[11px] text-slate-400">
+                <span className="block text-xs text-slate-400">
                   {n.workspace_name && n.workspace_id !== currentWorkspaceId ? `${n.workspace_name} · ` : ""}
                   {new Date(n.created_at).toLocaleString(locale())}
                   {n.actor ? ` · ${n.actor_name ?? n.actor}` : ""}

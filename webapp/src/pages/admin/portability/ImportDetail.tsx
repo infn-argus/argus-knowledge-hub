@@ -429,7 +429,7 @@ function DryRun({ r, current, onResolve, resolving, onAccept }: { r: DryRunRepor
               items={(r.identity_candidates ?? []).map((c) => `${c.identifier} ${c.value}: archive ${c.archive.slice(0, 8)} ↔ here ${c.here.slice(0, 8)}`)} />
       <Issues title={tr("Unresolved references ({unresolved_reference_count}; outcome: {unresolved_references_outcome})", { unresolved_reference_count: r.unresolved_reference_count ?? 0, unresolved_references_outcome: r.unresolved_references_outcome })} tone="amber"
               items={(r.unresolved_references ?? []).map((u) => `${u.family} ${u.key} → ${u.missing.map((m) => m[1]).join(", ")}`)} />
-      <Issues title={tr("Over a workspace's quota once loaded (an import loads anyway; raise the quota in Administration → Quotas, or the workspace will refuse new records and files)")} tone="amber"
+      <Issues title={tr("Over a workspace's limit once loaded (an import loads anyway; raise the limit in Settings → Limits, or the workspace will refuse new records and files)")} tone="amber"
               items={(r.quota_warnings ?? []).map((w) => w.message)} />
       <Issues title={tr("Governance not loaded")} tone="amber" items={r.governance_not_loaded ?? []} />
       <Issues title={tr("People already known here (kept as they are)")} tone="slate" items={(r.identities ?? []).map((x) => x.user)} />
@@ -481,7 +481,7 @@ function DivergentCatalogue({ items, current, onResolve, running }: {
                 </div>
               </div>
               {(it.fields ?? []).length > 0 && (
-                <table className="mt-1.5 w-full text-[11px]">
+                <table className="mt-1.5 w-full text-xs">
                   <thead className="text-slate-400"><tr><th className="text-left font-normal">{tr("Field")}</th><th className="text-left font-normal">{tr("Here")}</th><th className="text-left font-normal">{tr("Archive")}</th></tr></thead>
                   <tbody>
                     {it.fields!.map((f) => (
@@ -653,7 +653,7 @@ function Sample({ title, rows }: { title: string; rows: unknown[] }) {
   return (
     <div className="mt-2">
       <div className="font-semibold text-slate-700">{title}</div>
-      <pre className="mt-0.5 max-h-48 overflow-auto rounded bg-white p-2 text-[11px] text-slate-700">{JSON.stringify(rows, null, 1)}</pre>
+      <pre className="mt-0.5 max-h-48 overflow-auto rounded bg-white p-2 text-xs text-slate-700">{JSON.stringify(rows, null, 1)}</pre>
     </div>
   );
 }

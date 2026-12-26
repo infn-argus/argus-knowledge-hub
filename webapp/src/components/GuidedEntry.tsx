@@ -297,11 +297,11 @@ export function GuidedEntry({
                         <div>
                           <span className="text-slate-500">{fieldName(f)}: </span>
                           <span className="font-medium text-slate-900">{shown(s)}</span>
-                          {s.method === "person" && <span className="ml-1 text-[10px] text-slate-400">{tr("your words")}</span>}
-                          {s.method === "draft" && <span className="ml-1 text-[10px] text-slate-400">{tr("written for you — edit it")}</span>}
+                          {s.method === "person" && <span className="ml-1 text-xs text-slate-400">{tr("your words")}</span>}
+                          {s.method === "draft" && <span className="ml-1 text-xs text-slate-400">{tr("written for you — edit it")}</span>}
                           {s.confidence !== null && (
                             <span
-                              className={`ml-1 rounded px-1 text-[10px] ${
+                              className={`ml-1 rounded px-1 text-xs ${
                                 s.confidence >= 0.8
                                   ? "bg-emerald-50 text-emerald-700"
                                   : s.confidence >= 0.5
@@ -314,18 +314,18 @@ export function GuidedEntry({
                           )}
                         </div>
                         {s.evidence && (
-                          <div className="truncate text-[11px] text-slate-500">
+                          <div className="truncate text-xs text-slate-500">
                             {s.grounded ? tr("from “{evidence}”", { evidence: s.evidence }) : tr("could not point to where it read this — check it")}
                           </div>
                         )}
                         {!s.evidence && !s.grounded && (
-                          <div className="text-[11px] text-slate-500">{tr("no evidence given — check it")}</div>
+                          <div className="text-xs text-slate-500">{tr("no evidence given — check it")}</div>
                         )}
                       </div>
                       <button
                         type="button"
                         onClick={() => use([f])}
-                        className="shrink-0 rounded border border-slate-300 px-2 py-0.5 text-[11px] hover:bg-slate-50"
+                        className="shrink-0 rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50"
                       >
                         {used.has(f) ? tr("Used") : tr("Use")}
                       </button>
@@ -340,7 +340,7 @@ export function GuidedEntry({
         <div className="flex items-center justify-between">
           <h2 className={`font-semibold text-slate-800 ${part === "describe" ? "text-base" : "text-sm"}`}>{tr("Describe it")}</h2>
           {!canAssist && status.isSuccess && (
-            <span className="text-[11px] text-slate-400" title={ai?.reason ?? undefined}>
+            <span className="text-xs text-slate-400" title={ai?.reason ?? undefined}>
               {tr("assistant unavailable — the checklist still works")}
             </span>
           )}
@@ -394,7 +394,7 @@ export function GuidedEntry({
                 }}
               />
             </div>
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-xs text-slate-500">
               <Tr text="<b>Rework with the template</b>: a whole draft that follows the type's template, with what to check." tags={{ b: (c) => <b>{c}</b> }} />{" "}
               <Tr text={canAssist
                     ? "<b>Keep it as it is</b>: the text becomes the body, in Markdown with the file's headings, lists and tables; title, type, keywords and a summary are suggested."
@@ -432,7 +432,7 @@ export function GuidedEntry({
               </p>
             )}
             {canAssist && profiles.isSuccess && !profile && (
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-xs text-slate-400">
                 {tr("The model in use here has not been evaluated on the golden dataset yet: check every suggestion.")}
               </p>
             )}
@@ -499,7 +499,7 @@ export function GuidedEntry({
                   setRackProblem(null);
                 }}
               />
-              <span className="text-[11px] text-slate-400">{tr("nothing is saved until you save")}</span>
+              <span className="text-xs text-slate-400">{tr("nothing is saved until you save")}</span>
             </div>
             <AiWorking active={assist.isPending} state="reading" className="mt-2" testid="guided-orb"
                        label={staged ? (text.trim() ? tr("Reading {name} with your description", { name: staged.name }) : tr("Reading {name}", { name: staged.name }))
@@ -528,7 +528,7 @@ export function GuidedEntry({
               </div>
             )}
             {profiles.isSuccess && (
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-xs text-slate-400">
                 {profile
                   ? profile.exception
                     ? tr("Model {model}, evaluated on the golden dataset (activated with an exception).", { model: profile.model })
@@ -552,7 +552,7 @@ export function GuidedEntry({
             {preview && <img src={preview} alt="" className="h-20 rounded border border-slate-200 object-cover" />}
             {result.message && <p className="text-xs text-slate-600">{result.message}</p>}
             {!!result.redacted && (
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 {tr("{redacted} password or key removed before anything was sent.", { redacted: result.redacted })}
               </p>
             )}
@@ -595,7 +595,7 @@ export function GuidedEntry({
               </div>
             )}
             {result.dropped.length > 0 && (
-              <details className="text-[11px] text-slate-500">
+              <details className="text-xs text-slate-500">
                 <summary>{tr("{n} reading(s) not used", { n: result.dropped.length })}</summary>
                 <ul className="mt-1 space-y-0.5">
                   {result.dropped.map((d, i) => (
@@ -623,7 +623,7 @@ export function GuidedEntry({
           <h2 className="text-sm font-semibold text-slate-800">{tr("Checklist")}</h2>
           {g && (
             <span
-              className={`rounded px-1.5 py-0.5 text-[11px] ${
+              className={`rounded px-1.5 py-0.5 text-xs ${
                 g.ready ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
               }`}
             >
@@ -637,7 +637,7 @@ export function GuidedEntry({
               {g.steps.map((s) => (
                 <li
                   key={s.id}
-                  className={`rounded-full px-2 py-0.5 text-[11px] ${
+                  className={`rounded-full px-2 py-0.5 text-xs ${
                     s.done ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
                   }`}
                 >
@@ -668,7 +668,7 @@ export function GuidedEntry({
                             <button
                               type="button"
                               onClick={() => onApply({ asset_uid: l.uid })}
-                              className="rounded border border-current px-1 text-[10px]"
+                              className="rounded border border-current px-1 text-xs"
                             >
                               {tr("this one")}
                             </button>
@@ -685,7 +685,7 @@ export function GuidedEntry({
                               key={typeof o === "string" ? o : o.uid}
                               type="button"
                               onClick={() => fix(c, o)}
-                              className="rounded border border-current px-1.5 text-[11px]"
+                              className="rounded border border-current px-1.5 text-xs"
                             >
                               {builtIn(typeof o === "string" ? o : o.name)}
                             </button>
@@ -694,7 +694,7 @@ export function GuidedEntry({
                             <button
                               type="button"
                               onClick={() => fix(c)}
-                              className="rounded border border-current px-1.5 text-[11px]"
+                              className="rounded border border-current px-1.5 text-xs"
                             >
                               {tr("use {value}", { value: String(c.fix.value) })}
                             </button>

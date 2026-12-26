@@ -143,7 +143,7 @@ export function TourPlayer({ tour, at, onStop, onLeave, away = false, onReturn }
   const dark = "rounded bg-white/15 px-2.5 py-1 text-xs hover:bg-white/25 disabled:opacity-40";
   return (
     <section aria-label={tr("Tour {name}", { name: tour.name })} className="absolute inset-x-3 bottom-3 z-10 mx-auto max-w-2xl rounded-lg bg-slate-900/85 p-3 text-white shadow-lg">
-      <p className="text-[11px] uppercase tracking-wide text-slate-300">{tour.name}{" · "}{tr("{at} of {n}", { at: at + 1, n: tour.stops.length })}{tour.published ? "" : " · " + tr("draft")}</p>
+      <p className="text-xs uppercase tracking-wide text-on-dark">{tour.name}{" · "}{tr("{at} of {n}", { at: at + 1, n: tour.stops.length })}{tour.published ? "" : " · " + tr("draft")}</p>
       <div aria-live={aloud ? "off" : "polite"}>
         <h2 className="text-base font-semibold">{s.title}</h2>
         {s.text && <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-line text-sm text-slate-100">{s.text}</p>}

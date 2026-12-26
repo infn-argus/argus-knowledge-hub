@@ -64,7 +64,7 @@ function SourceBadge({ c }: { c: SheetColumnPlan }) {
         : "bg-sky-50 text-sky-700";
   const label = c.source === "ai" ? tr("AI") : c.source === "person" ? tr("you") : tr("rule");
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${style}`} title={c.reason}>
+    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${style}`} title={c.reason}>
       {label}
       {c.source !== "person" && c.confidence !== undefined ? ` ${Math.round(c.confidence * 100)}%` : ""}
     </span>
@@ -647,7 +647,7 @@ export function ValueMatches({ column, choices, fileValues, onChange }: {
                 <option value={SHEET_DROP}>{tr("Not imported (left empty)")}</option>
               </select>
               {source && source !== "person" && (
-                <span className={`rounded px-1 text-[10px] ${source === "ai" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
+                <span className={`rounded px-1 text-xs ${source === "ai" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
                   {source === "ai" ? tr("AI") : tr("rule")}
                 </span>
               )}

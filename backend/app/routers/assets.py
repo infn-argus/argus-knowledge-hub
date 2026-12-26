@@ -464,7 +464,7 @@ def _give_usable_type(db: Session, asset: Asset, schema_uid: str, workspace_id: 
     current = db.get(Schema, asset.schema_uid) if asset.schema_uid else None
     if usable_type(current, workspace_id):
         raise HTTPException(status_code=422, detail={
-            "error": "a record's type is changed by a type migration (Administration › Type migrations), which moves "
+            "error": "a record's type is changed by a type migration (Settings › Type migrations), which moves "
                      "its values with it", "code": "type_change"})
     target = db.get(Schema, schema_uid)
     if not usable_type(target, workspace_id):

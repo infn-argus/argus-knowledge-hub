@@ -62,7 +62,7 @@ export function AdminSettings() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-2xl font-semibold text-slate-900">{tr("Administration settings")}</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">{tr("General settings")}</h1>
       <p className="mt-1 text-sm text-slate-500">
         {tr("Settings that apply to the whole installation, not to one workspace.")}
       </p>
@@ -70,7 +70,7 @@ export function AdminSettings() {
       <section className="mt-8">
         <h2 className="text-sm font-semibold text-slate-900">{tr("Workspace identifiers")}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          {tr("How a new workspace's id is derived from its name. The id goes into URLs, PAT tokens and the object keys imports derive, and it can't be changed afterwards — so it's worth one rule rather than whatever each admin types. Existing workspaces are unaffected.")}
+          {tr("How a new workspace's id is derived from its name. The id goes into URLs, PAT tokens and the asset keys imports derive, and it can't be changed afterwards — so it's worth one rule rather than whatever each admin types. Existing workspaces are unaffected.")}
         </p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">

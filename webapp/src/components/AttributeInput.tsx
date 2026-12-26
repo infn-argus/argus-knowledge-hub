@@ -563,7 +563,7 @@ export function AttributeInput({
         </button>
       )}
       {(attribute.minCardinality !== undefined || attribute.maxCardinality !== undefined) && (
-        <p className="text-[11px] text-slate-400">
+        <p className="text-xs text-slate-400">
           {attribute.minCardinality !== undefined && tr("min {minCardinality}", { minCardinality: attribute.minCardinality })}
           {attribute.minCardinality !== undefined && attribute.maxCardinality !== undefined && " · "}
           {attribute.maxCardinality !== undefined && tr("max {maxCardinality}", { maxCardinality: attribute.maxCardinality })}

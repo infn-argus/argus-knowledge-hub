@@ -289,7 +289,7 @@ function MiniRack({ units, items, mounted = [], onPick }: {
 }) {
   const rows = Array.from({ length: Math.min(60, Math.max(1, units)) }, (_, k) => units - k);
   return (
-    <div className="rounded-md border border-slate-300 bg-slate-50 p-1 text-[10px]" aria-label={tr("The rack, top down")}>
+    <div className="rounded-md border border-slate-300 bg-slate-50 p-1 text-xs" aria-label={tr("The rack, top down")}>
       {rows.map((u) => {
         const at = items.find((i) => { const s = span(i); return s && s[0] <= u && u <= s[1] && i.decision !== "skip"; });
         const s = at ? span(at) : null;

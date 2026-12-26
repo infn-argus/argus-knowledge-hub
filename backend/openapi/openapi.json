@@ -19584,7 +19584,7 @@
         ]
       },
       "get": {
-        "description": "The AI settings every workspace without its own uses (Administration → AI).",
+        "description": "The AI settings every workspace without its own uses (Settings → AI settings).",
         "operationId": "get_installation_config_v1_admin_ai_config_get",
         "parameters": [
           {
@@ -66948,6 +66948,75 @@
         "summary": "Get Package",
         "tags": [
           "packages"
+        ]
+      }
+    },
+    "/v1/plans": {
+      "get": {
+        "description": "Every floor plan whose place is seen from this workspace (its own, a global one, one its site shares with it),\nplaced on the map or not: the place, the floor, the plan. By place, lowest floor first.",
+        "operationId": "list_plans_v1_plans_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Plans",
+        "tags": [
+          "indoors"
         ]
       }
     },

@@ -1,91 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { directoryApi, workspacesApi } from "../api/client";
+import { workspacesApi } from "../api/client";
 import { useCurrentWorkspaceId } from "../api/useCurrentWorkspaceId";
 import { QuotaBanner } from "../pages/workspace/Quotas";
 import { Tr, tr } from "../i18n";
+import { useSettings, type Scope, type Setting } from "./settings";
 
-type Item = { to: string; label: string };
-type Group = { label?: string; items: Item[] };
+const COLOUR: Record<Scope, string> = {
+  workspace: "text-sky-700", site: "text-emerald-700", installation: "text-amber-700", groups: "text-violet-700",
+};
 
-/** One section per scope, as access is decided: the current workspace, its site, the whole installation, and
- *  the groups a person administers. Each shows only to someone it is for. */
+/** The frame of the settings' pages: beside each, every other one, as on the Settings page (layout/settings.tsx). Above
+ *  it, who the page's changes apply to: this workspace, a site, or everyone. */
 export function AdminShell() {
+  const { groups } = useSettings();
   const me = useQuery({ queryKey: ["me"], queryFn: workspacesApi.me });
   const currentWorkspaceId = useCurrentWorkspaceId();
-
   const mine = useQuery({ queryKey: ["my-workspaces"], queryFn: workspacesApi.listMine });
-  const managedGroups = useQuery({ queryKey: ["groups", "mine"], queryFn: directoryApi.myGroups,
-    enabled: me.data?.auth_type === "oidc" });
   const location = useLocation();
   const workspaceName = (id: string | null) => mine.data?.find((w) => w.id === id)?.name ?? id;
-
-  const workspaceGroups: Group[] = [];
-  if (currentWorkspaceId) {
-    const w = (path: string) => `/workspaces/${currentWorkspaceId}/${path}`;
-    workspaceGroups.push(
-      { label: tr("People & access"), items: [
-        { to: w("access"), label: tr("Access") },
-        { to: w("groups"), label: tr("Groups") },
-        { to: w("access-reviews"), label: tr("Access reviews") },
-        { to: "/admin/service-authorizations", label: tr("Help centre destinations") },
-        // Rights given one person at a time, before roles and groups: kept for what still uses them.
-        { to: w("members"), label: tr("Area permissions (advanced)") },
-      ] },
-      // Packages and keys are in the cockpit's Workspace settings, with the types they shape; the migration from
-      // Jira is reached from Imports, beside the Jira imports it builds on.
-      { label: tr("Content"), items: [
-        { to: w("imports"), label: tr("Imports") },
-        { to: w("icons"), label: tr("Icon library") },
-        { to: w("transfer"), label: tr("Transfer") },
-        { to: w("integrity"), label: tr("Data integrity") },
-        { to: w("storage"), label: tr("Storage") },
-        { to: w("quotas"), label: tr("Quotas") },
-      ] },
-      { label: tr("Integrations"), items: [
-        { to: w("ai"), label: tr("AI endpoint") },
-        { to: w("robot-tokens"), label: tr("Robot tokens") },
-      ] },
-    );
-  }
-
-  // The site of the current workspace (itself, if it is one) for an administrator of the installation, every
-  // site they were named for to a site administrator, and the one whose page is open.
-  const administered = me.data?.administered_sites ?? [];
-  const current = mine.data?.find((w) => w.id === currentWorkspaceId);
-  const currentSite = current?.role === "site" ? current.id : current?.site_id ?? null;
   const openSite = location.pathname.match(/^\/sites\/([^/]+)/)?.[1] ?? null;
-  const sites = administered.filter((s) => me.data?.is_admin
-    ? s.id === currentSite || s.id === openSite : true);
-
-  const installation: Item[] = [];
-  if (me.data?.is_admin) {
-    installation.push(
-      { to: "/admin/workspaces", label: tr("Workspaces") },
-      { to: "/admin/users", label: tr("Users") },
-      { to: "/admin/packages", label: tr("Packages (all workspaces)") },
-      { to: "/admin/catalogue", label: tr("Catalogue") },
-      { to: "/admin/ai", label: tr("AI settings") },
-      { to: "/admin/tokens", label: tr("All tokens") },
-      { to: "/admin/portability", label: tr("Portability") },
-      { to: "/admin/type-migrations", label: tr("Type migrations") },
-      { to: "/admin/statistics", label: tr("Statistics") },
-      { to: "/admin/storage", label: tr("Storage") },
-      { to: "/admin/quotas", label: tr("Quotas") },
-      { to: "/admin/ask-evaluation", label: tr("Ask evaluation") },
-      { to: "/admin/settings", label: tr("Settings") },
-    );
-  } else if (me.data?.catalogue_maintainer) {
-    installation.push({ to: "/admin/catalogue", label: tr("Catalogue") });
-  }
-  const groupsItems: Item[] = (managedGroups.data?.length ?? 0) > 0 ? [{ to: "/admin/my-groups", label: tr("My groups") }] : [];
+  const siteName = (id: string) => me.data?.administered_sites?.find((s) => s.id === id)?.name ?? workspaceName(id) ?? id;
 
   const pageWorkspace = location.pathname.match(/^\/workspaces\/([^/]+)/)?.[1]
     ?? (location.pathname.startsWith("/admin/migration") ? currentWorkspaceId : null);
-  const siteName = (id: string) => administered.find((s) => s.id === id)?.name ?? workspaceName(id) ?? id;
 
-  const link = (item: Item) => (
+  const link = (item: Setting) => (
     <NavLink
       key={item.to}
       to={item.to}
@@ -99,49 +39,32 @@ export function AdminShell() {
     </NavLink>
   );
 
-  const section = (key: string, title: string, colour: string, subtitle: ReactNode, groups: Group[]) => (
-    <div key={key} className="space-y-1" aria-label={title} role="group">
-      <p className={`px-3 pt-1 text-[11px] font-semibold uppercase tracking-wide ${colour}`}>{title}</p>
-      {subtitle && <p className="truncate px-3 pb-1 text-xs text-slate-500">{subtitle}</p>}
-      {groups.map((g, i) => (
-        <div key={g.label ?? i} className="space-y-0.5">
-          {g.label && <p className="px-3 pt-2 text-[11px] font-medium text-slate-400">{g.label}</p>}
-          {g.items.map(link)}
-        </div>
-      ))}
-    </div>
-  );
-
-  const nothing = workspaceGroups.length === 0 && sites.length === 0 && installation.length === 0 && groupsItems.length === 0;
-
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
+    <div className="flex h-screen flex-col bg-slate-50 lg:flex-row">
+      {/* On a phone the list is a page of its own: only the way back to it is kept above. */}
+      <div className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3 text-sm lg:hidden">
+        <Link to="/settings" className="font-medium text-indigo-700"><span aria-hidden>← </span>{tr("All settings")}</Link>
+        <Link to="/" className="ml-auto text-slate-600">ARGUS</Link>
+      </div>
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
         <div className="border-b border-slate-200 px-4 py-4">
-          <Link to="/" className="text-xs text-slate-500 hover:text-slate-700">
-            {<><span aria-hidden>← </span>{tr("Back to ARGUS Knowledge Hub")}</>}
+          <Link to="/" className="text-xs text-slate-600 hover:text-slate-900">
+            <span aria-hidden>← </span>{tr("Back to ARGUS Knowledge Hub")}
           </Link>
-          <p className="mt-1 text-sm font-semibold text-slate-900">{tr("Administration")}</p>
+          <Link to="/settings" className="mt-1 block text-sm font-semibold text-slate-900 hover:underline">{tr("All settings")}</Link>
         </div>
-        <nav className="space-y-5 overflow-y-auto p-2">
-          {workspaceGroups.length > 0 && section("workspace", tr("Workspace"), "text-sky-700",
-            <span title={currentWorkspaceId ?? ""}>{workspaceName(currentWorkspaceId)}{" "}
-              <code className="text-[11px]">{currentWorkspaceId}</code></span>, workspaceGroups)}
-          {sites.map((s) => section(`site-${s.id}`, tr("Site {name}", { name: s.name }), "text-emerald-700",
-            tr("Every facility at this site"), [{ items: [
-              { to: `/sites/${s.id}/administrators`, label: tr("Administrators") },
-              { to: `/sites/${s.id}/group-access`, label: tr("Site-wide group access") },
-              { to: `/sites/${s.id}/facilities`, label: tr("Facilities") },
-              { to: `/sites/${s.id}/service-desk`, label: tr("Help centre") },
-            ] }]))}
-          {installation.length > 0 && section("installation", tr("Installation"), "text-amber-700",
-            tr("Applies to every workspace"), [{ items: installation }])}
-          {groupsItems.length > 0 && section("groups", tr("Groups you administer"), "text-violet-700",
-            null, [{ items: groupsItems }])}
-          {nothing && <p className="px-3 py-2 text-sm text-slate-400">{tr("Nothing to manage here yet.")}</p>}
+        <nav aria-label={tr("Settings")} className="space-y-4 overflow-y-auto p-2">
+          {groups.map((g) => (
+            <div key={g.key} className="space-y-0.5" aria-label={g.title} role="group">
+              <p className={`px-3 pt-1 text-xs font-semibold uppercase tracking-wide ${COLOUR[g.scope]}`}>{g.title}</p>
+              {g.note && <p className="truncate px-3 pb-1 text-xs text-slate-500">{g.note}</p>}
+              {g.items.map(link)}
+            </div>
+          ))}
+          {groups.length === 0 && <p className="px-3 py-2 text-sm text-slate-500">{tr("Nothing to manage here yet.")}</p>}
         </nav>
       </aside>
-      <main className="flex-1 overflow-auto p-6">
+      <main className="flex-1 overflow-auto p-4 sm:p-6">
         {pageWorkspace ? (
           <p className="mb-4 rounded border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs text-sky-900">
             <Tr text="Workspace <b>{name}</b> <code>{id}</code> — what you change here applies to this workspace only."
@@ -158,7 +81,7 @@ export function AdminShell() {
           <p className="mb-4 rounded border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs text-violet-900">
             {tr("Group membership changes apply wherever the group has a role.")}
           </p>
-        ) : location.pathname.startsWith("/admin/") ? (
+        ) : location.pathname.startsWith("/admin/") && location.pathname !== "/admin/service-authorizations" ? (
           <p className="mb-4 rounded border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
             {tr("Whole installation — what you change here applies to every workspace.")}
           </p>

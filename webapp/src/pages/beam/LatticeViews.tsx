@@ -170,10 +170,10 @@ export function KindChips({ nodes, hidden, toggle }: { nodes: BeamNode[]; hidden
         const off = hidden.has(k);
         return (
           <button key={k} type="button" onClick={() => toggle(k)} title={off ? tr("Show") : tr("Hide")}
-                  className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${off ? "border-slate-600 text-slate-500" : "border-indigo-300/70 bg-slate-800 text-slate-100"}`}>
+                  className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${off ? "border-slate-600 text-on-dark line-through" : "border-indigo-300/70 bg-slate-800 text-slate-100"}`}>
             <span className="inline-block h-3 w-3 rounded-sm" style={{ background: off ? "transparent" : styleOf(k).colour, border: `1px solid ${styleOf(k).colour}` }} />
             {k in KIND_STYLE ? styleOf(k).label : word(k)}
-            <span className="text-slate-400">{counts.get(k)}</span>
+            <span className="text-on-dark">{counts.get(k)}</span>
           </button>
         );
       })}
@@ -343,7 +343,7 @@ function ScaleBar({ box, svg }: { box: Box; svg: React.RefObject<SVGSVGElement |
   const p10 = 10 ** Math.floor(Math.log10(target));
   const m = [1, 2, 5, 10].map((k) => k * p10).filter((v) => v <= target).pop() ?? p10;
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 z-10 text-[11px] text-slate-300">
+    <div className="pointer-events-none absolute bottom-3 left-3 z-10 text-xs text-on-dark">
       <div className="h-1.5 border-x border-b border-slate-300" style={{ width: m / mPerPx }} />
       {m >= 1 ? `${m} m` : tr("{Math} mm", { Math: Math.round(m * 1000) })}
     </div>
@@ -424,7 +424,7 @@ export function LineView({ g, selected, onPick }: { g: BeamPathGraph; selected: 
         <Tool on={names} onClick={() => setNames((v) => !v)}>{tr("Names")}</Tool>
         <Tool onClick={() => setZoom((z) => Math.min(z * 1.6, 40))}>＋</Tool>
         <Tool onClick={() => setZoom((z) => Math.max(z / 1.6, 1))}>－</Tool>
-        {withS && <span className="self-center text-[11px] text-slate-400">{k >= 1 ? tr("{k} px/m", { k: k.toFixed(1) }) : tr("{value} m/px", { value: (1 / k).toFixed(2) })}{" · "}{tr("same scale for lengths and gaps")}</span>}
+        {withS && <span className="self-center text-xs text-on-dark">{k >= 1 ? tr("{k} px/m", { k: k.toFixed(1) }) : tr("{value} m/px", { value: (1 / k).toFixed(2) })}{" · "}{tr("same scale for lengths and gaps")}</span>}
       </div>
       <div ref={wrap} className="min-h-0 flex-1 overflow-x-auto overflow-y-auto rounded-lg border border-slate-700" style={{ background: CANVAS }}>
         <svg width={W} height={H} style={{ display: "block" }}>

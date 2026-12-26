@@ -307,7 +307,7 @@ NOT_CARRIED = {
     "ask_eval_runs": "Ask evaluation reports belong to the installation and the ARGUS release they tested",
     "ask_eval_settings": "the evaluation's model server and its keys are this installation's own",
     **{t: "the meaning-search index is built from the records with the target's own embedding model "
-          "(Administration → AI → index), never copied"
+          "(Settings → AI service → index), never copied"
        for t in ("knowledge_chunks", "knowledge_index_runs")},
 }
 

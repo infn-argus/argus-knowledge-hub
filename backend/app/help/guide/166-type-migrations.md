@@ -7,7 +7,7 @@ order: 166
 
 When a workspace (or a shared catalogue) made its own type before a package had a standard one, its records can be
 moved to the package's type: they stay where they are and keep their key, history, comments, files, links, map
-positions and indoor placements. **Administration → Type migrations** (instance administrators only).
+positions and indoor placements. **Settings → Type migrations** (instance administrators only).
 
 ## Migrate, step by step
 

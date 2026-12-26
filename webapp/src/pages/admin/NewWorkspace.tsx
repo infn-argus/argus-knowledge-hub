@@ -176,7 +176,7 @@ export function NewWorkspace() {
 
         <details className="rounded border border-slate-200 bg-white p-2">
           <summary className="cursor-pointer text-sm text-slate-700">
-            {packages.length ? tr("Packages: {names}", { names: packages.map(builtIn).join(", ") }) : tr("Packages")} <span className="text-slate-400">{tr("— choose them yourself")}</span>
+            {packages.length ? tr("Packages: {names}", { names: packages.map(builtIn).join(", ") }) : tr("Ready-made sets of types")} <span className="text-slate-400">{tr("— choose them yourself")}</span>
           </summary>
           <div className="mt-2">
             <PackagePicker chosen={packages} onChange={setPackages} catalogue={catalogue} onCatalogue={setCatalogue} />

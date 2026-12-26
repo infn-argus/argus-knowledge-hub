@@ -153,7 +153,7 @@ deployment.
 
 | Variable | Meaning |
 |---|---|
-| `ARGUS_PORTABILITY_UI_CONFIG` | `on` (default) or `off`: whether administrators may register repositories, trusted keys and the signing key in the web app (*Administration → Portability → Set-up*). What the variables below set always comes first and is read-only there; off, what was registered in the web app is kept but not used |
+| `ARGUS_PORTABILITY_UI_CONFIG` | `on` (default) or `off`: whether administrators may register repositories, trusted keys and the signing key in the web app (*Settings → Portability → Set-up*). What the variables below set always comes first and is read-only there; off, what was registered in the web app is kept but not used |
 | `ARGUS_PORTABILITY_ROOT` | working area: `exports/`, `quarantine/`, `staging/`, `evidence/`, `work/`, `drills/` (default `/data/portability`) |
 | `ARGUS_PORTABILITY_REPOSITORIES` | `name=url,…`: the only repositories ARGUS publishes to or fetches from |
 | `ARGUS_PORTABILITY_ARTIFACT_STORES` | `name=/path,…`: content-addressed artifact stores (mounted volumes) |
@@ -194,12 +194,12 @@ not backed up).
 
 **Policy.** The deployment runs the `trusted` policy unless `ARGUS_PORTABILITY_POLICY=strict`.
 `python -m app.portability policy` prints the policy and its relaxations, also shown under
-Administration → Portability. Making a rule stricter is a configuration change and a restart; it
+Settings → Portability. Making a rule stricter is a configuration change and a restart; it
 does not affect archives already made.
 
 ### In the web application
 
-**Administration → Portability** runs the same lifecycles:
+**Settings → Portability** runs the same lifecycles:
 
 * **Exports.** Request with a scope, destination, identity profile and any restricted classes (only
   towards approved destinations). Then give dependencies and blobs their outcome, approve (another
@@ -540,12 +540,12 @@ a token can never make another.
   (read, create, modify, delete, approve, admin) and optionally by kind of record and workspace. They
   expire within a year. They never exceed the owner's roles, and they carry administrator rights only
   with the `admin` scope.
-- **Robot tokens** are made on a workspace's *Robot tokens* page by its owners. They belong to the
+- **Program tokens** are made on a workspace's *Access for programs* page by its owners. They belong to the
   workspace, are named in the history as `robot:<name>`, and expire within two years or never.
 
 Tokens start `argus_pat_` or `argus_bot_`, so secret scanners can recognise them. Only their peppered
 SHA-256 is stored. Revoked and expired tokens answer 401. A token without a write scope can only `GET`.
-*Administration → API tokens* lists and revokes them all.
+*Settings → All tokens* lists and revokes them all.
 
 Tokens made with `scripts/create_token.py` or `argus_admin.py`, and those made before this change, are
 robot tokens with every scope: what they always could do.
@@ -586,7 +586,7 @@ state`, the Android `MainActivity` has `android:taskAffinity=""` again (Flutter'
 it, uninstall the app and build again.
 
 For **Ask** by voice the app asks for the microphone the first time. It needs a usable AI endpoint in the
-workspace (*Administration → AI*), as the web's Ask ARGUS does.
+workspace (*Settings → AI settings*), as the web's Ask ARGUS does.
 
 ### Google accounts through Keycloak
 
@@ -857,7 +857,7 @@ steward, and when it goes to the governance group.
 | non-blocking conflicts, possible overlaps | 30 | 45 | 90 |
 | retirement flags | 10 | 15 | 30 |
 
-The scheduled `python -m app.ledger escalate` job, or *Review queue →
+The scheduled `python -m app.ledger escalate` job, or *To check →
 Queue ageing → Escalate overdue now*, sends an in-app notification once
 per level. It is also e-mailed when SMTP is configured:
 
@@ -1270,7 +1270,7 @@ actions (`POST /v1/intake/proposals/{claim_id}`) are:
   `corrected`;
 - *Reject*: needs a reason.
 
-**Model profiles and the gate.** *Workspace settings → AI endpoint →
+**Model profiles and the gate.** *Settings → AI service →
 Models for guided entry* manages which model describes assets, tickets or
 documents. The steps are:
 
@@ -1347,7 +1347,7 @@ Each change stands or fails on its own, and the card shows the error. A
 relation to a record whose creation failed fails with it. The model's
 next turn is told what became of each proposal. Nothing is applied
 without the person. The external MCP server offers the same proposals (not pull requests): they wait in the
-Review queue for a person (docs/mcp-proposals.md).
+*To check* page for a person (docs/mcp-proposals.md).
 
 
 

@@ -19,13 +19,13 @@ export function RobotTokensPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{tr("Robot tokens")}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Access for programs")}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          <Tr text="For machines that work for this workspace — a control room's daily-logbook uploader, a data feed, an instrument. A robot token belongs to the workspace, not to a person, does only what is ticked, and is named in the history as <c>robot:<name></c>. It needs no <c>X-Workspace-Id</c>. Give each machine its own token, so one can be revoked without stopping the others." tags={{ c: (c) => <code>{c}</code> }} />
+          <Tr text={"For machines that work for this workspace — a control room's daily-logbook uploader, a data feed, an instrument. A program token belongs to the workspace, not to a person, does only what is ticked, and is named in the history as <c>robot:<name></c>. It needs no <c>X-Workspace-Id</c>. Give each machine its own token, so one can be revoked without stopping the others."} tags={{ c: (c) => <code>{c}</code> }} />
         </p>
       </div>
       {tokens.isError ? (
-        <p className="text-sm text-red-600">{tr("Only the workspace's owners manage its robot tokens.")}</p>
+        <p className="text-sm text-red-600">{tr("Only the workspace's owners manage its program tokens.")}</p>
       ) : (
         <>
           <TokenForm kind="robot" presets={ROBOT_PRESETS} allowAdmin

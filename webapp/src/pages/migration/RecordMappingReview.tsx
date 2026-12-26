@@ -24,7 +24,7 @@ function Badge({ source, confidence }: { source?: string; confidence?: number })
   if (!source) return null;
   return (
     <span
-      className={`ml-1 rounded px-1 py-0.5 text-[10px] font-medium ${SOURCE_STYLE[source] ?? ""}`}
+      className={`ml-1 rounded px-1 py-0.5 text-xs font-medium ${SOURCE_STYLE[source] ?? ""}`}
       title={confidence !== undefined ? tr("{Math}% sure", { Math: Math.round(confidence * 100) }) : undefined}
     >
       {source}
@@ -87,7 +87,7 @@ function AlwaysSet({
       {Object.keys(fixed).length === 0 && <p className="mt-1 text-xs text-slate-400">{tr("Nothing: rows hold only what the import says.")}</p>}
       <div className="mt-1 flex flex-wrap gap-1">
         {Object.entries(fixed).map(([k, v]) => (
-          <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700">
+          <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">
             {byKey.get(k)?.name ?? k} = {v}
             <button
               onClick={() => {
@@ -247,7 +247,7 @@ function Companions({
               <option value="to">{tr("{main} → it", { main })}</option>
             </select>
             <select value={verb} onChange={(e) => setVerb(e.target.value)} className="flex-1 rounded border border-slate-300 px-1.5 py-0.5">
-              <option value="">{tr("relation…")}</option>
+              <option value="">{tr("kind of connection…")}</option>
               {Object.entries(vocabulary.verbs).map(([v, note]) => (
                 <option key={v} value={v} title={note}>
                   {v}
@@ -509,7 +509,7 @@ function PlanCard({
                             >
                               {verbOptions}
                             </select>
-                            <label className="text-[11px] text-slate-500">
+                            <label className="text-xs text-slate-500">
                               <input
                                 type="checkbox"
                                 checked={!!f.reverse}
@@ -522,7 +522,7 @@ function PlanCard({
                         <Badge source={f.source} confidence={f.confidence} />
                       </div>
                       {f.kind === "group" && (
-                        <label className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
+                        <label className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
                           {tr("matched to a group by name (case and accents ignored);")}
                           <input
                             type="checkbox"
@@ -533,7 +533,7 @@ function PlanCard({
                         </label>
                       )}
                       {f.kind === "reference" && (
-                        <div className="mt-0.5 text-[11px] text-slate-500">
+                        <div className="mt-0.5 text-xs text-slate-500">
                           {f.text_to ? tr("matched to a {ref_type} by name, code or old key; the text also goes to {name}", { ref_type: f.ref_type, name: byKey.get(f.text_to)?.name ?? f.text_to }) : tr("matched to a {ref_type} by name, code or old key", { ref_type: f.ref_type })}
                           {(attr?.create_types.length ?? 0) > 0 && (
                             <div className="mt-0.5 flex items-center gap-1">
@@ -544,7 +544,7 @@ function PlanCard({
                                   const t = attr?.create_types.find((c) => c.uid === e.target.value);
                                   setField(k, { ...f, create_type: t ?? null });
                                 }}
-                                className="rounded border border-slate-300 px-1 py-0 text-[11px]"
+                                className="rounded border border-slate-300 px-1 py-0 text-xs"
                               >
                                 <option value="">{tr("keep the text, flag the row")}</option>
                                 {attr?.create_types.map((c) => (
@@ -560,7 +560,7 @@ function PlanCard({
                       {f.kind === "enum" && attr && (
                         <div className="mt-1 space-y-0.5">
                           {(info?.samples ?? []).map((v) => (
-                            <div key={v} className="flex items-center gap-1 text-[11px]">
+                            <div key={v} className="flex items-center gap-1 text-xs">
                               <span className="w-32 truncate text-slate-600" title={v}>
                                 {v}
                               </span>
@@ -573,7 +573,7 @@ function PlanCard({
                                   else delete values[v];
                                   setField(k, { ...f, values });
                                 }}
-                                className="rounded border border-slate-300 px-1 py-0 text-[11px]"
+                                className="rounded border border-slate-300 px-1 py-0 text-xs"
                               >
                                 <option value="">{tr("(keep in description)")}</option>
                                 {attr.options.map((o) => (
@@ -620,7 +620,7 @@ function PlanCard({
                   >
                     {verbOptions}
                   </select>
-                  <label className="text-[11px] text-slate-500">
+                  <label className="text-xs text-slate-500">
                     <input
                       type="checkbox"
                       checked={r.reverse}
@@ -636,10 +636,10 @@ function PlanCard({
                   </label>
                   <Badge source={r.source} confidence={r.confidence} />
                 </div>
-                {r.verb && <p className="text-[11px] text-slate-400">{vocabulary.verbs[r.verb]}</p>}
+                {r.verb && <p className="text-xs text-slate-400">{vocabulary.verbs[r.verb]}</p>}
               </div>
             ))}
-            <p className="mt-3 text-[11px] text-slate-400">
+            <p className="mt-3 text-xs text-slate-400">
               {tr("A link becomes a relation once both of its records are mapped, even by a later mapping.")}
             </p>
           </div>
@@ -936,11 +936,11 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                       <td className="px-3 py-2 align-top">
                         {p.type ? (
                           <>
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
                               {p.action === "merge" ? tr("merge into {name}", { name: p.merge_into?.name }) : p.type.name}
                             </span>
                             {p.action !== "merge" && p.share && (
-                              <span className="ml-1 rounded bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-700">
+                              <span className="ml-1 rounded bg-sky-50 px-1.5 py-0.5 text-xs text-sky-700">
                                 {tr("shared")}
                               </span>
                             )}
@@ -952,7 +952,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                           {Object.entries(p.attributes ?? {})
                             .filter(([k]) => k !== "description")
                             .map(([k, v]) => (
-                              <span key={k} className="rounded bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-100">
+                              <span key={k} className="rounded bg-slate-50 px-1.5 py-0.5 text-xs text-slate-600 ring-1 ring-slate-100">
                                 {k}: <span className="text-slate-900">{attrText(v)}</span>
                                 {v.create && <span className="ml-1 text-sky-700">{tr("new {type}", { type: v.create.type })}</span>}
                                 {v.create_group && <span className="ml-1 text-sky-700">{tr("new group")}</span>}
@@ -962,7 +962,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                           {(p.companions ?? []).map((c) => (
                             <span
                               key={c.id}
-                              className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] text-indigo-700"
+                              className="rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700"
                               title={c.from_companion ? tr("{name} —{verb}→ this", { name: c.name, verb: c.verb }) : tr("this —{verb}→ {name}", { verb: c.verb, name: c.name })}
                             >
                               + {builtIn(c.type.name)}{" "}
@@ -973,7 +973,7 @@ export function RecordMappingReview({ mapping: m }: { mapping: CatalogueMapping 
                             </span>
                           ))}
                           {(p.links ?? []).filter((l) => l.verb).length > 0 && (
-                            <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-700">
+                            <span className="rounded bg-sky-50 px-1.5 py-0.5 text-xs text-sky-700">
                               {tr("{n} link(s)", { n: (p.links ?? []).filter((l) => l.verb).length })}
                             </span>
                           )}

@@ -330,7 +330,7 @@ export function AssetForm() {
         </div>
 
         <div>
-          <label htmlFor="asset-display-name" className="block text-sm font-medium text-slate-700">{tr("Local alias (optional)")}</label>
+          <label htmlFor="asset-display-name" className="block text-sm font-medium text-slate-700">{tr("Other name (optional)")}</label>
           <input id="asset-display-name" maxLength={160} value={typeof attributes[DISPLAY_NAME] === "string" ? attributes[DISPLAY_NAME] as string : ""}
             onChange={(e) => setAttributes((prev) => ({ ...prev, [DISPLAY_NAME]: e.target.value }))}
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"

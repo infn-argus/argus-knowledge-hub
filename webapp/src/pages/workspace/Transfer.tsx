@@ -10,7 +10,7 @@ import { WorkspaceTargetPicker } from "../../components/WorkspaceTargetPicker";
 import { tr, trn } from "../../i18n";
 
 const GROUPS: ["objects" | "tickets" | "documents", string][] = [
-  ["objects", tr("Object types")],
+  ["objects", tr("Asset types")],
   ["tickets", tr("Ticket types")],
   ["documents", tr("Document types")],
 ];
@@ -71,7 +71,7 @@ export function WorkspaceTransfer() {
         </Link>
       </div>
       <p className="mt-1 max-w-2xl text-sm text-slate-500">
-        {tr("Copy or move a type — and, if you like, every object of that type — into another workspace. A relation or link to something left behind is dropped, not migrated; the finished transfer reports how many.")}
+        {tr("Copy or move a type — and, if you like, every asset of that type — into another workspace. A connection to something left behind is dropped, not migrated; the finished transfer reports how many.")}
       </p>
       <WorkspaceScopeBanner action={tr("This transfers out of")} />
 
@@ -118,7 +118,7 @@ export function WorkspaceTransfer() {
             checked={includeInstances}
             onChange={(e) => setIncludeInstances(e.target.checked)}
           />
-          {tr("Include every object of the selected type(s)")}
+          {tr("Include every asset of the selected type(s)")}
         </label>
         <label
           className={`flex items-center gap-2 text-sm ${selectedHaveChildren ? "text-slate-700" : "text-slate-400"}`}
@@ -142,7 +142,7 @@ export function WorkspaceTransfer() {
         {mode === "copy" && (
           <label
             className="flex items-center gap-2 text-sm text-slate-700"
-            title={tr("If a type with the same name already exists at the same level in the target, merge into it (and match objects by key/code) instead of refusing.")}
+            title={tr("If a type with the same name already exists at the same level in the target, merge into it (and match assets by key/code) instead of refusing.")}
           >
             <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />
             {tr("Force overwrite")}

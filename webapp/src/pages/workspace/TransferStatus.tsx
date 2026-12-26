@@ -7,12 +7,12 @@ import { locale, tr, trn, word } from "../../i18n";
 const COUNTS: [string, string][] = [
   ["types", tr("Types")],
   ["types_overridden", tr("Types overwritten in place")],
-  ["assets", tr("Objects")],
-  ["assets_overridden", tr("Objects overwritten in place")],
+  ["assets", tr("Assets")],
+  ["assets_overridden", tr("Assets overwritten in place")],
   ["documents", tr("Documents")],
   ["issues", tr("Tickets")],
-  ["relations_copied", tr("Relations copied")],
-  ["relations_dropped", tr("Relations dropped")],
+  ["relations_copied", tr("Connections copied")],
+  ["relations_dropped", tr("Connections dropped")],
   ["links_dropped", tr("Ticket/document links dropped")],
   ["icons_dropped", tr("Icons not carried over")],
 ];

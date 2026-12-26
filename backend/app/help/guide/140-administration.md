@@ -1,48 +1,54 @@
 ---
 title: Administration and the production installation
-summary: The administration pages, the production installation (addresses, sign-in, releases, the mobile app's distribution), backups, and where operators find the details.
-keywords: [administration, dangerous action, delete workspace, confirm, type the name, statistics, storage, disk, disk space, free space, occupancy, quota, volume, usage, tokens used, active users, concurrent users, feedback, package, packages, it, electrical, hydraulic, hvac, plant, domain, template, workspace template, catalogue package, accelerator catalogue, core facility, admin, settings, workspace identifiers, users, production, deployment, release, version, argo cd, keycloak, kubernetes, backup, restore, disk, operations, google play, apk, privacy, mirror]
+summary: The settings, the production installation (addresses, sign-in, releases, the mobile app's distribution), backups, and where operators find the details.
+keywords: [administration, dangerous action, delete workspace, confirm, type the name, statistics, storage, disk, disk space, free space, occupancy, quota, volume, usage, tokens used, active users, concurrent users, feedback, package, packages, it, electrical, hydraulic, hvac, plant, domain, template, workspace template, catalogue package, accelerator catalogue, core facility, admin, settings, workspace identifiers, users, production, deployment, release, version, argo cd, keycloak, kubernetes, backup, restore, disk, operations, google play, apk, privacy, mirror, find a setting, limits, space used, data check, numbering, shared lists]
 order: 140
 ---
 
 This topic is for administrators and the people who run the installation. What people may do is set in ARGUS;
 the sign-in service only says who they are.
 
-## The administration pages
+## The settings
 
-The **⚙ Workspace settings** menu (top right) holds what the workspace's records are made of: **Packages**, the
-**Type catalogue**, the **Product catalogue**, **Global values**, **Ticket workflows**, **Equipment classes** and
-**Keys**. Its last entry, **Administration**, opens on **Access** and has one section per scope; every page says which
-one it is in:
+**Settings** (side bar) shows every setting on one page, grouped by what you want to do. Type in **Find a setting** to
+go straight to one: it knows what each is for, and the names it had before. Beside each page the same list stays at
+hand, and a page that changes every workspace says so at the top.
 
-- **Workspace**: changes only the workspace named there. Its pages are grouped under **People & access** (Access,
-  Groups, Access reviews, Help centre destinations, and *Area permissions*, the rights given one person at a time
-  before roles and groups existed, kept as an advanced setting), **Content** (Imports, Icon library, GLPI, Transfer,
-  Data integrity, Storage, Quotas) and **Integrations** (AI endpoint, Robot tokens). **Migration from Jira**, for a
-  team leaving Jira for good, is reached from **Imports**.
+| Group | Pages |
+|---|---|
+| **People** | **Access**, **Groups**, **Access check** (confirm who still needs access), **Permissions by area** (rights given one person at a time, from before roles and groups: an advanced setting), **Help centre destinations** |
+| **What we record** | **Types**, **Ready-made sets of types** (the packages), **Product models and makers**, **Shared lists** (the choices of a field), **Steps of a ticket**, **Numbering**, **Equipment classes**, **Icons** |
+| **Bring in and send out** | **Imports** (Jira, GLPI, a repository, files; also **Migration from Jira**, for a team leaving Jira for good), **Move to another workspace**, **Access for programs** (tokens) |
+| **Artificial intelligence** | **AI service** |
+| **Health and space** | **Data check** (find and mend broken links), **Space used**, **Limits** |
+
+These change only the workspace you are in. Three more groups appear to those they are for:
+
 - **Site** *name*: for the site's administrators, whichever workspace is open, and for administrators of the
   installation when the open workspace is at that site. **Administrators**, **Site-wide group access** (with its
   changes to access) and **Facilities** apply to every facility currently at the site.
-- **Installation**: changes every workspace, and is for administrators.
+- **Whole installation**: changes every workspace, and is for administrators.
 - **Groups you administer**: **My groups**, for group administrators.
+
+The pages of the whole installation:
 
 | Page | For |
 |---|---|
 
 | **Workspaces** | every workspace; **New workspace** |
 | **Users** | everyone who has signed in; who is an administrator |
-| **Settings** | how workspace identifiers are made from names (prefix, case, separator, length) |
+| **General settings** | how workspace identifiers are made from names (prefix, case, separator, length) |
 | **Packages (all workspaces)** | upgrade a package everywhere it is behind (see *Domain packages*) |
 | **AI settings** | the AI settings every workspace without its own uses (see *AI settings*) |
-| **All tokens** | every personal and robot token: who made it, what it may do, expiry, last use; revoke any |
+| **All tokens** | every personal and program token: who made it, what it may do, expiry, last use; revoke any |
 | **Portability** | exports and imports (see *Export and import*) |
 | **Statistics** | how ARGUS is used, anonymously (below) |
-| **Storage** | what each storage area uses and has left, its planned room, and freeing space (below) |
-| **Quotas** | what a workspace may hold and use, and what each uses (below) |
+| **Space used** | what each storage area uses and has left, its planned room, and freeing space (below) |
+| **Limits** | what a workspace may hold and use, and what each uses (below) |
 
 ## Statistics
 
-**Administration → Statistics** has three tabs, for the last 7 to 365 days:
+**Settings → Statistics** has three tabs, for the last 7 to 365 days:
 
 - **Usage**: who is on now and the most at the same time (per five minutes), sign-ins, requests and people per
   day by client (web, Android app, assistants through MCP, scripts), and the activity in each workspace
@@ -62,7 +68,7 @@ requests and their age, language-model calls and tokens, Ask questions and ratin
 
 ## Storage
 
-**Administration → Storage** is the whole installation's storage: for the attachment files, the database and the
+**Settings → Whole installation → Space used** is the whole installation's storage: for the attachment files, the database and the
 portability archives, what is used, the room planned, what is still available (the planned room left or the free
 space on the disk under it, whichever runs out first; the database's disk is on another node and is not seen), the
 growth per day and, at that rate, roughly when it is full; the attachments' growth, the daily measurements, the
@@ -92,14 +98,14 @@ Only an administrator signed in can do it, never with a token.
 their share of all attachments, what was added each day, the largest, by type) and the workspace bundles exported
 of it, which an administrator of the installation can remove.
 
-## Quotas
+## Limits
 
-**Administration → Quotas** sets what a workspace may hold and use: defaults every workspace has, and a workspace's
+**Settings → Whole installation → Limits** sets what a workspace may hold and use: defaults every workspace has, and a workspace's
 own (open it: *the default*, *unlimited* or *its own* number).
 
-| Quota | Counts | Built-in default |
+| Limit | Counts | Built-in default |
 |---|---|---|
-| Storage | the workspace's attachment files | 50 GB |
+| Space used | the workspace's attachment files | 50 GB |
 | Largest file | one file uploaded or attached | 2 GB |
 | AI tokens, 5 hours / week | language-model tokens over the last 5 hours / 7 days | unlimited |
 | Records, Documents | those not deleted | unlimited |
@@ -107,13 +113,13 @@ own (open it: *the default*, *unlimited* or *its own* number).
 | API operations, day / minute | requests made with a token (scripts, robots, assistants through MCP) | unlimited |
 | Imports at once (installation) | portability imports not finalized, discarded or invalid | 1 |
 
-Past a quota ARGUS refuses what would add to it — a new record, document or member, a file, a call to the language
-model, an API request — and says which quota, what is used and when it frees up (a window: the 5 hours, the week,
+Past a limit ARGUS refuses what would add to it — a new record, document or member, a file, a call to the language
+model, an API request — and says which limit, what is used and when it frees up (a window: the 5 hours, the week,
 the minute, the day). Reading, editing and deleting always work, so a workspace can get back under it. Every way
 in is held to it: forms, the API, the Jira, GLPI and Confluence imports, workspace bundles. Administrators of the
 installation signed in are never stopped, and a portability import loads anyway: its dry run lists what it would
-bring over a quota first. At 80% a workspace's administrators see a warning on its administration pages
-(**Workspace → Quotas** shows each), and the `ArgusQuotaNearLimit` alert fires. Every change to a quota is audited.
+bring over a limit first. At 80% a workspace's administrators see a warning on its settings pages
+(**Settings → Limits** shows each), and the `ArgusQuotaNearLimit` alert fires. Every change to a limit is audited.
 
 ## Workspace templates (packages)
 
@@ -136,13 +142,13 @@ what it stands on (Core objects first), and no type is ever defined twice.
 - **New workspace → Starts from**: tick the packages; the form lists each one (and what it needs) with what it
   holds before anything is created. With the accelerator catalogue, choose whether the workspace keeps the
   whole catalogue or hangs from a catalogue workspace, sharing its equipment, products and locations.
-- The workspace's **Packages** page (**⚙ Workspace → Packages**) says exactly which version of each it
+- The workspace's **Ready-made sets of types** page (**Settings → Ready-made sets of types**) says exactly which version of each it
   uses, with a checksum of what was applied, how it was put in, and the history: installed, upgraded, seeded
   by an import, or found in place when the record began. **Add a package** previews what it would create
   before anything changes; installing is all or nothing.
 - Installing the version a workspace already has changes nothing. A package holds definitions only, never
   records or site data.
-- **Upgrading** to a newer version (offered on the Packages page) lists every change first. New types, fields
+- **Upgrading** to a newer version (offered under *Settings → Ready-made sets of types*) lists every change first. New types, fields
   and options go in by themselves; new wording too, except where the workspace changed it itself. Anything
   that could break records — a field removed or renamed, tighter rules, fewer options, a type withdrawn —
   needs a decision, *apply* or *keep this workspace's*, with the number of records it touches; applying is
@@ -186,7 +192,7 @@ Four actions reach a whole workspace and cannot be undone:
 - deleting a workspace;
 - making a workspace global (its types and records are seen from every workspace);
 - deleting a type, which deletes every record of it;
-- deleting the orphaned objects on the integrity page.
+- deleting the assets connected to nothing on *Settings → Data check*.
 
 Removing a person from ARGUS (**Users → Remove from ARGUS**) is confirmed the same way, with their e-mail address
 typed: they can no longer sign in from any identity provider, their personal tokens stop working, and their own

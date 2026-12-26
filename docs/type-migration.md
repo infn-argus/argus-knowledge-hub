@@ -2,7 +2,7 @@
 
 Records of a **custom type**, or of a type a **shared catalogue workspace** defines, can be moved to a **standard
 type of a versioned ARGUS package** — in place, in the workspaces that own them. Code: `app/services/type_migration.py`,
-`app/routers/type_migrations.py`, `app/services/type_proposal.py`; web: Administration → Type migrations.
+`app/routers/type_migrations.py`, `app/services/type_proposal.py`; web: Settings → Type migrations.
 
 ## What was there before, and what this reuses
 

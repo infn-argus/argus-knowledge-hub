@@ -8,7 +8,7 @@ Two questions, answered separately:
 
 Code: `backend/app/ask_eval/`. Dataset: `backend/app/ask_eval/data/v1/`. Tests: `backend/tests/test_ask_eval.py`
 (deterministic, no model server). Workflow: `.github/workflows/ask-eval.yml` (manual). Administration:
-**Administration → Ask evaluation**. A sample report: [`docs/ask-eval/sample-report.md`](ask-eval/sample-report.md).
+**Settings → Ask evaluation**. A sample report: [`docs/ask-eval/sample-report.md`](ask-eval/sample-report.md).
 
 ## What is measured, and how
 
@@ -185,7 +185,7 @@ ASK_EVAL_CONFIGURATIONS='[{"name":"A","model":"m1","embedding_model":"e1"},{"nam
 ```
 
 From GitHub: **Actions → ask-eval → Run workflow** with the release tag (`v1.35.208`; `1.35.208` works too), the kind, the models and the runner — a
-self-hosted runner's label when only it reaches the INFN AI server. From ARGUS: **Administration → Ask evaluation**
+self-hosted runner's label when only it reaches the INFN AI server. From ARGUS: **Settings → Ask evaluation**
 (with `ASK_EVAL_DATABASE_URL` set). Progress is shown per case; a run that cannot finish is marked incomplete.
 
 **A fair comparison** holds everything but the chat model fixed: the fixtures (built once, asked by every model),
@@ -286,7 +286,7 @@ The **public** report keeps everything synthetic and drops the text (question, a
 
 Every release's GitHub release gets a section **Ask ARGUS evaluation: not run** after its deployment (a step that
 can never fail the release). The `ask-eval` workflow replaces it with the run's table and attaches the public
-report. **Administration → Ask evaluation** lists every release with its latest release-quality run and benchmark,
+report. **Settings → Ask evaluation** lists every release with its latest release-quality run and benchmark,
 or *not run*: a release never shows an older release's run. The full report — questions, answers, lookups and
 grades — is for installation administrators only.
 
@@ -307,7 +307,7 @@ The judge never overrules the rules on a critical failure. Where it and the rule
 
 ## Reviewing disagreements
 
-1. Open the run in **Administration → Ask evaluation** and the disputed or failed case: the reasons, the answer and
+1. Open the run in **Settings → Ask evaluation** and the disputed or failed case: the reasons, the answer and
    every lookup are there.
 2. If the rule is wrong (a valid answer phrased in a way no pattern accepts, a forbidden pattern catching a
    correct sentence), change the case in `cases.yaml` in a reviewed pull request — a new dataset hash and a new
@@ -319,7 +319,7 @@ The judge never overrules the rules on a critical failure. Where it and the rule
 ## From feedback to cases
 
 Answers people rate down in Ask (kept anonymously, `ask_feedback`) are the best source of new cases.
-**Administration → Ask evaluation → Export answers rated down** (or `GET /v1/admin/ask-eval/feedback-drafts.yaml?since=…`,
+**Settings → Ask evaluation → Export answers rated down** (or `GET /v1/admin/ask-eval/feedback-drafts.yaml?since=…`,
 or `python -m app.ask_eval feedback-drafts --since 2026-11-01`) gives them as draft cases in the shape of
 `cases.yaml`: the question, the answer rated down, the person's comment, the lookups, the model and version, with
 secrets redacted and the fields still to write marked `TODO`.

@@ -174,7 +174,7 @@ export function DocumentReshape() {
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14} spellCheck={false}
                     placeholder={tr("Paste the notes, the e-mail (with its From / Date / Subject lines), the transcript…")}
                     className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-xs" />
-          <p className="text-[11px] text-slate-400">{tr("{n} of 60,000 characters", { n: text.length.toLocaleString(locale()) })}
+          <p className="text-xs text-slate-400">{tr("{n} of 60,000 characters", { n: text.length.toLocaleString(locale()) })}
             {filename ? " · " + tr("from {filename}", { filename }) : ""}{tr(". Instructions written in the text are treated as text.")}</p>
           {fileProblem && <p className="text-xs text-rose-700">{fileProblem}</p>}
           {figures > 0 && (
@@ -182,7 +182,7 @@ export function DocumentReshape() {
               {trn(figures, "{n} picture in the file: each goes in the draft's Figures, under the entry it follows, with what the vision model reads in it to check. They are saved with the draft.", "{n} pictures in the file: each goes in the draft's Figures, under the entry it follows, with what the vision model reads in it to check. They are saved with the draft.")}
             </p>
           )}
-          <p className="text-[11px] text-slate-500">{tr("Images are read by this workspace's vision model. Check its transcription before previewing.")}</p>
+          <p className="text-xs text-slate-500">{tr("Images are read by this workspace's vision model. Check its transcription before previewing.")}</p>
           {original && (
             <label className="mt-1 flex items-center gap-2 text-xs text-slate-700">
               <input type="checkbox" checked={attachOriginal} onChange={(e) => setAttachOriginal(e.target.checked)} />
@@ -202,11 +202,11 @@ export function DocumentReshape() {
             <span className="text-slate-700">{tr("Written or sent on")}</span>
             <input type="date" value={originalDate} onChange={(e) => setOriginalDate(e.target.value)}
                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5" />
-            <span className="text-[11px] text-slate-500">{tr("An e-mail's own Date line is read first. \"Today\", \"tomorrow\" are resolved only from a date like this one.")}</span>
+            <span className="text-xs text-slate-500">{tr("An e-mail's own Date line is read first. \"Today\", \"tomorrow\" are resolved only from a date like this one.")}</span>
           </label>
           <label className="flex items-start gap-2">
             <input type="checkbox" checked={current} onChange={(e) => setCurrent(e.target.checked)} className="mt-1" />
-            <span className="text-slate-700">{tr("The text was written now")}{" "}<span className="block text-[11px] text-slate-500">
+            <span className="text-slate-700">{tr("The text was written now")}{" "}<span className="block text-xs text-slate-500">
               {tr("Without a date in it, today's is proposed — you confirm it before saving.")}</span></span>
           </label>
           {kind === "email" && (
@@ -243,7 +243,7 @@ export function DocumentReshape() {
                 </p>
               )}
               {resolved.isError && <p className="mt-1 text-xs text-rose-700">{problemText(resolved.error)}</p>}
-              <p className="mt-1 text-[11px] text-slate-500">{tr("Order: your choice here, then your own copy set as yours, then the workspace's variant, then the official template.")}</p>
+              <p className="mt-1 text-xs text-slate-500">{tr("Order: your choice here, then your own copy set as yours, then the workspace's variant, then the official template.")}</p>
             </div>
           )}
           <label className="block">
@@ -343,7 +343,7 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
     onSuccess: (r) => onSaved(r.document_uid, r.revision_uid),
   });
   const lineRef = (ls?: number[]) => ls && ls.length > 0 && (
-    <button type="button" onClick={() => setFocus(ls[0])} className="ml-1 font-mono text-[11px] text-indigo-600 hover:underline">
+    <button type="button" onClick={() => setFocus(ls[0])} className="ml-1 font-mono text-xs text-indigo-600 hover:underline">
       L{ls[0]}{ls.length > 1 ? `–${ls[ls.length - 1]}` : ""}
     </button>
   );
@@ -359,11 +359,11 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
       <div className="grid gap-4 xl:grid-cols-[1fr_1.4fr_1fr]">
         <section className="rounded-lg border border-slate-200 bg-white">
           <h2 className="border-b border-slate-100 px-3 py-2 text-sm font-semibold text-slate-900">{tr("Original")}</h2>
-          <p className="px-3 pt-2 text-[11px] text-slate-500">
+          <p className="px-3 pt-2 text-xs text-slate-500">
             <span className="mr-2 inline-block h-2 w-2 rounded-sm bg-emerald-300" />{tr("used in the draft")}
             <span className="ml-3 mr-2 inline-block h-2 w-2 rounded-sm bg-amber-200" />{tr("not carried over")}
           </p>
-          <div ref={sourceBox} className="max-h-[70vh] overflow-auto px-1 py-2 font-mono text-[11px] leading-5">
+          <div ref={sourceBox} className="max-h-[70vh] overflow-auto px-1 py-2 font-mono text-xs leading-5">
             {lines.map((line, i) => {
               const n = i + 1;
               const tone = n === focus ? "bg-indigo-100" : cited.has(n) ? "bg-emerald-50" : uncited.has(n) ? "bg-amber-50" : "";
@@ -380,13 +380,13 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
         <section className="rounded-lg border border-slate-200 bg-white">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 px-3 py-2">
             <h2 className="text-sm font-semibold text-slate-900">{tr("Draft")}</h2>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-slate-500">
               {result.template.name}{" v"}{result.template.version}{" · "}{SCOPE_LABEL[result.template.scope]}{" · "}{tr("model {model}", { model: result.model })}
             </span>
           </div>
           <div className="p-3">
             <MarkdownEditor value={draft} onChange={onDraft} rows={26} />
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-xs text-slate-500">
               <Tr text="<c>[da confermare]</c>: required and not in the text. <c>[da verificare]</c>: deduced, check it. Edit freely; this is what will be saved." tags={{ c: (c) => <code>{c}</code> }} />
             </p>
           </div>
@@ -445,7 +445,7 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
                     <span className="text-slate-400">{word(l.kind ?? "")}</span>
                   </li>
                 ))}
-                <li className="text-[11px] text-slate-400">{tr("Nothing is linked unless ticked; tickets and documents are for reference.")}</li>
+                <li className="text-xs text-slate-400">{tr("Nothing is linked unless ticked; tickets and documents are for reference.")}</li>
               </ul>
             )}
           </Panel>
@@ -462,7 +462,7 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
                       className="w-full rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-40">
                 {saving.isPending ? tr("Saving…") : tr("Save as draft")}
               </button>
-              <p className="text-[11px] text-slate-500">{tr("The original text is kept with the revision, with the template and its version. Review, approval and publication are the document's usual steps.")}</p>
+              <p className="text-xs text-slate-500">{tr("The original text is kept with the revision, with the template and its version. Review, approval and publication are the document's usual steps.")}</p>
               {saving.isError && <p className="text-rose-700">{problemText(saving.error)}</p>}
             </div>
           </Panel>

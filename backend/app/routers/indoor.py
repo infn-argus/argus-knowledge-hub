@@ -2,6 +2,7 @@
 view on the map (services/indoor.py). Records are read and changed under the same rules as their locations.
 
 - `GET/POST /v1/assets/{uid}/levels`, `PATCH/DELETE /v1/levels/{uid}` — a place's floors.
+- `GET /v1/plans` — every plan the person sees from their workspace, by place and floor, to choose one from a list.
 - `GET/POST /v1/assets/{uid}/plans`, `GET/PATCH/DELETE /v1/plans/{uid}`, `GET /v1/plans/{uid}/image`, `GET /v1/plans/{uid}/layers`, `GET /v1/plans/{uid}/scene`,
   `PUT/DELETE /v1/plans/{uid}/placement` — floor plans; placing one on the map by control points.
 - `POST /v1/assets/{uid}/plans/drawn`, `GET/PUT /v1/plans/{uid}/layout`, `POST /v1/plans/drawing-preview` — a plan
@@ -246,6 +247,29 @@ def change_layout(uid: str, body: LayoutIn, workspace_id: str = Depends(require_
         _bad(e)
     db.commit()
     return {**indoor.plan_out(db, plan), "rooms_placed": placed}
+
+
+@router.get("/plans")
+def list_plans(workspace_id: str = Depends(require_permission("read")), identity=Depends(get_identity),
+               db: Session = Depends(get_db)):
+    """Every floor plan whose place is seen from this workspace (its own, a global one, one its site shares with it),
+    placed on the map or not: the place, the floor, the plan. By place, lowest floor first."""
+    spaces = _workspaces(db, identity, None, workspace_id)
+    cache: dict = {}
+    out = []
+    with keeping(db):
+        rows = db.execute(select(FloorPlan, Asset, PlaceLevel).join(Asset, Asset.uid == FloorPlan.place_uid)
+                          .outerjoin(PlaceLevel, PlaceLevel.uid == FloorPlan.level_uid)
+                          .where(_scope(db, identity, spaces, None, None))).all()
+        for plan, place_rec, level in rows:
+            if not _permitted(db, identity, place_rec, spaces, cache):
+                continue
+            out.append({"uid": plan.uid, "name": plan.name, "on_map": plan.transform is not None,
+                        "place": {"uid": place_rec.uid, "key": place_rec.key, "name": place_rec.name},
+                        "level": indoor.level_out(level) if level else None})
+    out.sort(key=lambda p: ((p["place"]["name"] or "").lower(), p["place"]["uid"],
+                            p["level"]["ordinal"] if p["level"] else 0, p["name"].lower()))
+    return out
 
 
 @router.get("/plans/{uid}")

@@ -19,7 +19,7 @@ export function NotFound() {
       {meant && (
         <p className="text-sm">{tr("This workspace's page is here:")}{" "}<Link to={meant} className="text-indigo-700 underline">{meant}</Link></p>
       )}
-      <p className="text-sm"><Link to="/" className="text-indigo-700 underline">{tr("Back to the cockpit")}</Link></p>
+      <p className="text-sm"><Link to="/" className="text-indigo-700 underline">{tr("Back to Home")}</Link></p>
     </div>
   );
 }

@@ -113,7 +113,7 @@ export function AccountPage() {
         <div>
           <h2 className="text-sm font-semibold text-slate-900">{tr("Personal access tokens")}</h2>
           <p className="mt-1 text-sm text-slate-500">
-            <Tr text="For your own scripts and tools calling the API as you: send it as <c>Authorization: Bearer …</c>, with <c>X-Workspace-Id</c> unless the token is fixed to one workspace. It never does more than your roles allow. For a machine that works for a facility (a logbook uploader), ask the workspace's owner for a <i>robot token</i> instead: it keeps working when you leave." tags={{ c: (c) => <code>{c}</code>, i: (c) => <i>{c}</i> }} />
+            <Tr text={"For your own scripts and tools calling the API as you: send it as <c>Authorization: Bearer …</c>, with <c>X-Workspace-Id</c> unless the token is fixed to one workspace. It never does more than your roles allow. For a machine that works for a facility (a logbook uploader), ask the workspace's owner for a <i>program token</i> instead: it keeps working when you leave."} tags={{ c: (c) => <code>{c}</code>, i: (c) => <i>{c}</i> }} />
           </p>
         </div>
         {p?.auth_type === "oidc" ? (

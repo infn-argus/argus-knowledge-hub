@@ -67,7 +67,7 @@ function RecordLink({ r }: { r: RecordBrief | null }) {
   return (
     <Link to={`/assets/${r.uid}`} className="font-medium text-slate-900 hover:underline">
       {r.name}
-      <span className="ml-1.5 font-mono text-[11px] font-normal text-slate-400">{r.key}</span>
+      <span className="ml-1.5 font-mono text-xs font-normal text-slate-400">{r.key}</span>
     </Link>
   );
 }
@@ -110,8 +110,8 @@ export function ReviewQueuePage() {
   const error = [decide, confirmInst, rejectInst, approve, rejectRev, portMap, merge, dismiss].find((m) => m.isError)
     ?.error;
 
-  if (review.isLoading) return <p className="text-sm text-slate-500">{tr("Loading the review queue…")}</p>;
-  if (!review.data) return <p className="text-sm text-red-600">{tr("The review queue could not be loaded.")}</p>;
+  if (review.isLoading) return <p className="text-sm text-slate-500">{tr("Loading what waits…")}</p>;
+  if (!review.data) return <p className="text-sm text-red-600">{tr("What waits to be checked could not be loaded.")}</p>;
   const q: ReviewQueue = review.data;
   const blocking = q.conflicts.filter((c) => c.severity === "blocking");
   const other = q.conflicts.filter((c) => c.severity !== "blocking");
@@ -119,7 +119,7 @@ export function ReviewQueuePage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{tr("Review queue")}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("To check")}</h1>
         <p className="mt-0.5 text-sm text-slate-500">
           {tr("Decisions only a person can make. Each one is recorded with its author; nothing is overwritten.")}
         </p>
@@ -181,7 +181,7 @@ export function ReviewQueuePage() {
                 <li key={c.conflict_id} className="py-3">
                   <div className="flex flex-wrap items-baseline gap-2">
                     {c.severity === "blocking" && (
-                      <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-red-700">{tr("blocking")}</span>
+                      <span className="rounded bg-red-50 px-1.5 py-0.5 text-xs font-semibold uppercase text-red-700">{tr("blocking")}</span>
                     )}
                     <span className="text-sm font-medium text-slate-900">{text.title}</span>
                     <span className="text-sm text-slate-500">{tr("on")}</span>

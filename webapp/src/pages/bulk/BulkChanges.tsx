@@ -54,7 +54,7 @@ export function BulkChangesPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{tr("Bulk changes")}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Change many at once")}</h1>
         <p className="mt-0.5 text-sm text-slate-500">
           {tr("Preview first; nothing is written until you apply. Above the threshold a second person approves. An applied change is one ledger batch and can be undone as one.")}
         </p>
@@ -110,7 +110,7 @@ export function BulkChangesPage() {
                 {list.data!.map((c) => (
                   <li key={c.id}>
                     <button onClick={() => setSelected(c.id)} className="w-full py-2 text-left text-sm">
-                      <span className="font-medium text-slate-900">{c.description ?? tr("Bulk change")}</span>
+                      <span className="font-medium text-slate-900">{c.description ?? tr("Change to many records")}</span>
                       <span className="block text-xs text-slate-500">
                         {tr("{count} record(s)", { count: c.count })}{" · "}{STATE_TEXT[c.state]}{" · "}{c.actor}
                       </span>
@@ -136,7 +136,7 @@ function ChangePanel({ id, onChanged }: { id: string; onChanged: (c: BulkChangeV
   const c = change.data;
   const error = [apply, approve, undo].find((m) => m.isError)?.error;
   return (
-    <Card title={c.description ?? tr("Bulk change")} action={<span className="text-xs text-slate-500">{STATE_TEXT[c.state]}</span>}>
+    <Card title={c.description ?? tr("Change to many records")} action={<span className="text-xs text-slate-500">{STATE_TEXT[c.state]}</span>}>
       <p className="text-sm text-slate-700">
         {tr("{count} record(s) would change.", { count: c.count })}{" "}
         {c.needs_approval && (
@@ -164,7 +164,7 @@ function ChangePanel({ id, onChanged }: { id: string; onChanged: (c: BulkChangeV
       {error && <p className="mt-2 text-sm text-red-600">{errorText(error)}</p>}
       <table className="mt-3 w-full text-sm">
         <thead>
-          <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
+          <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
             <th className="py-1.5 font-medium">{tr("Record")}</th>
             <th className="py-1.5 font-medium">{tr("Field")}</th>
             <th className="py-1.5 font-medium">{tr("Before")}</th>
@@ -179,7 +179,7 @@ function ChangePanel({ id, onChanged }: { id: string; onChanged: (c: BulkChangeV
                   <Link to={`/assets/${r.uid}`} className="text-slate-900 hover:underline">
                     {r.name}
                   </Link>
-                  <span className="ml-1 font-mono text-[11px] text-slate-400">{r.key}</span>
+                  <span className="ml-1 font-mono text-xs text-slate-400">{r.key}</span>
                 </td>
                 <td className="py-1.5 font-mono text-xs">{ch.predicate.replace(/^attr:/, "")}</td>
                 <td className="py-1.5 text-slate-500">{show(ch.before)}</td>

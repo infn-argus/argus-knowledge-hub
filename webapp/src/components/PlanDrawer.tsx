@@ -189,11 +189,11 @@ export function PlanDrawer({ placeUid, placeName = "", levels, planUid, roomsHer
             <input value={sel.name} onChange={(e) => setRoom(selected, { name: e.target.value })} aria-label={tr("Room name")}
                    className="w-full rounded border border-slate-300 px-2 py-1 font-medium" />
             <div className="grid grid-cols-5 gap-1">
-              <label className="flex flex-col justify-end text-[10px] text-slate-600">{tr("no.")}
+              <label className="flex flex-col justify-end text-xs text-slate-600">{tr("no.")}
                 <input value={sel.number ?? ""} onChange={(e) => setRoom(selected, { number: e.target.value })}
                        aria-label={tr("Room number")} className="w-full rounded border border-slate-300 px-1 py-1 text-xs" /></label>
               {([["x", tr("from the left, m")], ["y", tr("from the top, m")], ["w", tr("width, m")], ["d", tr("depth, m")]] as const).map(([k, name]) => (
-                <label key={k} className="flex flex-col justify-end text-[10px] leading-tight text-slate-600">{name}
+                <label key={k} className="flex flex-col justify-end text-xs leading-tight text-slate-600">{name}
                   <input type="number" step={STEP} value={sel[k]} aria-label={tr("Room {k}", { k })}
                          onChange={(e) => setRoom(selected, { [k]: num(e.target.value) })} className="w-full rounded border border-slate-300 px-1 py-1 text-xs" /></label>
               ))}

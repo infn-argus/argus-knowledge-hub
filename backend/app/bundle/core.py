@@ -247,7 +247,7 @@ def _external(db: Session, ws: str) -> list[dict]:
     c = db.get(LLMConfig, ws)
     if c is not None:
         out.append({"what": "AI endpoint", "detail": f"{c.base_url} ({c.model}): give its API key and check it in "
-                                                     f"Administration → AI; it is off until then"})
+                                                     f"Settings → AI settings; it is off until then"})
     for ic in db.scalars(select(ImportConfig).where(ImportConfig.workspace_id == ws)):
         out.append({"what": f"saved import {ic.name!r} ({ic.source})",
                     "detail": "give its credential again" + (" and set its schedule again" if ic.schedule_kind != "off"
@@ -532,7 +532,7 @@ def apply(db: Session, b: Bundle, *, workspace_id: str, name: str, actor: Option
     rep.external_config = list(b.manifest.get("external_config") or [])
     rep.external_config.append({"what": "search index", "detail": "Ask ARGUS's meaning search is indexed again here, "
                                                                   "with this installation's embedding model "
-                                                                  "(Administration → AI → index)"})
+                                                                  "(Settings → AI service → index)"})
     for m in b.manifest.get("missing_files") or []:
         rep.not_reproduced.append({"table": m["family"], "rows": 1,
                                    "reason": f"the file {m.get('path')} of {m['family']} {m['key']} was missing at the source"})

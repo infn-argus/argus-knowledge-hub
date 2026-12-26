@@ -5,7 +5,7 @@ import { codeLineNumbers } from "../lib/codeBlockLines";
 export function NumberedCodeBlock({ source, children }: { source: string; children: ReactNode }) {
   return (
     <div className="argus-code-block my-3 flex min-w-0 max-w-full overflow-hidden rounded bg-slate-900">
-      <div className="argus-code-line-numbers shrink-0 border-r border-slate-700 bg-slate-800 font-mono text-slate-400"
+      <div className="argus-code-line-numbers shrink-0 border-r border-slate-700 bg-slate-800 font-mono text-on-dark"
         aria-hidden="true"
         style={{ userSelect: "none", pointerEvents: "none", whiteSpace: "pre", textAlign: "right",
           padding: "12px 10px", fontSize: "12px", lineHeight: "20px" }}>

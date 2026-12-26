@@ -40,7 +40,7 @@ export function MarkdownImport() {
 
       <h1 className="mt-3 text-2xl font-semibold text-slate-900">{tr("Import Markdown")}</h1>
       <p className="mt-1 text-sm text-slate-500">
-        <Tr text="Pick the <c>.md</c> files and the images they use — or one zip of the whole folder. Each file becomes a document; relative links to images and attachments are rewritten to the copies stored here, and links between the uploaded files become relations." tags={{ c: (c) => <code className="rounded bg-slate-100 px-1">{c}</code> }} />
+        <Tr text={"Pick the <c>.md</c> files and the images they use — or one zip of the whole folder. Each file becomes a document; relative links to images and attachments are rewritten to the copies stored here, and links between the uploaded files become connections."} tags={{ c: (c) => <code className="rounded bg-slate-100 px-1">{c}</code> }} />
       </p>
       <WorkspaceScopeBanner action={tr("These documents are created in")} />
 

@@ -100,11 +100,11 @@ describe("a new object from the type chosen on the Assets page (issue #14)", () 
     await waitFor(() => expect(picker.value).toContain("Building"));
   });
 
-  it("is what New object on the Assets page asks for", async () => {
+  it("is what New asset on the Assets page asks for", async () => {
     vi.spyOn(workspacesApi, "listMine").mockResolvedValue([ws("lnf")]);
     vi.spyOn(schemasApi, "list").mockResolvedValue(tree);
     vi.spyOn(assetsApi, "list").mockResolvedValue([]);
     renderWith(<AssetSearch />, { path: "/assets?type=loc", cache: { '["me"]': me } });
-    expect(await screen.findByRole("link", { name: "New object" })).toHaveAttribute("href", "/assets/new?schema_uid=loc");
+    expect(await screen.findByRole("link", { name: "New asset" })).toHaveAttribute("href", "/assets/new?schema_uid=loc");
   });
 });

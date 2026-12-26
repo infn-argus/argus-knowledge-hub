@@ -233,9 +233,9 @@ def _check_single_attribute(
             for v in values:
                 target = db.get(Asset, v)
                 if target is None or (target.schema_uid not in allowed and not _same_shared_type(db, attr, target)):
-                    return tr("{name} must reference an object of the correct type", name=built_in(name))
+                    return tr("{name} must name a record of the right type", name=built_in(name))
                 if not _is_reference_visible(db, target, workspace_id):
-                    return tr("{name} references an object that is not accessible", name=built_in(name))
+                    return tr("{name} names a record you cannot see", name=built_in(name))
 
     if attr_type == "user":
         for v in values:

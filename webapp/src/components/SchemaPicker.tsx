@@ -111,12 +111,12 @@ export function SchemaPicker({
             >
               <span className="text-slate-900">{path}</span>
               {schema.is_global && (
-                <span className="ml-1.5 rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-700">
+                <span className="ml-1.5 rounded bg-amber-50 px-1 py-0.5 text-xs font-medium text-amber-700">
                   {tr("global")}
                 </span>
               )}
               {currentWorkspaceId && schema.workspace_id !== currentWorkspaceId && (
-                <span className="ml-1.5 rounded bg-slate-100 px-1 py-0.5 text-[10px] text-slate-500">
+                <span className="ml-1.5 rounded bg-slate-100 px-1 py-0.5 text-xs text-slate-500">
                   {tr("ws {workspace_id}", { workspace_id: schema.workspace_id.slice(0, 8) })}
                 </span>
               )}

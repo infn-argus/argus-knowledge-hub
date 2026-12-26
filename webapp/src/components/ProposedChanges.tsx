@@ -27,7 +27,7 @@ export const TOOL_WORDS: Record<string, string> = {
   workspace_access: tr("Checking who has access"),
   propose_create_record: tr("Proposing a new record"),
   propose_update_record: tr("Proposing a change"),
-  propose_relation: tr("Proposing a relation"),
+  propose_relation: tr("Proposing a connection"),
   propose_ticket: tr("Proposing a ticket"),
   scene_plans: tr("Looking up the floor plans"),
   scene_find: tr("Looking around the plan"),
@@ -116,7 +116,7 @@ export function ProposedChanges({ actions, conversationId }: { actions: AskActio
                 )}
                 {a.status === "proposed" && a.kind === "help_centre_service" && (
                   <span className="block text-slate-500">
-                    {tr("Applying creates the service as a draft, if you administer the site; it takes requests once it is published in Administration → Help centre and its destination workspace has authorised it.")}
+                    {tr("Applying creates the service as a draft, if you administer the site; it takes requests once it is published in Settings → Help centre and its destination workspace has authorised it.")}
                   </span>
                 )}
                 {a.status === "proposed" && a.kind === "tour" && (

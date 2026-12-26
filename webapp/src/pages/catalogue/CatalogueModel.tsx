@@ -43,7 +43,7 @@ export function CatalogueModelPage() {
   return (
     <div className="max-w-4xl space-y-5">
       <div>
-        <Link to="/catalogue/models" className="text-xs text-sky-800 hover:underline">{tr("← Product catalogue")}</Link>
+        <Link to="/catalogue/models" className="text-xs text-sky-800 hover:underline">{tr("← Product models and makers")}</Link>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900">{r.name}</h1>
         <p className="mt-1 text-sm text-slate-500">
           <span className="font-mono">{r.key}</span> · {builtIn(r.type)} ·{" "}

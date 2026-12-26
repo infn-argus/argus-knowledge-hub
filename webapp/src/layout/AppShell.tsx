@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { directoryApi, ledgerApi, proposalsApi, workspacesApi } from "../api/client";
+import { ledgerApi, proposalsApi, workspacesApi } from "../api/client";
 import { signOut } from "../api/signOut";
-import { useCurrentWorkspaceId } from "../api/useCurrentWorkspaceId";
 import { CommandPalette, useCommandPaletteShortcut } from "../components/hub/CommandPalette";
 import { DemoStrip } from "../components/demo/DemoTour";
 import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
@@ -18,10 +17,10 @@ import { LANGUAGES, language, tr } from "../i18n";
 
 
 /**
- * One application, three kinds of record, one stable sidebar: the major areas, always in the same place. What
- * belongs to one area (its types, its tools) is on that area's pages — the type explorer beside the results, a
- * Tools menu in the page header — and configuration is under Workspace settings. On a narrow screen the
- * sidebar is a drawer opened from the header.
+ * One application, one stable sidebar: the assistant first, then what people do every day, then the ways of looking
+ * at all of it at once (Explore), then what is needed now and then (help, settings). What belongs to one area (its
+ * types, its tools) is on that area's pages; everything one sets up is on the Settings page (layout/settings.tsx). On
+ * a narrow screen the sidebar is a drawer opened from the header.
  */
 interface Area {
   to: string;
@@ -31,39 +30,46 @@ interface Area {
   also?: (path: string, search: string) => boolean;
   needs?: keyof WorkspaceCapabilities["features"];
   badge?: number;
+  /** Nothing is in it now: not shown, unless its page is open. */
+  empty?: boolean;
   end?: boolean;
+  /** Which part of the sidebar it is in: every day, looking around, now and then. */
+  part: "day" | "explore" | "rest";
 }
 
-export function areas(features: WorkspaceCapabilities["features"] | null, reviewCount: number): Area[] {
+/** `reviewCount`: what waits for a decision and is counted beside the entry; `anything`: something is there at all, also
+ *  what is not urgent (a fact to confirm, a conflict that blocks nothing). */
+export function areas(features: WorkspaceCapabilities["features"] | null, reviewCount: number, anything = reviewCount > 0): Area[] {
   const equipment = has(features, "equipment");
   const all: Area[] = [
-    { to: "/", label: tr("Cockpit"), icon: "⌂", end: true },
+    { to: "/ask", label: tr("Ask ARGUS"), icon: "✦", part: "day" },
+    { to: "/", label: tr("Home"), icon: "⌂", end: true, part: "day" },
     {
-      to: "/assets/search", label: equipment ? tr("Assets") : tr("Records"), icon: "▣",
-      also: (p, s) => /^\/(assets|labels|bulk-changes|migration\/catalogue|control-bindings|catalogue)/.test(p) ||
+      to: "/assets/search", label: equipment ? tr("Assets") : tr("Records"), icon: "▣", part: "day",
+      also: (p, s) => /^\/(assets|labels|bulk-changes|migration\/catalogue|control-bindings|catalogue|racks)/.test(p) ||
         (p.startsWith("/search/advanced") && s.includes("entity=assets")) ||
         (p.startsWith("/schemas") && !/applies_to=(tickets|documents)/.test(s)),
     },
     {
-      to: "/tickets", label: tr("Tickets"), icon: "◆",
+      to: "/tickets", label: tr("Tickets"), icon: "◆", part: "day",
       also: (p, s) => p.startsWith("/tickets") || (p.startsWith("/search/advanced") && s.includes("entity=tickets")) ||
         (p.startsWith("/schemas") && s.includes("applies_to=tickets")),
     },
+    { to: "/activities", label: tr("Activities"), icon: "↻", part: "day" },
     {
-      to: "/documents", label: tr("Documents"), icon: "▤",
+      to: "/documents", label: tr("Documents"), icon: "▤", part: "day",
       also: (p, s) => p.startsWith("/documents") || (p.startsWith("/search/advanced") && s.includes("entity=documents")) ||
         (p.startsWith("/schemas") && s.includes("applies_to=documents")),
     },
+    { to: "/map", label: tr("Map and plans"), icon: "⌖", needs: "map", part: "explore", also: (p) => /^\/(plans|floor-plan)(\/|$)/.test(p) },
+    { to: "/graph", label: tr("Connections"), icon: "⌗", part: "explore" },
+    { to: "/beam-model", label: tr("Beam model"), icon: "◎", needs: "beam_model", part: "explore", also: (p) => /^\/(beam-model|tunnel)/.test(p) },
+    { to: "/review", label: tr("To check"), icon: "✓", badge: reviewCount, empty: !anything, part: "rest" },
     {
       // The help centre opens full screen, outside this shell.
-      to: "/support", label: tr("Services & Support"), icon: "☏",
+      to: "/support", label: tr("Help centre"), icon: "☏", part: "rest",
     },
-    { to: "/activities", label: tr("Activities"), icon: "↻" },
-    { to: "/map", label: tr("Map"), icon: "⌖", needs: "map" },
-    { to: "/graph", label: tr("Knowledge graph"), icon: "⌗" },
-    { to: "/beam-model", label: tr("Beam model"), icon: "◎", needs: "beam_model", also: (p) => p.startsWith("/beam-model") },
-    { to: "/ask", label: tr("Ask ARGUS"), icon: "?" },
-    { to: "/review", label: tr("Review queue"), icon: "✓", badge: reviewCount },
+    { to: "/settings", label: tr("Settings"), icon: "⚙", part: "rest" },
   ];
   return all.filter((a) => !a.needs || has(features, a.needs));
 }
@@ -78,35 +84,39 @@ export function SideNav({ items, onNavigate }: { items: Area[]; onNavigate?: () 
   const location = useLocation();
   const views = useBrowseViewLinks();
   const mapAvailable = items.some((area) => area.to === "/map");
+  const entry = (a: Area) => {
+    const own = a.end ? location.pathname === a.to : location.pathname.startsWith(a.to);
+    const current = own || !!a.also?.(location.pathname, location.search);
+    if (a.empty && !current) return null;
+    return (
+      <li key={a.to}>
+        <Link
+          to={entryHref(a.to, preferredAreaHref(a.to, views, mapAvailable), location.pathname)}
+          onClick={onNavigate}
+          aria-current={current ? "page" : undefined}
+          className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+            current ? "bg-slate-900 font-medium text-white" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+          }`}
+        >
+          <span aria-hidden className={`w-4 text-center ${current ? "text-on-dark" : a.to === "/ask" ? "text-violet-600" : "text-slate-500"}`}>{a.icon}</span>
+          <span className="min-w-0 flex-1 leading-tight">{a.label}</span>
+          {!!a.badge && a.badge > 0 && (
+            <span className="rounded-full bg-red-100 px-1.5 text-xs font-medium tabular-nums text-red-800"
+                  aria-label={tr("{badge} waiting", { badge: a.badge })}>
+              {a.badge}
+            </span>
+          )}
+        </Link>
+      </li>
+    );
+  };
+  const part = (p: Area["part"]) => items.filter((a) => a.part === p).map(entry);
   return (
     <nav aria-label={tr("Main")} className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-      <ul className="space-y-0.5">
-        {items.map((a) => {
-          const own = a.end ? location.pathname === a.to : location.pathname.startsWith(a.to);
-          const current = own || !!a.also?.(location.pathname, location.search);
-          return (
-            <li key={a.to}>
-              <Link
-                to={entryHref(a.to, preferredAreaHref(a.to, views, mapAvailable), location.pathname)}
-                onClick={onNavigate}
-                aria-current={current ? "page" : undefined}
-                className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
-                  current ? "bg-slate-900 font-medium text-white" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <span aria-hidden className={`w-4 text-center ${current ? "text-slate-300" : "text-slate-400"}`}>{a.icon}</span>
-                <span className="min-w-0 flex-1 leading-tight">{a.label}</span>
-                {!!a.badge && a.badge > 0 && (
-                  <span className="rounded-full bg-red-100 px-1.5 text-[11px] font-medium tabular-nums text-red-800"
-                        aria-label={tr("{badge} waiting", { badge: a.badge })}>
-                    {a.badge}
-                  </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <ul className="space-y-0.5">{part("day")}</ul>
+      <p id="menu-explore" className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">{tr("Explore")}</p>
+      <ul aria-labelledby="menu-explore" className="space-y-0.5">{part("explore")}</ul>
+      <ul className="mt-3 space-y-0.5 border-t border-slate-200 pt-3">{part("rest")}</ul>
     </nav>
   );
 }
@@ -250,14 +260,7 @@ function HeaderMenu({
 export function AppShell() {
   const me = useQuery({ queryKey: ["me"], queryFn: workspacesApi.me });
   useAccountLanguage(me.data?.language);
-  const managedGroups = useQuery({ queryKey: ["groups", "mine"], queryFn: directoryApi.myGroups,
-    enabled: me.data?.auth_type === "oidc" });
   const location = useLocation();
-  const currentWorkspaceId = useCurrentWorkspaceId();
-  // Administration opens on who has access: per-person area permissions are its advanced corner, not its door.
-  const membersLink = currentWorkspaceId ? `/workspaces/${currentWorkspaceId}/access` : null;
-  const adminLink = membersLink ?? (me.data?.is_admin ? "/admin/workspaces" :
-    (managedGroups.data?.length ? "/admin/my-groups" : null));
 
   const review = useQuery({ queryKey: ["ledger-review"], queryFn: ledgerApi.review, refetchInterval: 60_000 });
   // Changes assistants proposed through MCP wait in the same queue.
@@ -287,25 +290,11 @@ export function AppShell() {
   }, [drawer]);
 
   const features = useCapabilities();
-  const items = areas(features, reviewCount);
+  // When what waits cannot be read, the entry stays: an empty menu would say that nothing does.
+  const anything = reviewCount > 0 || review.isError || !!review.data && (review.data.counts.conflicts > 0 || review.data.counts.proposals > 0);
+  const items = areas(features, reviewCount, anything);
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
-  const settingsItems = currentWorkspaceId
-    ? [
-        // What the workspace's records are made of. Who may do what, imports and integrations are under
-        // Administration, once: the two menus used to repeat five pages, one of them under two names.
-        { to: `/workspaces/${currentWorkspaceId}/packages`, label: tr("Packages"), hint: tr("Types, kinds and workflows") },
-        { to: "/catalogue/types", label: tr("Type catalogue"), hint: tr("Object, ticket and document types") },
-        { to: "/catalogue/models", label: tr("Product catalogue"), hint: tr("Shared vendors and product models") },
-        { to: "/global-values", label: tr("Global values"), hint: tr("Shared lists: states, priorities…") },
-        { to: "/tickets/workflows", label: tr("Ticket workflows") },
-        ...(has(features, "equipment") ? [{ to: "/catalogue/equipment-classes", label: tr("Equipment classes") }] : []),
-        { to: `/workspaces/${currentWorkspaceId}/keys`, label: tr("Keys"), hint: tr("How records are numbered") },
-        ...(adminLink ? [{ to: adminLink, label: tr("Administration"), hint: tr("Access and groups, imports, integrations, AI") }] : []),
-      ]
-    : adminLink
-      ? [{ to: adminLink, label: tr("Administration") }]
-      : [];
   // A display preference, with the account's other choices: as a bare checkbox in the header it said nothing.
   const showKeys = useShowKeys();
   const accountItems = [
@@ -318,7 +307,7 @@ export function AppShell() {
   ];
 
   const brand = (
-    <Link to="/" className="flex min-w-0 items-baseline gap-2 px-4 py-2.5" title={tr("Operations cockpit")}>
+    <Link to="/" className="flex min-w-0 items-baseline gap-2 px-4 py-2.5" title={tr("Home")}>
       <span className="text-sm font-bold tracking-wide text-slate-900">ARGUS</span>
       <span className="truncate text-sm text-slate-600">Knowledge Hub</span>
     </Link>
@@ -363,7 +352,7 @@ export function AppShell() {
           >
             <span aria-hidden>⌕</span>
             <span className="flex-1 truncate">{tr("Search assets, tickets and documents…")}</span>
-            <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 text-[10px] text-slate-500 sm:inline">
+            <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 text-xs text-slate-500 sm:inline">
               {isMac ? "⌘" : "Ctrl"} K
             </kbd>
           </button>
@@ -377,16 +366,6 @@ export function AppShell() {
             >
               ⓘ <span className="hidden xl:inline">{tr("Help")}</span>
             </Link>
-            <HeaderMenu
-              label={
-                <>
-                  <span aria-hidden>⚙</span> <span className="hidden xl:inline">{tr("Workspace settings")}</span>
-                  <span className="sr-only xl:hidden">{tr("Workspace settings")}</span>
-                </>
-              }
-              title={tr("This workspace's settings and administration")}
-              items={settingsItems}
-            />
             <NewMenu />
             <HeaderMenu
               label={

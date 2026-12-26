@@ -135,7 +135,7 @@ function ServiceRow({ svc, siteId, options, act, busy, onEdit }: {
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="font-medium text-slate-900">{svc.name}
-            <span className={`ml-2 rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase ${svc.active
+            <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-semibold uppercase ${svc.active
               ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{svc.active ? tr("Published") : tr("Draft")}</span>
           </p>
           <p className="text-xs text-slate-500">{svc.category ?? tr("Services")}{" · "}<Tr text="tickets into <b/>, queue of" tags={{ b: () => <b>{svc.provider_name}</b> }} />{" "}<b>{svc.team_name}</b>{svc.authorized_by ? " · " + tr("authorised by {authorized_by}", { authorized_by: svc.authorized_by }) : " · " + tr("not authorised yet")}</p>

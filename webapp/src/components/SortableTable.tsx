@@ -105,7 +105,7 @@ export function SortHeader({
         title={tr("Sort by {label}", { label: label.toLowerCase() })}
       >
         {label}
-        <span className={`text-[10px] ${active ? "" : "text-slate-300"}`}>{arrow}</span>
+        <span className={`text-xs ${active ? "" : "text-slate-300"}`}>{arrow}</span>
       </button>
     </th>
   );

@@ -54,7 +54,7 @@ function Source({ field }: { field?: MappingField }) {
   if (!field) return null;
   return (
     <span
-      className={`ml-1 rounded px-1 py-0.5 text-[10px] font-medium ${SOURCE_STYLE[field.source]}`}
+      className={`ml-1 rounded px-1 py-0.5 text-xs font-medium ${SOURCE_STYLE[field.source]}`}
       title={field.evidence ? tr("From: “{evidence}”", { evidence: field.evidence }) : undefined}
     >
       {field.source}
@@ -442,7 +442,7 @@ export function CatalogueMappingReview() {
                         )}
                       </td>
                       <td className="px-3 py-2 align-top">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
                           {ACTION_LABEL[p.action]}
                         </span>{" "}
                         {p.action === "merge" ? (
@@ -476,7 +476,7 @@ export function CatalogueMappingReview() {
                           <>
                             {p.vendor.name}{" "}
                             <span
-                              className={`rounded px-1 py-0.5 text-[10px] font-medium ${
+                              className={`rounded px-1 py-0.5 text-xs font-medium ${
                                 p.vendor.existing_uid ? "bg-emerald-50 text-emerald-700" : "bg-sky-50 text-sky-700"
                               }`}
                             >

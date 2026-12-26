@@ -55,7 +55,7 @@ export const IMPORT_SOURCES = [
     // Deliberately narrow: the Git importer reads schemas/ and assets/ from
     // a repository. It does not read Markdown — uploading documentation is
     // what the Markdown importer is for.
-    blurb: tr("Object types and objects defined as files in a repository."),
+    blurb: tr("Asset types and assets defined as files in a repository."),
   },
   {
     source: "epik8s",

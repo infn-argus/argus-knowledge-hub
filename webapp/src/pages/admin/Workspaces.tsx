@@ -177,7 +177,7 @@ export function AdminWorkspaces() {
                           if (
                             !next ||
                             await askTyped(
-                              tr("Make every type in “{name}” global? This makes every object type (and its objects) in this workspace visible and referenceable from every other workspace. Turning it off later does not take back what was shared.", { name: ws.name }),
+                              tr("Make every type in “{name}” global? This makes every asset type (and its assets) in this workspace visible and referenceable from every other workspace. Turning it off later does not take back what was shared.", { name: ws.name }),
                               ws.name,
                             )
                           ) {
@@ -230,13 +230,13 @@ export function AdminWorkspaces() {
                           to={`/workspaces/${ws.id}/keys`}
                           className="mr-3 text-slate-500 hover:text-slate-900"
                         >
-                          {tr("Keys")}
+                          {tr("Numbering")}
                         </Link>
                         <Link
                           to={`/workspaces/${ws.id}/transfer`}
                           className="mr-3 text-slate-500 hover:text-slate-900"
                         >
-                          {tr("Transfer")}
+                          {tr("Move to another workspace")}
                         </Link>
                         <button
                           onClick={() => {
@@ -251,7 +251,7 @@ export function AdminWorkspaces() {
                           onClick={async () => {
                             if (
                               await askTyped(
-                                tr("Delete workspace “{name}”? This permanently deletes every type, object, ticket, label, global value and import in it. This cannot be undone.", { name: ws.name }),
+                                tr("Delete workspace “{name}”? This permanently deletes every type, asset, ticket, label, shared list and import in it. This cannot be undone.", { name: ws.name }),
                                 ws.name,
                               )
                             ) {

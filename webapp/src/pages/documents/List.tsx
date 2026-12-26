@@ -168,7 +168,7 @@ function DocumentTable() {
           <button type="button" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen((v) => !v)} className="text-sm text-slate-600 hover:text-slate-900">
             <span aria-hidden>{advancedOpen ? "▾" : "▸"}</span>{" "}{tr("Filter by {name} fields", { name: schema.name })}
             {activeFilterCount(fieldFilters) > 0 && (
-              <span className="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] text-white">{activeFilterCount(fieldFilters)}</span>
+              <span className="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-xs text-white">{activeFilterCount(fieldFilters)}</span>
             )}
           </button>
           {advancedOpen && (

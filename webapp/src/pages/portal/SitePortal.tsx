@@ -17,10 +17,10 @@ export function PortalHome() {
   return (
     <PortalFrame>
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-semibold text-slate-900">{tr("Services & Support")}</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">{tr("Help centre")}</h1>
       <p className="mt-1 text-sm text-slate-500">{tr("Choose the laboratory you need help from.")}</p>
       {list.length === 0 && (
-        <div className="mt-6"><PortalMessage><Tr text="No site's help centre is open to you yet. Here people ask a site's services for help — the network, the workshop, the vacuum group — and follow their requests. It opens once a site's administrators publish its services (Administration → Site → Help centre); until then requests are made as tickets in the workspace. <a>Back to the Knowledge Hub</a>" tags={{ a: (c) => <Link to="/" className="font-medium underline">{c}</Link> }} />
+        <div className="mt-6"><PortalMessage><Tr text={"No site's help centre is open to you yet. Here people ask a site's services for help — the network, the workshop, the vacuum group — and follow their requests. It opens once a site's administrators publish its services (Settings → Site → Help centre); until then requests are made as tickets in the workspace. <a>Back to the Knowledge Hub</a>"} tags={{ a: (c) => <Link to="/" className="font-medium underline">{c}</Link> }} />
         </PortalMessage></div>
       )}
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">

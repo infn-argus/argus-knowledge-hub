@@ -61,7 +61,7 @@ export function MyRequests() {
                     <Link to={`/support/${siteId}/requests/${r.uid}`} className="font-medium text-indigo-700 hover:underline">
                       {r.title}
                     </Link>
-                    {r.unread && <span className="ml-2 rounded bg-indigo-600 px-1.5 text-[10px] font-semibold uppercase text-white">{tr("New reply")}</span>}
+                    {r.unread && <span className="ml-2 rounded bg-indigo-600 px-1.5 text-xs font-semibold uppercase text-white">{tr("New reply")}</span>}
                   </td>
                   <td className="block px-4 text-slate-600 sm:table-cell sm:py-3">{r.service_name}</td>
                   <td className="block px-4 sm:table-cell sm:py-3"><StatusLozenge status={r.status} /></td>

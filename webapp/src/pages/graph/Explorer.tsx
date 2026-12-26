@@ -19,7 +19,7 @@ import { Tr, builtIn, tr, trn } from "../../i18n";
  * Impact and root cause follow how a failure travels along each relation (services/causal_model.py). */
 
 const START_KINDS = [
-  { kind: "asset", label: tr("Object") },
+  { kind: "asset", label: tr("Asset") },
   { kind: "ticket", label: tr("Ticket") },
   { kind: "document", label: tr("Document") },
 ] as const;
@@ -309,7 +309,7 @@ export function GraphExplorer() {
         });
       });
       const edges = [...explore.edges, ...semantic.data.edges.map((e): GEdge => ({
-        from: explore.rootId!, to: nodeId(e.to_kind, e.to_uid), relation: e.score.toFixed(2), via: "semantic",
+        from: explore.rootId!, to: nodeId(e.to_kind, e.to_uid), relation: "similar", via: "semantic",
       }))];
       return { nodes, edges, rootId: explore.rootId };
     }
@@ -349,10 +349,10 @@ export function GraphExplorer() {
     <div className="-m-6 flex h-[calc(100vh-3.5rem)] min-h-0 flex-col">
       <div className="border-b border-slate-200 bg-white px-6 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-xl font-semibold text-slate-900">{tr("Knowledge graph")}</h1>
+          <h1 className="text-xl font-semibold text-slate-900">{tr("Connections")}</h1>
           {summary.data && (
             <p className="text-xs text-slate-500">
-              {tr("{assets} objects", { assets: summary.data.nodes.assets })}{" · "}{tr("{tickets} tickets", { tickets: summary.data.nodes.tickets })}{" · "}{tr("{documents} documents", { documents: summary.data.nodes.documents })}{" · "}{tr("{value} connections", { value: Object.values(summary.data.edges).reduce((a, b) => a + b, 0) })}
+              {tr("{assets} assets", { assets: summary.data.nodes.assets })}{" · "}{tr("{tickets} tickets", { tickets: summary.data.nodes.tickets })}{" · "}{tr("{documents} documents", { documents: summary.data.nodes.documents })}{" · "}{tr("{value} connections", { value: Object.values(summary.data.edges).reduce((a, b) => a + b, 0) })}
             </p>
           )}
         </div>
@@ -376,7 +376,7 @@ export function GraphExplorer() {
               )}
               <div className="w-80">
                 <StartPicker kind={mode === "impact" ? "asset" : startKind} value={start}
-                             placeholder={mode === "impact" ? tr("What fails? Search objects…") : undefined}
+                             placeholder={mode === "impact" ? tr("What fails? Search assets…") : undefined}
                              onPick={(uid, label) => { if (mode === "impact") setStartKind("asset"); setStart({ uid, label }); setSelected(null); setOpened(new Set()); }} />
               </div>
             </>
@@ -420,7 +420,7 @@ export function GraphExplorer() {
               <label className="ml-2 flex items-center gap-1 text-xs text-teal-700"
                      title={tr("From the knowledge index: records whose written knowledge is about the same thing as the start")}>
                 <input type="checkbox" checked={byMeaning} onChange={(e) => setByMeaning(e.target.checked)} />
-                {byMeaning && semantic.isFetching ? tr("related by meaning …") : tr("related by meaning")}
+                {byMeaning && semantic.isFetching ? tr("similar …") : tr("similar")}
                 {byMeaning && semantic.data && !semantic.data.available && (
                   <span className="text-slate-400"> — {semantic.data.reason}</span>
                 )}
@@ -440,7 +440,7 @@ export function GraphExplorer() {
                             const next = base.includes(l) ? base.filter((x) => x !== l) : [...base, l];
                             return next.length === LAYERS.length ? [] : next;
                           })}
-                          className={`rounded-full border px-2 py-0.5 text-[11px] ${on ? "text-slate-700" : "text-slate-300"}`}
+                          className={`rounded-full border px-2 py-0.5 text-xs ${on ? "text-slate-700" : "text-slate-300"}`}
                           style={{ borderColor: on ? LAYER_STYLE[l] : "#e2e8f0" }}>
                     {LAYER_LABEL[l] ?? l}
                   </button>
@@ -467,8 +467,8 @@ export function GraphExplorer() {
 
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
-          {mode === "explore" && !start && <Hint>{tr("Start from one record: choose Object, Ticket or Document above and type a name or a key (for instance a pump, or a ticket's number). The graph shows what points at it and what it points at; any node opens and expands.")}</Hint>}
-          {mode === "impact" && !start && <Hint>{tr("Pick an object: everything that stops when it fails is drawn, with what it loses and the path.")}</Hint>}
+          {mode === "explore" && !start && <Hint>{tr("Start from one record: choose Asset, Ticket or Document above and type a name or a key (for instance a pump, or a ticket's number). The drawing shows what points at it and what it points at; any node opens and expands.")}</Hint>}
+          {mode === "impact" && !start && <Hint>{tr("Pick an asset: everything that stops when it fails is drawn, with what it loses and the path.")}</Hint>}
           {mode === "rootcause" && !rootCause.data && <Hint>{tr("Add what misbehaves (and, if you know, what still works), then Find causes.")}</Hint>}
           {mode === "impact" && impact.isFetching && <Hint>{tr("Working out what depends on it…")}</Hint>}
           {mode === "impact" && impact.data && impact.data.count === 0 && <Hint>{tr("Nothing depends on it along the selected layers.")}</Hint>}
@@ -490,7 +490,7 @@ export function GraphExplorer() {
 
           {mode === "impact" && impact.data && (
             <div className="mb-3 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-900">
-              <Tr text="If <b/> fails, <b2/> objects are affected:" tags={{ b: () => <b>{impact.data.origin.name}</b>, b2: () => <b>{impact.data.count}</b> }} />{" "}
+              <Tr text={"If <b/> fails, <b2/> assets are affected:"} tags={{ b: () => <b>{impact.data.origin.name}</b>, b2: () => <b>{impact.data.count}</b> }} />{" "}
               {worstLosses(impact.data.affected).map(([k, n]) => LOSS_COUNT[k]?.(n) ?? `${n} ${k}`).join(", ")}.
               <ul className="mt-1 text-red-800">
                 {Object.entries(impact.data.by_type).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, n]) => <li key={t}>{n} × {builtIn(t)}</li>)}
@@ -552,8 +552,8 @@ export function GraphExplorer() {
               </div>
               {mode === "explore" && !sel.bundle && (
                 <>
-                  <RelationList title={tr("Inbound")} color={IN} edges={drawn.edges.filter((e) => e.to === sel.id && drawn.nodes.has(e.from))} side="in" name={name} onPick={setSelected} />
-                  <RelationList title={tr("Outbound")} color={OUT} edges={drawn.edges.filter((e) => e.from === sel.id && drawn.nodes.has(e.to))} side="out" name={name} onPick={setSelected} />
+                  <RelationList title={tr("To this one")} color={IN} edges={drawn.edges.filter((e) => e.to === sel.id && drawn.nodes.has(e.from))} side="in" name={name} onPick={setSelected} />
+                  <RelationList title={tr("From this one")} color={OUT} edges={drawn.edges.filter((e) => e.from === sel.id && drawn.nodes.has(e.to))} side="out" name={name} onPick={setSelected} />
                 </>
               )}
               {mode === "impact" && affected && (

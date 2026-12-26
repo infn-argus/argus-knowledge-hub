@@ -73,7 +73,7 @@ export function BeamAssetSyncPage() {
           </button>
           <button type="button" disabled={apply.isPending || selected.length === 0}
                   onClick={() => apply.mutate({ reject: selected.map(([component, asset]) => ({ component, asset })), keep_proposals: true })}
-                  className="rounded border border-rose-300 px-3 py-1.5 text-sm text-rose-700 disabled:text-slate-300">
+                  className="rounded border border-rose-300 px-3 py-1.5 text-sm text-rose-700 disabled:opacity-40">
             {tr("Reject selected")}
           </button>
           <button type="button" onClick={refresh} className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700">
@@ -87,7 +87,7 @@ export function BeamAssetSyncPage() {
            [tr("Proposed"), s.proposed], [tr("Ambiguous"), s.ambiguous], [tr("Unmatched"), s.unmatched], [tr("Rejected"), s.rejected],
            [tr("No asset expected"), s.virtual_components]] as [string, number][]).map(([k, v]) => (
           <div key={k} className="rounded-lg border border-slate-200 bg-white p-2">
-            <div className="text-[11px] text-slate-500">{k}</div>
+            <div className="text-xs text-slate-500">{k}</div>
             <div className="text-lg font-semibold tabular-nums text-slate-900">{v}</div>
           </div>
         ))}
@@ -130,12 +130,12 @@ export function BeamAssetSyncPage() {
             {rows.map((p) => (
               <tr key={p.component} className="border-t border-slate-100 align-top">
                 <td className="px-3 py-2 font-mono text-xs">{p.component}
-                  {p.s !== null && <div className="text-[11px] text-slate-400">s {p.s.toFixed(3)} m</div>}</td>
+                  {p.s !== null && <div className="text-xs text-slate-400">s {p.s.toFixed(3)} m</div>}</td>
                 <td className="py-2 text-xs">{word(p.type)}</td>
                 <td className="py-2">
                   {p.status === "confirmed" ? (
                     <span className="text-sm">{p.asset?.name ?? p.asset?.id}
-                      <span className="ml-1 text-[11px] text-slate-500">{(p.authority && word(p.authority))}</span></span>
+                      <span className="ml-1 text-xs text-slate-500">{(p.authority && word(p.authority))}</span></span>
                   ) : p.candidates.length > 0 ? (
                     <select value={proposed(p)} onChange={(e) => setChoice({ ...choice, [p.component]: e.target.value })}
                             className={`w-full rounded border px-2 py-1 text-xs ${choice[p.component] ? "border-emerald-400 bg-emerald-50" : "border-slate-300"}`}>
@@ -145,13 +145,13 @@ export function BeamAssetSyncPage() {
                       ))}
                     </select>
                   ) : <span className="text-slate-400">—</span>}
-                  {p.notes.map((n) => <div key={n} className="mt-0.5 text-[11px] text-amber-800">{n}</div>)}
+                  {p.notes.map((n) => <div key={n} className="mt-0.5 text-xs text-amber-800">{n}</div>)}
                 </td>
                 <td className="py-2 tabular-nums">{p.confidence !== null ? `${Math.round(p.confidence * 100)}%` : p.status === "ambiguous" ? tr("ambiguous") : "—"}
-                  {p.auto_acceptable && <div className="text-[11px] text-emerald-700">{tr("auto-acceptable")}</div>}</td>
+                  {p.auto_acceptable && <div className="text-xs text-emerald-700">{tr("auto-acceptable")}</div>}</td>
                 <td className="py-2"><span className={`rounded px-2 py-0.5 text-xs ${TONE[p.status]}`}>{word(p.status ?? "")}</span></td>
                 <td className={`py-2 text-xs ${DIFF_TONE[p.diff] ?? "text-slate-400"}`}>{word(p.diff)}</td>
-                <td className="py-2 pr-3 text-[11px] text-slate-500">
+                <td className="py-2 pr-3 text-xs text-slate-500">
                   {p.evidence.map((e) => word(e)).join(" · ")}
                   {p.delta_s !== null && " · " + tr("Δs {value} mm", { value: (p.delta_s * 1000).toFixed(0) })}
                 </td>

@@ -41,6 +41,7 @@ import { openInWorkspace } from "../../api/session";
 import { FollowButton } from "../../components/FollowButton";
 import { useShowKeys } from "../../api/displayPrefs";
 import { Tr, builtIn, locale, tr, word } from "../../i18n";
+import { Connection } from "../../i18n/connections";
 
 /** The records a relation's target text names: the list's label exactly, else a key or a name exactly (any case),
  *  else the one whose label holds the text. Several or none: the person picks from the list. */
@@ -249,7 +250,7 @@ export function AssetDetail() {
       {showGraph && <RelationGraph assetUid={a.uid} onClose={() => setShowGraph(false)} />}
       {scanning && (
         <LabelScanner
-          title={tr("Scan a code for this object")}
+          title={tr("Scan a code for this asset")}
           onClose={() => setScanning(false)}
           onScan={(value) => {
             // Filling the field rather than saving straight away: the type
@@ -318,7 +319,7 @@ export function AssetDetail() {
       {mine && (
         <div role="group" aria-label={tr("Add to this record")} className="mt-4 flex flex-wrap items-center gap-2 text-sm">
           <span className="text-slate-500">{tr("Add")}</span>
-          {([["comment", tr("Comment")], ["attachment", tr("File or photo")], ["relation", tr("Relation")], ["label", tr("Label")],
+          {([["comment", tr("Comment")], ["attachment", tr("File or photo")], ["relation", tr("Connection")], ["label", tr("Label")],
              ["details", tr("Details from a file")]] as [Adding, string][]).map(([k, name]) => (
             <button key={k} type="button" aria-pressed={adding === k} onClick={() => (k === "attachment" ? fileInputRef.current?.click() : setAdding(adding === k ? null : k))}
                     className={`rounded-full border px-3 py-1 text-xs ${adding === k ? "border-indigo-300 bg-indigo-50 text-indigo-800" : "border-slate-300 text-slate-700 hover:bg-slate-50"}`}>
@@ -384,30 +385,30 @@ export function AssetDetail() {
         </SectionCard>
 
         {(outbound.length > 0 || inbound.length > 0 || adding === "relation") && <SectionCard
-          title={tr("Relations")}
+          title={tr("Connections")}
           action={
             (outbound.length > 0 || inbound.length > 0) && (
               <button
                 onClick={() => setShowGraph(true)}
                 className="text-xs text-indigo-600 hover:text-indigo-800"
               >
-                {tr("View graph")}
+                {tr("See them drawn")}
               </button>
             )
           }
         >
           <div className="space-y-3 text-sm">
-            {outbound.length > 0 && <RelationList title={tr("Outbound")} relations={outbound}
+            {outbound.length > 0 && <RelationList relations={outbound}
                           other={(r) => r.to_asset_uid} name={assetName} outbound
                           onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />}
-            {inbound.length > 0 && <RelationList title={tr("Inbound")} relations={inbound}
+            {inbound.length > 0 && <RelationList relations={inbound}
                           other={(r) => r.from_asset_uid} name={assetName} outbound={false}
                           onRemove={mine ? (id) => deleteRelationMutation.mutate(id) : undefined} />}
           </div>
           {mine && adding === "relation" && <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!relationType.trim()) { setRelationProblem(tr("Say which relation (e.g. part of, powers, located in).")); return; }
+              if (!relationType.trim()) { setRelationProblem(tr("Say how they are connected (e.g. part of, powers, located in).")); return; }
               const found = relationTarget ? [relationTarget] : resolveTarget(relationTargetText, (allAssets.data ?? []).filter((x) => x.uid !== a.uid));
               if (found.length === 1) { setRelationProblem(null); addRelationMutation.mutate(found[0]); return; }
               setRelationProblem(found.length === 0
@@ -434,7 +435,7 @@ export function AssetDetail() {
               value={relationType}
               onChange={(e) => setRelationType(e.target.value)}
               list="relation-types"
-              placeholder={tr("relation…")}
+              placeholder={tr("kind of connection…")}
               title={knownRelations.data?.relations[relationType]?.note || undefined}
               className="w-36 rounded border border-slate-300 px-2 py-1 text-xs"
             />
@@ -448,10 +449,10 @@ export function AssetDetail() {
               {tr("Add")}
             </button>
           </form>}
-          {relationProblem && <p role="alert" className="mt-1 text-[11px] text-rose-700">{relationProblem}</p>}
+          {relationProblem && <p role="alert" className="mt-1 text-xs text-rose-700">{relationProblem}</p>}
           {knownRelations.data && relationType.trim() && !knownRelations.data.relations[relationType.trim()] && (
-            <p className="mt-1 text-[11px] text-amber-700">
-              {tr("“{relationType}” is not a relation ARGUS knows the meaning of: it is kept as a plain link and does not count in impact or root-cause analysis. Pick one from the list for that.", { relationType: relationType.trim() })}
+            <p className="mt-1 text-xs text-amber-700">
+              {tr("ARGUS does not know what “{relationType}” means: it is kept as a plain link and does not count when ARGUS works out what stops, or why. Pick one from the list for that.", { relationType: relationType.trim() })}
             </p>
           )}
         </SectionCard>}
@@ -469,7 +470,7 @@ export function AssetDetail() {
                       className="h-10 w-10 shrink-0 rounded border border-slate-200 bg-white object-contain"
                     />
                   ) : (
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-[10px] uppercase text-slate-400">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-xs uppercase text-slate-400">
                       {isPdfFile({ filename: att.filename, mimeType: att.mime_type })
                         ? <PdfFileIcon className="h-7 w-6" />
                         : (att.filename.split(".").pop() ?? "file").slice(0, 4)}
@@ -667,7 +668,7 @@ export function AssetDetail() {
 
         <AssetSharing uid={a.uid} canModify={canShare} />
 
-        {!!related.data?.edges.length && <SectionCard title={tr("Related by meaning")}>
+        {!!related.data?.edges.length && <SectionCard title={tr("Similar")}>
           <SemanticRelated kind="asset" uid={a.uid} />
         </SectionCard>}
         </div>
@@ -702,9 +703,10 @@ export const RELATIONS_SHOWN = 5;
 
 type RelationRow = { id: number; relation_type: string; from_asset_uid: string; to_asset_uid: string; derivation?: string | null };
 
-/** One direction's relations, by kind, each kind with its count and its first few; the rest on request. */
-export function RelationList({ title, relations, other, name, outbound, onRemove }: {
-  title: string; relations: RelationRow[]; other: (r: RelationRow) => string; name: (uid: string) => string;
+/** One direction's connections, each a sentence ("This feeds Pump IP-1"), by kind with its count and its first few; the
+ *  rest on request. */
+export function RelationList({ relations, other, name, outbound, onRemove }: {
+  relations: RelationRow[]; other: (r: RelationRow) => string; name: (uid: string) => string;
   outbound: boolean; /** Absent where they are only looked at. */ onRemove?: (id: RelationRow["id"]) => void;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -712,24 +714,20 @@ export function RelationList({ title, relations, other, name, outbound, onRemove
   for (const r of relations) kinds.set(r.relation_type, [...(kinds.get(r.relation_type) ?? []), r]);
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-        {title} {relations.length > 0 && `(${relations.length})`}
-      </p>
-      {relations.length === 0 && <p className="text-slate-400">{tr("None")}</p>}
       {[...kinds.entries()].map(([kind, rows]) => {
         const all = open[kind] || rows.length <= RELATIONS_SHOWN + 1;
         const shown = all ? rows : rows.slice(0, RELATIONS_SHOWN);
         return (
           <div key={kind} data-relation-kind={kind}>
-            {rows.length > 1 && <p className="mt-1 text-[11px] text-slate-500">{builtIn(kind)} ({rows.length})</p>}
+            {rows.length > 1 && <p className="mt-1 text-xs text-slate-500">{builtIn(kind)} ({rows.length})</p>}
             {shown.map((r) => (
               <div key={r.id} className="flex items-center justify-between">
                 <span>
-                  {outbound ? <>{builtIn(r.relation_type)} → <Link to={`/assets/${other(r)}`} className="hover:underline">{name(other(r))}</Link></>
-                    : <><Link to={`/assets/${other(r)}`} className="hover:underline">{name(other(r))}</Link> → {builtIn(r.relation_type)}</>}
+                  <Connection relation={r.relation_type} outbound={outbound}
+                              other={<Link to={`/assets/${other(r)}`} className="font-medium text-indigo-700 hover:underline">{name(other(r))}</Link>} />
                 </span>
                 {r.derivation && r.derivation !== "ledger" ? (
-                  <span className="text-[11px] text-slate-400"
+                  <span className="text-xs text-slate-400"
                         title={tr("Follows from other facts (a location, an installation, a port): change those, not this")}>{tr("derived")}</span>
                 ) : onRemove && (
                   <button onClick={() => onRemove(r.id)} className="text-xs text-red-500 hover:text-red-700">{tr("Remove")}</button>

@@ -160,7 +160,7 @@ export default function Lattice3DView({ placed, selected, onPick }: {
         <div className="pointer-events-none absolute rounded bg-slate-900/90 px-2 py-1 text-xs text-white"
              style={{ left: hover.x + 12, top: hover.y + 12 }}>{hover.text}</div>
       )}
-      <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/80 px-2 py-1 text-[11px] text-slate-500">
+      <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/80 px-2 py-1 text-xs text-slate-500">
         {tr("Drag to turn")}{" · "}{tr("scroll to zoom")}{" · "}{tr("right-drag to move")}{" · "}{tr("click an element")}
       </p>
     </div>

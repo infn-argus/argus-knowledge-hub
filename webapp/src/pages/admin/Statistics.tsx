@@ -51,7 +51,7 @@ export function DayBars({ rows, series, height = 120 }: {
           );
         })}
       </div>
-      <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+      <div className="mt-1 flex justify-between text-xs text-slate-400">
         <span>{rows[0]?.day}</span>
         <span>{tr("max {max}", { max: n(max) })}</span>
         <span>{rows[rows.length - 1]?.day}</span>
@@ -94,7 +94,7 @@ function Figure({ label, value, sub, before }: { label: string; value: string | 
       <div className="text-xs text-slate-500">{label}</div>
       <div className="text-2xl font-semibold tabular-nums text-slate-900">{typeof value === "number" ? n(value) : value}
         {before && <Delta now={before.now} before={before.before} />}</div>
-      {sub && <div className="text-[11px] text-slate-400">{sub}</div>}
+      {sub && <div className="text-xs text-slate-400">{sub}</div>}
     </div>
   );
 }
@@ -153,7 +153,7 @@ function TrendLines({ days, series, height = 160 }: {
           </g>
         ))}
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+      <div className="mt-1 flex justify-between text-xs text-slate-400">
         <span>{days[0]}</span><span>{tr("max {max} a day", { max: n(max) })}{" · "}{tr("bold: 7-day average")}</span><span>{days[days.length - 1]}</span>
       </div>
     </div>
@@ -178,8 +178,8 @@ function Sparkline({ values }: { values: number[] }) {
 const TREND_SERIES: { id: string; label: string; color: string; of: (s: Statistics) => number[] }[] = [
   { id: "requests", label: tr("Requests"), color: "#6366f1", of: (s) => s.requests_per_day.map((d) => d.web + d.app + d.mcp + d.api) },
   { id: "people", label: tr("People"), color: "#e11d48", of: (s) => s.people_per_day.map((d) => d.all) },
-  { id: "objects_new", label: tr("New objects"), color: "#059669", of: (s) => s.records_per_day.map((d) => d.objects_new) },
-  { id: "objects_changed", label: tr("Changed objects"), color: "#6ee7b7", of: (s) => s.records_per_day.map((d) => d.objects_changed) },
+  { id: "objects_new", label: tr("New assets"), color: "#059669", of: (s) => s.records_per_day.map((d) => d.objects_new) },
+  { id: "objects_changed", label: tr("Changed assets"), color: "#6ee7b7", of: (s) => s.records_per_day.map((d) => d.objects_changed) },
   { id: "tickets_new", label: tr("New tickets"), color: "#d97706", of: (s) => s.records_per_day.map((d) => d.tickets_new) },
   { id: "tickets_changed", label: tr("Changed tickets"), color: "#fcd34d", of: (s) => s.records_per_day.map((d) => d.tickets_changed) },
   { id: "documents_new", label: tr("New documents"), color: "#4338ca", of: (s) => s.records_per_day.map((d) => d.documents_new) },
@@ -212,7 +212,7 @@ function TrendsCard({ s }: { s: Statistics }) {
 }
 
 const RECORD_KINDS = [
-  { key: "objects", label: tr("Objects"), colors: ["bg-emerald-600", "bg-emerald-300"] },
+  { key: "objects", label: tr("Assets"), colors: ["bg-emerald-600", "bg-emerald-300"] },
   { key: "tickets", label: tr("Tickets"), colors: ["bg-amber-600", "bg-amber-300"] },
   { key: "documents", label: tr("Documents"), colors: ["bg-indigo-600", "bg-indigo-300"] },
 ] as const;
@@ -343,7 +343,7 @@ function StatisticsBody() {
           <RecordsCard rows={s.records_per_day} />
 
           <Card title={tr("Activity in the workspaces")} hint={tr("New: records created in the period (imports included). Changed: edits, transitions, comments, revisions and links made through ARGUS.")}>
-            <Table head={[tr("Workspace"), tr("Trend"), tr("Requests"), tr("Objects new"), "changed", tr("Tickets new"), "changed", tr("Documents new"), "changed", tr("Ask questions")]}
+            <Table head={[tr("Workspace"), tr("Trend"), tr("Requests"), tr("Assets new"), "changed", tr("Tickets new"), "changed", tr("Documents new"), "changed", tr("Ask questions")]}
                    rows={s.workspaces.map((w) => [
                      <span key={w.workspace} title={w.workspace}>{w.name}</span>,
                      <Sparkline key={`t${w.workspace}`} values={w.activity_per_day ?? []} />, w.requests,
@@ -406,7 +406,7 @@ function StatisticsBody() {
                 <li key={i} className="py-2">
                   <div className="text-slate-800">{f.question}</div>
                   {f.comment && <div className="mt-0.5 text-rose-700">“{f.comment}”</div>}
-                  <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-slate-400">
+                  <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-400">
                     <span>{f.at ? new Date(f.at).toLocaleString(locale()) : ""}</span>
                     <span>{f.workspace}</span>
                     <span>{f.model}</span>

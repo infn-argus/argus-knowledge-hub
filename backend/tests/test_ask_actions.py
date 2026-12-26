@@ -218,7 +218,7 @@ def test_a_relation_the_rules_forbid_is_refused_when_proposed(world, monkeypatch
 
 def test_a_reference_takes_the_record_its_value_names_and_is_checked_when_proposed(world, monkeypatch):
     """Issue #16: a unit's Located in was proposed as the room's name ("Stanza 118") and failed only when applied
-    (“must reference an object of the correct type”). A reference now takes the record its value names — its
+    (“must name a record of the right type”). A reference now takes the record its value names — its
     key, uid or exact name — and a value no record answers is refused when proposed, with the reason."""
     w = world
     db = SessionLocal()

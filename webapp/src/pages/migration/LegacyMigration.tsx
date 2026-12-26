@@ -291,12 +291,12 @@ function Row({ r, open, onOverride }: { r: MigrationRow; open: boolean; onOverri
               className="font-mono text-xs text-slate-800 hover:underline">{r.legacy_key}</Link>
         <span className="block text-xs text-slate-400">{r.legacy_type}</span>
         {r.warnings.map((w) => (
-          <span key={w} className="block text-[11px] text-amber-700">{w}</span>
+          <span key={w} className="block text-xs text-amber-700">{w}</span>
         ))}
       </td>
       <td className="pr-3">
         <span className={`rounded px-1.5 py-0.5 text-xs ${o.tone}`} title={tr("confidence {confidence}", { confidence: r.confidence })}>{o.text}</span>
-        {r.override && <span className="block text-[11px] text-slate-500" title={r.override.reason}>{tr("overridden by {by}", { by: r.override.by })}</span>}
+        {r.override && <span className="block text-xs text-slate-500" title={r.override.reason}>{tr("overridden by {by}", { by: r.override.by })}</span>}
         {open && r.status !== "applied" && r.outcome !== "M-FUNC" && !r.outcome.startsWith("M-EDGE") && (
           <select
             value=""
@@ -304,7 +304,7 @@ function Row({ r, open, onOverride }: { r: MigrationRow; open: boolean; onOverri
               const reason = e.target.value && await askText(tr("Why {value}?", { value: e.target.value }));
               if (reason) onOverride(e.target.value, reason);
             }}
-            className="mt-1 block rounded border border-slate-200 text-[11px]"
+            className="mt-1 block rounded border border-slate-200 text-xs"
           >
             <option value="">{tr("Override…")}</option>
             {CHOICES.filter((c) => c !== r.outcome).map((c) => (
@@ -326,7 +326,7 @@ function Row({ r, open, onOverride }: { r: MigrationRow; open: boolean; onOverri
             {word(r.status ?? "")}
           </span>
         )}
-        {r.reason && <span className="block text-[11px] text-slate-500">{r.reason}</span>}
+        {r.reason && <span className="block text-xs text-slate-500">{r.reason}</span>}
       </td>
     </tr>
   );
@@ -404,7 +404,7 @@ export function RegistryCard() {
       <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto text-sm">
         {open.slice(0, 50).map((v) => (
           <li key={v.id} className="flex items-center gap-2 py-1">
-            <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">{v.rule}</span>
+            <span className="rounded bg-slate-100 px-1.5 text-xs text-slate-600">{v.rule}</span>
             <span className="flex-1 text-slate-700">{v.message}</span>
             <button onClick={async () => { const why = await askText(tr("Why is this edge right although the registry would not allow it?")); if (why) accept.mutate({ id: v.id, reason: why }); }}
                     className="text-xs text-indigo-700 hover:underline">{tr("Accept as exception")}</button>
@@ -480,7 +480,7 @@ function SerialLineRow({ p, busy, onConvert }: { p: SerialLineProposal; busy: bo
     <li className="py-2">
       <div className="flex items-center gap-2">
         <Link to={`/assets/${p.line.uid}`} className="font-medium text-indigo-700 hover:underline">{p.line.key}</Link>
-        {p.required_port && <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">{tr("port {tcp_port} (advisory)", { tcp_port: p.required_port.tcp_port })}</span>}
+        {p.required_port && <span className="rounded bg-slate-100 px-1.5 text-xs text-slate-600">{tr("port {tcp_port} (advisory)", { tcp_port: p.required_port.tcp_port })}</span>}
         <span className="flex-1" />
         {p.access_points.length > 1 && (
           <select value={ap} onChange={(e) => setAp(e.target.value)} className="rounded border border-slate-300 px-1 py-0.5 text-xs">

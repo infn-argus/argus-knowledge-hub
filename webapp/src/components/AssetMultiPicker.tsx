@@ -17,7 +17,7 @@ export function AssetMultiPicker({
   options,
   value,
   onChange,
-  placeholder = tr("Search objects…"),
+  placeholder = tr("Search assets…"),
   subjectFirst = true,
 }: {
   options: Asset[];
@@ -55,7 +55,7 @@ export function AssetMultiPicker({
               className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700"
             >
               {subjectFirst && index === 0 && (
-                <span className="rounded bg-indigo-100 px-1 text-[10px] uppercase tracking-wide">
+                <span className="rounded bg-indigo-100 px-1 text-xs uppercase tracking-wide">
                   {tr("subject")}
                 </span>
               )}

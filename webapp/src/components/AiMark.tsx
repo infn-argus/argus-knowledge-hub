@@ -10,7 +10,7 @@ export function AiMark({ on }: { on: boolean }) {
   if (!on) return null;
   return (
     <span title={tr("Filled in by the assistant from what you wrote or added: check it. Changing it takes the mark off.")}
-          className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-800" data-ai-mark="">
+          className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-xs font-medium text-violet-800" data-ai-mark="">
       {tr("✦ AI — check")}
     </span>
   );

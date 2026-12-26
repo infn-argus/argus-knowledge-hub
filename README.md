@@ -56,7 +56,7 @@ currently valid* revision rather than to an arbitrary PDF.
   Resolved → Closed), priority, assignee and links to the affected asset.
 - **Documentation** with the controlled revision workflow described above, confidentiality
   levels, authority levels and relations to assets/types/other documents.
-- **Global values**: shared enumerations (status, priority, …) scoped per context.
+- **Shared lists**: shared enumerations (status, priority, …) scoped per context.
 - **Imports** from Jira Insight/Assets and from Git repositories, with saved, re-runnable
   import configurations and merge strategies (override / don't override / update-if-newer).
   Imports never delete: a re-import keeps values people edited since the last run (import
@@ -67,7 +67,7 @@ currently valid* revision rather than to an arbitrary PDF.
   from (*Provenance* tab). A position's history of installed units is kept as Installation
   records, with swaps and "what was installed on date X" queries. A revision that would retire
   too much is held, and conflicts, inferred facts and proposed installations wait in the
-  *Review queue*. Served by `/v1/ledger` and `/v1/installations`.
+  *To check*. Served by `/v1/ledger` and `/v1/installations`.
 - **Connectivity and attribution.** An address's Access Point is assigned to one position, once:
   when the configuration moves the address, the old Access Point retires with a successor and
   keeps its tickets, and "who used this address on date X" answers with a certainty around the
@@ -101,7 +101,7 @@ currently valid* revision rather than to an arbitrary PDF.
   position lists the spares that fit it (*Lifecycle & custody* tab). Served by `/v1/equipment`.
 - **Controlled bulk changes.** Set an attribute on, or retire, many records at once: always
   previewed first, approved by a second person above 100 records, applied as one ledger batch and
-  undone as one (*Bulk changes*). Plain bulk deletes above 100 records are refused. Served by
+  undone as one (*Change many at once*). Plain bulk deletes above 100 records are refused. Served by
   `/v1/bulk-changes`.
 - **Tamper-evident audit log.** The ledger's audit tables are append-only in the database itself
   (a trigger refuses UPDATE and DELETE). Each day is sealed with a SHA-256 digest chained to the
@@ -223,9 +223,9 @@ currently valid* revision rather than to an arbitrary PDF.
   Served by `/v1/ai/conversations/{id}/actions` (`/apply`, `/discard`).
 - **My account and API tokens.** *My account* shows the account, the sign-in, groups and what each
   workspace's roles allow. **Personal access tokens** call the API as their owner, with chosen scopes
-  and expiry. **Robot tokens** belong to a workspace, for machines such as a facility's daily-logbook
+  and expiry. **Program tokens** belong to a workspace, for machines such as a facility's daily-logbook
   uploader. The mobile app signs in with OIDC and PKCE as `argus-mobile` (see `docs/operations.md`).
-- **AI settings.** *Administration → AI* sets the endpoint and models for the whole installation; every
+- **AI settings.** *Settings → AI settings* sets the endpoint and models for the whole installation; every
   workspace without settings of its own uses them, and a workspace can switch to its own and back. A
   **re-ranker model** orders the passages Ask ARGUS's written-knowledge search finds by relevance (the
   endpoint's `/rerank`). *Workspace → AI* holds a workspace's own endpoint, its models and an **output-token limit**:
@@ -266,7 +266,7 @@ currently valid* revision rather than to an arbitrary PDF.
   loaded and reconciled in an isolated staging database, and promoted in one transaction with a
   verifiable origin chain; audit days already sealed never change. See
   [docs/export-import-design.md](docs/export-import-design.md); served by `/v1/portability/…`,
-  `python -m app.portability` and Administration → Portability in the web app. Administrators register
+  `python -m app.portability` and Settings → Portability in the web app. Administrators register
   GitHub, GitLab or other Git repositories there (*Set-up*): ARGUS makes the SSH deploy key and shows only
   its public half, pins the server's host keys once confirmed, keeps tokens encrypted, tests read and
   write access, manages artifact stores, the signing key and trusted keys, and lets what was registered be
@@ -277,7 +277,7 @@ currently valid* revision rather than to an arbitrary PDF.
   tree, what it is, its attributes (own and inherited), the names imports know it by, what its
   references mean in the graph, and how many records it has. The seeded types, ticket types and
   document types come with default icons (Tabler, plus drawn ones for magnets, quadrupoles,
-  vacuum crosses and valves); shared types get shared icons. *Assets → Type catalogue*; served by
+  vacuum crosses and valves); shared types get shared icons. *Settings → Types*; served by
   `/v1/catalogue/types`.
 - **Mapping imported records.** Records imported as they were in Insight are mapped onto a
   workspace's types with a plan per source type, from rules and, where an AI endpoint is checked,

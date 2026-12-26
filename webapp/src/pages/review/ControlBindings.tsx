@@ -126,7 +126,7 @@ export function ControlBindingsPage() {
                 />
               </th>
               <th className="px-3 py-2">{tr("Channel")}</th>
-              <th className="px-3 py-2">{tr("Relation")}</th>
+              <th className="px-3 py-2">{tr("Connection")}</th>
               <th className="px-3 py-2">{tr("Hardware")}</th>
               <th className="px-3 py-2">{tr("Why")}</th>
               <th className="px-3 py-2">{tr("Confidence")}</th>
@@ -142,7 +142,7 @@ export function ControlBindingsPage() {
                   <Link to={`/assets/${p.subject.uid}`} className="font-mono text-xs text-indigo-600 hover:underline">
                     {p.subject.name}
                   </Link>
-                  <div className="text-[11px] text-slate-400">{builtIn(p.subject.type)}</div>
+                  <div className="text-xs text-slate-400">{builtIn(p.subject.type)}</div>
                 </td>
                 <td className="px-3 py-2 font-mono text-xs text-slate-600">{p.predicate}</td>
                 <td className="px-3 py-2">
@@ -151,7 +151,7 @@ export function ControlBindingsPage() {
                       <Link to={`/assets/${p.target.uid}`} className="font-mono text-xs text-indigo-600 hover:underline">
                         {p.target.name}
                       </Link>
-                      <div className="text-[11px] text-slate-400">{builtIn(p.target.type)}</div>
+                      <div className="text-xs text-slate-400">{builtIn(p.target.type)}</div>
                     </>
                   )}
                 </td>

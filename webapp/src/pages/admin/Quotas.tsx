@@ -49,7 +49,7 @@ export function AdminQuotasPage() {
   const [open, setOpen] = useState<string | null>(null);
   if (q.isError) {
     const forbidden = q.error instanceof ApiError && q.error.status === 403;
-    return <p className="text-sm text-red-600">{forbidden ? tr("Instance administrators only.") : tr("Could not load the quotas.")}</p>;
+    return <p className="text-sm text-red-600">{forbidden ? tr("Instance administrators only.") : tr("Could not load the limits.")}</p>;
   }
   if (!q.data) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
   const workspaceQuotas = q.data.quotas.filter((d) => d.scope === "workspace");
@@ -57,13 +57,13 @@ export function AdminQuotasPage() {
   return (
     <div className="max-w-6xl space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">{tr("Quotas")}</h1>
+        <h1 className="text-lg font-semibold text-slate-900">{tr("Limits")}</h1>
         <p className="text-sm text-slate-600">
-          <Tr text="What a workspace may hold and use. Past a quota ARGUS refuses what would add to it — a record, a file, a member, a call to the language model, an API request — and says which quota and when it frees up; reading, editing and deleting always work. At 80% the workspace's administrators are warned. Instance administrators signed in are never stopped. Storage itself is in <a>Storage</a>." tags={{ a: (c) => <Link to="/admin/storage" className="underline">{c}</Link> }} />
+          <Tr text={"What a workspace may hold and use. Past a limit ARGUS refuses what would add to it — a record, a file, a member, a call to the language model, an API request — and says which limit and when it frees up; reading, editing and deleting always work. At 80% the workspace's administrators are warned. Instance administrators signed in are never stopped. Storage itself is in <a>Space used</a>."} tags={{ a: (c) => <Link to="/admin/storage" className="underline">{c}</Link> }} />
         </p>
       </div>
       <Defaults definitions={q.data.quotas} />
-      <Card title={tr("Workspaces")} hint={tr("What each uses against its quotas. Open one to give it its own.")}>
+      <Card title={tr("Workspaces")} hint={tr("What each uses against its limits. Open one to give it its own.")}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-slate-500">
@@ -75,20 +75,20 @@ export function AdminQuotasPage() {
                   <tr className="border-t border-slate-100 align-top">
                     <td className="py-1.5 pr-3">
                       <div className="font-medium">{w.name}</div>
-                      <div className="font-mono text-[11px] text-slate-500">{w.id}</div>
-                      {w.level !== "ok" && <span className={`text-[11px] ${w.level === "over" ? "text-rose-700" : "text-amber-700"}`}>
-                        {w.level === "over" ? tr("a quota is reached") : tr("a quota is near")}</span>}
+                      <div className="font-mono text-xs text-slate-500">{w.id}</div>
+                      {w.level !== "ok" && <span className={`text-xs ${w.level === "over" ? "text-rose-700" : "text-amber-700"}`}>
+                        {w.level === "over" ? tr("a limit is reached") : tr("a limit is near")}</span>}
                     </td>
                     {w.quotas.map((s) => (
                       <td key={s.key} className="py-1.5 pr-3">
                         <QuotaBar q={s} />
-                        {s.source === "workspace" && <span className="text-[10px] text-indigo-700">{tr("its own")}</span>}
+                        {s.source === "workspace" && <span className="text-xs text-indigo-700">{tr("its own")}</span>}
                       </td>
                     ))}
                     <td className="py-1.5 text-right">
                       <button type="button" onClick={() => setOpen(open === w.id ? null : w.id)}
                               className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">
-                        {open === w.id ? tr("Close") : tr("Its quotas")}</button>
+                        {open === w.id ? tr("Close") : tr("Its limits")}</button>
                     </td>
                   </tr>
                   {open === w.id && (
@@ -102,7 +102,7 @@ export function AdminQuotasPage() {
           </table>
         </div>
       </Card>
-      <Card title={tr("The installation")} hint={tr("Quotas for the installation as a whole, set with the defaults above.")}>
+      <Card title={tr("The installation")} hint={tr("Limits for the installation as a whole, set with the defaults above.")}>
         <p className="text-sm"><Tr text={"Portability imports not over: <b/> of {value}"} values={{ value: shown("count", imports.limit) }} tags={{ b: () => <b>{imports.used}</b> }} />
           {imports.imports.length > 0 && <> — {imports.imports.map((id, i) => (
             <span key={id}>{i > 0 && ", "}<Link to={`/admin/portability/imports/${id}`} className="font-mono underline">{id}</Link></span>))}</>}{tr(". A new import waits until one is finalized or discarded.")}</p>
@@ -131,12 +131,12 @@ function Defaults({ definitions }: { definitions: QuotaDefinition[] }) {
     <Card title={tr("Defaults")} hint={tr("Every workspace has these unless it has its own. Empty is unlimited.")}>
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-slate-500">
-          <tr><th className="py-1">{tr("Quota")}</th><th>{tr("What it counts")}</th><th>{tr("Built in")}</th><th className="w-48">{tr("Default")}</th></tr>
+          <tr><th className="py-1">{tr("Limit")}</th><th>{tr("What it counts")}</th><th>{tr("Built in")}</th><th className="w-48">{tr("Default")}</th></tr>
         </thead>
         <tbody>
           {definitions.map((d) => (
             <tr key={d.key} className="border-t border-slate-100">
-              <td className="py-1.5 font-medium">{d.label}{d.scope === "installation" && <span className="ml-1 text-[10px] text-slate-500">{tr("(installation)")}</span>}</td>
+              <td className="py-1.5 font-medium">{d.label}{d.scope === "installation" && <span className="ml-1 text-xs text-slate-500">{tr("(installation)")}</span>}</td>
               <td className="text-xs text-slate-600">{d.what}</td>
               <td className="text-xs tabular-nums text-slate-600">{shown(d.unit, d.builtin)}</td>
               <td>
@@ -155,7 +155,7 @@ function Defaults({ definitions }: { definitions: QuotaDefinition[] }) {
           {save.isPending ? tr("Saving…") : tr("Save the defaults")}</button>
         <button type="button" disabled={save.isPending} onClick={() => save.mutate(definitions.map((d) => d.key))}
                 className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">{tr("Back to the built-in ones")}</button>
-        {bad && <span className="text-xs text-rose-700">{tr("A quota is a number from 0, or empty for unlimited.")}</span>}
+        {bad && <span className="text-xs text-rose-700">{tr("A limit is a number from 0, or empty for unlimited.")}</span>}
         {save.isSuccess && <span role="status" className="text-xs text-emerald-700">{tr("Saved.")}</span>}
         {save.isError && <span className="text-xs text-rose-700">{said(save.error, tr("Could not save."))}</span>}
       </div>
@@ -185,7 +185,7 @@ function WorkspaceOverrides({ id, rows, overrides }: { id: string; rows: QuotaSt
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["quotas"] }),
   });
   return (
-    <div className="space-y-2" aria-label={tr("Quotas of {id}", { id })}>
+    <div className="space-y-2" aria-label={tr("Limits of {id}", { id })}>
       <div className="grid gap-2 md:grid-cols-3">
         {rows.map((r) => (
           <fieldset key={r.key} className="rounded border border-slate-200 bg-white p-2 text-xs">
@@ -212,7 +212,7 @@ function WorkspaceOverrides({ id, rows, overrides }: { id: string; rows: QuotaSt
       <div className="flex items-center gap-3">
         <button type="button" disabled={bad || save.isPending} onClick={() => save.mutate()}
                 className="rounded bg-slate-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-40">
-          {save.isPending ? tr("Saving…") : tr("Save its quotas")}</button>
+          {save.isPending ? tr("Saving…") : tr("Save its limits")}</button>
         {bad && <span className="text-xs text-rose-700">{tr("Give each \"its own\" a number from 0.")}</span>}
         {save.isError && <span className="text-xs text-rose-700">{said(save.error, tr("Could not save."))}</span>}
       </div>

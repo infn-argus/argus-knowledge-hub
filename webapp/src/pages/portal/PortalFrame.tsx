@@ -125,7 +125,7 @@ const LOZENGE: Record<string, string> = {
 
 export function StatusLozenge({ status }: { status: PortalStatus }) {
   return (
-    <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+    <span className={`inline-block rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${
       LOZENGE[status.category] ?? LOZENGE.open}`}>
       {status.label}
     </span>

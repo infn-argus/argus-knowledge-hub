@@ -29,7 +29,7 @@ workspace provides Map). An icon supplements the label; it does not change which
 In Documents, the selector stays on the same row below the header across its three views.
 
 When you return through the main sidebar, each section opens its last visited view. For example, choose
-**Documents → Tree**, go to **Cockpit**, then choose **Documents** in the sidebar: Tree opens again. Choosing
+**Documents → Tree**, go to **Home**, then choose **Documents** in the sidebar: Tree opens again. Choosing
 Tickets Board does not change the Documents choice.
 
 The preference is kept in this browser, separately for each saved connection profile and section. Workspaces
@@ -123,9 +123,9 @@ entry*).
 ## Link an existing document to equipment
 
 The document title identifies the document; it does not have to match the Jira name of a device.
-Use **Link assets** on an owned document to select one or several existing objects in the current
+Use **Link assets** on an owned document to select one or several existing assets in the current
 workspace. A procedure shared by several devices can keep one document identity and have a direct
-association to each applicable object. This does not create another copy or change the document body,
+association to each applicable asset. This does not create another copy or change the document body,
 revision state or attachments.
 
 From **Assets → Details → Documents**, **Link existing document** provides the other starting point.
@@ -143,7 +143,7 @@ concern and may also need to be resolved to documents in that installation.
 
 ## Import from Confluence
 
-Use **Workspace → Administration → Imports → New → Confluence** for native Confluence imports, including
+Use **Settings → Imports → New → Confluence** for native Confluence imports, including
 Cloud with its supported email/API-token authentication. A saved configuration reads the selected pages and
 attachments and can be run again. **New document** no longer has the separate **Import from Confluence —
 ELI-NP** panel; ordinary document creation and attachment handling are still available.
@@ -412,7 +412,7 @@ retention runs out, only retired. A document never released (only drafts) can be
   sorted and narrowed to a type.
 - **Ask ARGUS** searches documents, tickets, comments and the text of attached files (page by page) by meaning,
   in any language.
-- **Related by meaning** on a document lists the equipment, tickets and other documents whose written knowledge
+- **Similar** on a document lists the equipment, tickets and other documents whose written knowledge
   is about the same thing.
 - **Type suggestions** proposes a type for documents that have none.
 

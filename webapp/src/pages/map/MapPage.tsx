@@ -228,11 +228,12 @@ export function MapPage() {
     <div className="-m-6 flex h-[calc(100vh-3.5rem)] min-h-0 flex-col-reverse md:flex-row">
       <aside className="max-h-[45%] w-full shrink-0 space-y-4 overflow-y-auto border-t border-slate-200 bg-white p-4 text-sm md:max-h-none md:w-80 md:border-r md:border-t-0">
         <div>
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{tr("Map")}</h1>
-            <ViewSwitch views={[
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <h1 className="w-full text-xl font-semibold text-slate-900">{tr("Map")}</h1>
+            <ViewSwitch narrow views={[
               { label: tr("List"), to: `/assets/search${filters.types?.length === 1 ? `?type=${encodeURIComponent(filters.types[0])}` : ""}`, current: false },
               { label: tr("Map"), to: "/map", current: true },
+              { label: tr("Floor plans"), to: "/plans", current: false },
             ]} />
           </div>
           <p className="text-xs text-slate-500">
@@ -250,7 +251,7 @@ export function MapPage() {
               {builtIn(l.name)}
             </button>
           ))}
-          {(layers.data?.length ?? 0) > 0 && <p className="text-[11px] text-slate-400">{tr("Click a layer to hide or show it.")}</p>}
+          {(layers.data?.length ?? 0) > 0 && <p className="text-xs text-slate-400">{tr("Click a layer to hide or show it.")}</p>}
           {layers.data?.length === 0 && <p className="text-xs text-slate-500">{tr("This workspace's packages define none.")}</p>}
         </div>
         <div>
@@ -296,11 +297,11 @@ export function MapPage() {
                   className="mt-1 w-full rounded border border-slate-300 text-xs">
             {objectTypes.map((s) => <option key={s.uid} value={s.uid}>{typeLabel(s)}</option>)}
           </select>
-          <p className="text-[11px] text-slate-400">{tr("A type includes the types under it. None selected: all.")}</p>
+          <p className="text-xs text-slate-400">{tr("A type includes the types under it. None selected: all.")}</p>
         </details>
         <div>
           <p className="text-xs font-semibold uppercase text-slate-500">{tr("Workspaces")}</p>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-400">
             {site ? tr("This workspace is shown; tick the others of its site to show theirs too (the map moves to take them in).")
                   : tr("This workspace belongs to no site: only its own records are shown.")}</p>
           {siteWorkspaces.map((w) => (
@@ -327,7 +328,7 @@ export function MapPage() {
         <div className="space-y-1 border-t border-slate-100 pt-3">
           <p className="text-xs font-semibold uppercase text-slate-500">{tr("Indoors")}</p>
           {floors.length === 0 ? (
-            <p className="text-[11px] text-slate-400">{tr("No floor plan placed on the map here.")}</p>
+            <p className="text-xs text-slate-400">{tr("No floor plan placed on the map here.")}</p>
           ) : (
             <select value={floor} onChange={(e) => setFloor(e.target.value)} aria-label={tr("Floor")}
                     className="w-full rounded border border-slate-300 px-2 py-1 text-xs">
@@ -484,7 +485,7 @@ function LocationImportBox({ onDone }: { onDone: () => void }) {
   return (
     <div className="space-y-2 border-t border-slate-100 pt-3">
       <p className="text-xs font-semibold uppercase text-slate-500">{tr("Import locations")}</p>
-      <p className="text-[11px] text-slate-400">{tr("CSV (key or label, latitude, longitude, accuracy_m) or GeoJSON, in WGS 84: points, lines (routes) and polygons (outlines, with base_m and top_m for a volume). A record's route or outline is never replaced by a file.")}</p>
+      <p className="text-xs text-slate-400">{tr("CSV (key or label, latitude, longitude, accuracy_m) or GeoJSON, in WGS 84: points, lines (routes) and polygons (outlines, with base_m and top_m for a volume). A record's route or outline is never replaced by a file.")}</p>
       <input type="file" aria-label={tr("Import points (CSV or GeoJSON)")} accept=".csv,.json,.geojson" className="text-xs"
              onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); }} />
       <div className="flex gap-2">

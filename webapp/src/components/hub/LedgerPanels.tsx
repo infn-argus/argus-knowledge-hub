@@ -86,7 +86,7 @@ export function InstallationHistory({ uid, type }: { uid: string; type: string }
       ) : (
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
+            <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
               <th className="py-1.5 font-medium">{isPosition ? tr("Unit") : tr("Position")}</th>
               <th className="py-1.5 font-medium">{tr("From")}</th>
               <th className="py-1.5 font-medium">{tr("Until")}</th>
@@ -107,19 +107,19 @@ export function InstallationHistory({ uid, type }: { uid: string; type: string }
                     ) : (
                       "—"
                     )}
-                    <div className="font-mono text-[11px] text-slate-400">{r.key}</div>
+                    <div className="font-mono text-xs text-slate-400">{r.key}</div>
                   </td>
                   <td className="py-2 text-slate-700">{formatTemporal(r.valid_from, "from")}</td>
                   <td className="py-2 text-slate-700">
                     {formatTemporal(r.valid_until, "until")}
-                    {r.removal_reason && <div className="text-[11px] text-slate-500">{r.removal_reason}</div>}
+                    {r.removal_reason && <div className="text-xs text-slate-500">{r.removal_reason}</div>}
                   </td>
                   <td className="py-2">
-                    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${STATUS_STYLE[r.status] ?? ""}`}>
+                    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_STYLE[r.status] ?? ""}`}>
                       {word(r.status)}
                     </span>
                     {r.status === "Confirmed" && (
-                      <span className="ml-1.5 text-[11px] text-slate-500">
+                      <span className="ml-1.5 text-xs text-slate-500">
                         {word(r.temporal_state)}
                         {r.temporal_certainty === "possible" ? tr(" (uncertain)") : ""}
                       </span>

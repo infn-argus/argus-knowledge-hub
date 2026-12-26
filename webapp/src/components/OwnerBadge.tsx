@@ -13,7 +13,7 @@ export function OwnerBadge({ workspaceId }: { workspaceId: string }) {
   return (
     <span
       title={tr("Owned by {workspaceId}, and shared with this workspace. It can be edited only there.", { workspaceId: nameOf(workspaceId) })}
-      className="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700"
+      className="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-xs font-medium text-sky-700"
     >
       {nameOf(workspaceId)}
     </span>

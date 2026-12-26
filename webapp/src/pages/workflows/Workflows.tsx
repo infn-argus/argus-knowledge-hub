@@ -35,7 +35,7 @@ export function WorkflowsPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{tr("Ticket workflows")}</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Steps of a ticket")}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
             {tr("Each ticket type moves through its own states. Tickets without one follow the built-in workflow.")}
           </p>

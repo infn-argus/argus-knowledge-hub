@@ -135,7 +135,7 @@ outcome.
 ## Demo workspaces
 
 `backend/demo_workspaces/<name>/` holds the demo workspaces as bundles (the same format, unzipped, under version
-control). They are installed only through this import — **Administration → Portability → Workspace bundles →
+control). They are installed only through this import — **Settings → Portability → Workspace bundles →
 Demo workspaces**, or `python -m app.bundle import backend/demo_workspaces/<name> …` — never by seed code or SQL.
 The manifest's `demo` section holds the title, the synthetic-content notice and the guided tour; on import it
 is stored for the new workspace (`app_settings`, `demo.tour.<workspace>`, its links following renamed records)

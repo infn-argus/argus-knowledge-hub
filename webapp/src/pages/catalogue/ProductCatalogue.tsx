@@ -36,7 +36,7 @@ export function GlpiMatches({ workspaceId }: { workspaceId?: string } = {}) {
         <div>
           <h2 className="text-sm font-semibold text-slate-900">{tr("GLPI devices in {workspaceId}", { workspaceId: workspaceId ?? tr("this workspace") })}</h2>
           <p className="text-xs text-slate-500">
-            <Tr text="Proposes the catalogue model GLPI's manufacturer and model name, for each device that has none. Each proposal waits in the <a>review queue</a> until someone accepts or rejects it." tags={{ a: (c) => <Link to="/review" className="text-sky-800 underline">{c}</Link> }} />
+            <Tr text={"Proposes the catalogue model GLPI's manufacturer and model name, for each device that has none. Each proposal waits under <a>To check</a> until someone accepts or rejects it."} tags={{ a: (c) => <Link to="/review" className="text-sky-800 underline">{c}</Link> }} />
           </p>
         </div>
         <button type="button" disabled={run.isPending} onClick={() => run.mutate()}
@@ -82,7 +82,7 @@ export function ModelNavigator({ nodes, domain, deviceClass, vendor, onPick }: {
       active ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`;
   return (
     <nav aria-label={tr("Models by domain")} className="rounded border border-slate-200 bg-white p-2">
-      <p className="mb-1 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tr("Domains")}</p>
+      <p className="mb-1 px-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{tr("Domains")}</p>
       <button type="button" onClick={() => onPick({ domain: "", deviceClass: "", vendor: "" })}
               className={row(!domain && !deviceClass && !vendor)}>
         <span>{tr("Every model")}</span>
@@ -150,7 +150,7 @@ export function ProductCataloguePage() {
     <div className="max-w-6xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{tr("Product catalogue")}</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Product models and makers")}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {tr("The Product Models every workspace can point at. A model from a collection carries its catalogue id; a local one was made here, and can be proposed for a collection.")}
           </p>
@@ -177,7 +177,7 @@ export function ProductCataloguePage() {
       {found.isError && (/no catalogue workspace/.test(problem(found.error)) ? (
         // A new installation has none yet: say what that means and where it is set, not only that it is missing.
         <div className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="no-catalogue">
-          <Tr text="No shared product catalogue yet. Vendors and product models live in one catalogue workspace that every workspace reads; an administrator of the installation designates it in <a>Administration → Catalogue</a>. Until then, models are recorded per workspace as text (manufacturer and model as written)." tags={{ a: (c) => <Link to="/admin/catalogue" className="font-medium underline">{c}</Link> }} />
+          <Tr text={"No shared list of product models yet. Vendors and product models live in one catalogue workspace that every workspace reads; an administrator of the installation designates it in <a>Settings → Catalogue</a>. Until then, models are recorded per workspace as text (manufacturer and model as written)."} tags={{ a: (c) => <Link to="/admin/catalogue" className="font-medium underline">{c}</Link> }} />
         </div>
       ) : <p className="whitespace-pre-line text-sm text-red-600">{problem(found.error)}</p>)}
       {found.isLoading && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}

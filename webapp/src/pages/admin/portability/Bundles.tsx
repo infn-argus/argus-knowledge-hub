@@ -43,7 +43,7 @@ function Demos({ demos, onDone }: { demos: BundleSummary[]; onDone: () => void }
             <li key={d.name} className="rounded border border-slate-200 p-3">
               <div className="flex flex-wrap items-baseline gap-2">
                 <span className="font-medium text-slate-900">{d.demo?.title ?? d.workspace?.name ?? d.name}</span>
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">{tr("synthetic")}</span>
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">{tr("synthetic")}</span>
                 {d.demo?.organisation && <span className="text-xs text-slate-500">{d.demo.organisation}</span>}
               </div>
               {d.demo?.description && <p className="mt-1 text-sm text-slate-600">{d.demo.description}</p>}

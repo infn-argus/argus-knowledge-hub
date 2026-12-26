@@ -51,7 +51,7 @@ describe("shared view selector and main navigation", () => {
     localStorage.setItem(browseViewKey("browser", "assets"), "map");
     renderWith(<SideNav items={areas(ALL, 0)} />, { path: "/map" });
     expect(within(nav()).getByRole("link", { name: /Assets/ })).toHaveAttribute("href", "/assets/search");
-    expect(within(nav()).getByRole("link", { name: /^.?Map$/ })).toHaveAttribute("href", "/map");
+    expect(within(nav()).getByRole("link", { name: /Map and plans/ })).toHaveAttribute("href", "/map");
   });
 
   it("records a selected view and restores it after leaving the section", async () => {
@@ -59,7 +59,7 @@ describe("shared view selector and main navigation", () => {
                          { path: "/documents" });
     await userEvent.click(screen.getByRole("link", { name: "Tree" }));
     expect(localStorage.getItem(browseViewKey("browser", "documents"))).toBe("tree");
-    await userEvent.click(within(nav()).getByRole("link", { name: /Cockpit/ }));
+    await userEvent.click(within(nav()).getByRole("link", { name: /Home/ }));
     expect(r.location()).toBe("/");
     await userEvent.click(within(nav()).getByRole("link", { name: /Documents/ }));
     expect(r.location()).toBe("/documents/tree");

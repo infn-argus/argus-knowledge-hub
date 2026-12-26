@@ -59,7 +59,7 @@ record waits in **Unsent changes** while ARGUS cannot be reached, and is sent on
 
 ## The activity lists
 
-The **cockpit** (home page, web and phone) lists the workspace's activities that need attention: those
+**Home** (web and phone) lists the workspace's activities that need attention: those
 **under way**, those **overdue** and those **planned for today**, with how many were **done today**.
 
 On the phone, **Activities** (home page or menu): **Today**, **Upcoming** (30 days), **Completed** (the last 30

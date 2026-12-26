@@ -266,7 +266,7 @@ def _workspace_manager(db: Session, identity: Identity, workspace_id: str) -> Us
         raise HTTPException(status_code=404, detail="No such workspace")
     from app.services.permissions import has_permission
     if not has_permission(db, user, workspace_id, "manage_members", "workspace"):
-        raise HTTPException(status_code=403, detail="Robot tokens are managed by the workspace's owners")
+        raise HTTPException(status_code=403, detail="Program tokens are managed by the workspace's owners")
     return user
 
 

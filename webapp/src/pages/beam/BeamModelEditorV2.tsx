@@ -228,7 +228,7 @@ export function EditorV2({ initial, editing }: { initial: BeamModelV2; editing: 
           {report && report.state !== "published" && (
             <span className="text-sm text-amber-800" role="status">
               {tr("Not applied yet: this save removes records that need a person's approval, so nothing has changed.")}{" "}
-              <button type="button" className="underline" onClick={() => navigate("/review")}>{tr("Approve it in the review queue")}</button>
+              <button type="button" className="underline" onClick={() => navigate("/review")}>{tr("Approve it under To check")}</button>
               {tr(", then save again.")}
             </span>
           )}
@@ -536,7 +536,7 @@ function PathEditor({ doc, path, vocab, update, selected, onSelect, onRenamed, o
                     className={`cursor-pointer border-t border-slate-100 align-top ${selected === pl.component ? "bg-indigo-50" : "hover:bg-slate-50"}`}>
                   <td className="py-1 text-slate-400">{i + 1}</td>
                   <td><Cell value={pl.component} mono onCommit={(x) => update((d) => renameComponent(d, pl.component, x.trim()))} />
-                    {pid !== pl.component && <div className="text-[10px] text-slate-400">{pid}</div>}</td>
+                    {pid !== pl.component && <div className="text-xs text-slate-400">{pid}</div>}</td>
                   <td><Cell value={c?.name ?? ""} onCommit={(x) => editComponent(pl.component, (el) => { el.name = x; })} /></td>
                   <td onClick={(e) => e.stopPropagation()}>
                     <TypeSelect vocab={vocab} value={c?.type ?? ""} onChange={(t) => editComponent(pl.component, (el) => {
@@ -561,7 +561,7 @@ function PathEditor({ doc, path, vocab, update, selected, onSelect, onRenamed, o
                       setPlacements(p, list);
                     })} />
                   </td>
-                  <td className="text-[11px] text-violet-700">{also.join(", ")}</td>
+                  <td className="text-xs text-violet-700">{also.join(", ")}</td>
                   <td className="whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                     <Icon onClick={() => move(i, -1)} title={tr("move up")}>↑</Icon>
                     <Icon onClick={() => move(i, 1)} title={tr("move down")}>↓</Icon>
@@ -739,7 +739,7 @@ function ComponentPanel({ doc, id, vocab, update, onRenamed, onClose, onDefiniti
               <button key={k} type="button" title={vocab?.capabilities[k]} onClick={() => edit((el) => {
                 const cur = el.capabilities ?? [...defaults];
                 el.capabilities = on ? cur.filter((x) => x !== k) : [...cur, k];
-              })} className={`rounded px-1.5 py-0.5 text-[11px] ${on ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"}`}>{k}</button>
+              })} className={`rounded px-1.5 py-0.5 text-xs ${on ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"}`}>{k}</button>
             );
           })}
         </div>
@@ -815,7 +815,7 @@ function ComponentPanel({ doc, id, vocab, update, onRenamed, onClose, onDefiniti
                        onChange={(pv) => edit((el) => { if (pv) el.provenance = pv; else delete el.provenance; })} />
       <Field label={tr("Description")} value={c.description ?? ""} onChange={(v) => edit((el) => { el.description = v || undefined; })} />
       {c.native && (
-        <p className="text-[11px] text-slate-400">{c.native.name ? tr("Native: {format} {type} “{name}”", { format: c.native.format, type: c.native.type, name: c.native.name }) : tr("Native: {format} {type}", { format: c.native.format, type: c.native.type })}{" "}{c.native.file ? `· ${c.native.file}` : ""}{" "}{tr("— kept as it came.")}</p>
+        <p className="text-xs text-slate-400">{c.native.name ? tr("Native: {format} {type} “{name}”", { format: c.native.format, type: c.native.type, name: c.native.name }) : tr("Native: {format} {type}", { format: c.native.format, type: c.native.type })}{" "}{c.native.file ? `· ${c.native.file}` : ""}{" "}{tr("— kept as it came.")}</p>
       )}
     </div>
   );
@@ -898,7 +898,7 @@ function DefinitionPanel({ doc, id, vocab, update, onRenamed, onClose }: {
     <div className="space-y-3 rounded border border-slate-200 bg-white p-3 text-xs">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[11px] uppercase tracking-wide text-slate-400">{tr("Definition")}</div>
+          <div className="text-xs uppercase tracking-wide text-slate-400">{tr("Definition")}</div>
           <div className="font-mono text-sm font-semibold text-slate-900">{def.id}</div>
           <div className="text-slate-500">{def.type}{" · "}{users.length ? tr("used by {users}", { users: users.join(", ") }) : tr("used by no component")}</div>
         </div>
@@ -930,7 +930,7 @@ function DefinitionPanel({ doc, id, vocab, update, onRenamed, onClose }: {
             return <button key={k} type="button" title={vocab?.capabilities[k]} onClick={() => edit((x) => {
               const cur = x.capabilities ?? [...defaults];
               x.capabilities = on ? cur.filter((y) => y !== k) : [...cur, k];
-            })} className={`rounded px-1.5 py-0.5 text-[11px] ${on ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"}`}>{k}</button>;
+            })} className={`rounded px-1.5 py-0.5 text-xs ${on ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"}`}>{k}</button>;
           })}
         </div>
       </Group>
@@ -950,7 +950,7 @@ function DefinitionPanel({ doc, id, vocab, update, onRenamed, onClose }: {
       <ProvenanceGroup prov={def.provenance} keys={["length", ...Object.keys(def.parameters ?? {})]}
                        hint={tr("where its parameters came from")}
                        onChange={(pv) => edit((x) => { if (pv) x.provenance = pv; else delete x.provenance; })} />
-      {def.native && <p className="text-[11px] text-slate-400">{def.native.name ? tr("Native: {format} {type} “{name}” — kept as it came.", { format: def.native.format, type: def.native.type, name: def.native.name }) : tr("Native: {format} {type} — kept as it came.", { format: def.native.format, type: def.native.type })}</p>}
+      {def.native && <p className="text-xs text-slate-400">{def.native.name ? tr("Native: {format} {type} “{name}” — kept as it came.", { format: def.native.format, type: def.native.type, name: def.native.name }) : tr("Native: {format} {type} — kept as it came.", { format: def.native.format, type: def.native.type })}</p>}
       <div className="border-t border-slate-100 pt-2">
         <button type="button" className="text-rose-700 hover:underline" onClick={() => {
           update((d) => {
@@ -1157,7 +1157,7 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
                            })} />
         </div>
       )}
-      <p className="text-[11px] text-slate-500">
+      <p className="text-xs text-slate-500">
         {tr("Empty a cell to remove the value. The simulator's native parameters of each value are kept as they came. A component on this path with no row values has nothing in this dataset — normal for a measured dataset that covers only the BPMs.")}
       </p>
 
@@ -1239,9 +1239,9 @@ function StatesGroup({ model, typeStates, onChange }: {
       {model && (
         <div className="space-y-2">
           {model.states.map((st, i) => (
-            <div key={i} className="rounded border border-slate-100 p-1.5 text-[11px]">
+            <div key={i} className="rounded border border-slate-100 p-1.5 text-xs">
               <div className="flex items-end gap-1">
-                <label className="block w-28 text-[10px] text-slate-400">{tr("state")}
+                <label className="block w-28 text-xs text-slate-400">{tr("state")}
                   <Cell value={st.name} fill mono onCommit={(v) => set((m) => {
                     const n = v.trim().toUpperCase();
                     if (!n || m.states.some((x, j) => j !== i && x.name === n)) return;
@@ -1251,7 +1251,7 @@ function StatesGroup({ model, typeStates, onChange }: {
                     (m.mappings ?? []).forEach((mp) => { if (mp.state === old) mp.state = n; });
                   })} />
                 </label>
-                <label className="block min-w-0 flex-1 text-[10px] text-slate-400">{tr("description")}
+                <label className="block min-w-0 flex-1 text-xs text-slate-400">{tr("description")}
                   <Cell value={st.description ?? ""} fill onCommit={(v) => set((m) => { m.states[i].description = v || undefined; })} />
                 </label>
                 <Icon title={tr("remove this state")} onClick={() => set((m) => {
@@ -1265,13 +1265,13 @@ function StatesGroup({ model, typeStates, onChange }: {
                 {MEANINGS.map(([k, label]) => {
                   const v = st.meaning?.[k];
                   return (
-                    <label key={k} className="block text-[10px] text-slate-400">{label}
+                    <label key={k} className="block text-xs text-slate-400">{label}
                       <select value={v === true ? "yes" : v === false ? "no" : v === null ? "unknown" : ""} onChange={(e) => set((m) => {
                         const mean = { ...(m.states[i].meaning ?? {}) };
                         const x = e.target.value;
                         if (!x) delete mean[k]; else mean[k] = x === "yes" ? true : x === "no" ? false : null;
                         m.states[i].meaning = mean;
-                      })} className="w-full rounded border border-slate-300 px-0.5 py-0.5 text-[11px] text-slate-900">
+                      })} className="w-full rounded border border-slate-300 px-0.5 py-0.5 text-xs text-slate-900">
                         <option value="">—</option><option value="yes">{tr("yes")}</option><option value="no">{tr("no")}</option><option value="unknown">{tr("unknown")}</option>
                       </select>
                     </label>
@@ -1289,8 +1289,8 @@ function StatesGroup({ model, typeStates, onChange }: {
             <div className="w-40"><Select label={tr("Assumed (normal operation)")} value={model.default ?? ""} options={["", ...names]} onChange={(v) => set((m) => { m.default = v || undefined; })} /></div>
           </div>
           <div>
-            <div className="text-[11px] text-slate-500">{tr("Signal mappings")}{" · "}{tr("a value read from the control system → the state it means (the signal's identity is the Knowledge Hub's)")}</div>
-            <table className="mt-1 w-full text-[11px]">
+            <div className="text-xs text-slate-500">{tr("Signal mappings")}{" · "}{tr("a value read from the control system → the state it means (the signal's identity is the Knowledge Hub's)")}</div>
+            <table className="mt-1 w-full text-xs">
               {(model.mappings ?? []).length > 0 && <thead><tr className="text-left text-slate-400"><th>{tr("Signal (role or id)")}</th><th>{tr("Value")}</th><th>{tr("State")}</th><th /></tr></thead>}
               <tbody>
                 {(model.mappings ?? []).map((mp, i) => (
@@ -1336,12 +1336,12 @@ function ProvenanceGroup({ prov, keys, hint, onChange }: {
   };
   return (
     <Group title={tr("Provenance")} hint={hint}>
-      {entries.length === 0 && <p className="text-[11px] text-slate-400">{tr("None recorded.")}</p>}
+      {entries.length === 0 && <p className="text-xs text-slate-400">{tr("None recorded.")}</p>}
       {entries.map(([key, e]) => (
         <div key={key} className="mb-1 rounded border border-slate-100 p-1.5">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] font-semibold text-slate-700">{key}</span>
-            <button type="button" className="text-[11px] text-rose-700 hover:underline" onClick={() => {
+            <span className="font-mono text-xs font-semibold text-slate-700">{key}</span>
+            <button type="button" className="text-xs text-rose-700 hover:underline" onClick={() => {
               const next = clone(prov ?? {});
               delete next[key];
               onChange(Object.keys(next).length ? next : undefined);
@@ -1349,7 +1349,7 @@ function ProvenanceGroup({ prov, keys, hint, onChange }: {
           </div>
           <div className="mt-1 grid grid-cols-3 gap-1">
             {PROV_FIELDS.map(([f, label]) => (
-              <label key={f} className="block text-[10px] text-slate-400">{label}
+              <label key={f} className="block text-xs text-slate-400">{label}
                 <Cell value={e[f] === undefined ? "" : String(e[f])} fill placeholder={f === "source" ? tr("madx, survey, person") : ""}
                       onCommit={(v) => put(key, (x) => { x[f] = v.trim() === "" ? undefined : f === "line" ? Number(v) || undefined : v; })} />
               </label>
@@ -1359,9 +1359,9 @@ function ProvenanceGroup({ prov, keys, hint, onChange }: {
       ))}
       <div className="flex items-center gap-1">
         <input list={`prov-keys-${hint.length}`} value={adding} onChange={(e) => setAdding(e.target.value)} placeholder={tr("value name, e.g. k1")}
-               className="w-40 rounded border border-slate-300 px-1 py-0.5 text-[11px]" />
+               className="w-40 rounded border border-slate-300 px-1 py-0.5 text-xs" />
         <datalist id={`prov-keys-${hint.length}`}>{free.map((k) => <option key={k} value={k} />)}</datalist>
-        <button type="button" className="text-[11px] text-indigo-700 hover:underline" onClick={() => {
+        <button type="button" className="text-xs text-indigo-700 hover:underline" onClick={() => {
           const k = adding.trim();
           if (!k || (prov ?? {})[k]) return;
           put(k, (x) => { x.source = ""; delete x.source; });
@@ -1464,7 +1464,7 @@ function BoundaryCard({ b, vocab, stateNames, onChange, onRemove, along }: {
         <Field label={along ? tr("To s (m)") : tr("To (m)")} value={b.s_end?.toString() ?? ""} onChange={(v) => setB((x) => { x.s_end = num(v); })} />
         <div className="flex items-end"><button type="button" className="text-rose-700 hover:underline" onClick={onRemove}>{tr("remove")}</button></div>
       </div>
-      {along && b.note && <div className="mt-1 text-[11px] text-slate-400">{b.note}</div>}
+      {along && b.note && <div className="mt-1 text-xs text-slate-400">{b.note}</div>}
     </div>
   );
 }
@@ -1506,10 +1506,10 @@ function PoseRow({ label, value, onChange, unitHint }: {
   };
   return (
     <div>
-      <div className="text-[11px] text-slate-500">{label}{unitHint ? <span className="text-slate-400"> · {unitHint}</span> : null}</div>
+      <div className="text-xs text-slate-500">{label}{unitHint ? <span className="text-slate-400"> · {unitHint}</span> : null}</div>
       <div className="mt-0.5 grid grid-cols-6 gap-1">
         {POSE_KEYS.map((k) => (
-          <label key={k} className="block text-[10px] text-slate-400">{k}
+          <label key={k} className="block text-xs text-slate-400">{k}
             <Cell value={value?.[k]?.toString() ?? ""} onCommit={(v) => set(k, v)} fill />
           </label>
         ))}
@@ -1555,10 +1555,10 @@ function AlignmentGroup({ c, edit }: { c: V2Component; edit: (fn: (el: V2Compone
         <PoseRow label={tr("Design")} value={design} onChange={(p) => setAl("design", p)} />
         <PoseRow label={tr("Surveyed")} value={surveyed} onChange={(p) => setAl("surveyed", p)} />
         <div>
-          <div className="text-[11px] text-slate-500">{tr("Offset")}</div>
+          <div className="text-xs text-slate-500">{tr("Offset")}</div>
           <div className="mt-0.5 grid grid-cols-6 gap-1">
             {POSE_KEYS.map((k) => (
-              <label key={k} className="block text-[10px] text-slate-400">d{k}
+              <label key={k} className="block text-xs text-slate-400">d{k}
                 <Cell value={offset?.[`d${k}`]?.toString() ?? ""} fill onCommit={(v) => {
                   const o: Record<string, number> = { ...(offset ?? {}) };
                   const n = num(v);
@@ -1646,7 +1646,7 @@ function Group({ title, hint, action, children }: { title: string; hint?: string
   return (
     <div className="border-t border-slate-100 pt-2">
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}
           {hint && <span className="ml-1 font-normal normal-case tracking-normal text-slate-400">· {hint}</span>}</span>
         {action}
       </div>

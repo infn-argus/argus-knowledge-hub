@@ -427,7 +427,7 @@ export function ImportConfigForm() {
                     className="mt-0.5"
                   />
                   <span>
-                    {tr("Link documents to objects they mention")}
+                    {tr("Link documents to assets they mention")}
                     <span className="block text-xs text-slate-500">
                       {tr("A page whose text contains an object key (LNFT2-145356) is attached to it.")}
                     </span>
@@ -472,7 +472,7 @@ export function ImportConfigForm() {
                     className="mt-0.5"
                   />
                   <span>
-                    {tr("Link tickets to objects they mention")}
+                    {tr("Link tickets to assets they mention")}
                     <span className="block text-xs text-slate-500">
                       {tr("A ticket whose text contains an object key (LNFT2-145356) is attached to that object.")}
                     </span>
@@ -553,7 +553,7 @@ export function ImportConfigForm() {
                     className="mt-0.5"
                   />
                   <span>
-                    {tr("Create an object for an address nothing in the inventory carries")}
+                    {tr("Create an asset for an address nothing in the inventory carries")}
                     <span className="block text-xs text-slate-500">
                       {tr("Addresses are matched to equipment you already hold — a terminal server is linked, not duplicated. The rest become Access Points marked as needing confirmation. Unchecked, they are only listed in the import's warnings.")}
                     </span>
@@ -578,7 +578,7 @@ export function ImportConfigForm() {
                       checked={inferElements}
                       onChange={setInferElements}
                       label={tr("Infer equipment and lattice elements (rules)")}
-                      hint={tr("The pumps, gauges, magnets, supplies, cameras and BPM electronics the channels drive, from the channel metadata and the naming convention. Needs the type catalogue seeded.")}
+                      hint={tr("The pumps, gauges, magnets, supplies, cameras and BPM electronics the channels drive, from the channel metadata and the naming convention. Needs the catalogue of types seeded.")}
                     />
                     <div className={`space-y-2 pl-6 ${inferElements ? "" : "opacity-50"}`}>
                       <Check
@@ -600,7 +600,7 @@ export function ImportConfigForm() {
                         disabled={!inferElements}
                         onChange={setAiUnrecognised}
                         label={tr("Ask the AI about channels the rules don't recognise")}
-                        hint={tr("Uses this workspace's AI endpoint. The AI picks from the catalogue's equipment types only, and its answers are proposals in the review queue, never records.")}
+                        hint={tr("Uses this workspace's AI service. The AI picks from the catalogue's equipment types only, and its answers are proposals under To check, never records.")}
                       />
                     </div>
                     <div>
@@ -620,7 +620,7 @@ export function ImportConfigForm() {
                         ))}
                       </select>
                       <p className="mt-1 text-xs text-slate-500">
-                        {tr("A serial converter or a server named by a hostname is made once there, shared, with the ports the lines use (TCP 4003 → P3). You need permission to create objects in that workspace.")}
+                        {tr("A serial converter or a server named by a hostname is made once there, shared, with the ports the lines use (TCP 4003 → P3). You need permission to create assets in that workspace.")}
                       </p>
                     </div>
                   </div>
@@ -634,7 +634,7 @@ export function ImportConfigForm() {
 
         <div>
           <label className="block text-sm font-medium text-slate-700">
-            {tr("When a matching object already exists")}
+            {tr("When a matching asset already exists")}
           </label>
           <select
             value={mergeStrategy}

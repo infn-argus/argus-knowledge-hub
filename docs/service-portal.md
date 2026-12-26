@@ -66,7 +66,7 @@ Location or Building type will do: the site's places are matched to it by the ty
 |---|---|
 | A person signed in who can read the site or one of its facilities | See the open portal, send requests from a workspace of theirs at the site, follow, reply to, add files to and reopen **their own** requests |
 | Site administrators, installation administrators | Manage the catalogue and settings, publish and unpublish services, preview a portal not yet open |
-| Whoever manages the provider workspace's access by a role there | Authorise a service into it, or revoke that (Administration → Help centre destinations) |
+| Whoever manages the provider workspace's access by a role there | Authorise a service into it, or revoke that (Settings → Help centre destinations) |
 | Staff with ticket rights in the provider workspace | Work the ticket as any other; choose **Public reply** or **Internal note**; share a file with the requester |
 
 API tokens have no portal access. A requester's ownership is checked on every call, including downloads; a guessed

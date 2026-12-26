@@ -110,7 +110,7 @@ export function AdminPackagesPage() {
   return (
     <div className="max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{tr("Packages")}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Ready-made sets of types")}</h1>
         <p className="mt-1 text-sm text-slate-500">
           {tr("The template packages of every workspace. Upgrade a package everywhere it is behind, or open a workspace to upgrade, go back to a version it had, or add a package — each previewed first.")}
         </p>

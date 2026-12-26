@@ -301,7 +301,7 @@ def install_one(db: Session, catalogue_id: str, *, actor: str, lib: Optional[Ind
         done = run.entry(vc, ve)
         if done.needs_decision:
             raise LibraryProblem(f"the vendor {ve.data.get('name')} may be {done.record_name}, already here: a "
-                                 f"catalogue maintainer links it or creates it on Administration › Catalogue",
+                                 f"catalogue maintainer links it or creates it on Settings › Catalogue",
                                  {"uid": done.record_uid, "name": done.record_name})
         _partial(db, cat, vc, actor, ve.id)
     else:

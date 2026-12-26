@@ -3,7 +3,7 @@
 With a workspace per beamline, configuring the same gateway eight times is
 eight chances to get it wrong and eight places to rotate a key. So a
 workspace with no endpoint of its own falls back to the installation's: the
-settings an administrator makes on Administration → AI (the row INSTALLATION),
+settings an administrator makes on Settings → AI settings (the row INSTALLATION),
 or, where there are none, the ones configured in a global workspace.
 
 Two things deliberately do not inherit:
@@ -39,13 +39,13 @@ def installation_problem(db: Session) -> Optional[str]:
     if mine is None:
         return None
     if not mine.enabled:
-        return ("The installation's AI settings (Administration → AI) are switched off: tick “Offer AI "
+        return ("The installation's AI settings (Settings → AI settings) are switched off: tick “Offer AI "
                 "features to the workspaces that use these settings”, save, and check the endpoint.")
     if mine.last_check_ok is None:
-        return ("The installation's AI settings (Administration → AI) have not been checked since they were "
+        return ("The installation's AI settings (Settings → AI settings) have not been checked since they were "
                 "last saved: press “Check endpoint” there.")
     if not mine.last_check_ok:
-        return ("The installation's AI settings (Administration → AI) failed their last check"
+        return ("The installation's AI settings (Settings → AI settings) failed their last check"
                 + (f": {mine.last_check_error}" if mine.last_check_error else "."))
     return None
 
@@ -62,7 +62,7 @@ def default_config(db: Session) -> Optional[LLMConfig]:
     first *that has a usable endpoint* wins, by id — taking the first global
     workspace and giving up when it happens to have no AI configured would
     make the shared default depend on a name. The installation's own settings
-    (Administration → AI), when usable, come before any of them.
+    (Settings → AI settings), when usable, come before any of them.
     """
     mine = installation_config(db)
     if mine is not None and mine.enabled and mine.last_check_ok:

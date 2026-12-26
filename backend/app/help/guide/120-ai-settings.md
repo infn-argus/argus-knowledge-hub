@@ -1,31 +1,31 @@
 ---
 title: AI settings
-summary: Connecting an AI endpoint, choosing models, the model for structured work and each model's settings, the output-token limit, keeping the knowledge index up to date automatically, and evaluating models for guided entry.
+summary: Connecting an AI service, choosing models, the model for structured work and each model's settings, the output-token limit, keeping the knowledge index up to date automatically, and evaluating models for guided entry.
 keywords: [Confluence summary AI, ai_endpoint_unavailable, model not served, no rerank route, ai, ai endpoint, structured model, model settings, temperature, json mode, time limit, minimax, installation, default, inherit, shared, re-ranker, reranker, rerank, llm, model, embedding, vision, speech, transcription, whisper, token limit, output-token limit, reasoning model, qwen, index, knowledge index, automatic, schedule, reindex, evaluation, golden dataset, profile, candidate, activate, troubleshoot]
 order: 120
 ---
 
-The AI features (Describe it, Ask ARGUS, Related by meaning, dictated documents, Tidy with AI, type suggestions,
-AI help with imports) use an OpenAI-compatible endpoint chosen per workspace, on the workspace's **AI endpoint**
+The AI features (Describe it, Ask ARGUS, Similar, dictated documents, Tidy with AI, type suggestions,
+AI help with imports) use an OpenAI-compatible endpoint chosen per workspace, on the workspace's **AI service**
 page. Until it is configured and checked, they are simply not offered.
 
 ## Settings for the whole installation
 
-An administrator sets the AI once for every workspace on **Administration → AI**: the same form as below. Every
-workspace without settings of its own uses them (the default); its *AI endpoint* page says so. To give one
+An administrator sets the AI once for every workspace on **Settings → AI settings**: the same form as below. Every
+workspace without settings of its own uses them (the default); its *AI service* page says so. To give one
 workspace different settings, press **Give this workspace settings of its own** there; **Use the installation's settings instead** goes back. *Send confidential documents too* is never inherited: each workspace decides it for
 itself.
 
 ## Connect an endpoint
 
-1. **⚙ Workspace → Administration → AI endpoint**.
+1. **Settings → AI service**.
 2. **Endpoint URL** (for example `https://ai-gateway.example.infn.it/v1`) and the API key, if it needs one. The key
    is stored encrypted and never shown again.
 3. **Model** for questions and forms. Optionally:
    - a **Model for structured work**: answers that are data rather than prose — reworking a text into a document,
      filling a form from a description, drafting a ticket. A fast model that does not reason suits them best;
      empty, the model above answers them;
-   - an **Embedding model**, for searching what is written by meaning and for *Related by meaning*;
+   - an **Embedding model**, for searching what is written by meaning and for *Similar*;
    - a **Re-ranker model**, to put the passages found in order of how well they answer the question;
    - a **Vision model**, for nameplate photos;
    - a **Speech model** (speech-to-text, a Whisper), for documents dictated in the mobile app; and a text-to-speech
@@ -41,7 +41,7 @@ itself.
 The native Confluence import needs effective AI settings that are enabled and have passed **Check endpoint**.
 Changing and saving settings requires another check. A shared installation endpoint is used only by a
 workspace without settings of its own; a disabled or unchecked workspace override is not replaced silently
-by the shared default. The workspace's **AI endpoint** page shows which settings apply.
+by the shared default. The workspace's **AI service** page shows which settings apply.
 
 Use exact model IDs offered by the endpoint. **Model** and **Model for structured work** are text-generating
 models; **Embedding model** must be an embedding model. Leave optional fields blank when their services are
@@ -83,7 +83,7 @@ is unavailable later, the search keeps its own order.
 ## Written knowledge for Ask ARGUS
 
 Documents (their published text), tickets, comments and the text of attached files are cut into passages and indexed
-with the embedding model, so Ask ARGUS and *Related by meaning* can find them by meaning. Under **Written knowledge
+with the embedding model, so Ask ARGUS and *Similar* can find them by meaning. Under **Written knowledge
 for Ask ARGUS** on the same page you see what is indexed, when it last ran and what failed; **Build the index** (later
 **Update the index**) runs it now. An update embeds again only what changed.
 

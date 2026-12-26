@@ -4,11 +4,12 @@ import { graphApi } from "../api/client";
 import { msg, tr } from "../i18n";
 
 const PATH: Record<string, string> = { asset: "/assets/", ticket: "/tickets/", document: "/documents/" };
-const KIND: Record<string, string> = { asset: msg("Object"), ticket: msg("Ticket"), document: msg("Document") };
+const KIND: Record<string, string> = { asset: msg("Asset"), ticket: msg("Ticket"), document: msg("Document") };
 
 /** What the knowledge index finds about the same thing as this record — the semantic graph, as a list: each
- *  record with how close it is and the two passages that are closest, so the link explains itself. Nobody had
- *  to link them; that is the point, and also why each is a lead to check, not a fact. */
+ *  record with the two passages that are closest, the closest first, so the link explains itself. Nobody had
+ *  to link them; that is the point, and also why each is a lead to check, not a fact. How close, 0 to 1, is not
+ *  shown: "0.80" told nobody anything. */
 export function SemanticRelated({ kind, uid }: { kind: "asset" | "ticket" | "document"; uid: string }) {
   const q = useQuery({ queryKey: ["semantic", kind, uid], queryFn: () => graphApi.semantic(kind, uid), staleTime: 60_000 });
   const g = q.data;
@@ -32,12 +33,6 @@ export function SemanticRelated({ kind, uid }: { kind: "asset" | "ticket" | "doc
               <Link to={`${PATH[e.to_kind] ?? "/"}${e.to_uid}`} className="min-w-0 flex-1 truncate font-medium text-indigo-700 hover:underline">
                 {n?.label ?? e.to_uid}
               </Link>
-              <span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-slate-500" title={tr("How close in meaning, 0 to 1")}>
-                <span className="inline-block h-1.5 w-12 rounded-full bg-slate-100">
-                  <span className="block h-1.5 rounded-full bg-teal-600" style={{ width: `${Math.round(e.score * 100)}%` }} />
-                </span>
-                {e.score.toFixed(2)}
-              </span>
             </div>
             <details className="mt-1 text-xs text-slate-600">
               <summary className="cursor-pointer text-slate-400">{tr("why")}</summary>

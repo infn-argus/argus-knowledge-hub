@@ -68,7 +68,7 @@ export function ExportMenu({
   if (inMenu) {
     return (
       <div role="group" aria-label={tr("Export")} className="border-b border-slate-100 py-1">
-        <p className="px-3 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tr("Export")}</p>
+        <p className="px-3 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{tr("Export")}</p>
         {choices}
         {error && <p className="px-3 text-xs text-red-600">{error}</p>}
       </div>

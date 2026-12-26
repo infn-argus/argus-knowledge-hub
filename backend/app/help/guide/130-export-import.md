@@ -12,7 +12,7 @@ keep an off-site copy, or to give another installation a copy.
 It is not the database backup: a backup restores *this* installation exactly as it was; an export is a
 portable copy that another ARGUS verifies before it loads anything.
 
-Exports and imports are for **administrators**: **Administration → Portability**.
+Exports and imports are for **administrators**: **Settings → Portability**.
 
 To copy *one* workspace into a new one — or to install the demo workspaces — use a **workspace bundle**
 instead (**Workspace bundles and demo workspaces**).
@@ -50,16 +50,16 @@ workflows; **beam models** (their documents, the values along their paths and th
 assets); **places indoors** (floors, floor plans with their drawings, where each record is placed on them, what
 is mounted in each rack, and map features); **document folders** and where each document is filed, the
 workspace's **document templates** and which template each generated document came from; **activities** and
-their series; who follows a record; ticket escalations; access reviews; golden incidents; AI suggestions; equipment
+their series; who follows a record; ticket escalations; access checks; golden incidents; AI suggestions; equipment
 class requests; and the fact ledger with its full audit.
 
 A floor plan, or a placement on one, that belongs to a workspace the export does not include (a facility's device
 on its site's plan) stays out: export the site's workspace too.
 
-**Not carried**, to set up again on the other installation: the **AI endpoint** settings and model profiles,
+**Not carried**, to set up again on the other installation: the **AI service** settings and model profiles,
 saved **import configurations** (and their tokens and history), **API tokens**, field devices, Ask ARGUS
 conversations, people's notification choices, location readings from phones still waiting for review, and the
-**written-knowledge index** (rebuild it on *AI endpoint → Build the index*).
+**written-knowledge index** (rebuild it on *AI service → Build the index*).
 
 An archive made before a kind of data was carried simply lacks it: export again and import the new archive on
 top — or, when you follow a repository, wait for its next increment: an increment carries the whole current state
@@ -81,7 +81,7 @@ of everything but the ledger's events. Everything already imported is found iden
 
 ## Export, step by step
 
-1. **Administration → Portability**, **Export**.
+1. **Settings → Portability**, **Export**.
 2. **Scope**: *Selected workspaces* (tick them) or *Everything (a full archive)*.
 3. **Repository**: the Git repository to publish to, or *None (generate only)* to download a file.
 4. **Where the data goes**: *In the repository, with the archive* (recommended with a repository: the
@@ -124,13 +124,13 @@ first one was.
   it on once it is settled. Three failures in a row switch the schedule off; switch it on again once the cause
   is fixed.
 
-**Administration → Portability → Exports** lists the periodic exports, with their last and next run, **On**,
+**Settings → Portability → Exports** lists the periodic exports, with their last and next run, **On**,
 how often, **Run now** and **Remove** (what was published stays published). Runs are started every 15 minutes
 by the deployment's scheduled job (`python -m app.portability scheduled`).
 
 ## Import, step by step
 
-1. **Administration → Portability**, **Import**.
+1. **Settings → Portability**, **Import**.
 2. **Source**: *Git* (choose the **Repository** and give the **Signed export tag**; optionally the
    **Expected commit** you were told) or *Upload* (choose the `.tar` file).
 3. **Mode**: *clone* for a copy that keeps its ids (the usual choice); *restore* only into an empty
@@ -180,7 +180,7 @@ next: fetched, verified, dry-run, approved, loaded, reconciled and finalized, as
   **three failures in a row switch it off**. Switch it on again once the cause is fixed.
 - A run imports up to 20 increments; a longer backlog takes a few runs.
 
-**Administration → Portability → Imports** lists the followed repositories with their last run, what an import
+**Settings → Portability → Imports** lists the followed repositories with their last run, what an import
 waits for, **On**, how often, **Run now** and **Stop following** (what was imported stays). Runs are started by
 the same scheduled job as the periodic exports.
 
@@ -190,7 +190,7 @@ next increment that touches the same record until a person settles it.
 ## Set up a GitHub or GitLab repository from the web app
 
 A Git repository is the convenient way to move archives repeatedly, or to keep them off-site. An
-administrator registers it once, on **Administration → Portability → Set-up**:
+administrator registers it once, on **Settings → Portability → Set-up**:
 
 1. Create an **empty, private repository**: on GitHub *New repository* (private, no README); on GitLab
    (for example `baltig.infn.it`) *New project → Create blank project*, private.
@@ -263,7 +263,7 @@ API's environment, in production `api.env` in the chart's `values-production.yam
    (`ARGUS_PORTABILITY_SIGNING_KEY`, an Ed25519 key, and `ARGUS_PORTABILITY_SIGNER`); each that imports
    lists the exporters it trusts in `ARGUS_PORTABILITY_TRUSTED_KEYS` (an `allowed_signers` file, one
    line per exporter's public key).
-5. Restart the API (in production, Argo CD does it when the values change). **Administration →
+5. Restart the API (in production, Argo CD does it when the values change). **Settings →
    Portability** then lists the repository under *Repositories*, and the export form offers it.
 
 With the data **in the repository**, the repository is all the importing installation needs. With an
@@ -285,7 +285,7 @@ its files stay on the volume.
 The usual first load of a new production installation, with the local one's workspaces. The simplest
 way goes through a private GitHub or GitLab repository both installations can reach, with the data in it.
 
-**Once, on both installations** (*Administration → Portability → Set-up*):
+**Once, on both installations** (*Settings → Portability → Set-up*):
 
 1. Create an empty private repository (for example `infn-argus/argus-escrow`).
 2. On the **local** installation: register it (*Add a repository*), add its deploy key with **write**
@@ -307,10 +307,10 @@ data in the repository, copy `/data/portability/dev/escrow.git` into production'
 (`kubectl -n argus cp escrow.git <api pod>:/data/portability/escrow-local.git`), and register it on
 production with the address `/data/portability/escrow-local.git`.
 
-Then set up on production what an export does not carry: the AI endpoint (*AI endpoint*, then *Build the
+Then set up on production what an export does not carry: the AI service (*AI service*, then *Build the
 index*) and import configurations (*Imports*). The local
 installation's test users come along with *Everything*; remove or deactivate the ones you do not want
-afterwards (*Administration → Users*).
+afterwards (*Settings → Users*).
 
 ## Rebuild an installation from its archive
 
@@ -331,7 +331,7 @@ from the last export in the Git repository.
 **Then, on the new installation:**
 1. Sign in as its first administrator (the deployment's `ARGUS_BOOTSTRAP_ADMINS`). A new installation
    opens on a workspace of its own, *Main*; leave it empty.
-2. **Administration → Portability → Set-up**:
+2. **Settings → Portability → Set-up**:
    - **Add a repository** with the same address. It gets a **new deploy key**: add it to the repository
      (and remove the lost installation's), **Confirm the fingerprints**, test with **Read**.
    - Under **Trusted keys**, paste the public line you kept and press **Trust it**.
@@ -341,12 +341,12 @@ from the last export in the Git repository.
    become the lost installation again (it needs an archive made with *Full identity*, and an installation
    with nothing in it but the empty *Main*); otherwise **clone**. Then follow *Import, step by step*.
    An increment builds on its full export: import the full one first, then each increment in order.
-4. **Set up again what an export does not carry**: the AI endpoint (then *Build the index* in each
+4. **Set up again what an export does not carry**: the AI service (then *Build the index* in each
    workspace), import configurations, **robot and personal tokens** (machines such as a facility's
    logbook uploader need new ones), and field devices. People get back their access by signing in.
 
 What an archive holds is what existed when it was made: data that came later, or kinds of data the
-archive did not yet carry (before 1.35: beam models, global values, groups, equipment classes), have to be
+archive did not yet carry (before 1.35: beam models, shared lists, groups, equipment classes), have to be
 brought back by hand.
 
 ## Check the result after finalizing
@@ -355,7 +355,7 @@ Compare the workspaces and record counts with the dry run and the reconciliation
 documents and attachments, and check their relations, revision history and beam-model bindings. Review the
 roles and the people imported, test users included.
 
-Then set up again what an archive does not carry: the AI endpoint and its index, new integration tokens, field
+Then set up again what an archive does not carry: the AI service and its index, new integration tokens, field
 devices. Check that a few people can sign in, see what they should and find what they search for, before handing
 the installation over.
 

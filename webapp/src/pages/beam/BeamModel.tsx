@@ -89,7 +89,7 @@ export function BeamModelPage() {
             <div className="flex items-baseline justify-between gap-1">
               <span className="font-medium text-slate-900">{s.name}</span>
               {s.model_id && (
-                <span className="flex gap-1 text-[11px]">
+                <span className="flex gap-1 text-xs">
                   <Link to={`/beam-model/edit/${encodeURIComponent(s.model_id)}`} className="text-indigo-700 hover:underline">{tr("edit")}</Link>
                   <Link to={`/beam-model/${encodeURIComponent(s.model_id)}/assets`} className="text-indigo-700 hover:underline"
                         title={tr("Match the model's components to physical assets")}>{tr("assets")}</Link>
@@ -133,7 +133,7 @@ export function BeamModelPage() {
             <div className="flex rounded border border-slate-300 text-xs">
               {(["layout", "unrolled", "3d"] as const).map((v) => (
                 <button key={v} type="button" disabled={v !== "unrolled" && !hasLayout} onClick={() => setView(v)}
-                        className={`px-2 py-1 ${view === v ? "bg-slate-900 text-white" : "text-slate-600 disabled:text-slate-300"}`}>
+                        className={`px-2 py-1 ${view === v ? "bg-slate-900 text-white" : "text-slate-600 disabled:opacity-40"}`}>
                   {v === "layout" ? tr("Layout") : v === "3d" ? "3D" : tr("Unrolled")}
                 </button>
               ))}
@@ -202,7 +202,7 @@ function nodeName(g: BeamPathGraph, uid: string) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mt-4">
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}</div>
+      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</div>
       <div className="mt-1 space-y-1 text-xs text-slate-700">{children}</div>
     </div>
   );
@@ -250,14 +250,14 @@ function ElementPanel({ c, onPick }: { c: BeamElementContext; onPick: (uid: stri
       <div className="text-xs text-slate-500">{builtIn(e.type ?? "")} · {word(e.element_kind ?? "")}{c.path ? ` · ${c.path.name}` : ""}</div>
       {e.capabilities && (
         <div className="mt-1 flex flex-wrap gap-1">
-          {e.capabilities.map((k) => <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">{word(k)}</span>)}
+          {e.capabilities.map((k) => <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{word(k)}</span>)}
         </div>
       )}
 
       <Section title={p ? tr("Physics · {name}", { name: p.name }) : tr("Physics")}>
         {p ? <KV data={{ s: p.s, ...p.physics, ...(p.geometry ?? {}) }} /> : <div className="text-slate-400">{tr("no dataset has values for it")}</div>}
         {p?.native?.type && (
-          <div className="text-[11px] text-slate-500">{tr("native {source}:", { source: p.native.source })}{" "}<span className="font-mono">{p.native.type} {JSON.stringify(p.native.parameters ?? {})}</span></div>
+          <div className="text-xs text-slate-500">{tr("native {source}:", { source: p.native.source })}{" "}<span className="font-mono">{p.native.type} {JSON.stringify(p.native.parameters ?? {})}</span></div>
         )}
       </Section>
       {p && Object.keys(p.optics ?? {}).length > 0 && <Section title={tr("Optics")}><KV data={p.optics} /></Section>}
@@ -266,12 +266,12 @@ function ElementPanel({ c, onPick }: { c: BeamElementContext; onPick: (uid: stri
         {(c.asset_bindings ?? []).filter((b) => b.status !== "confirmed" || b.relation !== "implemented_by").map((b, n) => (
           <div key={n}>
             {word(b.relation)}: {b.asset && "uid" in b.asset ? <AssetLink a={b.asset as BeamRecord} /> : b.target.name}
-            <span className={`ml-1 rounded px-1 text-[10px] ${b.status === "confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-sky-100 text-sky-800"}`}>
+            <span className={`ml-1 rounded px-1 text-xs ${b.status === "confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-sky-100 text-sky-800"}`}>
               {word(b.status ?? "")}{b.confidence != null ? ` ${Math.round(b.confidence * 100)}%` : ""}</span>
           </div>
         ))}
         {(c.asset_bindings ?? []).filter((b) => b.status === "confirmed" && b.relation === "implemented_by").map((b, n) => (
-          <div key={`c${n}`} className="text-[11px] text-slate-500">{tr("binding: CONFIRMED")}{" · "}{(b.authority && word(b.authority))}
+          <div key={`c${n}`} className="text-xs text-slate-500">{tr("binding: CONFIRMED")}{" · "}{(b.authority && word(b.authority))}
             {b.source?.matcher ? ` · ${b.source.matcher} ${b.source.matcher_version ?? ""}` : ""}</div>
         ))}
         {c.equipment.installed.length === 0 && <div className="text-slate-400">{tr("nothing confirmed installed")}</div>}
@@ -302,7 +302,7 @@ function ElementPanel({ c, onPick }: { c: BeamElementContext; onPick: (uid: stri
             </tbody>
           </table>
         )}
-        {c.controls.signals.length > 0 && <div className="text-[11px] text-slate-400">{tr("signal identities; values stay in the control system")}</div>}
+        {c.controls.signals.length > 0 && <div className="text-xs text-slate-400">{tr("signal identities; values stay in the control system")}</div>}
         {!c.controls.control_devices.length && !c.controls.signals.length && <div className="text-slate-400">—</div>}
       </Section>
 

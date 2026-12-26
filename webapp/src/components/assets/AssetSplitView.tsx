@@ -44,7 +44,7 @@ export function AssetSplitView({ rows, allAssets, scope, canModify, canComment =
   const [selection, setSelection] = useState<{ scope: string; uid: string } | null>(null);
   const asset = selectedAsset(rows, selection?.scope === scope ? selection.uid : null);
   const [tab, setTab] = useState("details");
-  if (!asset) return <p className="rounded border border-slate-200 p-6 text-sm text-slate-500">{tr("No objects match.")}</p>;
+  if (!asset) return <p className="rounded border border-slate-200 p-6 text-sm text-slate-500">{tr("No assets match.")}</p>;
   const title = assetDisplayName(asset);
   const owned = !workspaceId || asset.workspace_id === workspaceId;
   const editable = canModify && owned;
@@ -60,7 +60,7 @@ export function AssetSplitView({ rows, allAssets, scope, canModify, canComment =
         <AssetPicture asset={row} typeIcon={icons.get(row.schema_uid)} /><span className="min-w-0">
           <span className="block break-words text-sm font-semibold text-slate-900">{assetDisplayName(row)}</span>
           <span className="block truncate text-xs text-slate-500">{builtIn(row.type)} · {row.name}</span>
-          <span className="block truncate font-mono text-[11px] text-slate-400">{row.key}</span>
+          <span className="block truncate font-mono text-xs text-slate-400">{row.key}</span>
         </span>
       </button>)}
     </nav>
@@ -68,7 +68,7 @@ export function AssetSplitView({ rows, allAssets, scope, canModify, canComment =
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4">
         <div className="min-w-0"><p className="text-xs text-slate-500">{builtIn(asset.type)}</p>
           <h2 className="break-words text-xl font-semibold text-slate-900">{title}</h2>
-          {assetNeedsName(asset) && <p className="mt-1 text-xs text-amber-800">{tr("This object has no original name. Check its source or add a local alias.")}</p>}
+          {assetNeedsName(asset) && <p className="mt-1 text-xs text-amber-800">{tr("This asset has no original name. Check its source or add another name.")}</p>}
         </div>
         {/* The page's own buttons, in the same order; the page itself first, as this is only a part of it. */}
         <div className="flex flex-wrap items-center gap-2">

@@ -137,8 +137,8 @@ export function GraphCanvas({
 
         {colouring === "direction" && cols.map((col) => (
           <text key={`h${col}`} x={col * (NODE_W + COL_GAP) + NODE_W / 2} y={bounds.minY - 16} textAnchor="middle"
-                fontSize={11} className="fill-slate-400">
-            {col < 0 ? col < -1 ? tr("← inbound ({value} hops)", { value: -col }) : tr("← inbound") : col > 0 ? trn(col, "outbound →", "outbound ({n} hops) →") : ""}
+                fontSize={12} className="fill-slate-500">
+            {col < 0 ? col < -1 ? tr("← to this one ({value} steps)", { value: -col }) : tr("← to this one") : col > 0 ? trn(col, "from this one →", "from this one ({n} steps) →") : ""}
           </text>
         ))}
 
@@ -165,9 +165,9 @@ export function GraphCanvas({
             <g key={edgeKey(e)}>
               <path d={d} fill="none" stroke={semantic ? SEMANTIC : color} strokeWidth={semantic ? 1.6 : quiet ? 1.2 : 2}
                     strokeDasharray={semantic ? "6 4" : undefined} markerEnd={semantic ? undefined : `url(#arrow-${kind})`} />
-              <text x={mx} y={my - 4} textAnchor="middle" fontSize={10} className={quiet ? "fill-slate-400" : "fill-slate-700"}
+              <text x={mx} y={my - 4} textAnchor="middle" fontSize={12} className={quiet ? "fill-slate-500" : "fill-slate-700"}
                     stroke="#f8fafc" strokeWidth={3} paintOrder="stroke">
-                {builtIn(e.relation)}
+                {semantic ? tr("similar") : builtIn(e.relation)}
               </text>
             </g>
           );
@@ -196,14 +196,14 @@ export function GraphCanvas({
                     stroke={isSel ? "#0ea5e9" : markStroke ?? (dark ? "#0f172a" : style.stroke)}
                     strokeWidth={isSel ? 3 : n.mark ? 1.8 : 1.2}
                     strokeDasharray={n.bundle ? "4 3" : undefined} />
-              <text x={10} y={18} fontSize={11} fontWeight={600} className={dark ? "fill-white" : "fill-slate-900"}>
+              <text x={10} y={18} fontSize={12} fontWeight={600} className={dark ? "fill-white" : "fill-slate-900"}>
                 {n.restricted ? tr("Restricted") : clip(n.label, 25)}
               </text>
-              <text x={10} y={33} fontSize={9.5} className={dark ? "fill-slate-300" : "fill-slate-500"}>
-                {clip(n.loss ? `${builtIn(n.sub ?? "")} · ${n.loss}` : builtIn(n.sub ?? ""), 31)}
+              <text x={10} y={33} fontSize={12} className={dark ? "fill-slate-300" : "fill-slate-600"}>
+                {clip(n.loss ? `${builtIn(n.sub ?? "")} · ${n.loss}` : builtIn(n.sub ?? ""), 29)}
               </text>
               {onOpen && expandable && !n.restricted && !n.bundle && (
-                <text x={NODE_W - 10} y={18} fontSize={12} textAnchor="end" className={dark ? "fill-slate-300" : "fill-slate-400"}>
+                <text x={NODE_W - 10} y={18} fontSize={12} textAnchor="end" className={dark ? "fill-slate-300" : "fill-slate-500"}>
                   {loading?.has(n.id) ? "…" : isOpen ? "−" : "+"}
                 </text>
               )}

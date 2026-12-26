@@ -1,4 +1,4 @@
-"""Administration › Ask evaluation: the model server, runs per release, a run's report and its drill-down, starting
+"""Settings › Ask evaluation: the model server, runs per release, a run's report and its drill-down, starting
 a run, and uploading a CI job's report. Installation administrators only (docs/ask-eval.md)."""
 from __future__ import annotations
 

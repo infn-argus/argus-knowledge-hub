@@ -64,7 +64,7 @@ function BrowserRow({
           </button>
         )}
         {node.schema.is_global && (
-          <span className="rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-700">{tr("global")}</span>
+          <span className="rounded bg-amber-50 px-1 py-0.5 text-xs font-medium text-amber-700">{tr("global")}</span>
         )}
       </div>
       {hasChildren && expanded && (

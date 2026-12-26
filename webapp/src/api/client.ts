@@ -2580,6 +2580,9 @@ export interface ControlPoint { x: number; y: number; longitude: number; latitud
 export interface PlanLayoutRoom { name: string; number?: string; record?: string | null; x: number; y: number; w: number; d: number }
 export interface PlanLayout { title: string; width_m: number; depth_m: number; rooms: PlanLayoutRoom[]; north?: boolean }
 
+export interface PlanInList {
+  uid: string; name: string; on_map: boolean; place: { uid: string; key: string | null; name: string | null }; level: PlaceLevel | null;
+}
 export interface FloorPlanView {
   uid: string; name: string; place: { uid: string; name: string | null }; level: PlaceLevel | null;
   width_px: number; height_px: number; mime_type: string; source_kind: string; source_filename: string | null;
@@ -2646,6 +2649,8 @@ export const indoorApi = {
     form.append("level_uid", levelUid ?? "");
     return request<FloorPlanView>(`/v1/assets/${placeUid}/plans`, { method: "POST", body: form });
   },
+  /** Every plan seen from this workspace, by place and floor. */
+  plans: () => request<PlanInList[]>("/v1/plans"),
   plan: (uid: string) => request<FloorPlanView>(`/v1/plans/${uid}`),
   changePlan: (uid: string, input: { name?: string; level_uid?: string | null }) =>
     request<FloorPlanView>(`/v1/plans/${uid}`, { method: "PATCH", body: json(input) }),

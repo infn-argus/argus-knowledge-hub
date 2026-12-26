@@ -15,6 +15,10 @@ export const COMPLETE = ["it"];
 /** The pages wholly in every language. */
 export const EVERYWHERE = [
   "layout/AppShell.tsx",
+  "layout/settings.tsx",
+  "pages/settings/Settings.tsx",
+  "pages/map/PlansPage.tsx",
+  "i18n/connections.tsx",
   "components/WorkspaceSwitcher.tsx",
   "components/hub/CommandPalette.tsx",
   "components/hub/WorkflowPanels.tsx",

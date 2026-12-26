@@ -8,7 +8,7 @@ import { WhoHasAccess } from "./WhoHasAccess";
 import { builtIn, locale, msg, roleName, Tr, tr, trn, word } from "../../i18n";
 
 const RESOURCE_LABELS: [string, string][] = [
-  ["objects", msg("Objects & types")],
+  ["objects", msg("Assets & types")],
   ["tickets", msg("Tickets")],
   ["documents", msg("Documents")],
   ["workspace", msg("Workspace")],
@@ -105,7 +105,7 @@ export function WorkspaceAccess() {
     <div>
       <h1 className="text-2xl font-semibold text-slate-900">{tr("Access")}</h1>
       <p className="mt-1 text-sm text-slate-500">
-        <Tr text="Grant a role to a person or to a whole group. Granting a group is how a service gets access in one go: anyone who joins it later inherits the same rights. <a>Area permissions</a> given to one person add to these roles: a person can do whatever either allows. Every grant is re-certified in a signed <r>access review</r>."
+        <Tr text={"Grant a role to a person or to a whole group. Granting a group is how a service gets access in one go: anyone who joins it later inherits the same rights. <a>Area permissions</a> given to one person add to these roles: a person can do whatever either allows. Every grant is re-certified in a signed <r>access check</r>."}
             tags={{ a: (c) => <Link to={`/workspaces/${workspaceId}/members`} className="text-indigo-600 hover:underline">{c}</Link>,
                     r: (c) => <Link to={`/workspaces/${workspaceId}/access-reviews`} className="text-indigo-600 hover:underline">{c}</Link> }} />
       </p>

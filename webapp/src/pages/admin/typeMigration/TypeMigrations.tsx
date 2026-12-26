@@ -122,8 +122,8 @@ function NewMigration() {
                     checked={source?.uid === s.uid}
                     onChange={() => { setSource(s); setWorkspaces(Object.keys({ ...s.records })); }} /></td>
                   <td className="truncate py-1.5" title={s.uid}>{builtIn(s.name)}
-                    {s.deprecated && <span className="ml-1 rounded bg-slate-200 px-1 text-[11px]">{tr("deprecated")}</span>}
-                    {s.package_type && <span className="ml-1 rounded bg-sky-100 px-1 text-[11px] text-sky-800" title={tr("A shared package type: its records can be given their workspace's own copy")}>{tr("shared package type")}</span>}</td>
+                    {s.deprecated && <span className="ml-1 rounded bg-slate-200 px-1 text-xs">{tr("deprecated")}</span>}
+                    {s.package_type && <span className="ml-1 rounded bg-sky-100 px-1 text-xs text-sky-800" title={tr("A shared package type: its records can be given their workspace's own copy")}>{tr("shared package type")}</span>}</td>
                   <td className="truncate py-1.5 text-xs text-slate-600">{s.workspace_id}{s.is_global && " · " + tr("shared")}</td>
                   <td className="truncate py-1.5 text-xs text-slate-600">
                     {Object.entries(s.records).map(([w, n]) => `${w}: ${n}`).join(" · ") || "—"}
@@ -266,7 +266,7 @@ export function Resolution({ rows }: { rows: TargetResolution[] }) {
                   .filter((s) => s.action !== "unchanged")
                   .map((s) => <li key={s.package_id}>{s.action} {s.package_id} {s.from_version ? `${s.from_version} → ` : ""}{s.version}</li>)}
               </ul>
-              <p className="mt-1 text-slate-500">{tr("Nothing was installed. Install it from that workspace's Packages page, then come back.")}</p>
+              <p className="mt-1 text-slate-500">{tr("Nothing was installed. Install it from that workspace's page Ready-made sets of types, then come back.")}</p>
             </>
           ) : <p className="text-amber-900">{String(preview.error)}</p>}
         </div>

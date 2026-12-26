@@ -27,7 +27,7 @@ const CERTAINTY: Record<string, string> = {
 
 function Certainty({ value }: { value: string }) {
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${CERTAINTY[value] ?? ""}`}>
+    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${CERTAINTY[value] ?? ""}`}>
       {value}
     </span>
   );
@@ -60,7 +60,7 @@ export function AccessPointPanel({ uid }: { uid: string }) {
       </p>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
+          <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
             <th className="py-1.5 font-medium">{tr("Access Point")}</th>
             <th className="py-1.5 font-medium">{tr("Position")}</th>
             <th className="py-1.5 font-medium">{tr("In service from")}</th>
@@ -74,7 +74,7 @@ export function AccessPointPanel({ uid }: { uid: string }) {
                 <Link to={`/assets/${v.uid}`} className="font-mono text-xs text-slate-800 hover:underline">
                   {v.key}
                 </Link>
-                <div className="text-[11px] text-slate-500">{v.record_status}</div>
+                <div className="text-xs text-slate-500">{v.record_status}</div>
               </td>
               <td className="py-2">
                 <RecordLink r={v.position} />
@@ -83,7 +83,7 @@ export function AccessPointPanel({ uid }: { uid: string }) {
               <td className="py-2 text-slate-700">
                 {formatTemporal(v.in_service_until, "until")}
                 {v.successor_record && (
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-xs text-slate-500">
                     {tr("then")} <Link to={`/assets/${v.successor_record.uid}`} className="hover:underline">{v.successor_record.key}</Link>
                   </div>
                 )}
@@ -256,7 +256,7 @@ export function SegmentPortPanel({ uid }: { uid: string }) {
       )}
       {(p.candidates ?? []).length > 0 && p.status !== "attached" && (
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{tr("Candidates")}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{tr("Candidates")}</p>
           <ul className="mt-1 flex flex-wrap gap-2">
             {p.candidates!.map((c) => (
               <li key={c.port_uid}>
@@ -307,9 +307,9 @@ export function TicketAttribution({ ticketUid }: { ticketUid: string }) {
   const source = derived[0].detail?.source;
   return (
     <div className="mt-3 border-t border-slate-100 pt-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{tr("Involved at incident time")}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{tr("Involved at incident time")}</p>
       {incident && (
-        <p className="text-[11px] text-slate-500">
+        <p className="text-xs text-slate-500">
           {new Date(incident[0]).toLocaleString(locale())} – {new Date(incident[1]).toLocaleString(locale())}
           {source === "legacy_created_fallback" && tr(" (estimated from the legacy creation date)")}
         </p>
@@ -339,7 +339,7 @@ export function InvolvedTickets({ uid }: { uid: string }) {
   if (rows.length === 0) return null;
   return (
     <div className="mt-3 border-t border-slate-100 pt-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
         {trn(data.data!.counts.involved, "Involved in {n} ticket (counted) raised elsewhere", "Involved in {n} tickets (counted) raised elsewhere")}
       </p>
       <ul className="mt-1 divide-y divide-slate-50">

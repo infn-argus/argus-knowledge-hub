@@ -178,11 +178,11 @@ export default function PlanARPage() {
               <p>{anywhere ? (refs.length ? tr("Walk a few steps the way it should go, and mark the floor there.")
                                          : tr("Mark the floor where it should start."))
                 : <><Tr text="Put the ring on the floor right under <b/>, from close by, and mark it." tags={{ b: () => <b>{wanted?.name}</b> }} /></>}</p>
-              <p className="mt-1 text-xs text-slate-300">{tr("Mark {n} of 2", { n: refs.length + 1 })}{aim.floor ? "" : " · " + tr("no floor found here yet")}</p>
+              <p className="mt-1 text-xs text-on-dark">{tr("Mark {n} of 2", { n: refs.length + 1 })}{aim.floor ? "" : " · " + tr("no floor found here yet")}</p>
             </> : target ? <p><Tr text="Put the ring on the floor under the real <b/>, from close by, and mark it." tags={{ b: () => <b>{target.name}</b> }} /></p>
               : <>
                 <p>{seenOver ? <b>{seenOver.name}</b> : aim.over ? <b>{aim.over.name || aim.over.key}</b> : tr("Aim at something drawn to see its name.")}
-                  {aim.over && <span className="text-slate-300"> · {builtIn(aim.over.type)}</span>}</p>
+                  {aim.over && <span className="text-on-dark"> · {builtIn(aim.over.type)}</span>}</p>
                 {last && <p className="mt-1"><Tr text={"{name}: <b/> off"} values={{ name: byUid.get(last.uid)?.name }} tags={{ b: () => <b>{cm(last.off)}</b> }} /></p>}
                 {!anywhere && Math.abs(measured - planned) > DOUBT_M && (
                   <p className="mt-1 text-xs text-amber-300">{tr("The two marks are {measured} m apart, {planned} m on the plan: a mark, or the plan, is off.", { measured: measured.toFixed(2), planned: planned.toFixed(2) })}</p>

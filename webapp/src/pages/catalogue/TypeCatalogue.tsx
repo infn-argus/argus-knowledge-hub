@@ -99,7 +99,7 @@ export function TypeCataloguePage() {
           </button>
           <Icon uid={t.icon_uid} />
           <span className={t.abstract ? "font-medium text-slate-500" : "text-slate-900"}>{builtIn(t.name)}</span>
-          {t.shared && <span className="rounded bg-sky-50 px-1 text-[10px] text-sky-700">{tr("shared")}</span>}
+          {t.shared && <span className="rounded bg-sky-50 px-1 text-xs text-sky-700">{tr("shared")}</span>}
           <span className="ml-2 truncate text-xs text-slate-400">{builtIn(t.description ?? "")}</span>
           {t.records_with_subtypes > 0 && (
             <span className="ml-auto shrink-0 pl-2 text-xs tabular-nums text-slate-400">{t.records_with_subtypes}</span>
@@ -112,9 +112,9 @@ export function TypeCataloguePage() {
 
   return (
     <div className="max-w-7xl">
-      <h1 className="text-2xl font-semibold text-slate-900">{tr("Type catalogue")}</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">{tr("Types")}</h1>
       <p className="mt-1 text-sm text-slate-500">
-        {tr("Every object type this workspace can use: its own and the shared catalogue's. Pick one to see what it is, where it sits, what its records hold and what its references mean in the graph. Grey names are categories that group kinds; counts are this workspace's records, the type's and those of the types below it.")}
+        {tr("Every asset type this workspace can use: its own and the shared catalogue's. Pick one to see what it is, where it sits, what its records hold and what its references mean. Grey names are categories that group kinds; counts are this workspace's records, the type's and those of the types below it.")}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <input
@@ -171,18 +171,18 @@ function TypeCard({
     <tr key={a.key}>
       <td className="py-1 pr-2 align-top">
         <div className="text-slate-800">{builtIn(a.name)}</div>
-        <div className="font-mono text-[11px] text-slate-400">{a.key}</div>
+        <div className="font-mono text-xs text-slate-400">{a.key}</div>
       </td>
       <td className="py-1 pr-2 align-top text-xs text-slate-600">
         {a.multi ? a.unique ? a.required ? tr("{type}, several, unique, required", { type: word(a.type) }) : tr("{type}, several, unique", { type: word(a.type) }) : a.required ? tr("{type}, several, required", { type: word(a.type) }) : tr("{type}, several", { type: word(a.type) }) : a.unique ? a.required ? tr("{type}, unique, required", { type: word(a.type) }) : tr("{type}, unique", { type: word(a.type) }) : a.required ? tr("{type}, required", { type: word(a.type) }) : word(a.type)}
         {a.refers_to && (
           <div>
             → <button onClick={() => onPick(a.refers_to!)} className="text-indigo-600 hover:underline">{builtIn(a.refers_to)}</button>
-            {a.relation && <span className="ml-1 rounded bg-slate-100 px-1 font-mono text-[10px]">{a.relation}</span>}
+            {a.relation && <span className="ml-1 rounded bg-slate-100 px-1 font-mono text-xs">{a.relation}</span>}
           </div>
         )}
       </td>
-      <td className="py-1 align-top text-[11px] text-slate-500">{a.options.slice(0, 8).join(", ")}{a.options.length > 8 ? "…" : ""}</td>
+      <td className="py-1 align-top text-xs text-slate-500">{a.options.slice(0, 8).join(", ")}{a.options.length > 8 ? "…" : ""}</td>
     </tr>
   );
   return (
@@ -207,7 +207,7 @@ function TypeCard({
         </Link>
       </div>
       {t.description && <p className="mt-3 text-sm text-slate-700">{builtIn(t.description)}</p>}
-      <div className="mt-3 flex flex-wrap gap-1 text-[11px]">
+      <div className="mt-3 flex flex-wrap gap-1 text-xs">
         {t.abstract && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">{tr("category: records are of its kinds")}</span>}
         <span className={`rounded px-1.5 py-0.5 ${t.shared ? "bg-sky-50 text-sky-700" : "bg-slate-100 text-slate-600"}`}>
           {t.shared ? tr("shared, from {owner_workspace}", { owner_workspace: t.owner_workspace }) : tr("this workspace's own")}

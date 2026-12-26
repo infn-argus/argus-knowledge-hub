@@ -15,7 +15,7 @@ const SCOPE: Record<string, { label: string; tone: string }> = {
 
 function Scope({ scope }: { scope: string }) {
   const s = SCOPE[scope] ?? SCOPE.official;
-  return <span className={`rounded px-1.5 py-0.5 text-[11px] ${s.tone}`}>{s.label}</span>;
+  return <span className={`rounded px-1.5 py-0.5 text-xs ${s.tone}`}>{s.label}</span>;
 }
 
 /** The templates documents are reworked with: the official ones (read-only), the workspace's variants and your
@@ -59,9 +59,9 @@ export function DocumentTemplates() {
                     {builtIn(t.name)}
                   </Link>
                   <span className="text-xs text-slate-500">{t.published ? `v${t.version}` : tr("not published")}</span>
-                  {t.active && <span className="rounded bg-emerald-100 px-1.5 text-[11px] text-emerald-800">{tr("default")}</span>}
+                  {t.active && <span className="rounded bg-emerald-100 px-1.5 text-xs text-emerald-800">{tr("default")}</span>}
                   {t.official_update && (
-                    <span className="rounded bg-amber-100 px-1.5 text-[11px] text-amber-900">{tr("official v{official_update} available", { official_update: t.official_update })}</span>
+                    <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900">{tr("official v{official_update} available", { official_update: t.official_update })}</span>
                   )}
                   {t.scope === "official" && (
                     <span className="ml-auto flex gap-2 text-xs">
@@ -165,7 +165,7 @@ function VariantEditor({ refName }: { refName: string }) {
         <h1 className="text-xl font-semibold text-slate-900">{builtIn(t.name)}</h1>
         <Scope scope={t.scope} />
         <span className="text-sm text-slate-500">{t.document_type}{" · "}{t.latest_version ? tr("v{latest_version} published", { latest_version: t.latest_version }) : tr("not published")}{" · "}{tr("from official {id} v{version}", { id: t.base.id, version: t.base.version })}</span>
-        {t.active && <span className="rounded bg-emerald-100 px-1.5 text-[11px] text-emerald-800">{t.scope === "personal" ? tr("default for you") : tr("default in the workspace")}</span>}
+        {t.active && <span className="rounded bg-emerald-100 px-1.5 text-xs text-emerald-800">{t.scope === "personal" ? tr("default for you") : tr("default in the workspace")}</span>}
       </div>
       {t.official_update && (
         <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -186,7 +186,7 @@ function VariantEditor({ refName }: { refName: string }) {
             ))}
             {problems.length === 0 && <li className="text-emerald-700">{tr("Valid.")}</li>}
           </ul>
-          <p className="mt-2 text-[11px] text-slate-500">
+          <p className="mt-2 text-xs text-slate-500">
             <Tr text={"Placeholders: <c>{{field:key}}</c>, <c>{{section:key}}</c>, <c>{{meta:title}}</c> (also document_date, source_date, event_date, template_id, template_version, reference_notice); <c>{{#section:key}} … {{/section:key}}</c> for what is left out when empty. The rules every template is applied under (nothing invented, sources quoted, no approval) cannot be changed here."} tags={{ c: (c) => <code>{c}</code> }} />
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -232,7 +232,7 @@ function Diff({ title, text }: { title: string; text: string }) {
   return (
     <div className="rounded border border-slate-200 bg-white">
       <div className="border-b border-slate-100 px-2 py-1 text-xs font-medium text-slate-700">{title}</div>
-      <pre className="max-h-80 overflow-auto p-2 text-[11px] leading-4">
+      <pre className="max-h-80 overflow-auto p-2 text-xs leading-4">
         {(text || "No differences.").split("\n").map((l, i) => (
           <div key={i} className={l.startsWith("+") && !l.startsWith("+++") ? "bg-emerald-50 text-emerald-900"
             : l.startsWith("-") && !l.startsWith("---") ? "bg-rose-50 text-rose-900" : l.startsWith("@@") ? "text-slate-400" : ""}>{l}</div>

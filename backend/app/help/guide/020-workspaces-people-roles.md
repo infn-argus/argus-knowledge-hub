@@ -1,6 +1,6 @@
 ---
 title: Workspaces, people and roles
-summary: Creating workspaces, adding people, giving roles, groups, API tokens and access reviews.
+summary: Creating workspaces, adding people, giving roles, groups, API tokens and access checks.
 keywords: [who has access, who can access, workspace, create workspace, users, people, roles, permissions, admin, administrator, members, groups, access, tokens, keys, access review, grant, revoke, owner, keycloak]
 order: 20
 ---
@@ -14,7 +14,7 @@ ARGUS, per workspace, through **roles**. The full reference is `docs/roles.md` i
   administrator status.
 - A workspace **Owner** can give access to that workspace without being an installation administrator.
 - Everyone else gets **roles** in a workspace. A role allows actions (read, create, modify, delete, approve)
-  on objects, tickets and documents. A person can hold several roles, and they add up.
+  on assets, tickets and documents. A person can hold several roles, and they add up.
 - A role can be given to a **group** instead of a person: everyone in the group gets it.
 
 | Role | In short |
@@ -24,20 +24,20 @@ ARGUS, per workspace, through **roles**. The full reference is `docs/roles.md` i
 | Agent | works the ticket queue |
 | Approver | approves and publishes controlled documents |
 | Contributor | creates and edits, never deletes |
-| Curator | full control of the content, also types, global values and imports |
+| Curator | full control of the content, also types, shared lists and imports |
 | Owner | as curator, plus giving access to others |
 
 Domain roles (inventory steward, IT steward, beamline operator, service-desk agent, document controller,
-safety investigator, procurement officer, auditor) can be installed from the **Access reviews** page.
+safety investigator, procurement officer, auditor) can be installed from the **Access check** page.
 
 ## Create a workspace
 
 You need to be an administrator.
 
-1. Open **Administration → Workspaces** and press **New workspace** (or, with no workspace yet, use the form
+1. Open **Settings → Workspaces** and press **New workspace** (or, with no workspace yet, use the form
    on the *Choose a workspace* screen).
 2. Type its **Name** (for example *SPARC*). The **Workspace id** is proposed from it, following the rule in
-   **Administration → Settings**; it is used in URLs and record keys and **cannot be changed later**.
+   **Settings → General settings**; it is used in URLs and record keys and **cannot be changed later**.
 3. Create it. You are its first member with full rights. Give others access next.
 
 ## Record keys
@@ -99,7 +99,7 @@ address leave it.
 
 ## Site-wide group access
 
-In the **Site** section of **Administration**, the site's administrators (and the installation's) can give a group
+In the **Site** section of **Settings**, the site's administrators (and the installation's) can give a group
 one role for the whole site on **Site-wide group access**: its members then have it in the site and in every workspace currently at the
 site, facilities added later included. **Preview** shows who would have it and where before you give it. Only the
 general levels (Viewer, Reporter, Agent, Approver, Contributor, Curator) can be given site-wide; Workspace
@@ -112,7 +112,7 @@ On **Groups**, a site's administrators can make a group **owned by the site** (t
 have roles only at that site and its facilities. A site keeps its site role while it gives roles site-wide or owns
 active groups; a facility cannot leave while it gives roles to its site's groups: remove those first.
 
-- **Moving a facility:** in **Administration › Workspaces**, choosing another site first shows who stops and who
+- **Moving a facility:** in **Settings › Workspaces**, choosing another site first shows who stops and who
   starts inheriting access, and what must be settled. **Move it** does it.
 - **Moving a group:** on **Groups**, a local group can be given to the site (or back to the installation, by an
   administrator of the installation). It is previewed first, and held while it has roles outside the new scope.
@@ -129,8 +129,8 @@ active groups; a facility cannot leave while it gives roles to its site's groups
    same way: they add up.
 4. To take a role away, remove that line from *Granted roles*.
 
-**Area permissions** (formerly *Members*) is the older, per-person way of giving access to the workspace named at the
-top of the page, area by area (objects and types, tickets, documents): type part of a name or an e-mail in **Add a
+**Permissions by area** (formerly *Area permissions*) is the older, per-person way of giving access to the workspace named at the
+top of the page, area by area (assets and types, tickets, documents): type part of a name or an e-mail in **Add a
 member** and pick the person (only people who have signed in once are offered; those already members are marked).
 These rights add to the roles on **Access**: a person can do whatever either allows, so removing a right here
 leaves what a role gives. Prefer roles on **Access**.
@@ -146,9 +146,9 @@ Check every route when you review access.
 
 **Who has access**, at the top of **Access**, lists everyone who can open the workspace by any route, with what
 they may do and **why**: a role of their own, a group's role here (*Workspace administrator via IT-LNF*), a
-group's role site-wide, area permissions, administering the site, or administering the installation. The
+group's role site-wide, permissions by area, administering the site, or administering the installation. The
 installation's administrators, who reach every workspace, are folded under one line. A line under the title says
-whether anyone signed in to ARGUS gets something here (the *Anonymous* row of **Area permissions**) or nobody else
+whether anyone signed in to ARGUS gets something here (the *Anonymous* row of **Permissions by area**) or nobody else
 does. It is computed by the same rules that decide each request, so it shows what really happens.
 
 Ask ARGUS answers the same ("who can approve documents here?", "why can Anna edit?"), to whoever manages access
@@ -157,7 +157,7 @@ reviews** gives the whole workspace for signed re-certification.
 
 ## Make someone an administrator
 
-**Administration → Users**, find the person (type part of the name or e-mail), and switch **Admin** on. Use it sparingly: an administrator sees
+**Settings → Users**, find the person (type part of the name or e-mail), and switch **Admin** on. Use it sparingly: an administrator sees
 and can change everything. The very first administrators of a new installation are set by whoever runs it
 (`ARGUS_BOOTSTRAP_ADMINS`).
 
@@ -170,18 +170,18 @@ synchronised. Give a role to a group on **Access**, like to a person.
 
 - A **personal access token** is for a script acting on your behalf: limited by your roles and the scopes you
   choose.
-- A **robot token** is for a machine or service working for a workspace: it belongs to the workspace, so it
+- A **program token** is for a machine or service working for a workspace: it belongs to the workspace, so it
   keeps working when people change.
 
 See *My account, API tokens and the mobile app* for creating, using, expiring and revoking them. Whoever runs
-the server can also make a robot token from the command line (`tools/argus-admin workspace token <workspace>`):
-that one has no expiry and no scope limit, so prefer the **Robot tokens** page, where both are chosen.
+the server can also make a program token from the command line (`tools/argus-admin workspace token <workspace>`):
+that one has no expiry and no scope limit, so prefer the **Access for programs** page, where both are chosen.
 
-The **Keys** page is unrelated to sign-in: it defines how record identifiers such as *SPARC-000123* are made.
+The **Numbering** page is unrelated to sign-in: it defines how record identifiers such as *SPARC-000123* are made.
 
-## Access reviews
+## Access check
 
-The **Access reviews** page (linked from **Access**) takes a signed snapshot of everyone who has access to the
+The **Access check** page (linked from **Access**) takes a signed snapshot of everyone who has access to the
 workspace: people, groups, API tokens, what is open to everyone, and the administrators, with what changed
 since the previous review.
 
