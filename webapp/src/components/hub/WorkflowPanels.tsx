@@ -9,7 +9,7 @@ import { openInWorkspace } from "../../api/session";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { errorText } from "./LedgerPanels";
 import { Card } from "./ui";
-import { locale, tr } from "../../i18n";
+import { builtIn, locale, tr, word } from "../../i18n";
 
 const CATEGORY_TONE: Record<string, string> = {
   open: "bg-slate-100 text-slate-700",
@@ -46,10 +46,10 @@ export function TicketWorkflowCard({ ticketUid }: { ticketUid: string }) {
   const m = moves.data;
   const current = m.states.find((s) => s.key === m.state);
   return (
-    <Card title={tr("Workflow")} action={<span className="text-xs text-slate-400">{m.workflow.name}</span>}>
+    <Card title={tr("Workflow")} action={<span className="text-xs text-slate-400">{builtIn(m.workflow.name)}</span>}>
       <p className="py-1 text-sm">
         <span className={`rounded px-2 py-0.5 text-xs font-medium ${CATEGORY_TONE[current?.category ?? "open"]}`}>
-          {m.state_name}
+          {builtIn(m.state_name)}
         </span>
         {current?.sla_hours && (
           <span className="ml-2 text-xs text-slate-500">{tr("escalates after {sla_hours} h in this state", { sla_hours: current.sla_hours })}</span>
@@ -61,17 +61,17 @@ export function TicketWorkflowCard({ ticketUid }: { ticketUid: string }) {
             key={t.to}
             onClick={() => (t.requires.length ? setPending(t) : move.mutate(t))}
             className="rounded border border-slate-300 px-2.5 py-1 text-xs hover:bg-slate-50"
-            title={t.requires.length ? tr("Needs {requires}", { requires: t.requires.join(", ") }) : undefined}
+            title={t.requires.length ? tr("Needs {requires}", { requires: t.requires.map(word).join(", ") }) : undefined}
           >
-            {t.name}
-            {t.name !== t.to_name ? ` → ${t.to_name}` : ""}
+            {t.name === "Move" ? "" : builtIn(t.name)}
+            {t.name === t.to_name ? "" : t.name === "Move" ? tr("Move → {state}", { state: builtIn(t.to_name) }) : ` → ${builtIn(t.to_name)}`}
           </button>
         ))}
         {m.transitions.length === 0 && <span className="text-xs text-slate-500">{tr("No move is possible from here.")}</span>}
       </div>
       {pending && (
         <div className="mt-2 space-y-2 rounded border border-slate-200 bg-slate-50 p-2 text-xs">
-          <p className="font-medium text-slate-800">{tr("{name} needs:", { name: pending.name })}</p>
+          <p className="font-medium text-slate-800">{tr("{name} needs:", { name: pending.name === "Move" ? builtIn(pending.to_name) : builtIn(pending.name) })}</p>
           {pending.requires.includes("assignee") && (
             <input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder={tr("Assignee")} className="w-full rounded border border-slate-300 px-2 py-1" />
           )}
@@ -83,7 +83,7 @@ export function TicketWorkflowCard({ ticketUid }: { ticketUid: string }) {
           )}
           <div className="flex gap-2">
             <button onClick={() => move.mutate(pending)} className="rounded bg-slate-900 px-3 py-1 font-medium text-white">
-              {pending.name}
+              {pending.name === "Move" ? tr("Move") : builtIn(pending.name)}
             </button>
             <button onClick={() => setPending(null)} className="rounded border border-slate-300 px-3 py-1">
               {tr("Cancel")}
@@ -198,7 +198,7 @@ export function NotificationBell() {
                 <span className="block text-[11px] text-slate-400">
                   {n.workspace_name && n.workspace_id !== currentWorkspaceId ? `${n.workspace_name} · ` : ""}
                   {new Date(n.created_at).toLocaleString(locale())}
-                  {n.actor ? ` · ${n.actor}` : ""}
+                  {n.actor ? ` · ${n.actor_name ?? n.actor}` : ""}
                 </span>
               </li>
             ))}

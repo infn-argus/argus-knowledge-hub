@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { controlBindingApi, type ControlBindingReport } from "../../api/client";
+import { Tr, builtIn, tr } from "../../i18n";
 
 /** Which hardware each control channel drives: proposed from the naming convention and the network,
  * confirmed here by a person (Controls own these mappings). An IOC then `drives` the confirmed hardware. */
@@ -43,12 +44,9 @@ export function ControlBindingsPage() {
 
   return (
     <div className="max-w-5xl">
-      <h1 className="text-2xl font-semibold text-slate-900">Control channels ↔ hardware</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">{tr("Control channels ↔ hardware")}</h1>
       <p className="mt-1 text-sm text-slate-500">
-        Which physical unit each control channel acts on, proposed from the naming convention (zone, function code
-        and number: <span className="font-mono">FI33TRB01</span> ↔ <span className="font-mono">FI33-V-PMP-TRB-001</span>)
-        and from the network (an Ethernet instrument's address). Nothing is bound until you confirm it. Once it is,
-        the IOC that provides the channel <em>drives</em> that unit, in the graph and in the impact analysis.
+        <Tr text="Which physical unit each control channel acts on, proposed from the naming convention (zone, function code and number: <s>FI33TRB01</s> ↔ <s>FI33-V-PMP-TRB-001</s>) and from the network (an Ethernet instrument's address). Nothing is bound until you confirm it. Once it is, the IOC that provides the channel <i>drives</i> that unit, in the graph and in the impact analysis." tags={{ s: (c) => <span className="font-mono">{c}</span>, i: (c) => <em>{c}</em> }} />
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -57,28 +55,28 @@ export function ControlBindingsPage() {
           disabled={propose.isPending}
           className="rounded bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {propose.isPending ? "Looking…" : "Find matches"}
+          {propose.isPending ? tr("Looking…") : tr("Find matches")}
         </button>
         <button
           onClick={() => decide.mutate({ accept: true, min_confidence: 0.9 })}
           disabled={!confident || decide.isPending}
           className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
-          Confirm all ≥ 90% ({confident})
+          {tr("Confirm all ≥ 90% ({confident})", { confident })}
         </button>
         <button
           onClick={() => decide.mutate({ accept: true, claim_ids: [...selected] })}
           disabled={!selected.size || decide.isPending}
           className="rounded border border-emerald-300 px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
         >
-          Confirm selected ({selected.size})
+          {tr("Confirm selected ({n})", { n: selected.size })}
         </button>
         <button
           onClick={() => decide.mutate({ accept: false, claim_ids: [...selected] })}
           disabled={!selected.size || decide.isPending}
           className="rounded border border-red-200 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
         >
-          Reject selected
+          {tr("Reject selected")}
         </button>
       </div>
       {notice && (
@@ -93,12 +91,11 @@ export function ControlBindingsPage() {
       {report && (
         <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3 text-sm">
           <p>
-            <strong>{report.proposed}</strong> proposals: {report.by_tag} by name, {report.by_host} by network address
-            {report.already_bound ? `; ${report.already_bound} channels already act on something` : ""}.
+            {report.already_bound ? <Tr text={"<b/> proposals: {by_tag} by name, {by_host} by network address; {already_bound} channels already act on something."} values={{ by_tag: report.by_tag, by_host: report.by_host, already_bound: report.already_bound }} tags={{ b: () => <strong>{report.proposed}</strong> }} /> : <Tr text={"<b/> proposals: {by_tag} by name, {by_host} by network address."} values={{ by_tag: report.by_tag, by_host: report.by_host }} tags={{ b: () => <strong>{report.proposed}</strong> }} />}
           </p>
           {report.ambiguous.length > 0 && (
             <div className="mt-2">
-              <p className="text-xs font-medium uppercase text-amber-700">More than one candidate: decide by hand</p>
+              <p className="text-xs font-medium uppercase text-amber-700">{tr("More than one candidate: decide by hand")}</p>
               {report.ambiguous.map((a) => (
                 <p key={a.uid} className="text-xs text-slate-600">
                   <Link to={`/assets/${a.uid}`} className="font-mono text-indigo-600 hover:underline">
@@ -111,7 +108,7 @@ export function ControlBindingsPage() {
           )}
           {report.unmatched.length > 0 && (
             <p className="mt-2 text-xs text-slate-500">
-              No candidate: {report.unmatched.map((u) => u.device).join(", ")}
+              {tr("No candidate: {value}", { value: report.unmatched.map((u) => u.device).join(", ") })}
             </p>
           )}
         </div>
@@ -128,11 +125,11 @@ export function ControlBindingsPage() {
                   onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.claim_id)) : new Set())}
                 />
               </th>
-              <th className="px-3 py-2">Channel</th>
-              <th className="px-3 py-2">Relation</th>
-              <th className="px-3 py-2">Hardware</th>
-              <th className="px-3 py-2">Why</th>
-              <th className="px-3 py-2">Confidence</th>
+              <th className="px-3 py-2">{tr("Channel")}</th>
+              <th className="px-3 py-2">{tr("Relation")}</th>
+              <th className="px-3 py-2">{tr("Hardware")}</th>
+              <th className="px-3 py-2">{tr("Why")}</th>
+              <th className="px-3 py-2">{tr("Confidence")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -145,7 +142,7 @@ export function ControlBindingsPage() {
                   <Link to={`/assets/${p.subject.uid}`} className="font-mono text-xs text-indigo-600 hover:underline">
                     {p.subject.name}
                   </Link>
-                  <div className="text-[11px] text-slate-400">{p.subject.type}</div>
+                  <div className="text-[11px] text-slate-400">{builtIn(p.subject.type)}</div>
                 </td>
                 <td className="px-3 py-2 font-mono text-xs text-slate-600">{p.predicate}</td>
                 <td className="px-3 py-2">
@@ -154,7 +151,7 @@ export function ControlBindingsPage() {
                       <Link to={`/assets/${p.target.uid}`} className="font-mono text-xs text-indigo-600 hover:underline">
                         {p.target.name}
                       </Link>
-                      <div className="text-[11px] text-slate-400">{p.target.type}</div>
+                      <div className="text-[11px] text-slate-400">{builtIn(p.target.type)}</div>
                     </>
                   )}
                 </td>
@@ -167,7 +164,7 @@ export function ControlBindingsPage() {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-3 py-6 text-center text-slate-400">
-                  {proposals.isLoading ? "Loading…" : "No proposals waiting. Use “Find matches”."}
+                  {proposals.isLoading ? tr("Loading…") : tr("No proposals waiting. Use “Find matches”.")}
                 </td>
               </tr>
             )}

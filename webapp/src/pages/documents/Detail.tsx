@@ -37,6 +37,7 @@ import { SemanticRelated } from "../../components/SemanticRelated";
 import { ExportMenu } from "../../components/ExportMenu";
 import { FollowButton } from "../../components/FollowButton";
 import { useShowKeys } from "../../api/displayPrefs";
+import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
 
 const STATE_STYLES: Record<string, string> = {
   draft: "bg-slate-100 text-slate-600",
@@ -48,7 +49,7 @@ const STATE_STYLES: Record<string, string> = {
 };
 
 /** A revision's state as people say it ("in review"), not as it is stored ("in_review"). */
-const stateWord = (state: string) => state.replace(/_/g, " ");
+const stateWord = (state: string) => word(state);
 
 export function DocumentDetail() {
   const showKeys = useShowKeys();
@@ -186,22 +187,22 @@ export function DocumentDetail() {
     mutationFn: () =>
       documentsApi.updateRevision(uid!, viewed!.uid, { body_markdown: bodyMarkdown, steps, attributes }),
     onSuccess: invalidate,
-    onError: () => notify("Save failed."),
+    onError: () => notify(tr("Save failed."), "error"),
   });
   const submitMutation = useMutation({
     mutationFn: () => documentsApi.submitRevision(uid!, viewed!.uid),
     onSuccess: invalidate,
-    onError: () => notify("Submit failed."),
+    onError: () => notify(tr("Submit failed."), "error"),
   });
   const withdrawMutation = useMutation({
     mutationFn: () => documentsApi.withdrawRevision(uid!, viewed!.uid),
     onSuccess: invalidate,
-    onError: (e) => notify(`Could not withdraw review — ${errorText(e)}`),
+    onError: (e) => notify(tr("Could not withdraw review — {e}", { e: errorText(e) }), "error"),
   });
   const shareMutation = useMutation({
     mutationFn: (shared: boolean) => documentsApi.update(uid!, { is_global: shared }),
     onSuccess: invalidate,
-    onError: (e) => notify(`Could not change sharing — ${errorText(e)}`),
+    onError: (e) => notify(tr("Could not change sharing — {e}", { e: errorText(e) }), "error"),
   });
   const attachMutation = useMutation({
     mutationFn: (file: File) => documentsApi.uploadRevisionAttachment(uid!, viewed!.uid, file),
@@ -211,7 +212,7 @@ export function DocumentDetail() {
     mutationFn: () => documentsApi.approveRevision(uid!, viewed!.uid),
     onSuccess: invalidate,
     // The author of a revision cannot approve it (separation of duties).
-    onError: (e) => notify(`Approve failed — ${errorText(e)}`),
+    onError: (e) => notify(tr("Approve failed — {e}", { e: errorText(e) }), "error"),
   });
   const rejectMutation = useMutation({
     mutationFn: () => documentsApi.rejectRevision(uid!, viewed!.uid, rejectComment),
@@ -220,12 +221,12 @@ export function DocumentDetail() {
       setShowReject(false);
       setRejectComment("");
     },
-    onError: () => notify("Reject failed."),
+    onError: () => notify(tr("Reject failed."), "error"),
   });
   const publishMutation = useMutation({
     mutationFn: () => documentsApi.publishRevision(uid!, viewed!.uid),
     onSuccess: invalidate,
-    onError: () => notify("Publish failed — you may not have approval rights."),
+    onError: () => notify(tr("Publish failed — you may not have approval rights."), "error"),
   });
   const newRevisionMutation = useMutation({
     mutationFn: () =>
@@ -238,12 +239,12 @@ export function DocumentDetail() {
       invalidate();
       setViewedRevisionUid(rev!.uid);
     },
-    onError: () => notify("Could not start a new revision."),
+    onError: () => notify(tr("Could not start a new revision."), "error"),
   });
   const retireMutation = useMutation({
     mutationFn: (reason: string) => documentsApi.retire(uid!, reason),
     onSuccess: invalidate,
-    onError: (e) => notify(errorText(e)),
+    onError: (e) => notify(errorText(e), "error"),
   });
   const addRelationMutation = useMutation({
     mutationFn: (input: { to_type: "asset" | "issue" | "document"; to_uid: string }) =>
@@ -263,7 +264,7 @@ export function DocumentDetail() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["document-relations", uid] });
     },
-    onError: (e) => notify((e as ApiError).detail ?? "Could not add that link."),
+    onError: (e) => notify((e as ApiError).detail ?? tr("Could not add that link."), "error"),
   });
   const removeRelationMutation = useMutation({
     mutationFn: (relationId: number) => documentsApi.removeRelation(uid!, relationId),
@@ -276,13 +277,13 @@ export function DocumentDetail() {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
       queryClient.invalidateQueries({ queryKey: ["documents", uid] });
     },
-    onError: () => notify("Could not change the type."),
+    onError: () => notify(tr("Could not change the type."), "error"),
   });
   const deleteMutation = useMutation({
     mutationFn: () => documentsApi.delete(uid!),
     onSuccess: () => navigate("/documents"),
     // A released document under retention is refused with the date it is kept until.
-    onError: (e) => notify(errorText(e)),
+    onError: (e) => notify(errorText(e), "error"),
   });
 
   const sourceUrl = (viewed?.attributes?.argus_source_url as string | undefined) ?? null;
@@ -322,9 +323,9 @@ export function DocumentDetail() {
       .map((d) => ({ uid: d.uid, label: d.title, sub: d.code })),
   };
   const LINK_KINDS = [
-    { kind: "asset" as const, label: "Object", href: "/assets" },
-    { kind: "issue" as const, label: "Ticket", href: "/tickets" },
-    { kind: "document" as const, label: "Document", href: "/documents" },
+    { kind: "asset" as const, label: tr("Object"), href: "/assets" },
+    { kind: "issue" as const, label: tr("Ticket"), href: "/tickets" },
+    { kind: "document" as const, label: tr("Document"), href: "/documents" },
   ];
   const describeTarget = (toType: string, toUid: string) => {
     const kind = toType === "issue" ? "issue" : toType === "document" ? "document" : "asset";
@@ -341,7 +342,7 @@ export function DocumentDetail() {
       kindLabel: LINK_KINDS.find((k) => k.kind === kind)!.label,
     };
   };
-  if (document.isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (document.isLoading) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
   if (!document.data) return <DocumentElsewhere uid={uid!} current={workspaceId} />;
   const doc = document.data;
 
@@ -361,32 +362,32 @@ export function DocumentDetail() {
               onChange={(e) => retypeMutation.mutate(e.target.value || null)}
               disabled={retypeMutation.isPending}
               className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700"
-              title="Document type"
+              title={tr("Document type")}
             >
-              <option value="">No type</option>
+              <option value="">{tr("No type")}</option>
               {documentSchemas.map((s) => (
                 <option key={s.uid} value={s.uid}>
-                  {s.name}
+                  {builtIn(s.name)}
                 </option>
               ))}
             </select>
-            <span className="rounded bg-slate-100 px-2 py-0.5" title="Authority level">{authorityLabel(doc.authority_level)}</span>
-            <span className="rounded bg-slate-100 px-2 py-0.5" title="Confidentiality">{confidentialityLabel(doc.confidentiality)}</span>
+            <span className="rounded bg-slate-100 px-2 py-0.5" title={tr("Authority level")}>{authorityLabel(doc.authority_level)}</span>
+            <span className="rounded bg-slate-100 px-2 py-0.5" title={tr("Confidentiality")}>{confidentialityLabel(doc.confidentiality)}</span>
             {doc.is_global && (
               <span
                 className="rounded bg-sky-100 px-2 py-0.5 text-sky-800"
                 title={
                   doc.workspace_id === workspaceId
-                    ? "Shared with every workspace"
-                    : `Shared from ${doc.workspace_id} — editing belongs to that workspace`
+                    ? tr("Shared with every workspace")
+                    : tr("Shared from {workspace_id} — editing belongs to that workspace", { workspace_id: doc.workspace_id })
                 }
               >
-                {doc.workspace_id === workspaceId ? "shared" : `shared from ${doc.workspace_id}`}
+                {doc.workspace_id === workspaceId ? tr("shared") : tr("shared from {workspace_id}", { workspace_id: doc.workspace_id })}
               </span>
             )}
             {/* Where it came from only when that says something: every document typed here was "source: manual". */}
             {doc.source && doc.source !== "manual" && (
-              <span className="rounded bg-slate-100 px-2 py-0.5">Imported from {doc.source}</span>
+              <span className="rounded bg-slate-100 px-2 py-0.5">{tr("Imported from {source}", { source: doc.source })}</span>
             )}
             {sourceUrl && (
               <a
@@ -395,7 +396,7 @@ export function DocumentDetail() {
                 rel="noreferrer"
                 className="rounded bg-slate-100 px-2 py-0.5 text-indigo-600 hover:underline"
               >
-                original page ↗
+                {tr("original page ↗")}
               </a>
             )}
           </p>
@@ -403,8 +404,8 @@ export function DocumentDetail() {
             <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
               <input type="checkbox" checked={doc.is_global} disabled={doc.confidentiality === "riservato" || shareMutation.isPending}
                      onChange={(e) => shareMutation.mutate(e.target.checked)} />
-              Share with every workspace
-              {doc.confidentiality === "riservato" && <span>(unavailable for confidential documents)</span>}
+              {tr("Share with every workspace")}
+              {doc.confidentiality === "riservato" && <span>{tr("(unavailable for confidential documents)")}</span>}
             </label>
           )}
         </div>
@@ -414,12 +415,12 @@ export function DocumentDetail() {
           {doc.current_revision_uid && (
             <button
               onClick={async () => {
-                const reason = await askText("Reason for retiring this document?");
+                const reason = await askText(tr("Reason for retiring this document?"));
                 if (reason) retireMutation.mutate(reason);
               }}
               className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50"
             >
-              Retire
+              {tr("Retire")}
             </button>
           )}
           <TransferItemAction
@@ -429,13 +430,13 @@ export function DocumentDetail() {
           />
           <button
             onClick={async () => {
-              if (await ask(`Delete document "${doc.title}"? This cannot be undone.`)) {
+              if (await ask(tr("Delete document \"{title}\"? This cannot be undone.", { title: doc.title }), { danger: true })) {
                 deleteMutation.mutate();
               }
             }}
             className="rounded border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
           >
-            Delete
+            {tr("Delete")}
           </button>
         </div>
       </div>
@@ -455,8 +456,8 @@ export function DocumentDetail() {
               viewed?.uid === r.uid ? "ring-2 ring-slate-900" : ""
             } ${STATE_STYLES[r.state] ?? "bg-slate-100 text-slate-600"}`}
           >
-            rev {r.revision_number} · {stateWord(r.state)}
-            {r.uid === doc.current_revision_uid ? " · current" : ""}
+            {tr("rev {revision_number}", { revision_number: r.revision_number })}{" · "}{stateWord(r.state)}
+            {r.uid === doc.current_revision_uid ? " · " + tr("current") : ""}
           </button>
         ))}
         {!openRevision && doc.current_revision_uid && (
@@ -465,16 +466,16 @@ export function DocumentDetail() {
             disabled={newRevisionMutation.isPending}
             className="rounded border border-dashed border-slate-300 px-3 py-1 text-xs text-slate-500 hover:bg-slate-50"
           >
-            + New revision
+            {tr("+ New revision")}
           </button>
         )}
         {!openRevision && doc.current_revision_uid && (
           <Link
             to={`/documents/reshape?document=${encodeURIComponent(doc.uid)}${doc.document_type_uid ? `&document_type_uid=${encodeURIComponent(doc.document_type_uid)}` : ""}`}
             className="rounded border border-dashed border-slate-300 px-3 py-1 text-xs text-slate-500 hover:bg-slate-50"
-            title="A new draft revision rewritten from notes, an e-mail or a transcript"
+            title={tr("A new draft revision rewritten from notes, an e-mail or a transcript")}
           >
-            + Revision from raw text
+            {tr("+ Revision from raw text")}
           </Link>
         )}
       </div>
@@ -494,14 +495,14 @@ export function DocumentDetail() {
                     disabled={saveMutation.isPending}
                     className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50"
                   >
-                    Save
+                    {tr("Save")}
                   </button>
                   <button
                     onClick={() => submitMutation.mutate()}
                     disabled={submitMutation.isPending}
                     className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800"
                   >
-                    Submit for review
+                    {tr("Submit for review")}
                   </button>
                 </>
               )}
@@ -510,24 +511,24 @@ export function DocumentDetail() {
                   {profile.data?.user?.id === viewed.authored_by && (
                     <button onClick={() => withdrawMutation.mutate()} disabled={withdrawMutation.isPending}
                             className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
-                      Withdraw review to edit
+                      {tr("Withdraw review to edit")}
                     </button>
                   )}
                   <button
                     onClick={() => setShowReject((v) => !v)}
                     className="rounded border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
                   >
-                    Reject
+                    {tr("Reject")}
                   </button>
                   {/* Separation of duties: the server refuses the author; say so here instead of after the click. */}
                   <button
                     onClick={() => approveMutation.mutate()}
                     disabled={approveMutation.isPending || (!!viewed.authored_by && profile.data?.user?.id === viewed.authored_by)}
                     title={viewed.authored_by && profile.data?.user?.id === viewed.authored_by
-                      ? "You wrote this revision: another approver must approve it" : undefined}
+                      ? tr("You wrote this revision: another approver must approve it") : undefined}
                     className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Approve
+                    {tr("Approve")}
                   </button>
                 </>
               )}
@@ -537,7 +538,7 @@ export function DocumentDetail() {
                   disabled={publishMutation.isPending}
                   className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800"
                 >
-                  Publish
+                  {tr("Publish")}
                 </button>
               )}
             </div>
@@ -548,7 +549,7 @@ export function DocumentDetail() {
               <textarea
                 value={rejectComment}
                 onChange={(e) => setRejectComment(e.target.value)}
-                placeholder="Why is this being rejected? (required)"
+                placeholder={tr("Why is this being rejected? (required)")}
                 rows={2}
                 className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
               />
@@ -557,7 +558,7 @@ export function DocumentDetail() {
                 disabled={rejectMutation.isPending || !rejectComment.trim()}
                 className="rounded bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700 disabled:opacity-50"
               >
-                Confirm reject
+                {tr("Confirm reject")}
               </button>
             </div>
           )}
@@ -571,7 +572,7 @@ export function DocumentDetail() {
           {/* Summary: what the document is, apart from the body (never instead of it). */}
           {viewed.state === "draft" ? (
             <div className="mt-4">
-              <label className="block text-xs font-medium uppercase tracking-wide text-slate-400">Summary</label>
+              <label className="block text-xs font-medium uppercase tracking-wide text-slate-400">{tr("Summary")}</label>
               <textarea
                 value={String(attributes.argus_summary ?? "")}
                 onChange={(e) => setAttributes((prev) => {
@@ -582,7 +583,7 @@ export function DocumentDetail() {
                 })}
                 rows={2}
                 maxLength={1000}
-                placeholder="Two sentences on what the document is. Optional."
+                placeholder={tr("Two sentences on what the document is. Optional.")}
                 className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
               />
             </div>
@@ -596,7 +597,7 @@ export function DocumentDetail() {
           {/* Body */}
           <div className="mt-4">
             <label className="block text-xs font-medium uppercase tracking-wide text-slate-400">
-              Body
+              {tr("Body")}
             </label>
             {viewed.state === "draft" ? (
               <div className="mt-1">
@@ -604,7 +605,7 @@ export function DocumentDetail() {
                   value={bodyMarkdown}
                   onChange={setBodyMarkdown}
                   onUpload={uploadIntoBody}
-                  placeholder="Write the document in Markdown…"
+                  placeholder={tr("Write the document in Markdown…")}
                 />
                 <DocumentAssistant
                   title={doc.title}
@@ -636,7 +637,7 @@ export function DocumentDetail() {
           {/* Steps */}
           <div className="mt-4">
             <label className="block text-xs font-medium uppercase tracking-wide text-slate-400">
-              Steps
+              {tr("Steps")}
             </label>
             {viewed.state === "draft" ? (
               <div className="mt-1">
@@ -652,12 +653,12 @@ export function DocumentDetail() {
                     </span>
                     {s.checklist && (
                       <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
-                        checklist
+                        {tr("checklist")}
                       </span>
                     )}
                   </li>
                 ))}
-                {viewed.steps.length === 0 && <p className="text-slate-400">No steps.</p>}
+                {viewed.steps.length === 0 && <p className="text-slate-400">{tr("No steps.")}</p>}
               </ol>
             )}
           </div>
@@ -670,7 +671,7 @@ export function DocumentDetail() {
           {/* Links — the references a document carries. */}
           <div className="mt-4">
             <label className="block text-xs font-medium uppercase tracking-wide text-slate-400">
-              Links
+              {tr("Links")}
             </label>
             <div className="mt-1 space-y-1">
               {(relations.data ?? []).map((r) => {
@@ -684,7 +685,7 @@ export function DocumentDetail() {
                       <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-500">
                         {target.kindLabel}
                       </span>
-                      <span className="shrink-0 text-xs text-slate-400">{r.relation_type}</span>
+                      <span className="shrink-0 text-xs text-slate-400">{builtIn(r.relation_type)}</span>
                       {target.known ? (
                         <Link to={target.href} className="truncate text-slate-700 hover:underline">
                           {target.label}
@@ -703,14 +704,14 @@ export function DocumentDetail() {
                       onClick={() => removeRelationMutation.mutate(r.id)}
                       className="ml-3 shrink-0 text-xs text-red-500 hover:text-red-700"
                     >
-                      Remove
+                      {tr("Remove")}
                     </button>
                   </div>
                 );
               })}
               {(relations.data ?? []).length === 0 && (
                 <p className="text-sm text-slate-400">
-                  Not linked to anything yet.
+                  {tr("Not linked to anything yet.")}
                 </p>
               )}
             </div>
@@ -718,7 +719,7 @@ export function DocumentDetail() {
             <div className="mt-2 flex items-center gap-2">
               <select
                 value={linkKind}
-                aria-label="What to link"
+                aria-label={tr("What to link")}
                 onChange={(e) => setLinkKind(e.target.value as typeof linkKind)}
                 className="rounded border border-slate-300 px-2 py-1.5 text-sm"
               >
@@ -732,7 +733,7 @@ export function DocumentDetail() {
                 options={linkOptions[linkKind]}
                 excludeUid={uid}
                 onPick={(toUid) => addRelationMutation.mutate({ to_type: linkKind, to_uid: toUid })}
-                placeholder={`Search ${LINK_KINDS.find((k) => k.kind === linkKind)!.label.toLowerCase()}s…`}
+                placeholder={tr("Search {label}s…", { label: LINK_KINDS.find((k) => k.kind === linkKind)!.label.toLowerCase() })}
                 disabled={addRelationMutation.isPending}
               />
             </div>
@@ -742,11 +743,11 @@ export function DocumentDetail() {
           <div className="mt-4">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-medium uppercase tracking-wide text-slate-400">
-                Files
+                {tr("Files")}
               </label>
               {viewed.state === "draft" && (
                 <label className="cursor-pointer rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50">
-                  {attachMutation.isPending ? "Attaching…" : "+ Attach file to draft"}
+                  {attachMutation.isPending ? tr("Attaching…") : tr("+ Attach file to draft")}
                   <input type="file" className="hidden" disabled={attachMutation.isPending}
                          onChange={(e) => { const file = e.target.files?.[0]; e.target.value = "";
                                             if (file) attachMutation.mutate(file); }} />
@@ -755,7 +756,7 @@ export function DocumentDetail() {
               {galleryImages.length > 0 && (
                 <label className="flex items-center gap-1.5 text-xs text-slate-500">
                   <input type="checkbox" checked={showImages} onChange={(e) => setShowImages(e.target.checked)} />
-                  Show images ({galleryImages.length})
+                  {tr("Show images ({n})", { n: galleryImages.length })}
                 </label>
               )}
             </div>
@@ -778,18 +779,18 @@ export function DocumentDetail() {
                 >
                   <span className="truncate text-slate-700"><PdfFileName filename={a.filename} mimeType={a.mime_type} /></span>
                   <span className="ml-3 flex shrink-0 items-center gap-3 text-xs text-slate-400">
-                    {a.file_size != null && <span>{Math.ceil(a.file_size / 1024)} KB</span>}
+                    {a.file_size != null && <span>{tr("{Math} KB", { Math: Math.ceil(a.file_size / 1024) })}</span>}
                     {sheets.length > 0 && (
                       <button
                         type="button"
                         onClick={() => setViewingDrawing(a.uid)}
                         className="text-indigo-600 hover:underline"
                       >
-                        View{sheets.length > 1 ? ` (${sheets.length} sheets)` : ""}
+                        {trn(sheets.length, "View", "View ({n} sheets)")}
                       </button>
                     )}
                     {isDrawing(a.filename) && sheets.length === 0 && (
-                      <span title={a.backend_url ?? undefined}>no preview</span>
+                      <span title={a.backend_url ?? undefined}>{tr("no preview")}</span>
                     )}
                     <VerifyAttachment uid={a.uid} />
                     <button
@@ -797,7 +798,7 @@ export function DocumentDetail() {
                       onClick={() => downloadAttachment(a.uid, a.filename)}
                       className="text-slate-500 hover:text-slate-900 hover:underline"
                     >
-                      Download
+                      {tr("Download")}
                     </button>
                   </span>
                 </div>
@@ -806,8 +807,8 @@ export function DocumentDetail() {
               {visibleAttachments.length === 0 && (
                 <p className="text-sm text-slate-400">
                   {viewed.state === "draft"
-                    ? "None yet — drop a file into the editor above."
-                    : "None."}
+                    ? tr("None yet — drop a file into the editor above.")
+                    : tr("None.")}
                 </p>
               )}
             </div>
@@ -817,18 +818,18 @@ export function DocumentDetail() {
           {schema.data && attrDefs.length > 0 && (
             <div className="mt-4">
               <label className="block text-xs font-medium uppercase tracking-wide text-slate-400">
-                {schema.data.name} attributes
+                {tr("{name} attributes", { name: schema.data.name })}
               </label>
               {viewed.state === "draft" ? (
                 <div className="mt-2 space-y-3 rounded border border-slate-200 p-3">
                   {attrDefs.map((attr) => (
                     <div key={attr.id ?? attr.name}>
                       <label className="block text-xs font-medium text-slate-500">
-                        {attr.name}
+                        {builtIn(attr.name)}
                         {attr.required && <span className="text-red-500"> *</span>}
                         {inherited.has(attr.key ?? attr.name) && (
                           <span className="ml-1 text-[10px] uppercase tracking-wide text-slate-400">
-                            inherited
+                            {tr("inherited")}
                           </span>
                         )}
                       </label>
@@ -851,10 +852,10 @@ export function DocumentDetail() {
                   {attrDefs.filter((a) => showEmpty || !empty(viewed.attributes[a.key ?? a.name])).map((attr) => (
                     <div key={attr.id ?? attr.name} className="flex justify-between gap-4">
                       <dt className="text-slate-500">
-                        {attr.name}
+                        {builtIn(attr.name)}
                         {inherited.has(attr.key ?? attr.name) && (
                           <span className="ml-1 text-[10px] uppercase tracking-wide text-slate-400">
-                            inherited
+                            {tr("inherited")}
                           </span>
                         )}
                       </dt>
@@ -872,11 +873,11 @@ export function DocumentDetail() {
                   const filled = attrDefs.filter((a) => !empty(viewed.attributes[a.key ?? a.name]));
                   return (
                     <>
-                      {filled.length === 0 && <p className="mt-2 text-sm text-slate-400">No field filled in.</p>}
+                      {filled.length === 0 && <p className="mt-2 text-sm text-slate-400">{tr("No field filled in.")}</p>}
                       {filled.length < attrDefs.length && (
                         <button type="button" onClick={() => setShowEmpty((v) => !v)}
                                 className="mt-2 text-xs text-indigo-600 hover:text-indigo-800">
-                          {showEmpty ? "Hide the empty fields" : `Show ${attrDefs.length - filled.length} empty fields`}
+                          {showEmpty ? tr("Hide the empty fields") : tr("Show {n} empty fields", { n: attrDefs.length - filled.length })}
                         </button>
                       )}
                     </>
@@ -888,20 +889,20 @@ export function DocumentDetail() {
           )}
 
           <p className="mt-4 text-xs text-slate-400">
-            {viewed.published_at && `Published ${new Date(viewed.published_at).toLocaleString()}`}
+            {viewed.published_at && tr("Published {value}", { value: new Date(viewed.published_at).toLocaleString(locale()) })}
             {!viewed.published_at &&
               viewed.submitted_at &&
-              `Submitted ${new Date(viewed.submitted_at).toLocaleString()}`}
-            {!viewed.published_at && !viewed.submitted_at && `Created ${new Date(viewed.created_at).toLocaleString()}`}
+              tr("Submitted {value}", { value: new Date(viewed.submitted_at).toLocaleString(locale()) })}
+            {!viewed.published_at && !viewed.submitted_at && tr("Created {value}", { value: new Date(viewed.created_at).toLocaleString(locale()) })}
           </p>
         </div>
       )}
 
-      {!viewed && <p className="mt-4 text-sm text-slate-400">No revisions.</p>}
+      {!viewed && <p className="mt-4 text-sm text-slate-400">{tr("No revisions.")}</p>}
 
       {/* After the document: what is near it in meaning is read once the document has been. */}
       <section className="mt-6 rounded-lg border border-slate-200 bg-white">
-        <h2 className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900">Related by meaning</h2>
+        <h2 className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900">{tr("Related by meaning")}</h2>
         <div className="px-4 py-3"><SemanticRelated kind="document" uid={doc.uid} /></div>
       </section>
 
@@ -917,7 +918,7 @@ export function DocumentDetail() {
 
       <p className="mt-4">
         <Link to="/documents" className="text-sm text-slate-500 hover:underline">
-          &larr; All documents
+          {tr("← All documents")}
         </Link>
       </p>
     </div>
@@ -943,17 +944,15 @@ export function MadeFromRawText({ documentUid, revisionUid, state, body = "" }:
   const open = (body.match(OPEN_MARKERS) ?? []).length;
   return (
     <div className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs text-indigo-900">
-      Reworked from raw text ({g.source.kind}) with template <b>{g.template.id}</b> v{g.template.version}
-      {" "}({g.template.scope}){g.model ? `, model ${g.model}` : ""}, on {new Date(g.created_at).toLocaleString()}.
-      {g.dates.document_date && <> Document date {g.dates.document_date}{g.dates.document_date_basis ? ` (${g.dates.document_date_basis}${g.dates.document_date_confirmed ? ", confirmed" : ""})` : ""}.</>}
-      {" "}The original text is among this revision's files.
+      {g.model ? <Tr text={"Reworked from raw text ({kind}) with template <b/> v{version} ({scope}), model {model}, on {value}."} values={{ kind: word(g.source.kind), version: g.template.version, scope: word(g.template.scope), model: g.model, value: new Date(g.created_at).toLocaleString(locale()) }} tags={{ b: () => <b>{word(g.template.id)}</b> }} /> : <Tr text={"Reworked from raw text ({kind}) with template <b/> v{version} ({scope}), on {value}."} values={{ kind: word(g.source.kind), version: g.template.version, scope: word(g.template.scope), value: new Date(g.created_at).toLocaleString(locale()) }} tags={{ b: () => <b>{word(g.template.id)}</b> }} />}
+      {g.dates.document_date && <>{" "}{tr("Document date {document_date}", { document_date: g.dates.document_date })}{g.dates.document_date_basis ? " " + (g.dates.document_date_confirmed ? tr("({document_date_basis}, confirmed)", { document_date_basis: g.dates.document_date_basis }) : `(${g.dates.document_date_basis})`) : ""}.</>}
+      {" "}{tr("The original text is among this revision's files.")}
       {unpublished && OPERATIONAL.some((t) => g.template.id.startsWith(t.toLowerCase().replace(/ /g, "-"))) && (
-        <span className="mt-1 block font-medium text-amber-800">Not usable as an operational instruction until validated and published.</span>
+        <span className="mt-1 block font-medium text-amber-800">{tr("Not usable as an operational instruction until validated and published.")}</span>
       )}
       {unpublished && open > 0 && (
         <span className="mt-1 block font-medium text-amber-800" data-testid="open-markers">
-          {open} {open === 1 ? "place still says" : "places still say"} [da confermare] or [da verificare]: fill them in
-          or remove them before the revision is approved.
+          {trn(open, "{n} place still says [da confermare] or [da verificare]: fill them in or remove them before the revision is approved.", "{n} places still say [da confermare] or [da verificare]: fill them in or remove them before the revision is approved.")}
         </span>
       )}
     </div>
@@ -970,16 +969,16 @@ function withWorkspace(workspaceId: string): string {
 /** A link opened in a workspace that does not hold the document: the reader's workspace that does, to open it there. */
 function DocumentElsewhere({ uid, current }: { uid: string; current?: string | null }) {
   const where = useQuery({ queryKey: ["document-workspace", uid], queryFn: () => documentsApi.workspace(uid), retry: false });
-  if (where.isLoading) return <p className="text-sm text-slate-500">Looking for the document in your workspaces…</p>;
+  if (where.isLoading) return <p className="text-sm text-slate-500">{tr("Looking for the document in your workspaces…")}</p>;
   if (!where.data || where.data.workspace_id === current) {
-    return <p className="text-sm text-red-600">Document not found, or you may not read it.</p>;
+    return <p className="text-sm text-red-600">{tr("Document not found, or you may not read it.")}</p>;
   }
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950" data-testid="document-elsewhere">
-      <p>This document is in <b>{where.data.name}</b>, not in the workspace you are in now.</p>
+      <p><Tr text="This document is in <b/>, not in the workspace you are in now." tags={{ b: () => <b>{where.data.name}</b> }} /></p>
       <a href={withWorkspace(where.data.workspace_id)}
          className="mt-2 inline-block rounded bg-slate-900 px-3 py-1.5 font-medium text-white">
-        Open it in {where.data.name}
+        {tr("Open it in {name}", { name: where.data.name })}
       </a>
     </div>
   );

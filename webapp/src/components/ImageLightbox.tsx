@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthenticatedImage, useAttachmentUrl } from "./AuthenticatedImage";
+import { tr } from "../i18n";
 
 const MIN = 0.05, MAX = 16, STEP = 1.25;
 
@@ -75,18 +76,18 @@ export function ImageLightbox({ uid, alt, onClose }: { uid: string; alt: string;
 
   const button = "rounded bg-white/90 px-2.5 py-1 text-sm text-slate-800 hover:bg-white disabled:opacity-40";
   return (
-    <div role="dialog" aria-label={alt || "Image"} className="fixed inset-0 z-50 flex flex-col bg-slate-900/90">
+    <div role="dialog" aria-label={alt || tr("Image")} className="fixed inset-0 z-50 flex flex-col bg-slate-900/90">
       <div className="flex flex-wrap items-center gap-1.5 p-2">
         <span className="mr-auto truncate px-1 text-sm text-white">{alt}</span>
-        <button type="button" className={button} onClick={() => zoom(1 / STEP)} disabled={!size} aria-label="Zoom out">−</button>
-        <span className="w-14 text-center text-sm tabular-nums text-white" aria-label="Zoom">{Math.round(view.scale * 100)}%</span>
-        <button type="button" className={button} onClick={() => zoom(STEP)} disabled={!size} aria-label="Zoom in">+</button>
-        <button type="button" className={button} onClick={fit} disabled={!size}>Fit to window</button>
+        <button type="button" className={button} onClick={() => zoom(1 / STEP)} disabled={!size} aria-label={tr("Zoom out")}>−</button>
+        <span className="w-14 text-center text-sm tabular-nums text-white" aria-label={tr("Zoom")}>{Math.round(view.scale * 100)}%</span>
+        <button type="button" className={button} onClick={() => zoom(STEP)} disabled={!size} aria-label={tr("Zoom in")}>+</button>
+        <button type="button" className={button} onClick={fit} disabled={!size}>{tr("Fit to window")}</button>
         <button type="button" className={button} onClick={actual} disabled={!size}>100%</button>
         <button type="button" className={button} disabled={!src} onClick={() => src && window.open(src, "_blank", "noopener")}>
-          Open original
+          {tr("Open original")}
         </button>
-        <button type="button" className={button} onClick={onClose}>Close</button>
+        <button type="button" className={button} onClick={onClose}>{tr("Close")}</button>
       </div>
       <div
         ref={box}
@@ -105,8 +106,8 @@ export function ImageLightbox({ uid, alt, onClose }: { uid: string; alt: string;
           zoom(2, e.clientX - r.left, e.clientY - r.top);
         }}
       >
-        {failed && <p className="p-4 text-sm text-red-200">The image could not be loaded.</p>}
-        {!src && !failed && <p className="p-4 text-sm text-slate-300">Loading…</p>}
+        {failed && <p className="p-4 text-sm text-red-200">{tr("The image could not be loaded.")}</p>}
+        {!src && !failed && <p className="p-4 text-sm text-slate-300">{tr("Loading…")}</p>}
         {src && (
           <img
             src={src}
@@ -122,7 +123,7 @@ export function ImageLightbox({ uid, alt, onClose }: { uid: string; alt: string;
       </div>
       {size && (
         <p className="px-3 pb-2 text-xs text-slate-300">
-          {size.w} × {size.h} px, the original · drag to move · wheel or + − to zoom · 0 fits, 1 is 100%
+          {tr("{w} × {h} px, the original", { w: size.w, h: size.h })}{" · "}{tr("drag to move")}{" · "}{tr("wheel or + − to zoom")}{" · "}{tr("0 fits, 1 is 100%")}
         </p>
       )}
     </div>

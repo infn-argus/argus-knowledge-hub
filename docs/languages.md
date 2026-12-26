@@ -1,9 +1,9 @@
 # Languages of the interface
 
-The web app is in English, Italian, French, German, Spanish (of Spain) and Simplified Chinese. This is a trial:
-the menu, the home page (cockpit) and the asset page are in every language. Italian goes first with the rest: it also has
-signing in, making a workspace, adding and listing assets, the checklist beside the asset form, the names of the
-built-in types and fields, and the guide's first page. Everything else is still in English.
+The web app is in English, Italian, French, German, Spanish (of Spain) and Simplified Chinese. This is a trial. Italian
+has every page of the web app, what the server answers, the notifications, the names and descriptions of the built-in types
+and packages, and the document templates; the assistant is told the reader's language. The other languages have the menu, the home page (cockpit) and the
+asset pages; the rest is still in English. The phone app, the emails and most of the guide are in English for everyone.
 
 A person chooses the language on the sign-in page, or under **My account → Language**. It is kept with the account (`users.language`,
 `PUT /v1/me/language`) and in the browser, so the first page is already in it. Changing it loads the page again.
@@ -50,12 +50,13 @@ Run these in `webapp/`:
 | Command | What it does |
 |---|---|
 | `node scripts/i18n.mjs wrap src/pages/X.tsx` | puts `tr()` around the plain texts and lists the ones to do by hand |
+| `node scripts/i18n.mjs texts src/pages/X.tsx` | the same, and the sentences kept in variables and constants: look at what it changed |
 | `node scripts/i18n.mjs missing` | the texts each language lacks |
 | `npx vitest run src/__tests__/i18n.test.tsx` | the check below; for the server, `tests/test_language.py` |
 
-Add a finished page to `FINISHED` in `scripts/i18n.mjs`, or to `EVERYWHERE` when all the languages have it. A language in
+Every page is checked (the few files left as they are: `AS_IS` in `scripts/i18n.mjs`). Add a page to `EVERYWHERE` when all the languages have it. A language in
 `COMPLETE` (Italian) must have every text; the others need those of `EVERYWHERE`. The check fails when a text is missing in a language, a
-translation is left over, a `{value}` or an element is lost, a finished page has a plain text, or a destructive
+translation is left over, a `{value}` or an element is lost, a page has a plain text, or a destructive
 question does not say so.
 
 A new language needs its file in `webapp/src/i18n/`, an entry in `LANGUAGES`, `LOCALE` and `FILES`, and its code in

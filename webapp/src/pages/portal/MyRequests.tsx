@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { portalApi, portalError } from "../../api/client";
 import { PortalFrame, PortalMessage, StatusLozenge, when } from "./PortalFrame";
+import { Tr, tr } from "../../i18n";
 
 /** /support/:siteId/requests — the person's own requests at this site, newest activity first. */
 export function MyRequests() {
@@ -18,39 +19,39 @@ export function MyRequests() {
 
   return (
     <PortalFrame siteId={siteId} siteName={cat.data?.site.name} emergency={cat.data?.emergency}
-                 crumbs={[{ to: `/support/${siteId}`, label: "Help centre" }, { label: "My requests" }]}>
+                 crumbs={[{ to: `/support/${siteId}`, label: tr("Help centre") }, { label: tr("My requests") }]}>
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="mr-auto text-2xl font-semibold text-slate-900">My requests</h1>
+        <h1 className="mr-auto text-2xl font-semibold text-slate-900">{tr("My requests")}</h1>
         <label className="text-sm">
-          <span className="sr-only">Search my requests</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search"
+          <span className="sr-only">{tr("Search my requests")}</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search")}
                  className="w-48 rounded-md border border-slate-300 px-3 py-1.5 text-sm" />
         </label>
         <label className="text-sm">
-          <span className="sr-only">Show</span>
+          <span className="sr-only">{tr("Show")}</span>
           <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}
                   className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm">
-            <option value="open">Open requests</option>
-            <option value="done">Resolved</option>
-            <option value="all">All</option>
+            <option value="open">{tr("Open requests")}</option>
+            <option value="done">{tr("Resolved")}</option>
+            <option value="all">{tr("All")}</option>
           </select>
         </label>
       </div>
       {mine.error && <div className="mt-4"><PortalMessage tone="error">{portalError(mine.error)}</PortalMessage></div>}
-      {mine.isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+      {mine.isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
       {mine.data && rows.length === 0 && (
         <div className="mt-4"><PortalMessage>
-          {mine.data.length === 0 ? <>You have not sent a request here yet. <Link className="font-medium text-indigo-700 underline"
-            to={`/support/${siteId}`}>Find the right service</Link></> : "No request matches."}
+          {mine.data.length === 0 ? <><Tr text="You have not sent a request here yet. <a>Find the right service</a>" tags={{ a: (c) => <Link className="font-medium text-indigo-700 underline"
+            to={`/support/${siteId}`}>{c}</Link> }} /></> : tr("No request matches.")}
         </PortalMessage></div>
       )}
       {rows.length > 0 && (
         <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
           <table className="w-full text-sm">
-            <caption className="sr-only">My requests</caption>
+            <caption className="sr-only">{tr("My requests")}</caption>
             <thead className="hidden bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 sm:table-header-group">
-              <tr><th className="px-4 py-2">Reference</th><th className="px-4 py-2">Summary</th>
-                <th className="px-4 py-2">Service</th><th className="px-4 py-2">Status</th><th className="px-4 py-2">Updated</th></tr>
+              <tr><th className="px-4 py-2">{tr("Reference")}</th><th className="px-4 py-2">{tr("Summary")}</th>
+                <th className="px-4 py-2">{tr("Service")}</th><th className="px-4 py-2">{tr("Status")}</th><th className="px-4 py-2">{tr("Updated")}</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
@@ -60,7 +61,7 @@ export function MyRequests() {
                     <Link to={`/support/${siteId}/requests/${r.uid}`} className="font-medium text-indigo-700 hover:underline">
                       {r.title}
                     </Link>
-                    {r.unread && <span className="ml-2 rounded bg-indigo-600 px-1.5 text-[10px] font-semibold uppercase text-white">New reply</span>}
+                    {r.unread && <span className="ml-2 rounded bg-indigo-600 px-1.5 text-[10px] font-semibold uppercase text-white">{tr("New reply")}</span>}
                   </td>
                   <td className="block px-4 text-slate-600 sm:table-cell sm:py-3">{r.service_name}</td>
                   <td className="block px-4 sm:table-cell sm:py-3"><StatusLozenge status={r.status} /></td>
@@ -100,14 +101,13 @@ export function RequestDetail() {
   const r = req.data;
   return (
     <PortalFrame siteId={siteId} siteName={cat.data?.site.name} emergency={cat.data?.emergency}
-                 crumbs={[{ to: `/support/${siteId}`, label: "Help centre" },
-                   { to: `/support/${siteId}/requests`, label: "My requests" }, { label: r?.key ?? "Request" }]}>
-      {req.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+                 crumbs={[{ to: `/support/${siteId}`, label: tr("Help centre") },
+                   { to: `/support/${siteId}/requests`, label: tr("My requests") }, { label: r?.key ?? tr("Request") }]}>
+      {req.isLoading && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
       {req.error && <PortalMessage tone="error">{portalError(req.error)}</PortalMessage>}
       {r && (
         <>
-          {sent && <div className="mb-4"><PortalMessage tone="ok">Your request was sent to {r.service_name}
-            {r.key ? <> as <b>{r.key}</b></> : null}. You will be told here, and by e-mail, when the team replies.</PortalMessage></div>}
+          {sent && <div className="mb-4"><PortalMessage tone="ok">{r.key ? <Tr text={"Your request was sent to {service_name} as <b/>. You will be told here, and by e-mail, when the team replies."} values={{ service_name: r.service_name }} tags={{ b: () => <b>{r.key}</b> }} /> : tr("Your request was sent to {service_name}. You will be told here, and by e-mail, when the team replies.", { service_name: r.service_name })}</PortalMessage></div>}
           <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
             <section className="space-y-4">
               <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -125,12 +125,12 @@ export function RequestDetail() {
               </div>
               {r.status.category === "done" && (
                 <PortalMessage tone="ok">
-                  <b>Resolved{r.resolution ? `: ${r.resolution}` : ""}</b>{r.resolved_at ? ` · ${when(r.resolved_at)}` : ""}.
-                  {r.can_reopen ? " Not solved? Reopen it below." : " Not solved? Add a reply and the team will see it."}
+                  <b>{tr("Resolved")}{r.resolution ? `: ${r.resolution}` : ""}</b>{r.resolved_at ? ` · ${when(r.resolved_at)}` : ""}.
+                  {r.can_reopen ? " " + tr("Not solved? Reopen it below.") : " " + tr("Not solved? Add a reply and the team will see it.")}
                 </PortalMessage>
               )}
               <div className="rounded-lg border border-slate-200 bg-white p-5">
-                <h2 className="text-sm font-semibold text-slate-700">Activity</h2>
+                <h2 className="text-sm font-semibold text-slate-700">{tr("Activity")}</h2>
                 <ol className="mt-3 space-y-4">
                   {r.conversation.map((c) => (
                     <li key={c.uid} className="flex gap-3">
@@ -144,23 +144,23 @@ export function RequestDetail() {
                       </div>
                     </li>
                   ))}
-                  {r.conversation.length === 0 && <li className="text-sm text-slate-400">No replies yet.</li>}
+                  {r.conversation.length === 0 && <li className="text-sm text-slate-400">{tr("No replies yet.")}</li>}
                 </ol>
                 {r.can_reply && (
                   <form className="mt-4 border-t border-slate-100 pt-4" onSubmit={(e) => { e.preventDefault(); if (body.trim()) reply.mutate(); }}>
-                    <label htmlFor="reply" className="text-sm font-medium text-slate-700">Add a reply</label>
+                    <label htmlFor="reply" className="text-sm font-medium text-slate-700">{tr("Add a reply")}</label>
                     <textarea id="reply" rows={3} value={body} onChange={(e) => setBody(e.target.value)}
                               className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
                     {error && <div className="mt-2"><PortalMessage tone="error">{error}</PortalMessage></div>}
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button type="submit" disabled={!body.trim() || reply.isPending}
                               className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
-                        {reply.isPending ? "Sending…" : "Send reply"}
+                        {reply.isPending ? tr("Sending…") : tr("Send reply")}
                       </button>
                       {r.can_reopen && (
                         <button type="button" onClick={() => reopen.mutate()} disabled={reopen.isPending}
                                 className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50">
-                          Reopen request
+                          {tr("Reopen request")}
                         </button>
                       )}
                     </div>
@@ -172,27 +172,27 @@ export function RequestDetail() {
               <div className="rounded-lg border border-slate-200 bg-white p-4">
                 <StatusLozenge status={r.status} />
                 <dl className="mt-3 space-y-2">
-                  <div><dt className="text-xs text-slate-500">Service</dt><dd>{r.service_name}</dd></div>
-                  <div><dt className="text-xs text-slate-500">Request type</dt><dd>{r.request_type_name}</dd></div>
-                  {r.origin_name && <div><dt className="text-xs text-slate-500">Reported from</dt><dd>{r.origin_name}</dd></div>}
-                  <div><dt className="text-xs text-slate-500">Sent</dt><dd>{when(r.created_at)}</dd></div>
+                  <div><dt className="text-xs text-slate-500">{tr("Service")}</dt><dd>{r.service_name}</dd></div>
+                  <div><dt className="text-xs text-slate-500">{tr("Request type")}</dt><dd>{r.request_type_name}</dd></div>
+                  {r.origin_name && <div><dt className="text-xs text-slate-500">{tr("Reported from")}</dt><dd>{r.origin_name}</dd></div>}
+                  <div><dt className="text-xs text-slate-500">{tr("Sent")}</dt><dd>{when(r.created_at)}</dd></div>
                 </dl>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Files</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{tr("Files")}</p>
                 <ul className="mt-2 space-y-1">
                   {r.attachments.map((a) => (
                     <li key={a.uid}>
                       <button className="text-left text-indigo-700 hover:underline"
                               onClick={() => portalApi.downloadFile(siteId, uid, a.uid, a.filename)}><PdfFileName filename={a.filename} /></button>
-                      <span className="block text-xs text-slate-400">{a.mine ? "You" : "Support team"} · {when(a.created_at)}</span>
+                      <span className="block text-xs text-slate-400">{a.mine ? tr("You") : tr("Support team")}{" · "}{when(a.created_at)}</span>
                     </li>
                   ))}
-                  {r.attachments.length === 0 && <li className="text-slate-400">None.</li>}
+                  {r.attachments.length === 0 && <li className="text-slate-400">{tr("None.")}</li>}
                 </ul>
                 {r.can_reply && (
                   <label className="mt-3 inline-block cursor-pointer text-xs text-indigo-700 hover:underline">
-                    {upload.isPending ? "Uploading…" : "+ Add a file"}
+                    {upload.isPending ? tr("Uploading…") : tr("+ Add a file")}
                     <input type="file" className="sr-only"
                            onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
                   </label>

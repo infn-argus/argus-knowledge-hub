@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { racksApi } from "../api/client";
 import { RackElevation } from "./RackElevation";
-import { Tr, tr } from "../i18n";
+import { Tr, tr, word } from "../i18n";
 
 function SectionCard({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -41,13 +41,13 @@ export function RackCard({ uid, type }: { uid: string; type: string }) {
   }
   const w = where.data;
   if (!w) return null;
-  const span = w.shelf_uid ? "on a shelf" : w.kind === "zero_u" || w.start_u == null ? "0U"
+  const span = w.shelf_uid ? tr("on a shelf") : w.kind === "zero_u" || w.start_u == null ? "0U"
     : w.height_u <= 1 ? `U${w.start_u}` : `U${w.start_u}–U${w.start_u + w.height_u - 1}`;
   return (
     <SectionCard title={tr("In a rack")}>
       <p className="text-sm text-slate-700">
         <Link to={`/racks/${w.rack.uid}`} className="font-medium text-indigo-600 hover:underline">{w.rack.name}</Link>
-        {" · "}{span} · {w.face}
+        {" · "}{span} · {word(w.face)}
       </p>
     </SectionCard>
   );

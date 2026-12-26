@@ -77,17 +77,24 @@ export function tr(text: string, values?: Values): string {
   return fill(typeof t === "string" ? t : text, values);
 }
 
-export function trn(n: number, one: string, other: string, values?: Values): string {
+/** The text for this many, its values still to be filled in. */
+function many(n: number, one: string, other: string): string {
   const t = Object.prototype.hasOwnProperty.call(texts, other) ? texts[other] : undefined;
-  const all = { n: n.toLocaleString(locale()), ...values };
-  if (t === undefined) return fill(n === 1 ? one : other, all);
-  if (typeof t === "string") return fill(t, all);
-  return fill(new Intl.PluralRules(LOCALE[current]).select(n) === "one" ? t.one ?? t.other : t.other, all);
+  if (t === undefined) return n === 1 ? one : other;
+  if (typeof t === "string") return t;
+  return new Intl.PluralRules(LOCALE[current]).select(n) === "one" ? t.one ?? t.other : t.other;
 }
 
-/** A sentence with elements in it: `<b>…</b>` in the text is given to `tags.b`, `<x/>` to `tags.x` with nothing. */
-export function Tr({ text, values, tags }: { text: string; values?: Values; tags: Record<string, (children: ReactNode) => ReactNode> }) {
-  return <>{pieces(tr(text), values, tags)}</>;
+export function trn(n: number, one: string, other: string, values?: Values): string {
+  return fill(many(n, one, other), { n: n.toLocaleString(locale()), ...values });
+}
+
+/** A sentence with elements in it (`n` and `one` as in trn): `<b>…</b>` in the text is given to `tags.b`, `<x/>` to `tags.x` with nothing. */
+export function Tr({ text, one, n, values, tags }: {
+  text: string; one?: string; n?: number; values?: Values; tags: Record<string, (children: ReactNode) => ReactNode>;
+}) {
+  if (n === undefined || one === undefined) return <>{pieces(tr(text), values, tags)}</>;
+  return <>{pieces(many(n, one, text), { n: n.toLocaleString(locale()), ...values }, tags)}</>;
 }
 
 function pieces(text: string, values: Values | undefined, tags: Record<string, (children: ReactNode) => ReactNode>): ReactNode[] {
@@ -118,11 +125,17 @@ export function word(value: string): string {
  *  a unit or a note in brackets is translated without it: "Pumping speed (l/s)". One a workspace made stays as it is. */
 export function builtIn(name: string): string {
   const has = (k: string) => Object.prototype.hasOwnProperty.call(names, k);
-  if (has(name)) return names[name];
+  const line = name.replace(/\s+/g, " ").trim();   // a description may be written over several lines
+  if (has(line)) return names[line];
   const m = name.match(/^(.+?)( \(.+\))$/);
   if (m && has(m[1])) return names[m[1]] + m[2];
   const plain = name.replace(/-/g, " ");
   return has(plain) ? names[plain] : name;
+}
+
+/** A type with the types it is under: "Item › Asset › Pump". */
+export function builtInPath(path: string): string {
+  return path.split(" › ").map(builtIn).join(" › ");
 }
 
 /** The name of a role ARGUS ships. "Reporter" is also a field of a ticket, with another translation. */

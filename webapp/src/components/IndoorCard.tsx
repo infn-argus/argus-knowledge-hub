@@ -14,7 +14,7 @@ import { LAYER_COLOUR, drawn, initialLayers } from "../pages/map/PlanLayersPage"
 import { FullPage, FullPageActions, useFullPage } from "./FullPage";
 import { PlanDrawer } from "./PlanDrawer";
 import { useMapHome } from "../lib/mapHome";
-import { builtIn, tr, Tr, trn } from "../i18n";
+import { builtIn, tr, Tr, trn, word } from "../i18n";
 
 /** A plan or map's height: modest on the page, the screen's in a full-page window. */
 function useTall(inline: string): string {
@@ -464,7 +464,7 @@ function FloorsAndPlans({ placeUid, levels, plans, contents, editable, onChanged
           {plans.map((pl) => (
             <li key={pl.uid} className="text-xs">
               <span className="font-medium">{pl.name}</span>
-              <span className="text-slate-500"> · {levelName(pl.level) || tr("the whole place")} · {pl.source_kind}
+              <span className="text-slate-500"> · {levelName(pl.level) || tr("the whole place")} · {word(pl.source_kind ?? "")}
                 {pl.corners ? tr(" · placed on the map (±{m} m)", { m: (pl.residual_m ?? 0).toFixed(2) }) : tr(" · not on the map")}</span>
               <button type="button" onClick={() => setOpen(open === pl.uid ? null : pl.uid)} className="ml-2 text-indigo-700 underline">
                 {open === pl.uid ? tr("hide") : tr("show")}</button>

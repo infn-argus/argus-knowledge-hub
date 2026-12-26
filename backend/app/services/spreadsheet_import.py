@@ -44,6 +44,7 @@ from typing import Any, Optional
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.i18n import built_in, language, tr
 from app.models.asset import Asset
 from app.models.schema import Schema
 
@@ -108,7 +109,7 @@ def _cell(v):
 
 def read_table(filename: str, content: bytes, sheet: Optional[str] = None) -> Table:
     if not content:
-        raise SpreadsheetError("The file is empty.")
+        raise SpreadsheetError(tr("The file is empty."))
     if len(content) > MAX_BYTES:
         raise SpreadsheetError(f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.")
     digest = hashlib.sha256(content).hexdigest()
@@ -116,12 +117,12 @@ def read_table(filename: str, content: bytes, sheet: Optional[str] = None) -> Ta
     if lower.endswith((".xlsx", ".xlsm")) or content[:2] == b"PK":
         table = _read_xlsx(filename, content, sheet)
     elif lower.endswith(".xls"):
-        raise SpreadsheetError("An .xls file (Excel 97–2003) cannot be read: save it as .xlsx or .csv.")
+        raise SpreadsheetError(tr("An .xls file (Excel 97–2003) cannot be read: save it as .xlsx or .csv."))
     else:
         table = _read_csv(filename, content)
     table.digest = digest
     if not table.columns:
-        raise SpreadsheetError("No column names found: the first non-empty row should name the columns.")
+        raise SpreadsheetError(tr("No column names found: the first non-empty row should name the columns."))
     if len(table.columns) > MAX_COLUMNS:
         raise SpreadsheetError(f"The sheet has {len(table.columns)} columns; at most {MAX_COLUMNS} are read.")
     if len(table.rows) > MAX_ROWS:
@@ -385,7 +386,8 @@ SYNONYMS: dict[str, set[str]] = {
 
 def _forms(attr: dict) -> set[str]:
     key = norm(attr["key"])
-    forms = {key, norm(attr.get("name") or ""), key.removeprefix("argus_")}
+    name = attr.get("name") or ""
+    forms = {key, norm(name), norm(built_in(name)), key.removeprefix("argus_")}
     return {f for f in forms if f}
 
 
@@ -412,6 +414,17 @@ def _words(text: str) -> set[str]:
     return out
 
 
+def _stems(text: str) -> set[str]:
+    """The words of an Italian (or Spanish) name without what the plural changes: pompe, pompa -> pomp;
+    ioniche, ionica -> ionic."""
+    out = set()
+    for w in norm(text).split("_"):
+        if len(w) > 2:
+            stem = re.sub(r"[aeio]+$", "", w[:-1] if w.endswith("s") and len(w) > 3 else w) or w
+            out.add(re.sub(r"(?<=[cg])h$", "", stem))
+    return out
+
+
 def rank_types(db: Session, workspace_id: str, table: Table, prof: list[dict], limit: int = 6) -> list[dict]:
     """Existing concrete types, by how many columns match properties of their own — not the defaults every
     type inherits, which every sheet of equipment matches — and how close their name is to the sheet's."""
@@ -430,6 +443,9 @@ def rank_types(db: Session, workspace_id: str, table: Table, prof: list[dict], l
         for alias in (s.metadata_json or {}).get("aliases") or []:
             names |= _words(alias)
         overlap = len(title & names) / max(1, len(names)) if names else 0.0
+        if (said := _stems(built_in(s.name))) and language() != "en":
+            # The sheet named as the type is called in the person's language: "Pompe ioniche" for Pompa ionica.
+            overlap = max(overlap, len(_stems(table.title) & said) / len(said))
         score = round(0.55 * coverage + 0.45 * overlap, 3)
         if score >= 0.15:
             out.append({"uid": s.uid, "name": s.name, "path": path_of(db, s), "score": score,
@@ -464,7 +480,7 @@ def propose_columns(prof: list[dict], props: list[dict]) -> list[dict]:
             out.append({"column": p["column"], "target": hit[0], "source": "rule", "confidence": hit[1]})
         elif p["filled"] == 0:
             out.append({"column": p["column"], "target": DROP, "source": "rule", "confidence": 0.9,
-                        "reason": "the column is empty"})
+                        "reason": tr("the column is empty")})
         else:
             out.append({"column": p["column"], "target": NEW, "new": _new_property(p["column"], p),
                         "source": "rule", "confidence": 0.5})
@@ -473,7 +489,7 @@ def propose_columns(prof: list[dict], props: list[dict]) -> list[dict]:
         # The record's name: the first column of distinct short text, else the key's.
         for c, p in zip(out, prof):
             if c["target"] in (NEW, DROP) and p["kind"] in ("string",) and p["unique"]:
-                c.update(target=NAME, source="rule", confidence=0.6, reason="distinct text in every row")
+                c.update(target=NAME, source="rule", confidence=0.6, reason=tr("distinct text in every row"))
                 c.pop("new", None)
                 break
     return out
@@ -535,7 +551,7 @@ def ai_propose(db: Session, workspace_id: str, actor: str, table: Table, prof: l
     from app.services.llm import LLMError, complete
     ep, profile_id, why = _ai_endpoint(db, workspace_id)
     if ep is None:
-        return {"used": False, "reason": f"Proposals come from the rules alone: {why}."}
+        return {"used": False, "reason": tr("Proposals come from the rules alone: {why}.", why=why)}
     lines = [f"Spreadsheet: {table.title} ({len(table.rows)} rows)"]
     for p in prof:
         lines.append(f'- column "{p["column"]}": {p["kind"]}, {p["filled"]} filled, {p["distinct"]} distinct, '
@@ -587,9 +603,10 @@ def ai_propose(db: Session, workspace_id: str, actor: str, table: Table, prof: l
                      latency_ms=int((time.monotonic() - started) * 1000)))
     db.flush()
     if error:
-        return {"used": False, "reason": f"The AI did not answer ({error}); proposals come from the rules."}
+        return {"used": False, "reason": tr("The AI did not answer ({error}); proposals come from the rules.",
+                                              error=error)}
     if not isinstance(data, dict):
-        return {"used": False, "reason": "The AI's answer could not be read; proposals come from the rules."}
+        return {"used": False, "reason": tr("The AI's answer could not be read; proposals come from the rules.")}
     return {"used": True, "model": ep.model, "data": data}
 
 
@@ -662,7 +679,7 @@ def target_schema(db: Session, workspace_id: str, target: dict) -> tuple[Optiona
     if target.get("mode") == "existing":
         s = db.get(Schema, target.get("schema_uid") or "")
         if s is None or s.applies_to != "objects" or (s.workspace_id != workspace_id and not s.is_global):
-            raise SpreadsheetError("That type is not one of this workspace's object types.")
+            raise SpreadsheetError(tr("That type is not one of this workspace's object types."))
         if s.is_concrete is False:
             raise SpreadsheetError(f"{s.name} is a branch of the type tree, not a type records can have; "
                                    "choose a type under it or create one.")
@@ -670,7 +687,7 @@ def target_schema(db: Session, workspace_id: str, target: dict) -> tuple[Optiona
     parent = db.get(Schema, target["parent_uid"]) if target.get("parent_uid") else default_parent(db, workspace_id)
     if parent is not None and (parent.applies_to != "objects" or
                                (parent.workspace_id != workspace_id and not parent.is_global)):
-        raise SpreadsheetError("A new type can only go under one of this workspace's object types.")
+        raise SpreadsheetError(tr("A new type can only go under one of this workspace's object types."))
     return None, parent
 
 
@@ -678,17 +695,18 @@ def analyse(db: Session, workspace_id: str, actor: str, table: Table, target: Op
             use_ai: bool = True) -> dict:
     prof = profile(table)
     candidates = rank_types(db, workspace_id, table, prof)
-    ai: dict = {"used": False, "reason": "Not asked."} if not use_ai else {}
+    ai: dict = {"used": False, "reason": tr("Not asked.")} if not use_ai else {}
     chosen = dict(target) if target else None
     # A type named as the sheet is (Chiller for "Chillers") is what the rows are; otherwise one whose own
     # properties most columns match.
     named = next((c for c in candidates if c["name_match"]), None)
     if chosen is None and named is not None:
         chosen = {"mode": "existing", "schema_uid": named["uid"], "source": "rule",
-                  "confidence": max(named["score"], 0.6), "reason": f"the sheet is named as the type {named['name']}"}
+                  "confidence": max(named["score"], 0.6),
+                  "reason": tr("the sheet is named as the type {type}", type=built_in(named["name"]))}
     elif chosen is None and candidates and candidates[0]["score"] >= 0.5:
         chosen = {"mode": "existing", "schema_uid": candidates[0]["uid"], "source": "rule",
-                  "confidence": candidates[0]["score"], "reason": "most columns match its properties"}
+                  "confidence": candidates[0]["score"], "reason": tr("most columns match its properties")}
     data = None
     if use_ai:
         fixed_props = None
@@ -712,7 +730,7 @@ def analyse(db: Session, workspace_id: str, actor: str, table: Table, target: Op
     if chosen is None:
         parent = default_parent(db, workspace_id)
         chosen = {"mode": "new", "name": _type_name(table.title), "parent_uid": parent.uid if parent else None,
-                  "source": "rule", "confidence": 0.5, "reason": "no existing type has these columns"}
+                  "source": "rule", "confidence": 0.5, "reason": tr("no existing type has these columns")}
     existing, parent = target_schema(db, workspace_id, chosen)
     props = properties(db, existing or parent)
     columns = propose_columns(prof, props)
@@ -753,7 +771,7 @@ def option_for(attr: dict, value) -> Optional[str]:
     v = norm(value)
     options = attr.get("options") or []
     for o in options:
-        if v in (norm(o.get("value")), norm(o.get("id"))):
+        if v in (norm(o.get("value")), norm(o.get("id")), norm(built_in(str(o.get("value") or "")))):
             return o.get("value")
     meant = VALUE_SYNONYMS.get(v)
     if meant:
@@ -850,12 +868,12 @@ def _check_plan(db: Session, workspace_id: str, plan: dict, table: Table, grants
     properties). A column may not go to a field of a restricted class the person importing cannot see."""
     target = plan.get("target") or {}
     if target.get("mode") not in ("existing", "new"):
-        raise SpreadsheetError("Say whether the rows become records of an existing type or of a new one.")
+        raise SpreadsheetError(tr("Say whether the rows become records of an existing type or of a new one."))
     existing, parent = target_schema(db, workspace_id, target)
     if target["mode"] == "new":
         name = str(target.get("name") or "").strip()
         if not name:
-            raise SpreadsheetError("Give the new type a name.")
+            raise SpreadsheetError(tr("Give the new type a name."))
         if any(s.name.lower() == name.lower() for s in object_types(db, workspace_id)):
             raise SpreadsheetError(f"A type named {name!r} already exists here: import into it, or choose "
                                    "another name.")
@@ -900,7 +918,7 @@ def _check_plan(db: Session, workspace_id: str, plan: dict, table: Table, grants
             raise SpreadsheetError(f"Columns {other!r} and {col!r} both go to {t!r}.")
         targets[col] = t
     if NAME not in targets.values():
-        raise SpreadsheetError("Choose the column that holds each record's name.")
+        raise SpreadsheetError(tr("Choose the column that holds each record's name."))
     return existing, parent, props, targets, new_props
 
 
@@ -971,35 +989,39 @@ def convert(attr: dict, raw, resolver: _Resolver) -> tuple[Any, Optional[str]]:
     if kind == "integer":
         n = _number(raw)
         if n is None or not float(n).is_integer():
-            return None, f"{name}: {raw!r} is not a whole number"
+            return None, tr("{name}: {value} is not a whole number", name=built_in(name), value=repr(raw))
         return int(n), None
     if kind == "float":
         n = _number(raw)
-        return (n, None) if n is not None else (None, f"{name}: {raw!r} is not a number")
+        return (n, None) if n is not None else (None, tr("{name}: {value} is not a number",
+                                                         name=built_in(name), value=repr(raw)))
     if kind == "boolean":
         b = _bool(raw)
-        return (b, None) if b is not None else (None, f"{name}: {raw!r} is not yes or no")
+        return (b, None) if b is not None else (None, tr("{name}: {value} is not yes or no",
+                                                         name=built_in(name), value=repr(raw)))
     if kind in ("date", "datetime"):
         w = _when(raw)
         if w is None:
-            return None, f"{name}: {raw!r} is not a date"
+            return None, tr("{name}: {value} is not a date", name=built_in(name), value=repr(raw))
         return (w[0][:10] if kind == "date" else w[0]), None
     if kind == "enumeration":
         text = _text(raw).strip().lower()
         for o in attr.get("options") or []:
             if text in (str(o.get("value", "")).lower(), str(o.get("id", "")).lower()):
                 return o.get("value"), None
-        return None, f"{name}: {raw!r} is not one of its choices"
+        return None, tr("{name}: {value} is not one of its choices", name=built_in(name), value=repr(raw))
     if kind == "reference":
         uid = resolver.record(attr, _text(raw).strip())
-        return (uid, None) if uid else (None, f"{name}: no single {attr.get('referenceType') or 'record'} "
-                                              f"is called {raw!r}")
+        return (uid, None) if uid else (None, tr("{name}: no single {type} is called {value}", name=built_in(name),
+                                              type=built_in(attr.get("referenceType") or "record"), value=repr(raw)))
     if kind == "user":
         uid = resolver.user(_text(raw).strip())
-        return (uid, None) if uid else (None, f"{name}: no single person is {raw!r}")
+        return (uid, None) if uid else (None, tr("{name}: no single person is {value}",
+                                                 name=built_in(name), value=repr(raw)))
     if kind == "group":
         uid = resolver.group(_text(raw).strip())
-        return (uid, None) if uid else (None, f"{name}: no single group is called {raw!r}")
+        return (uid, None) if uid else (None, tr("{name}: no single group is called {value}",
+                                                 name=built_in(name), value=repr(raw)))
     return _text(raw), None
 
 
@@ -1027,7 +1049,7 @@ def _row_values(row: dict, targets: dict, props_by_key: dict, resolver: _Resolve
             elif v is not None:
                 attrs[t] = v
     if not name:
-        problems.insert(0, "the name is empty")
+        problems.insert(0, tr("the name is empty"))
     return name, key, attrs, problems
 
 
@@ -1098,16 +1120,16 @@ def plan_rows(db: Session, workspace_id: str, table: Table, plan: dict, *, may_u
                 found.setdefault(key, same)
         if key:
             if key in seen_keys:
-                problems.append(f"the key {key} appears on an earlier row too")
+                problems.append(tr("the key {key} appears on an earlier row too", key=key))
             seen_keys.add(key)
             rec = found.get(key)
             if rec is not None:
                 if existing is None or rec.schema_uid != existing.uid or rec.workspace_id != workspace_id:
-                    problems.append(f"the key {key} belongs to a record of another type or workspace")
+                    problems.append(tr("the key {key} belongs to a record of another type or workspace", key=key))
                 elif not update:
-                    problems.append(f"a record with the key {key} exists (updating is off)")
+                    problems.append(tr("a record with the key {key} exists (updating is off)", key=key))
                 elif not may_update:
-                    problems.append(f"a record with the key {key} exists, and you may not modify records")
+                    problems.append(tr("a record with the key {key} exists, and you may not modify records", key=key))
                 else:
                     action, uid = "update", rec.uid
         if not problems:
@@ -1242,7 +1264,7 @@ def run_job(job_uid: str, workspace_id: str, actor: str, filename: str, content:
                                 job=job)
             job.counts = {k: v for k, v in result.items() if k != "errors"} | {"type": schema.name,
                                                                                "type_uid": schema.uid}
-            job.warnings = [f"Row {e['row']}" + (f" ({e['key']})" if e.get("key") else "") + ": "
+            job.warnings = [tr("Row {row}", row=e["row"]) + (f" ({e['key']})" if e.get("key") else "") + ": "
                             + "; ".join(e["problems"]) for e in result["errors"]]
             job.status = "succeeded"
             job.progress = f"{len(table.rows)} rows"

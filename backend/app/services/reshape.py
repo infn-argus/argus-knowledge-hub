@@ -33,6 +33,7 @@ from typing import Optional
 
 import requests
 
+from app.i18n import tr
 from app.services import doc_templates as dt
 from app.services.ai_suggestions import CODE_FENCE, THINK_BLOCK
 from app.services.llm import COMPLETION_TIMEOUT_SECONDS, Endpoint, LLMError, LLMOvertime, complete_structured
@@ -376,8 +377,8 @@ class _Checker:
         if status == "present" and not found:
             status = "inferred"
             self.issues.append({"kind": "unsupported", "where": where,
-                                "message": "the assistant said this is in the source, but its quote is not there: "
-                                           "check it", "lines": cited})
+                                "message": tr("the assistant said this is in the source, but its quote is not there: "
+                                              "check it"), "lines": cited})
         if status != "absent":
             self.cited.update(cited)
         return {"status": status, "evidence": cited, "quote": quote if found else None}
@@ -393,9 +394,9 @@ def validate(t: dt.Template, data: dict, source: str) -> tuple[dict, dict]:
     fields_in = data.get("fields") if isinstance(data.get("fields"), dict) else {}
     sections_in = data.get("sections") if isinstance(data.get("sections"), dict) else {}
     for k in sorted(set(fields_in) - {f.key for f in t.fields}):
-        check.issues.append({"kind": "dropped", "where": f"field {k}", "message": "not a field of this template"})
+        check.issues.append({"kind": "dropped", "where": f"field {k}", "message": tr("not a field of this template")})
     for k in sorted(set(sections_in) - {s.key for s in t.sections}):
-        check.issues.append({"kind": "dropped", "where": f"section {k}", "message": "not a section of this template"})
+        check.issues.append({"kind": "dropped", "where": f"section {k}", "message": tr("not a section of this template")})
 
     fields = {}
     for f in t.fields:
@@ -413,7 +414,8 @@ def validate(t: dt.Template, data: dict, source: str) -> tuple[dict, dict]:
                 match = next((o for o in f.options if _norm(o) == _norm(str(value))), None)
                 if match is None:
                     check.issues.append({"kind": "invalid", "where": f"field {f.label}",
-                                         "message": f"{str(value)[:80]!r} is not one of {', '.join(f.options)}"})
+                                         "message": tr("{value} is not one of {choices}", value=repr(str(value)[:80]),
+                                                       choices=", ".join(f.options))})
                     ev = {"status": "absent", "evidence": [], "quote": None}
                 value = match
             else:
@@ -477,6 +479,13 @@ def _iso(d) -> Optional[str]:
     return d.isoformat() if d else None
 
 
+def _no_date(where: str, written: str, how: str) -> str:
+    if how == "no_reference":
+        return tr("{where}: “{written}” cannot be turned into a date without a reliable original date",
+                  where=where, written=written)
+    return tr("{where}: “{written}” cannot be turned into a date (too vague)", where=where, written=written)
+
+
 def settle_dates(t: dt.Template, extraction: dict, source: str, meta: SourceMeta, inserted_at: datetime) -> dict:
     """The four dates and how each was set, with what to confirm or check. Changes the template's date fields
     in `extraction` where a relative date was resolved or could not be."""
@@ -487,23 +496,25 @@ def settle_dates(t: dt.Template, extraction: dict, source: str, meta: SourceMeta
     # The original's own date: its metadata first, an e-mail's Date header next, the text's own last.
     source_date, basis = None, None
     if meta.original_date:
-        source_date, basis = parse_date(meta.original_date), "metadata"
+        source_date, basis = parse_date(meta.original_date), tr("metadata")
     if source_date is None and "date" in headers:
-        source_date, basis = parse_date(headers["date"]["value"]), f"e-mail header (L{headers['date']['line']})"
+        source_date, basis = parse_date(headers["date"]["value"]), tr(
+            "e-mail header (L{line})", line=headers["date"]["line"])
     if source_date is None and isinstance(raw.get("source_date"), dict):
         cand = raw["source_date"]
         q = _norm(str(cand.get("quote") or ""))
         if q and q in _norm(source):
-            source_date, basis = parse_date(str(cand.get("value") or "")), "stated in the text"
+            source_date, basis = parse_date(str(cand.get("value") or "")), tr("stated in the text")
     reliable = source_date
     reference_year = (source_date or inserted_at.date()).year
     if reliable is None and meta.text_is_current:
-        reliable, basis = inserted_at.date(), "the text is current (as you said)"
+        reliable, basis = inserted_at.date(), tr("the text is current (as you said)")
 
     for c in weekday_conflicts(source, reference_year):
         issues.append({"kind": "date_conflict", "lines": [c["line"]],
-                       "message": f"L{c['line']}: written as {c['weekday_written']} but {c['date']} is a "
-                                  f"{c['weekday_of_date']} — left as written, check which is right"})
+                       "message": tr("L{line}: written as {written} but {date} is a {right} — left as written, "
+                                     "check which is right", line=c["line"], written=c["weekday_written"],
+                                     date=c["date"], right=c["weekday_of_date"])})
 
     # Date fields of the template: an ISO date stays; a relative one is resolved against the reliable date;
     # anything else is cleared and reported.
@@ -521,14 +532,12 @@ def settle_dates(t: dt.Template, extraction: dict, source: str, meta: SourceMeta
             if how == "resolved":
                 v.update(value=d.isoformat(), status="inferred")
                 issues.append({"kind": "date_resolved", "where": f.label, "lines": v.get("evidence") or [],
-                               "message": f"{f.label}: “{written}” read as {d.isoformat()} from the original date "
-                                          f"{_iso(reliable)} ({basis})"})
+                               "message": tr("{where}: “{written}” read as {date} from the original date {reference} ({basis})", where=f.label,
+                                  written=written, date=d.isoformat(), reference=_iso(reliable), basis=basis)})
             else:
                 v.update(value=None, status="absent")
                 issues.append({"kind": "date_unresolved", "where": f.label, "lines": v.get("evidence") or [],
-                               "message": f"{f.label}: “{written}” cannot be turned into a date "
-                                          + ("without a reliable original date" if how == "no_reference"
-                                             else "(too vague)")})
+                               "message": _no_date(f.label, written, how)})
         else:
             v["value"] = d.isoformat()
         if event_date is None and v.get("value"):
@@ -546,11 +555,12 @@ def settle_dates(t: dt.Template, extraction: dict, source: str, meta: SourceMeta
                     item["cells"][c] = f"{d.isoformat()} ({written})"
                     item["status"] = "inferred"
                     issues.append({"kind": "date_resolved", "where": s.title, "lines": item.get("evidence") or [],
-                                   "message": f"{s.title}: “{written}” read as {d.isoformat()} from the original "
-                                              f"date {_iso(reliable)} ({basis})"})
+                                   "message": tr("{where}: “{written}” read as {date} from the original date {reference} ({basis})", where=s.title,
+                                      written=written, date=d.isoformat(), reference=_iso(reliable), basis=basis)})
                 elif how == "no_reference":
                     issues.append({"kind": "date_unresolved", "where": s.title, "lines": item.get("evidence") or [],
-                                   "message": f"{s.title}: “{written}” left as written: no reliable original date"})
+                                   "message": tr("{where}: “{written}” left as written: no reliable original date",
+                                                 where=s.title, written=written)})
     if event_date is None and isinstance(raw.get("event_date"), dict) and raw["event_date"].get("value"):
         written = str(raw["event_date"]["value"])
         event_date = parse_date(written, reference_year)
@@ -558,26 +568,25 @@ def settle_dates(t: dt.Template, extraction: dict, source: str, meta: SourceMeta
             event_date, how = resolve_relative(written, reliable)
             if how != "resolved":
                 issues.append({"kind": "date_unresolved", "where": "event date",
-                               "message": f"the event date “{written}” cannot be turned into a date "
-                                          + ("without a reliable original date" if how == "no_reference"
-                                             else "(too vague)")})
+                               "message": _no_date(tr("the event date"), written, how)})
     for r in relative_mentions(source):
         if reliable is None and resolve_relative(r["expression"], None)[1] == "no_reference":
             issues.append({"kind": "relative_date", "lines": [r["line"]],
-                           "message": f"L{r['line']}: “{r['expression']}” depends on when the text was written, "
-                                      "which is not known: give the original date to resolve it"})
+                           "message": tr("L{line}: “{expression}” depends on when the text was written, which is not known: "
+                                         "give the original date to resolve it", line=r["line"],
+                                         expression=r["expression"])})
 
     needs_confirmation = False
     if event_date:
-        document_date, doc_basis = event_date, "the date of the event"
+        document_date, doc_basis = event_date, tr("the date of the event")
     elif source_date:
-        document_date, doc_basis = source_date, f"the original's date ({basis})"
+        document_date, doc_basis = source_date, tr("the original's date ({basis})", basis=basis)
     elif meta.text_is_current:
-        document_date, doc_basis, needs_confirmation = inserted_at.date(), "the date of entry: confirm it", True
+        document_date, doc_basis, needs_confirmation = inserted_at.date(), tr("the date of entry: confirm it"), True
     else:
         document_date, doc_basis = None, None
-        issues.append({"kind": "date_missing", "message": "no date for the document: the source gives none. Give the "
-                                                          "original date, or say the text is current"})
+        issues.append({"kind": "date_missing", "message": tr("no date for the document: the source gives none. Give the "
+                                                          "original date, or say the text is current")})
     return {"inserted_at": inserted_at.isoformat(), "source_date": _iso(source_date), "source_date_basis": basis
             if source_date else None, "event_date": _iso(event_date), "document_date": _iso(document_date),
             "document_date_basis": doc_basis, "document_date_needs_confirmation": needs_confirmation,
@@ -589,21 +598,20 @@ def settle_dates(t: dt.Template, extraction: dict, source: str, meta: SourceMeta
 def notices(t: dt.Template, extraction: dict) -> dict:
     c = dt.common()
     original = (extraction["fields"].get("original") or {}).get("value") or t.missing_marker
-    return {"operational": c["operational_notice"] if t.document_type in c["operational_types"] else None,
-            "reference": c["reference_notice"].replace("{original}", str(original))
+    it = "_it" if t.language == "it" and t.words else ""
+    return {"operational": c["operational_notice" + it] if t.document_type in c["operational_types"] else None,
+            "reference": c["reference_notice" + it].replace("{original}", str(original))
             if t.document_type in c["reference_types"] else None}
 
 
 def without_draft_notice(body: Optional[str]) -> Optional[str]:
     """The body as published: the draft notice a rework puts on top ("NOT usable … until it has been validated and
     published") is true until publishing and false after it, so publishing takes it off. Nothing else changes."""
-    notice = dt.common().get("operational_notice")
-    if not body or not notice:
-        return body
-    line = f"> {notice}"
-    if not body.startswith(line):
-        return body
-    return body[len(line):].lstrip("\n")
+    for notice in (dt.common().get("operational_notice"), dt.common().get("operational_notice_it")):
+        line = f"> {notice}"
+        if body and notice and body.startswith(line):
+            return body[len(line):].lstrip("\n")
+    return body
 
 
 # ---------------------------------------------------------------- the pictures of the source (a log's plots)
@@ -711,12 +719,13 @@ def preview(endpoint: Endpoint, t: dt.Template, source: str, meta: SourceMeta, *
     figures = figures_in(source)
     source = for_model((source or "").replace("\r\n", "\n"))
     if not source.strip():
-        raise ReshapeError("There is no text to rework.")
+        raise ReshapeError(tr("There is no text to rework."))
     if len(source) > MAX_SOURCE_CHARS:
         raise ReshapeError(f"The text is longer than {MAX_SOURCE_CHARS:,} characters: split it.", 413)
     if meta.kind not in SOURCE_KINDS:
         raise ReshapeError(f"Unknown kind of source {meta.kind!r}")
     now = now or datetime.now(timezone.utc)
+    t = dt.in_language(t, dt.language_of(source))
     data = extracted if extracted is not None else extract(endpoint, t, source, meta, document_types)
     extraction, findings = validate(t, data, source)
     dates = settle_dates(t, extraction, source, meta, now)
@@ -727,7 +736,8 @@ def preview(endpoint: Endpoint, t: dt.Template, source: str, meta: SourceMeta, *
     hostile = addressed_to_assistant(source)
     issues = findings["issues"] + dates.pop("issues") + [
         {"kind": "addressed_to_assistant", "lines": [h["line"]],
-         "message": f"L{h['line']} reads like an instruction to an assistant; it was treated as text: {h['text']}"}
+         "message": tr("L{line} reads like an instruction to an assistant; it was treated as text: {text}",
+                       line=h["line"], text=h["text"])}
         for h in hostile]
     return {"title": final_title, "markdown": markdown, "extraction": extraction, "dates": dates,
             "missing": findings["missing"], "ambiguities": findings["ambiguities"], "issues": issues,

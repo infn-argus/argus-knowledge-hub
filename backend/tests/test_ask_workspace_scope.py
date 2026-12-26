@@ -14,6 +14,7 @@ import types
 import unittest
 from unittest.mock import patch
 
+from app.i18n import tr
 from app.services.ask_scope import explicit_scope, scoped_arguments, validate_scope
 
 SERVICES = Path(__file__).resolve().parents[1] / 'app/services'
@@ -24,6 +25,7 @@ def functions(filename, names, env):
     nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name in names]
     module = ast.Module(body=[ast.ImportFrom(module='__future__', names=[ast.alias(name='annotations')], level=0), *nodes], type_ignores=[])
     ast.fix_missing_locations(module)
+    env.setdefault('tr', tr)
     exec(compile(module, str(SERVICES / filename), 'exec'), env)
     return env
 

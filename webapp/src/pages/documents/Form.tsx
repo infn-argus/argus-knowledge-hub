@@ -11,6 +11,7 @@ import { DocumentAssistant } from "../../components/DocumentAssistant";
 import { MarkdownEditor } from "../../components/MarkdownEditor";
 import { StepsEditor } from "../../components/StepsEditor";
 import { AuthorityLevel, Confidentiality, DocumentStep } from "../../api/types";
+import { Tr, builtIn, tr } from "../../i18n";
 
 export function DocumentForm() {
   const navigate = useNavigate();
@@ -80,7 +81,7 @@ export function DocumentForm() {
   const ensureCreated = async (): Promise<string> => {
     if (createdUid) return createdUid;
     if (!title.trim()) {
-      throw new Error("Give the document a title before attaching files.");
+      throw new Error(tr("Give the document a title before attaching files."));
     }
     const created = await documentsApi.create({
       uid: documentUid,
@@ -154,13 +155,13 @@ export function DocumentForm() {
       return created;
     },
     onSuccess: async (doc) => {
-      if (doc) notify("Document saved as a draft.", "info");
+      if (doc) notify(tr("Document saved as a draft."), "info");
       if (doc && sourceFile && attachSource) {
         // The document is already saved; tell the author if the original needs to be attached from its page.
         try {
           await documentsApi.uploadRevisionAttachment(doc.uid, `${doc.uid}-r1`, sourceFile);
         } catch (e) {
-          notify(`The draft was saved, but its original file was not attached: ${e instanceof Error ? e.message : String(e)}. Add it on the document page.`);
+          notify(e instanceof Error ? tr("The draft was saved, but its original file was not attached: {message}. Add it on the document page.", { message: e.message }) : tr("The draft was saved, but its original file was not attached: {e}. Add it on the document page.", { e: String(e) }), "error");
         }
       }
       if (assisted && doc) {
@@ -182,13 +183,12 @@ export function DocumentForm() {
 
   return (
     <div className="max-w-7xl">
-      <h1 className="text-2xl font-semibold text-slate-900">New document</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">{tr("New document")}</h1>
       {(navigationParent || navigationFolder) && <p className="mt-2 rounded border border-indigo-100 bg-indigo-50 p-3 text-sm text-indigo-800">
-        {navigationParent ? "This document will be added under the parent page selected in the document browser." : "This document will be added to the folder selected in the document browser."}
+        {navigationParent ? tr("This document will be added under the parent page selected in the document browser.") : tr("This document will be added to the folder selected in the document browser.")}
       </p>}
       <p className="mt-1 text-sm text-slate-500">
-        Paste the document's text or add its file, then rework it with the type&apos;s template or keep it as it is;
-        the file is attached to the document. The checklist catches duplicates and anything that must not be stored.
+        {tr("Paste the document's text or add its file, then rework it with the type's template or keep it as it is; the file is attached to the document. The checklist catches duplicates and anything that must not be stored.")}
       </p>
       <div className="mt-2 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
 
@@ -204,11 +204,11 @@ export function DocumentForm() {
         <fieldset disabled={saving} className="space-y-5 disabled:opacity-60">
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700">Code</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Code")}</label>
             <input
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder={assignedCode ?? "Assigned automatically"}
+              placeholder={assignedCode ?? tr("Assigned automatically")}
               // Once the document exists this is its identity, so it stops
               // being editable here.
               disabled={!!createdUid}
@@ -216,12 +216,12 @@ export function DocumentForm() {
             />
             <p className="mt-1 text-xs text-slate-500">
               {assignedCode
-                ? `Assigned ${assignedCode}.`
-                : "Leave blank and one is assigned from the type. Type your own if the document already has a number."}
+                ? tr("Assigned {assignedCode}.", { assignedCode })
+                : tr("Leave blank and one is assigned from the type. Type your own if the document already has a number.")}
             </p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700">Type</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Type")}</label>
             <select
               value={documentTypeUid}
               onChange={(e) => {
@@ -230,10 +230,10 @@ export function DocumentForm() {
               }}
               className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
             >
-              <option value="">None</option>
+              <option value="">{tr("None")}</option>
               {documentSchemas.map((s) => (
                 <option key={s.uid} value={s.uid}>
-                  {s.name}
+                  {builtIn(s.name)}
                 </option>
               ))}
             </select>
@@ -241,7 +241,7 @@ export function DocumentForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Title</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Title")}</label>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -252,27 +252,27 @@ export function DocumentForm() {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700">Authority level</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Authority level")}</label>
             <select
               value={authorityLevel}
               onChange={(e) => setAuthorityLevel(e.target.value as AuthorityLevel)}
               className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
             >
-              <option value="ufficiale">Official</option>
-              <option value="informativo">Informative</option>
-              <option value="bozza_interna">Internal draft</option>
+              <option value="ufficiale">{tr("Official")}</option>
+              <option value="informativo">{tr("Informative")}</option>
+              <option value="bozza_interna">{tr("Internal draft")}</option>
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700">Confidentiality</label>
+            <label className="block text-sm font-medium text-slate-700">{tr("Confidentiality")}</label>
             <select
               value={confidentiality}
               onChange={(e) => setConfidentiality(e.target.value as Confidentiality)}
               className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
             >
-              <option value="pubblico">Public</option>
-              <option value="interno">Internal</option>
-              <option value="riservato">Confidential</option>
+              <option value="pubblico">{tr("Public")}</option>
+              <option value="interno">{tr("Internal")}</option>
+              <option value="riservato">{tr("Confidential")}</option>
             </select>
           </div>
         </div>
@@ -286,23 +286,23 @@ export function DocumentForm() {
             className="mt-0.5"
           />
           <span>
-            Share with every workspace
+            {tr("Share with every workspace")}
             <span className="block text-xs text-slate-500">
               {confidentiality === "riservato"
-                ? "Not available for a riservato document — confidential and readable everywhere cannot both be true."
-                : "For documentation other teams need too (a policy, a shared procedure). Other workspaces can read it; editing stays here."}
+                ? tr("Not available for a riservato document — confidential and readable everywhere cannot both be true.")
+                : tr("For documentation other teams need too (a policy, a shared procedure). Other workspaces can read it; editing stays here.")}
             </span>
           </span>
         </label>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Summary</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Summary")}</label>
           <textarea
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             rows={2}
             maxLength={1000}
-            placeholder="Two sentences on what the document is — shown above it and found by search. Optional."
+            placeholder={tr("Two sentences on what the document is — shown above it and found by search. Optional.")}
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
@@ -311,14 +311,14 @@ export function DocumentForm() {
           <label className="flex items-start gap-2 text-sm text-slate-700">
             <input type="checkbox" checked={attachSource} onChange={(e) => setAttachSource(e.target.checked)} className="mt-0.5" />
             <span>
-              Attach the original file, <b>{sourceFile.name}</b>
-              <span className="block text-xs text-slate-500">Kept with the document, as it was given.</span>
+              <Tr text="Attach the original file, <b/>" tags={{ b: () => <b>{sourceFile.name}</b> }} />
+              <span className="block text-xs text-slate-500">{tr("Kept with the document, as it was given.")}</span>
             </span>
           </label>
         )}
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Body</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Body")}</label>
           <div className="mt-1">
             <MarkdownEditor
               value={bodyMarkdown}
@@ -335,14 +335,13 @@ export function DocumentForm() {
           </div>
           {createdUid && (
             <p className="mt-1 text-xs text-slate-500">
-              Saved as a draft so the files had somewhere to go — it is in the documents list
-              already. Press “Save document” when you have finished the rest.
+              {tr("Saved as a draft so the files had somewhere to go — it is in the documents list already. Press “Save document” when you have finished the rest.")}
             </p>
           )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">Steps</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Steps")}</label>
           <div className="mt-1 rounded border border-slate-200 p-3">
             <StepsEditor steps={steps} onChange={setSteps} />
           </div>
@@ -351,13 +350,13 @@ export function DocumentForm() {
         {schema && attrDefs.length > 0 && (
           <div>
             <label className="block text-sm font-medium text-slate-700">
-              {schema.name} attributes
+              {tr("{name} attributes", { name: schema.name })}
             </label>
             <div className="mt-2 space-y-3 rounded border border-slate-200 p-3">
               {attrDefs.map((attr) => (
                 <div key={attr.id ?? attr.name}>
                   <label className="block text-xs font-medium text-slate-500">
-                    {attr.name}
+                    {builtIn(attr.name)}
                     {attr.required && <span className="text-red-500"> *</span>}
                   </label>
                   <div className="mt-1">
@@ -380,7 +379,7 @@ export function DocumentForm() {
           <p className="text-sm text-red-600">
             {createMutation.error instanceof ApiError
               ? JSON.stringify(createMutation.error.body)
-              : createMutation.error instanceof Error ? createMutation.error.message : "Failed to create document"}
+              : createMutation.error instanceof Error ? createMutation.error.message : tr("Failed to create document")}
           </p>
         )}
 
@@ -391,10 +390,10 @@ export function DocumentForm() {
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
           {createMutation.isPending
-            ? "Saving…"
+            ? tr("Saving…")
             : createdUid
-              ? "Save document"
-              : "Create document"}
+              ? tr("Save document")
+              : tr("Create document")}
         </button>
         </div>
         </fieldset>

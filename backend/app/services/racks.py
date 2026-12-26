@@ -13,6 +13,7 @@ from typing import Optional
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.i18n import tr
 from app.models.asset import Asset
 from app.models.mixins import utcnow
 from app.models.rack import FACES, KINDS, RackMounting
@@ -124,6 +125,10 @@ def _model_of(db: Session, asset: Asset) -> Optional[Asset]:
 
 # --- the checks --------------------------------------------------------------------------------------------------
 
+def side_name(face: str) -> str:
+    return {"front": tr("front"), "rear": tr("rear"), "both": tr("both")}.get(face, face)
+
+
 def _faces(slot: Slot) -> set[str]:
     return {"front", "rear"} if slot.face == "both" else {slot.face}
 
@@ -137,38 +142,41 @@ def problems(slots: list[Slot], units: int, names: dict[str, str]) -> list[dict]
     seen: dict[str, Slot] = {}
     for s in slots:
         if s.kind not in KINDS:
-            out.append({"code": "kind", "mounting": s.uid, "message": f"{s.kind} is not a kind of mounting"})
+            out.append({"code": "kind", "mounting": s.uid, "message": tr("{kind} is not a kind of mounting", kind=s.kind)})
         if s.face not in FACES:
-            out.append({"code": "face", "mounting": s.uid, "message": f"{s.face} is not front, rear or both"})
+            out.append({"code": "face", "mounting": s.uid, "message": tr("{face} is not front, rear or both", face=s.face)})
         if s.asset_uid:
             if s.asset_uid in seen:
                 out.append({"code": "twice", "mounting": s.uid, "asset_uid": s.asset_uid,
-                            "message": f"{name(s)} is mounted twice"})
+                            "message": tr("{name} is mounted twice", name=name(s))})
             seen[s.asset_uid] = s
         elif s.kind in ("device", "zero_u"):
-            out.append({"code": "nothing", "mounting": s.uid, "message": "a device mounting names its unit"})
+            out.append({"code": "nothing", "mounting": s.uid, "message": tr("a device mounting names its unit")})
         if s.shelf_uid:
             shelf = by_uid.get(s.shelf_uid)
             if shelf is None or shelf.kind != "shelf":
-                out.append({"code": "shelf", "mounting": s.uid, "message": f"{name(s)} stands on a shelf that is not in this rack"})
+                out.append({"code": "shelf", "mounting": s.uid,
+                            "message": tr("{name} stands on a shelf that is not in this rack", name=name(s))})
             continue
         if s.kind == "zero_u":
             continue
         if s.start_u is None or s.height_u < 1:
-            out.append({"code": "unit", "mounting": s.uid, "message": f"{name(s)} needs a first unit and a height"})
+            out.append({"code": "unit", "mounting": s.uid, "message": tr("{name} needs a first unit and a height", name=name(s))})
             continue
         if s.start_u < 1 or s.top_u > units:
             out.append({"code": "capacity", "mounting": s.uid, "asset_uid": s.asset_uid,
-                        "message": f"{name(s)} would take U{s.start_u}–U{s.top_u}: the rack has U1–U{units}"})
+                        "message": tr("{name} would take U{low}–U{top}: the rack has U1–U{units}", name=name(s), low=s.start_u,
+                                      top=s.top_u, units=units)})
     taking = [s for s in slots if s.takes_units() and s.height_u >= 1]
     for i, a in enumerate(taking):
         for b in taking[i + 1:]:
             if a.start_u <= b.top_u and b.start_u <= a.top_u and _faces(a) & _faces(b):
                 lo, hi = max(a.start_u, b.start_u), min(a.top_u, b.top_u)
                 where = f"U{lo}" if lo == hi else f"U{lo}–U{hi}"
-                side = ", ".join(sorted(_faces(a) & _faces(b)))
+                side = ", ".join(side_name(x) for x in sorted(_faces(a) & _faces(b)))
                 out.append({"code": "overlap", "mounting": b.uid, "with": a.uid, "asset_uid": b.asset_uid,
-                            "message": f"{name(b)} and {name(a)} both take {where} ({side})"})
+                            "message": tr("{one} and {other} both take {where} ({side})", one=name(b), other=name(a), where=where,
+                                          side=side)})
     return out
 
 
@@ -300,11 +308,11 @@ def _work_out(db: Session, rack: Asset, ops: list[dict]) -> tuple[list[Slot], li
 
     def where(s: Slot) -> str:
         if s.shelf_uid:
-            return "on a shelf"
+            return tr("on a shelf")
         if s.kind == "zero_u" or s.start_u is None:
             return "0U"
         span = f"U{s.start_u}" if s.height_u <= 1 else f"U{s.start_u}–U{s.top_u}"
-        return f"{span} {s.face}"
+        return f"{span} {side_name(s.face)}"
 
     def drop(s: Slot) -> None:
         slots.remove(s)
@@ -340,7 +348,7 @@ def _work_out(db: Session, rack: Asset, ops: list[dict]) -> tuple[list[Slot], li
                     drop(here)
                 elif elsewhere is not None:
                     other = db.get(Asset, elsewhere.rack_uid)
-                    before = f"{other.name if other else 'another rack'}, {where(_slot(elsewhere))}"
+                    before = f"{other.name if other else tr('another rack')}, {where(_slot(elsewhere))}"
                     closed.append(_slot(elsewhere))
             slots.append(new)
             if op.get("ref"):
@@ -383,7 +391,8 @@ def _work_out(db: Session, rack: Asset, ops: list[dict]) -> tuple[list[Slot], li
             name = unit.name if unit else (s.label or s.kind)
             drop(s)
             changes.append({"op": "remove", "mounting": s.uid, "asset_uid": s.asset_uid, "name": name,
-                            "before": where(s), "after": None, "text": f"{name}: taken off a shelf" if s.shelf_uid else f"{name}: taken out of {where(s)}"})
+                            "before": where(s), "after": None, "text": tr("{name}: taken off a shelf", name=name) if s.shelf_uid
+                            else tr("{name}: taken out of {where}", name=name, where=where(s))})
         else:
             raise RackError(f"operation {i + 1}: {what or 'nothing'} is not place, shelf, reserve, update or remove")
     return slots, closed, changes

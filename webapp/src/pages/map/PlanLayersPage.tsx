@@ -6,6 +6,7 @@ import { BEAM_KINDS, beamAxis, kindOf, onBeam, symbolOf } from "../../lib/beamSy
 import { PlanView, type PlanPin, type PlanShape } from "../../components/PlanView";
 import { RoutePanel, useRoute, type RouteState } from "../../components/RoutePanel";
 import { WaysEditor } from "../../components/WaysEditor";
+import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
 
 /** One colour per layer; the same in the chips and on the plan. */
 export const LAYER_COLOUR: Record<PlanLayerId, string> = {
@@ -70,10 +71,10 @@ export function drawn(v: PlanLayersView, on: Set<PlanLayerId>, focus: Set<string
     .filter((i) => !i.element || wanted.has(i.uid) || counted(i))
     .map((i) => ({
       id: i.uid, x: i.x, y: i.y, colour: LAYER_COLOUR[i.layer], square: !!i.rack, highlight: wanted.has(i.uid),
-      label: i.rack ? `${i.key || i.name} · rack, ${i.rack.holds} unit${i.rack.holds === 1 ? "" : "s"}` : `${i.key || i.name} · ${i.type}`,
+      label: i.rack ? trn(i.rack.holds, "{key} · rack, {n} unit", "{key} · rack, {n} units", { key: i.key || i.name }) : `${i.key || i.name} · ${i.type}`,
       badges: [
-        ...(on.has("tickets") ? [{ n: i.tickets, colour: LAYER_COLOUR.tickets, title: "open tickets" }] : []),
-        ...(on.has("activities") ? [{ n: i.activities, colour: LAYER_COLOUR.activities, title: "activities" }] : []),
+        ...(on.has("tickets") ? [{ n: i.tickets, colour: LAYER_COLOUR.tickets, title: tr("open tickets") }] : []),
+        ...(on.has("activities") ? [{ n: i.activities, colour: LAYER_COLOUR.activities, title: tr("activities") }] : []),
       ],
       onClick: () => open(i),
     }));
@@ -82,11 +83,11 @@ export function drawn(v: PlanLayersView, on: Set<PlanLayerId>, focus: Set<string
     .filter((s) => on.has(s.layer))
     .flatMap((s) => (s.layer === "paths" && box[2] > 0 ? clipLine(s.points, box) : [s.points])
       .map((points, k) => ({ id: k ? `${s.uid}#${k}` : s.uid, points, closed: s.layer !== "paths",
-                             label: `${s.name} · ${s.type}`, colour: LAYER_COLOUR[s.layer], dashed: s.layer === "zones",
+                             label: `${s.name} · ${builtIn(s.type)}`, colour: LAYER_COLOUR[s.layer], dashed: s.layer === "zones",
                              ...(s.layer === "paths" && box[2] > 0 ? routeEnds(points, s.name, box) : {}),
                              onClick: () => pickShape(s.uid) })));
   const beam: PlanShape[] = on.has("beamline")
-    ? axis.map((points, k) => ({ id: `beam-pipe-${k}`, points, closed: false, label: "Beam pipe", colour: "#475569", weight: 2 })) : [];
+    ? axis.map((points, k) => ({ id: `beam-pipe-${k}`, points, closed: false, label: tr("Beam pipe"), colour: "#475569", weight: 2 })) : [];
   // The wide ones first, so that a corrector or a monitor over a solenoid stays on top and can be clicked.
   const symbols: PlanShape[] = shownItems.filter((i) => i.element)
     .sort((a, b) => (b.element!.length ?? kindOf(b.element!.kind).usual) - (a.element!.length ?? kindOf(a.element!.kind).usual))
@@ -102,7 +103,7 @@ export function BeamLegend({ v, on }: { v: PlanLayersView; on: Set<PlanLayerId> 
   const here = new Set(v.items.filter((i) => i.element).map((i) => (i.element!.kind in BEAM_KINDS ? i.element!.kind : "element")));
   if (here.size === 0) return null;
   return (
-    <ul aria-label="Beamline symbols" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+    <ul aria-label={tr("Beamline symbols")} className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
       {Object.keys(BEAM_KINDS).filter((k) => here.has(k)).map((k) => (
         <li key={k} className="inline-flex items-center gap-1">
           <svg width="20" height="16" viewBox="-10 -8 20 16" aria-hidden="true">
@@ -165,8 +166,8 @@ export function PlanLayersPage() {
   const [waysOpen, setWaysOpen] = useState(false);
   const route = useRoute();
 
-  if (q.isLoading) return <p className="p-6 text-sm text-slate-500">Loading the plan…</p>;
-  if (q.isError || !q.data) return <p className="p-6 text-sm text-red-600">The plan could not be loaded.</p>;
+  if (q.isLoading) return <p className="p-6 text-sm text-slate-500">{tr("Loading the plan…")}</p>;
+  if (q.isError || !q.data) return <p className="p-6 text-sm text-red-600">{tr("The plan could not be loaded.")}</p>;
   const v = q.data;
   const layers = on ?? initialLayers(v);
 
@@ -185,7 +186,7 @@ export function PlanLayersPage() {
   const mpp = v.metres_per_px ?? 0.1;
   const legs = route.answer.data?.found ? route.answer.data.legs.filter((l) => l.plan.uid === v.uid) : [];
   const way: PlanShape[] = legs.map((l, k) => ({ id: `route-${k}`, points: l.points.map(([x, z]) => [x / mpp, z / mpp]), closed: false, weight: 6,
-                                                colour: "#2563eb", label: "The way there", end: [l.points[l.points.length - 1][0] / mpp, l.points[l.points.length - 1][1] / mpp] }));
+                                                colour: "#2563eb", label: tr("The way there"), end: [l.points[l.points.length - 1][0] / mpp, l.points[l.points.length - 1][1] / mpp] }));
   const focusPoints = v.items.filter((i) => wanted.has(i.uid)).map((i) => ({ x: i.x, y: i.y }));
   const heldFocus = [...focus].filter((u) => v.held[u]);
 
@@ -197,19 +198,19 @@ export function PlanLayersPage() {
           <p className="text-sm text-slate-600">
             <Link to={`/assets/${v.place.uid}`} className="text-indigo-700 hover:underline">{v.place.name}</Link>
             {v.level && <span> · {v.level.name}</span>}
-            {v.in_racks > 0 && <span className="text-slate-500"> · {v.in_racks} unit(s) in racks, shown as their rack</span>}
+            {v.in_racks > 0 && <span className="text-slate-500">{" · "}{tr("{in_racks} unit(s) in racks, shown as their rack", { in_racks: v.in_racks })}</span>}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <p className="text-xs text-slate-500">The drawing is the plan as uploaded; the records are drawn over it.</p>
+          <p className="text-xs text-slate-500">{tr("The drawing is the plan as uploaded; the records are drawn over it.")}</p>
           <button type="button" aria-pressed={waysOpen} onClick={() => setWaysOpen(true)} disabled={waysOpen}
-                  className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-40">Ways to walk</button>
-          <Link to={`/plans/${v.uid}/3d${route.query ? `?${route.query}` : ""}`} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">3D view</Link>
+                  className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-40">{tr("Ways to walk")}</button>
+          <Link to={`/plans/${v.uid}/3d${route.query ? `?${route.query}` : ""}`} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">{tr("3D view")}</Link>
         </div>
       </div>
 
-      <fieldset className="flex flex-wrap gap-2" aria-label="Layers">
-        <legend className="sr-only">Layers</legend>
+      <fieldset className="flex flex-wrap gap-2" aria-label={tr("Layers")}>
+        <legend className="sr-only">{tr("Layers")}</legend>
         {/* A layer with nothing in it on this plan is not offered: an IT building has no beamline. */}
         {v.layers.filter((l) => l.count > 0).map((l) => (
           <label key={l.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
@@ -230,8 +231,7 @@ export function PlanLayersPage() {
             const rack = v.items.find((i) => i.uid === v.held[u]);
             return rack && (
               <span key={u} className="mr-3">
-                In rack <Link to={`/racks/${rack.uid}?unit=${u}`} className="font-medium text-indigo-700 hover:underline">{rack.key || rack.name}</Link> —
-                open it to see where.
+                <Tr text="In rack <a/> — open it to see where." tags={{ a: () => <Link to={`/racks/${rack.uid}?unit=${u}`} className="font-medium text-indigo-700 hover:underline">{rack.key || rack.name}</Link> }} />
               </span>
             );
           })}
@@ -245,14 +245,14 @@ export function PlanLayersPage() {
           <RoutePanel route={route} planUid={v.uid} view="" />
           <Picked v={v} uid={picked} onClose={() => setPicked(null)} route={route} />
           {layers.has("tickets") && (
-            <section aria-label="Open tickets">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Open tickets</h2>
-              {v.tickets.length === 0 ? <p className="text-slate-500">None on what this plan shows.</p> : (
+            <section aria-label={tr("Open tickets")}>
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{tr("Open tickets")}</h2>
+              {v.tickets.length === 0 ? <p className="text-slate-500">{tr("None on what this plan shows.")}</p> : (
                 <ul className="mt-1 space-y-1">
                   {v.tickets.map((t) => (
                     <li key={t.uid}>
-                      <Link to={`/tickets/${t.uid}`} className="text-indigo-700 hover:underline">{t.key ?? "Ticket"}</Link>{" "}
-                      {t.title} <span className="text-xs text-slate-500">({t.state})</span>
+                      <Link to={`/tickets/${t.uid}`} className="text-indigo-700 hover:underline">{t.key ?? tr("Ticket")}</Link>{" "}
+                      {t.title} <span className="text-xs text-slate-500">({word(t.state ?? "")})</span>
                     </li>
                   ))}
                 </ul>
@@ -260,13 +260,13 @@ export function PlanLayersPage() {
             </section>
           )}
           {layers.has("activities") && (
-            <section aria-label="Activities">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Activities, next 30 days</h2>
-              {v.activities.length === 0 ? <p className="text-slate-500">None planned on what this plan shows.</p> : (
+            <section aria-label={tr("Activities")}>
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{tr("Activities, next 30 days")}</h2>
+              {v.activities.length === 0 ? <p className="text-slate-500">{tr("None planned on what this plan shows.")}</p> : (
                 <ul className="mt-1 space-y-1">
                   {v.activities.map((a) => (
                     <li key={a.id}>{a.title} <span className="text-xs text-slate-500">
-                      {a.planned_start ? new Date(a.planned_start).toLocaleDateString() : ""} · {a.status}</span></li>
+                      {a.planned_start ? new Date(a.planned_start).toLocaleDateString(locale()) : ""} · {word(a.status ?? "")}</span></li>
                   ))}
                 </ul>
               )}
@@ -279,25 +279,25 @@ export function PlanLayersPage() {
 }
 
 function Picked({ v, uid, onClose, route }: { v: PlanLayersView; uid: string | null; onClose: () => void; route: RouteState }) {
-  if (!uid) return <p className="text-slate-500">Click a point or an area to see what it is. A rack opens its elevation.</p>;
+  if (!uid) return <p className="text-slate-500">{tr("Click a point or an area to see what it is. A rack opens its elevation.")}</p>;
   const item = v.items.find((i) => i.uid === uid);
   const shape = [...v.outlines, ...v.routes].find((s) => s.uid === uid);
   const rec = item ?? shape;
   if (!rec) return null;
   const tickets = v.tickets.filter((t) => t.shown_at === uid);
   return (
-    <section aria-label="Selected" className="rounded border border-slate-200 bg-white p-3">
+    <section aria-label={tr("Selected")} className="rounded border border-slate-200 bg-white p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <Link to={`/assets/${rec.uid}`} className="font-medium text-indigo-700 hover:underline">{rec.key || rec.name}</Link>
-          <div className="text-xs text-slate-500">{rec.name !== rec.key && rec.key ? `${rec.name} · ` : ""}{rec.type}</div>
+          <div className="text-xs text-slate-500">{rec.name !== rec.key && rec.key ? `${rec.name} · ` : ""}{builtIn(rec.type)}</div>
         </div>
-        <button type="button" onClick={onClose} className="text-xs text-slate-500 hover:underline">Close</button>
+        <button type="button" onClick={onClose} className="text-xs text-slate-500 hover:underline">{tr("Close")}</button>
       </div>
-      <button type="button" onClick={() => route.set({ to: rec.uid, from: null, at: null })} className="mt-2 text-xs text-indigo-700 underline">How do I get there?</button>
+      <button type="button" onClick={() => route.set({ to: rec.uid, from: null, at: null })} className="mt-2 text-xs text-indigo-700 underline">{tr("How do I get there?")}</button>
       {tickets.length > 0 && (
         <ul className="mt-2 space-y-0.5 text-xs">
-          {tickets.map((t) => <li key={t.uid}><Link to={`/tickets/${t.uid}`} className="text-red-700 hover:underline">{t.key ?? "Ticket"}</Link> {t.title}</li>)}
+          {tickets.map((t) => <li key={t.uid}><Link to={`/tickets/${t.uid}`} className="text-red-700 hover:underline">{t.key ?? tr("Ticket")}</Link> {t.title}</li>)}
         </ul>
       )}
     </section>

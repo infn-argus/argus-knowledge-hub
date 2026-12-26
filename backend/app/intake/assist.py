@@ -633,7 +633,7 @@ def assist_ticket(db: Session, workspace_id: str, actor: str, endpoint: Endpoint
                       redactions=redactions, output=None, validations=[{"step": "schema", "result": "fail"}],
                       outcome="draft_only", error="the answer was not a JSON object", started=started)
         return {"run_id": run.id, "profile_id": profile_id, "fields": {}, "dropped": [], "hypotheses": [],
-                "message": "The assistant's answer could not be read. Nothing was filled in.",
+                "message": tr("The assistant's answer could not be read. Nothing was filled in."),
                 "guide": guide.guide_ticket(db, workspace_id, draft, grants)}
     title = data.get("title")
     if isinstance(title, str) and title.strip():
@@ -645,14 +645,14 @@ def assist_ticket(db: Session, workspace_id: str, actor: str, endpoint: Endpoint
         schema = _named(by_name, t)
         fields["schema_uid"] = _field(schema.uid, schema.name, data, "type", clean, False, "ai_classified")
     elif t:
-        dropped.append({"field": "type", "reason": f"“{t}” is not a ticket type here"})
+        dropped.append({"field": "type", "reason": tr("“{type}” is not a ticket type here", type=t)})
     p = data.get("priority")
     if isinstance(p, str) and p.strip():
         pid = next((k for k, v in priorities.items() if p.strip().lower() in (k.lower(), v.lower())), None)
         if pid is not None and not draft.get("priority"):
             fields["priority"] = _field(pid, priorities[pid], data, "priority", clean, False, "ai_classified")
         elif pid is None:
-            dropped.append({"field": "priority", "reason": f"“{p}” is not a priority here"})
+            dropped.append({"field": "priority", "reason": tr("“{priority}” is not a priority here", priority=p)})
     when = data.get("occurred_at")
     if isinstance(when, str) and when.strip():
         precision = data.get("occurred_precision")
@@ -665,12 +665,12 @@ def assist_ticket(db: Session, workspace_id: str, actor: str, endpoint: Endpoint
             if relative is not None:
                 fields["attributes.occurred_from"].update(value=relative, method="resolved")
         except (temporal.TemporalError, ValueError):
-            dropped.append({"field": "attributes.occurred_from", "reason": "not a date"})
+            dropped.append({"field": "attributes.occurred_from", "reason": tr("not a date")})
     attrs = data.get("attributes") if isinstance(data.get("attributes"), dict) else {}
     for k, v in attrs.items():
         attr = menu.get(k)
         if attr is None:
-            dropped.append({"field": f"attributes.{k}", "reason": "not a field of this ticket"})
+            dropped.append({"field": f"attributes.{k}", "reason": tr("not a field of this ticket")})
             continue
         value = _suggested({**attr, "key": k}, v)
         if value is None:
@@ -750,7 +750,7 @@ def assist_document(db: Session, workspace_id: str, actor: str, endpoint: Endpoi
             fields["document_type_uid"] = _field(doc_type.uid, doc_type.name, data, "type", clean, False,
                                                  "ai_classified")
         elif t:
-            dropped.append({"field": "type", "reason": f"“{t}” is not a document type here"})
+            dropped.append({"field": "type", "reason": tr("“{type}” is not a document type here", type=t)})
         summary = data.get("summary")
         if isinstance(summary, str) and summary.strip():
             fields["summary"] = {"value": summary.strip()[:600], "label": "Summary", "confidence": None,
@@ -768,7 +768,7 @@ def assist_document(db: Session, workspace_id: str, actor: str, endpoint: Endpoi
                   error=None if data is not None else "the answer was not a JSON object", started=started)
     return {"run_id": run.id, "profile_id": profile_id, "fields": fields, "dropped": dropped, "hypotheses": [],
             "redacted": sum(redactions.values()),
-            "message": None if data is not None else "The assistant's answer could not be read. Nothing was filled in.",
+            "message": None if data is not None else tr("The assistant's answer could not be read. Nothing was filled in."),
             "guide": guide.guide_document(db, workspace_id, apply(draft, fields), grants)}
 
 

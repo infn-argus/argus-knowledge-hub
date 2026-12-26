@@ -25,3 +25,10 @@ reference_types: [Drawing, Manual]
 reference_notice: >-
   This is a summary card. The original ({original}) remains the authoritative document; refer to it for
   anything this card does not reproduce.
+# The same notices, for a draft whose source is in Italian (document_templates/it.json has the headings).
+operational_notice_it: >-
+  ⚠ BOZZA riscritta da ARGUS a partire da un testo — NON utilizzabile come istruzione operativa o di sicurezza
+  finché non è stata validata e pubblicata con la revisione dei documenti.
+reference_notice_it: >-
+  Questa è una scheda riassuntiva. L'originale ({original}) resta il documento valido: consultatelo per tutto
+  ciò che questa scheda non riporta.

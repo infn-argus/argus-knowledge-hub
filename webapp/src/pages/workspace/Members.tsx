@@ -5,27 +5,28 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, workspacesApi } from "../../api/client";
 import { DefaultAccess, Member, MemberCandidate, MemberInput } from "../../api/types";
 import { SortHeader, useSort } from "../../components/SortableTable";
+import { Tr, tr } from "../../i18n";
 
 const OBJECT_FLAGS = [
-  ["can_read", "Read"],
-  ["can_create", "Create"],
-  ["can_modify", "Modify"],
-  ["can_delete", "Delete"],
+  ["can_read", tr("Read")],
+  ["can_create", tr("Create")],
+  ["can_modify", tr("Modify")],
+  ["can_delete", tr("Delete")],
 ] as const;
 
 const TICKET_FLAGS = [
-  ["can_read_tickets", "Read"],
-  ["can_create_tickets", "Create"],
-  ["can_modify_tickets", "Modify"],
-  ["can_delete_tickets", "Delete"],
+  ["can_read_tickets", tr("Read")],
+  ["can_create_tickets", tr("Create")],
+  ["can_modify_tickets", tr("Modify")],
+  ["can_delete_tickets", tr("Delete")],
 ] as const;
 
 const DOCUMENT_FLAGS = [
-  ["can_read_documents", "Read"],
-  ["can_create_documents", "Create"],
-  ["can_modify_documents", "Modify"],
-  ["can_delete_documents", "Delete"],
-  ["can_approve_documents", "Approve"],
+  ["can_read_documents", tr("Read")],
+  ["can_create_documents", tr("Create")],
+  ["can_modify_documents", tr("Modify")],
+  ["can_delete_documents", tr("Delete")],
+  ["can_approve_documents", tr("Approve")],
 ] as const;
 
 const DEFAULT_OBJECT_FLAGS = [
@@ -64,9 +65,9 @@ interface Group {
 }
 
 const GROUPS: readonly Group[] = [
-  { key: "assets", label: "Objects & Types", flags: OBJECT_FLAGS, defaultFlags: DEFAULT_OBJECT_FLAGS },
-  { key: "tickets", label: "Tickets", flags: TICKET_FLAGS, defaultFlags: DEFAULT_TICKET_FLAGS },
-  { key: "documents", label: "Documents", flags: DOCUMENT_FLAGS, defaultFlags: DEFAULT_DOCUMENT_FLAGS },
+  { key: "assets", label: tr("Objects & Types"), flags: OBJECT_FLAGS, defaultFlags: DEFAULT_OBJECT_FLAGS },
+  { key: "tickets", label: tr("Tickets"), flags: TICKET_FLAGS, defaultFlags: DEFAULT_TICKET_FLAGS },
+  { key: "documents", label: tr("Documents"), flags: DOCUMENT_FLAGS, defaultFlags: DEFAULT_DOCUMENT_FLAGS },
 ];
 
 function toInput(m: Member): MemberInput {
@@ -184,8 +185,8 @@ export function WorkspaceMembers() {
     return (
       <p className="text-sm text-red-600">
         {forbidden
-          ? "You don't have permission to manage members of this workspace."
-          : "Failed to load members."}
+          ? tr("You don't have permission to manage members of this workspace.")
+          : tr("Failed to load members.")}
       </p>
     );
   }
@@ -193,23 +194,16 @@ export function WorkspaceMembers() {
   return (
     <div>
       <h1 className="text-2xl font-semibold text-slate-900">
-        Area permissions in {workspace.data?.name ?? workspaceId}{" "}
-        <code className="rounded bg-slate-100 px-1.5 py-0.5 align-middle text-sm font-normal text-slate-600">{workspaceId}</code>
+        <Tr text={"Area permissions in {name} <c/>"} values={{ name: workspace.data?.name ?? workspaceId }} tags={{ c: () => <code className="rounded bg-slate-100 px-1.5 py-0.5 align-middle text-sm font-normal text-slate-600">{workspaceId}</code> }} />
       </h1>
       <p className="mt-1 text-sm text-slate-500">
         {scoped ? (
           <>
-            Showing {groups[0].label} permissions only.{" "}
-            <Link to={`/workspaces/${workspaceId}/members`} className="text-indigo-600 hover:underline">
-              View all permissions
-            </Link>
+            <Tr text={"Showing {label} permissions only. <a>View all permissions</a>"} values={{ label: groups[0].label }} tags={{ a: (c) => <Link to={`/workspaces/${workspaceId}/members`} className="text-indigo-600 hover:underline">{c}</Link> }} />
           </>
         ) : (
           <>
-            Rights per area (objects & types, tickets, documents), given to one person at a time. They add to the
-            roles on{" "}
-            <Link to={`/workspaces/${workspaceId}/access`} className="text-indigo-600 hover:underline">Access</Link>:
-            a person can do whatever either allows, so taking a right away here does not remove what a role gives.
+            <Tr text="Rights per area (objects & types, tickets, documents), given to one person at a time. They add to the roles on <a>Access</a>: a person can do whatever either allows, so taking a right away here does not remove what a role gives." tags={{ a: (c) => <Link to={`/workspaces/${workspaceId}/access`} className="text-indigo-600 hover:underline">{c}</Link> }} />
           </>
         )}
       </p>
@@ -222,7 +216,7 @@ export function WorkspaceMembers() {
             type="search"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter members…"
+            placeholder={tr("Filter members…")}
             className="w-56 rounded border border-slate-300 px-3 py-1.5 text-sm"
           />
         )}
@@ -231,19 +225,19 @@ export function WorkspaceMembers() {
         <p className="mt-2 text-sm text-red-600">
           {upsertMutation.error instanceof ApiError
             ? JSON.stringify(upsertMutation.error.body)
-            : "Failed to add member"}
+            : tr("Failed to add member")}
         </p>
       )}
 
-      {members.isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+      {members.isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
 
       {members.data && (
         <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
-                <SortHeader label="Email" column="email" sort={sort} onSort={toggle} rowSpan={2} />
-                <SortHeader label="Name" column="name" sort={sort} onSort={toggle} rowSpan={2} />
+                <SortHeader label={tr("Email")} column="email" sort={sort} onSort={toggle} rowSpan={2} />
+                <SortHeader label={tr("Name")} column="name" sort={sort} onSort={toggle} rowSpan={2} />
                 {groups.map((g) => (
                   <th
                     key={g.key}
@@ -271,9 +265,9 @@ export function WorkspaceMembers() {
             <tbody className="divide-y divide-slate-100">
               {workspace.data && (
                 <tr className="bg-amber-50/60">
-                  <td className="px-4 py-2 font-medium italic text-slate-700">Anonymous</td>
+                  <td className="px-4 py-2 font-medium italic text-slate-700">{tr("Anonymous")}</td>
                   <td className="px-4 py-2 text-xs italic text-slate-500">
-                    Any authenticated user not listed below
+                    {tr("Any authenticated user not listed below")}
                   </td>
                   {groups.flatMap((g) => g.defaultFlags).map((flag) => (
                     <td key={flag} className="border-l border-slate-100 px-4 py-2 text-center">
@@ -310,13 +304,13 @@ export function WorkspaceMembers() {
                   <td className="px-4 py-2 text-right">
                     <button
                       onClick={async () => {
-                        if (await ask(`Remove ${m.email} from ${workspace.data?.name ?? workspaceId}?`)) {
+                        if (await ask(tr("Remove {email} from {name}?", { email: m.email, name: workspace.data?.name ?? workspaceId }), { danger: true })) {
                           removeMutation.mutate(m.user_id);
                         }
                       }}
                       className="text-red-500 hover:text-red-700"
                     >
-                      Remove
+                      {tr("Remove")}
                     </button>
                   </td>
                 </tr>
@@ -324,7 +318,7 @@ export function WorkspaceMembers() {
               {members.data.length === 0 && (
                 <tr>
                   <td colSpan={colCount + 3} className="px-4 py-6 text-center text-slate-400">
-                    No members yet.
+                    {tr("No members yet.")}
                   </td>
                 </tr>
               )}
@@ -387,16 +381,16 @@ function AddMember({ workspaceId, value, onChange, onAdd, busy }: {
             if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
             if (e.key === "Escape") setOpen(false);
           }}
-          placeholder="Add a member: type a name or an e-mail…"
+          placeholder={tr("Add a member: type a name or an e-mail…")}
           autoComplete="off"
           className="w-96 rounded border border-slate-300 px-3 py-1.5 text-sm"
         />
         {open && debounced.length >= 2 && (
           <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded border border-slate-200 bg-white py-1 text-sm shadow-lg">
-            {candidates.isLoading && <li className="px-3 py-1.5 text-slate-400">Searching…</li>}
+            {candidates.isLoading && <li className="px-3 py-1.5 text-slate-400">{tr("Searching…")}</li>}
             {candidates.data && list.length === 0 && (
               <li className="px-3 py-1.5 text-slate-500">
-                Nobody who has signed in matches. People appear here after their first sign-in to ARGUS.
+                {tr("Nobody who has signed in matches. People appear here after their first sign-in to ARGUS.")}
               </li>
             )}
             {list.map((c, i) => (
@@ -413,7 +407,7 @@ function AddMember({ workspaceId, value, onChange, onAdd, busy }: {
                     <span className="font-medium">{c.name || c.email}</span>
                     {c.name && <span className="ml-2 text-xs text-slate-500">{c.email}</span>}
                   </span>
-                  {c.member && <span className="shrink-0 text-xs">already a member</span>}
+                  {c.member && <span className="shrink-0 text-xs">{tr("already a member")}</span>}
                 </button>
               </li>
             ))}
@@ -425,7 +419,7 @@ function AddMember({ workspaceId, value, onChange, onAdd, busy }: {
         disabled={busy || !value.trim()}
         className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
       >
-        Add
+        {tr("Add")}
       </button>
     </form>
   );

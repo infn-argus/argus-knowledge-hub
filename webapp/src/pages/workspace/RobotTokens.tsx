@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { apiBaseUrl, schemasApi, tokensApi } from "../../api/client";
 import { ROBOT_PRESETS, TokenForm, TokenTable } from "../../components/ApiTokens";
+import { Tr, tr } from "../../i18n";
 
 /** Tokens for machines that work for this workspace: a facility's daily-logbook uploader, a script, an
  * instrument. They belong to the workspace, not to a person, so they keep working when people change. */
@@ -18,16 +19,13 @@ export function RobotTokensPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Robot tokens</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Robot tokens")}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          For machines that work for this workspace — a control room's daily-logbook uploader, a data feed, an
-          instrument. A robot token belongs to the workspace, not to a person, does only what is ticked, and is
-          named in the history as <code>robot:&lt;name&gt;</code>. It needs no <code>X-Workspace-Id</code>.
-          Give each machine its own token, so one can be revoked without stopping the others.
+          <Tr text="For machines that work for this workspace — a control room's daily-logbook uploader, a data feed, an instrument. A robot token belongs to the workspace, not to a person, does only what is ticked, and is named in the history as <c>robot:<name></c>. It needs no <c>X-Workspace-Id</c>. Give each machine its own token, so one can be revoked without stopping the others." tags={{ c: (c) => <code>{c}</code> }} />
         </p>
       </div>
       {tokens.isError ? (
-        <p className="text-sm text-red-600">Only the workspace's owners manage its robot tokens.</p>
+        <p className="text-sm text-red-600">{tr("Only the workspace's owners manage its robot tokens.")}</p>
       ) : (
         <>
           <TokenForm kind="robot" presets={ROBOT_PRESETS} allowAdmin
@@ -36,9 +34,8 @@ export function RobotTokensPage() {
         </>
       )}
       <details className="rounded border border-slate-200 bg-white p-4 text-sm">
-        <summary className="cursor-pointer font-medium text-slate-900">Example: upload a daily logbook</summary>
-        <p className="mt-2 text-slate-600">With a <i>Daily logbook upload</i> token (read, create and modify
-          documents), a scheduled job creates the day's entry and attaches the file:</p>
+        <summary className="cursor-pointer font-medium text-slate-900">{tr("Example: upload a daily logbook")}</summary>
+        <p className="mt-2 text-slate-600"><Tr text="With a <i>Daily logbook upload</i> token (read, create and modify documents), a scheduled job creates the day's entry and attaches the file:" tags={{ i: (c) => <i>{c}</i> }} /></p>
         <pre className="mt-2 overflow-x-auto rounded bg-slate-50 p-3 text-xs">{`export ARGUS_TOKEN=argus_bot_…        # stored in the job's secret store
 DAY=$(date +%F)
 ENTRY="logbook-${workspaceId}-$DAY"
@@ -53,11 +50,7 @@ curl -sf -X POST ${api}/v1/documents \\
 curl -sf -X POST ${api}/v1/documents/$ENTRY/revisions/$ENTRY-r1/attachments \\
   -H "Authorization: Bearer $ARGUS_TOKEN" -F "file=@logbook-$DAY.pdf"`}</pre>
         <p className="mt-2 text-xs text-slate-500">
-          {logbook ? <>This workspace's logbook type is <code>{logbook.uid}</code> ({logbook.name}).</>
-            : <>This workspace has no Logbook Entry type yet: leave <code>document_type_uid</code> out, or add the
-              type on the document types page.</>}{" "}
-          Re-running the same day answers 409 (already there): safe to retry. The full API is described at{" "}
-          <code>{api}/docs</code>.
+          {logbook ? <Tr text={"This workspace's logbook type is <c/> ({name}). Re-running the same day answers 409 (already there): safe to retry. The full API is described at <c2>{api}/docs</c2>."} values={{ name: logbook.name, api }} tags={{ c: () => <code>{logbook.uid}</code>, c2: (c) => <code>{c}</code> }} /> : <Tr text={"This workspace has no Logbook Entry type yet: leave <c>document_type_uid</c> out, or add the type on the document types page. Re-running the same day answers 409 (already there): safe to retry. The full API is described at <c>{api}/docs</c>."} values={{ api }} tags={{ c: (c) => <code>{c}</code> }} />}
         </p>
       </details>
     </div>

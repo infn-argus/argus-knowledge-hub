@@ -15,15 +15,16 @@ import { BulkActionsBar } from "../../components/BulkActionsBar";
 import { ListDate, SortHeader, priorityRank, useSort } from "../../components/SortableTable";
 import { effectiveAttributes } from "../../lib/schemaAttributes";
 import { useRights } from "../../lib/permissions";
+import { builtIn, tr } from "../../i18n";
 
 const COLUMNS = [
-  { id: "title", label: "Title", required: true },
-  { id: "state", label: "State", initial: true },
-  { id: "priority", label: "Priority", initial: true },
-  { id: "assignee", label: "Assignee", initial: true },
-  { id: "type", label: "Type" },
-  { id: "updated", label: "Updated", initial: true },
-  { id: "created", label: "Created" },
+  { id: "title", label: tr("Title"), required: true },
+  { id: "state", label: tr("State"), initial: true },
+  { id: "priority", label: tr("Priority"), initial: true },
+  { id: "assignee", label: tr("Assignee"), initial: true },
+  { id: "type", label: tr("Type") },
+  { id: "updated", label: tr("Updated"), initial: true },
+  { id: "created", label: tr("Created") },
 ];
 
 /** Filters the board shares with the list (both read the address). */
@@ -111,16 +112,16 @@ export function IssueList() {
 
   return (
     <BrowsePage
-      title="Tickets"
+      title={tr("Tickets")}
       count={issues.data ? `${matched.length}${matched.length !== issues.data.length ? ` of ${issues.data.length}` : ""}` : undefined}
       storageKey="tickets"
       primary={rights.can_create_tickets && (
-        <Link to="/tickets/new" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">New ticket</Link>
+        <Link to="/tickets/new" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">{tr("New ticket")}</Link>
       )}
-      actions={<MenuButton label="Tools" items={[
-        { to: "/search/advanced?entity=tickets", label: "Advanced query", hint: "Combine conditions on any field" },
-        { to: "/tickets/workflows", label: "Workflows", hint: "States and transitions of each type" },
-        { to: "/activities", label: "Activities", hint: "Planned and recurring work" },
+      actions={<MenuButton label={tr("Tools")} items={[
+        { to: "/search/advanced?entity=tickets", label: tr("Advanced query"), hint: tr("Combine conditions on any field") },
+        { to: "/tickets/workflows", label: tr("Workflows"), hint: tr("States and transitions of each type") },
+        { to: "/activities", label: tr("Activities"), hint: tr("Planned and recurring work") },
       ]} />}
       explorerLabel="Type"
       explorerSummary={schema?.name}
@@ -128,27 +129,27 @@ export function IssueList() {
                               onSelect={(uid) => { f.set({ type: uid }); setFieldFilters({}); }} />}
       toolbar={
         <>
-          <SearchBox value={f.q} onChange={(v) => f.set({ q: v })} label="Search tickets" placeholder="Search by title…" />
-          <ToolbarSelect label="State" value={f.state} onChange={(v) => f.set({ state: v === "open" ? null : v })}>
-            <option value="open">Open</option>
-            <option value="closed">Closed</option>
-            <option value="all">Any state</option>
+          <SearchBox value={f.q} onChange={(v) => f.set({ q: v })} label={tr("Search tickets")} placeholder={tr("Search by title…")} />
+          <ToolbarSelect label={tr("State")} value={f.state} onChange={(v) => f.set({ state: v === "open" ? null : v })}>
+            <option value="open">{tr("Open")}</option>
+            <option value="closed">{tr("Closed")}</option>
+            <option value="all">{tr("Any state")}</option>
             {statusOptions.length > 0 && (
-              <optgroup label="Exactly">
-                {statusOptions.map((o) => <option key={o.id} value={o.id}>{o.value}</option>)}
+              <optgroup label={tr("Exactly")}>
+                {statusOptions.map((o) => <option key={o.id} value={o.id}>{builtIn(o.value)}</option>)}
               </optgroup>
             )}
           </ToolbarSelect>
-          <ToolbarSelect label="Assignee" value={f.assignee} onChange={(v) => f.set({ assignee: v })}>
-            <option value="">Anyone</option>
-            <option value="none">Unassigned</option>
+          <ToolbarSelect label={tr("Assignee")} value={f.assignee} onChange={(v) => f.set({ assignee: v })}>
+            <option value="">{tr("Anyone")}</option>
+            <option value="none">{tr("Unassigned")}</option>
             {(members.data ?? []).map((m) => <option key={m.user_id} value={m.user_id}>{m.name || m.email}</option>)}
           </ToolbarSelect>
           <QueueFilters f={f} queues={queues.data} />
           <ColumnSettings columns={columns} />
           <ViewSwitch views={[
-            { label: "List", to: "/tickets", current: true },
-            { label: "Board", to: "/tickets/board", current: false },
+            { label: tr("List"), to: "/tickets", current: true },
+            { label: tr("Board"), to: "/tickets/board", current: false },
           ]} />
         </>
       }
@@ -156,7 +157,7 @@ export function IssueList() {
       {schema && attrDefs.length > 0 && (
         <div>
           <button type="button" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen((v) => !v)} className="text-sm text-slate-600 hover:text-slate-900">
-            <span aria-hidden>{advancedOpen ? "▾" : "▸"}</span> Filter by {schema.name} fields
+            <span aria-hidden>{advancedOpen ? "▾" : "▸"}</span>{" "}{tr("Filter by {name} fields", { name: schema.name })}
             {activeFilterCount(fieldFilters) > 0 && (
               <span className="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] text-white">{activeFilterCount(fieldFilters)}</span>
             )}
@@ -167,7 +168,7 @@ export function IssueList() {
                 const key = attr.key ?? attr.name;
                 return (
                   <div key={key} className="flex min-w-0 items-center gap-2">
-                    <span className="w-32 shrink-0 truncate text-xs font-medium text-slate-600" title={attr.name}>{attr.name}</span>
+                    <span className="w-32 shrink-0 truncate text-xs font-medium text-slate-600" title={builtIn(attr.name)}>{builtIn(attr.name)}</span>
                     <AttributeFilterInput attribute={attr} value={fieldFilters[key] ?? defaultFilterFor(attr)}
                                           onChange={(v) => setFieldFilters((p) => ({ ...p, [key]: v }))} />
                   </div>
@@ -181,29 +182,29 @@ export function IssueList() {
       <BulkActionsBar
         selected={selection.selected}
         kind="issue_uids"
-        label="tickets"
+        label={tr("tickets")}
         canTransfer={rights.can_create_tickets}
         bulkDelete={rights.can_delete_tickets ? issuesApi.bulkDelete : undefined}
         onStarted={() => { queryClient.invalidateQueries({ queryKey: ["issues"] }); selection.clear(); }}
         onClear={selection.clear}
       />
 
-      {issues.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
-      {issues.isError && <p className="text-sm text-rose-700">The tickets could not be loaded.</p>}
+      {issues.isLoading && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
+      {issues.isError && <p className="text-sm text-rose-700">{tr("The tickets could not be loaded.")}</p>}
       {issues.data && (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full table-fixed text-sm">
-            <caption className="sr-only">Tickets, sorted by {sort.key}</caption>
+            <caption className="sr-only">{tr("Tickets, sorted by {key}", { key: sort.key })}</caption>
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
                 <th className="w-10 px-3 py-2"><SelectAll rows={paging.rows.map((i) => i.uid)} selection={selection} noun="tickets" /></th>
-                <SortHeader label="Title" column="title" sort={sort} onSort={sortBy} className="px-3 py-2" />
-                {columns.show("state") && <SortHeader label="State" column="state" sort={sort} onSort={sortBy} className="hidden w-32 px-3 py-2 sm:table-cell" />}
-                {columns.show("priority") && <SortHeader label="Priority" column="priority" sort={sort} onSort={sortBy} className="hidden w-24 px-3 py-2 md:table-cell" />}
-                {columns.show("assignee") && <SortHeader label="Assignee" column="assignee" sort={sort} onSort={sortBy} className="hidden w-32 px-3 py-2 lg:table-cell" />}
-                {columns.show("type") && <SortHeader label="Type" column="type" sort={sort} onSort={sortBy} className="hidden w-36 px-3 py-2 lg:table-cell" />}
-                {columns.show("updated") && <SortHeader label="Updated" column="updated" sort={sort} onSort={sortBy} time className="hidden w-24 px-3 py-2 md:table-cell" />}
-                {columns.show("created") && <SortHeader label="Created" column="created" sort={sort} onSort={sortBy} time className="hidden w-28 px-3 py-2 xl:table-cell" />}
+                <SortHeader label={tr("Title")} column="title" sort={sort} onSort={sortBy} className="px-3 py-2" />
+                {columns.show("state") && <SortHeader label={tr("State")} column="state" sort={sort} onSort={sortBy} className="hidden w-32 px-3 py-2 sm:table-cell" />}
+                {columns.show("priority") && <SortHeader label={tr("Priority")} column="priority" sort={sort} onSort={sortBy} className="hidden w-24 px-3 py-2 md:table-cell" />}
+                {columns.show("assignee") && <SortHeader label={tr("Assignee")} column="assignee" sort={sort} onSort={sortBy} className="hidden w-32 px-3 py-2 lg:table-cell" />}
+                {columns.show("type") && <SortHeader label={tr("Type")} column="type" sort={sort} onSort={sortBy} className="hidden w-36 px-3 py-2 lg:table-cell" />}
+                {columns.show("updated") && <SortHeader label={tr("Updated")} column="updated" sort={sort} onSort={sortBy} time className="hidden w-24 px-3 py-2 md:table-cell" />}
+                {columns.show("created") && <SortHeader label={tr("Created")} column="created" sort={sort} onSort={sortBy} time className="hidden w-28 px-3 py-2 xl:table-cell" />}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -215,7 +216,7 @@ export function IssueList() {
                   <tr key={i.uid} className={selection.selected.has(i.uid) ? "bg-sky-50" : "hover:bg-slate-50"}>
                     <td className="px-3 py-2">
                       <input type="checkbox" checked={selection.selected.has(i.uid)} onChange={() => selection.toggle(i.uid)}
-                             aria-label={`Select ${i.title}`} />
+                             aria-label={tr("Select {title}", { title: i.title })} />
                     </td>
                     <td className="px-3 py-2">
                       <Link to={`/tickets/${i.uid}`} className="block truncate font-medium text-slate-900 hover:underline" title={i.title}>{i.key && <span className="mr-1.5 font-mono text-xs font-normal text-slate-500">{i.key}</span>}{i.title}</Link>
@@ -227,7 +228,7 @@ export function IssueList() {
                     {columns.show("state") && <td className="hidden px-3 py-2 sm:table-cell"><StateBadge state={i.state} label={stateLabel} /></td>}
                     {columns.show("priority") && <td className="hidden px-3 py-2 md:table-cell"><PriorityBadge priority={i.priority} label={prioLabel} /></td>}
                     {columns.show("assignee") && (
-                      <td className="hidden px-3 py-2 text-slate-600 lg:table-cell">{who ? <Clip>{who}</Clip> : <span className="text-slate-400">Unassigned</span>}</td>
+                      <td className="hidden px-3 py-2 text-slate-600 lg:table-cell">{who ? <Clip>{who}</Clip> : <span className="text-slate-400">{tr("Unassigned")}</span>}</td>
                     )}
                     {columns.show("type") && <td className="hidden px-3 py-2 text-slate-600 lg:table-cell"><Clip>{(i.schema_uid && typeName.get(i.schema_uid)) || "—"}</Clip></td>}
                     {columns.show("updated") && <td className="hidden whitespace-nowrap px-3 py-2 text-slate-500 md:table-cell"><ListDate value={i.updated_at} /></td>}
@@ -236,7 +237,7 @@ export function IssueList() {
                 );
               })}
               {paging.rows.length === 0 && (
-                <tr><td colSpan={1 + columns.count} className="px-4 py-8 text-center text-slate-400">No tickets match.</td></tr>
+                <tr><td colSpan={1 + columns.count} className="px-4 py-8 text-center text-slate-400">{tr("No tickets match.")}</td></tr>
               )}
             </tbody>
           </table>
@@ -252,13 +253,13 @@ export function QueueFilters({ f, queues }: { f: ReturnType<typeof useTicketFilt
   if (!queues || (queues.services.length === 0 && queues.teams.length === 0)) return null;
   return (
     <>
-      <ToolbarSelect label="Service" value={f.service} onChange={(v) => f.set({ service: v })}>
-        <option value="">Any service</option>
+      <ToolbarSelect label={tr("Service")} value={f.service} onChange={(v) => f.set({ service: v })}>
+        <option value="">{tr("Any service")}</option>
         {queues.services.map((s) => <option key={s.uid} value={s.uid}>{s.name}</option>)}
       </ToolbarSelect>
-      <ToolbarSelect label="Team" value={f.team} onChange={(v) => f.set({ team: v })}>
-        <option value="">Any team</option>
-        <option value="none">No team</option>
+      <ToolbarSelect label={tr("Team")} value={f.team} onChange={(v) => f.set({ team: v })}>
+        <option value="">{tr("Any team")}</option>
+        <option value="none">{tr("No team")}</option>
         {queues.teams.map((t) => <option key={t.uid} value={t.uid}>{t.name}</option>)}
       </ToolbarSelect>
     </>

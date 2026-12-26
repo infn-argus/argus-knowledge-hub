@@ -19,8 +19,9 @@ app/document_templates/_common.yaml and are not part of any template: a template
 from __future__ import annotations
 
 import hashlib
+import json
 import re
-from dataclasses import dataclass, field as dc_field
+from dataclasses import dataclass, field as dc_field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -81,6 +82,7 @@ class Template:
     missing_marker: str = DEFAULT_MISSING
     inferred_marker: str = DEFAULT_INFERRED
     description: str = ""
+    words: dict = dc_field(default_factory=dict)       # the table columns' names in the document's language
 
     @property
     def sha256(self) -> str:
@@ -306,6 +308,40 @@ def official_by_id(template_id: str) -> Optional[Template]:
     return next((t for t in official_templates().values() if t.id == template_id), None)
 
 
+COMMON_WORDS = {
+    "it": {"il", "la", "di", "del", "della", "che", "e", "è", "con", "per", "non", "una", "un", "alla", "sono", "poi",
+           "dal", "dalla", "si", "le", "gli", "nel", "nella", "da", "al", "sul", "dopo", "sempre"},
+    "en": {"the", "of", "and", "to", "is", "was", "with", "for", "not", "on", "at", "from", "then", "it", "by",
+           "are", "be", "has", "this", "that", "always", "after"},
+}
+
+
+def language_of(text: str) -> str:
+    """Italian or English, by the small words of the text; English when it does not say."""
+    words = re.findall(r"[a-zà-ù]+", (text or "").lower())
+    n = {k: sum(w in small for w in words) for k, small in COMMON_WORDS.items()}
+    return "it" if n["it"] >= 3 and n["it"] > 2 * n["en"] else "en"
+
+
+@lru_cache(maxsize=1)
+def _italian() -> dict:
+    return json.loads((DIR / "it.json").read_text(encoding="utf-8"))
+
+
+def in_language(t: Template, lang: str) -> Template:
+    """One of ARGUS's own templates with its headings and labels in the language of the source, as its text will
+    be; keys and columns stay, and a template somebody made is left as they wrote it."""
+    shipped = official_by_id(t.id)
+    if lang != "it" or t.language != "en" or shipped is None or shipped.sha256 != t.sha256:
+        return t
+    said = _italian()
+    body = re.sub(r"^(## )(.+)$", lambda m: m[1] + said.get(m[2].strip(), m[2]), t.body, flags=re.M)
+    body = re.sub(r"(^|\}\})\| ([A-Z][^|{]*?) \|", lambda m: f"{m[1]}| {said.get(m[2], m[2])} |", body, flags=re.M)
+    return replace(t, language="it", body=body, words=said,
+                   fields=[replace(f, label=said.get(f.label, f.label)) for f in t.fields],
+                   sections=[replace(x, title=said.get(x.title, x.title)) for x in t.sections])
+
+
 # --------------------------------------------------------------------------- rendering
 
 def _cell(text: str) -> str:
@@ -345,7 +381,7 @@ def render_section(t: Template, s: Section, content: Optional[dict]) -> str:
         return "\n".join(f"- {_mark(i, t)}" for i in items)
     if s.kind == "steps":
         return "\n".join(f"{n}. {_mark(i, t)}" for n, i in enumerate(items, 1))
-    head = "| " + " | ".join(c.capitalize() for c in s.columns) + " |"
+    head = "| " + " | ".join((w := t.words.get(c, c))[:1].upper() + w[1:].lower() for c in s.columns) + " |"
     rule = "|" + "---|" * len(s.columns)
     rows = []
     for i in items:

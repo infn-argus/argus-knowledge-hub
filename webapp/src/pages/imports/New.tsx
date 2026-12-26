@@ -9,6 +9,7 @@ import { PublishChoice } from "./Markdown";
 import { ApiError, importConfigsApi, workspacesApi } from "../../api/client";
 import { ImportSchedule, ImportSource, MergeStrategy, MERGE_STRATEGIES } from "../../api/types";
 import { WorkspaceScopeBanner } from "../../components/WorkspaceScopeBanner";
+import { tr } from "../../i18n";
 
 export function ImportConfigForm() {
   const { uid, workspaceId } = useParams<{ uid: string; workspaceId: string }>();
@@ -228,21 +229,19 @@ export function ImportConfigForm() {
   };
 
   if (isEdit && existing.isLoading) {
-    return <p className="text-sm text-slate-500">Loading…</p>;
+    return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
   }
 
   return (
     <div className="max-w-lg">
       <h1 className="text-2xl font-semibold text-slate-900">
-        {isEdit ? "Edit import configuration" : "New import configuration"}
+        {isEdit ? tr("Edit import configuration") : tr("New import configuration")}
       </h1>
       <p className="mt-1 text-sm text-slate-500">
-        Saved once, then re-run any time with one click from the Imports list. Existing
-        schemas/assets are matched by key — the merge strategy below controls what happens
-        when a match is found.
+        {tr("Saved once, then re-run any time with one click from the Imports list. Existing schemas/assets are matched by key — the merge strategy below controls what happens when a match is found.")}
       </p>
 
-      <WorkspaceScopeBanner action="This import writes into" />
+      <WorkspaceScopeBanner action={tr("This import writes into")} />
 
       <div className="mt-6 flex gap-2">
         {(["jira", "jira-issues", "confluence", "dokuwiki", "git", "epik8s"] as const).map((s) => (
@@ -256,27 +255,27 @@ export function ImportConfigForm() {
             }`}
           >
             {s === "jira"
-              ? "Jira objects"
+              ? tr("Jira objects")
               : s === "jira-issues"
-                ? "Jira tickets"
+                ? tr("Jira tickets")
                 : s === "confluence"
-                  ? "Confluence"
+                  ? tr("Confluence")
                   : s === "dokuwiki"
-                  ? "DokuWiki"
+                  ? tr("DokuWiki")
                   : s === "git"
-                    ? "Git"
-                    : "EPIK8s control"}
+                    ? tr("Git")
+                    : tr("EPIK8s control")}
           </button>
         ))}
       </div>
 
       <form onSubmit={submit} className="mt-6 space-y-5">
         <div>
-          <label className="block text-sm font-medium text-slate-700">Configuration name</label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Configuration name")}</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Nightly Jira sync"
+            placeholder={tr("e.g. Nightly Jira sync")}
             required
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
           />
@@ -285,28 +284,25 @@ export function ImportConfigForm() {
         {source === "dokuwiki" ? (
           <div className="space-y-3">
             <div>
-              <label className="block text-sm font-medium text-slate-700">A wiki page&apos;s link</label>
+              <label className="block text-sm font-medium text-slate-700">{tr("A wiki page's link")}</label>
               <input
                 value={pageUrl}
                 onChange={(e) => setPageUrl(e.target.value)}
-                placeholder="https://wiki.infn.it/strutture/lnf/da/btf/dispositivi/stages"
+                placeholder={tr("https://wiki.infn.it/strutture/lnf/da/btf/dispositivi/stages")}
                 required
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-sm"
               />
               <p className="mt-1 text-xs text-slate-500">
-                A DokuWiki page (such as wiki.infn.it). Read as anyone allowed to read the wiki reads it: no token. Only
-                the wikis this installation allows can be imported.
+                {tr("A DokuWiki page (such as wiki.infn.it). Read as anyone allowed to read the wiki reads it: no token. Only the wikis this installation allows can be imported.")}
               </p>
             </div>
-            <Check checked={includeChildren} onChange={setIncludeChildren} label="And every page under it"
-                   hint="Its folder (namespace) and the folders below; a page under another becomes that document's child." />
-            <Check checked={linkAssets} onChange={setLinkAssets} label="Link the equipment a page names"
-                   hint="An asset key found in a page links the document to that asset." />
+            <Check checked={includeChildren} onChange={setIncludeChildren} label={tr("And every page under it")}
+                   hint={tr("Its folder (namespace) and the folders below; a page under another becomes that document's child.")} />
+            <Check checked={linkAssets} onChange={setLinkAssets} label={tr("Link the equipment a page names")}
+                   hint={tr("An asset key found in a page links the document to that asset.")} />
             <PublishChoice publish={publish} onChange={setPublish} />
             <p className="text-xs text-slate-500">
-              Each wiki page is one document, found again on the next run: unchanged pages are skipped, a changed one
-              gets a new revision. Pictures are attached and shown in place; links between imported pages lead to their
-              documents.
+              {tr("Each wiki page is one document, found again on the next run: unchanged pages are skipped, a changed one gets a new revision. Pictures are attached and shown in place; links between imported pages lead to their documents.")}
             </p>
           </div>
         ) : source === "jira" || source === "jira-issues" || source === "confluence" ? (
@@ -314,40 +310,40 @@ export function ImportConfigForm() {
             {source === "confluence" && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Authentication</label>
+                  <label className="block text-sm font-medium text-slate-700">{tr("Authentication")}</label>
                   <select value={confluenceAuthMode} onChange={(e) => {
                     setConfluenceAuthMode(e.target.value as "pat" | "cloud_basic");
                     setJiraPat("");
                   }} className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm">
-                    <option value="pat">Data Center / Server — personal access token</option>
-                    <option value="cloud_basic">Confluence Cloud — email and API token</option>
+                    <option value="pat">{tr("Data Center / Server — personal access token")}</option>
+                    <option value="cloud_basic">{tr("Confluence Cloud — email and API token")}</option>
                   </select>
-                  {isEdit && <p className="mt-1 text-xs text-slate-500">Enter a new token when changing authentication method.</p>}
+                  {isEdit && <p className="mt-1 text-xs text-slate-500">{tr("Enter a new token when changing authentication method.")}</p>}
                 </div>
                 {confluenceAuthMode === "cloud_basic" && (
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">Atlassian account email</label>
+                    <label className="block text-sm font-medium text-slate-700">{tr("Atlassian account email")}</label>
                     <input type="email" required value={confluenceEmail}
                       onChange={(e) => setConfluenceEmail(e.target.value)} autoComplete="username"
                       className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm" />
-                    <p className="mt-1 text-xs text-slate-500">Use an API token without scopes, created by this account. Scoped tokens and service-account tokens are not supported by this mode.</p>
+                    <p className="mt-1 text-xs text-slate-500">{tr("Use an API token without scopes, created by this account. Scoped tokens and service-account tokens are not supported by this mode.")}</p>
                   </div>
                 )}
               </>
             )}
             <div>
               <label className="block text-sm font-medium text-slate-700">
-                {source === "confluence" ? "Confluence server URL" : "Jira server URL"}
+                {source === "confluence" ? tr("Confluence server URL") : tr("Jira server URL")}
               </label>
               <input
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
                 placeholder={
                   source === "confluence"
-                    ? (confluenceAuthMode === "cloud_basic" ? "https://your-site.atlassian.net/wiki" : "https://wiki.example.org/confluence")
+                    ? (confluenceAuthMode === "cloud_basic" ? tr("https://your-site.atlassian.net/wiki") : tr("https://wiki.example.org/confluence"))
                     : source === "jira-issues"
-                      ? "https://issues.example.org/jira"
-                      : "https://servicedesk.example.org"
+                      ? tr("https://issues.example.org/jira")
+                      : tr("https://servicedesk.example.org")
                 }
                 required={!(source === "confluence" && pageUrl.trim())}
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
@@ -355,14 +351,14 @@ export function ImportConfigForm() {
               <p className="mt-1 text-xs text-slate-500">
                 {source === "confluence"
                   ? (confluenceAuthMode === "cloud_basic"
-                    ? "Use the site address ending in /wiki, without /spaces or a page title. Leave empty to use the server from the page link."
-                    : "Include the context path if the server has one — Confluence is often published under /confluence or /wiki rather than at the site root. The import checks both. Leave it empty when you give a page link below.")
-                  : "Include the context path if the server has one — many Jira installations live under /jira rather than at the site root. The import checks both."}
+                    ? tr("Use the site address ending in /wiki, without /spaces or a page title. Leave empty to use the server from the page link.")
+                    : tr("Include the context path if the server has one — Confluence is often published under /confluence or /wiki rather than at the site root. The import checks both. Leave it empty when you give a page link below."))
+                  : tr("Include the context path if the server has one — many Jira installations live under /jira rather than at the site root. The import checks both.")}
               </p>
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700">
-                {source === "confluence" && confluenceAuthMode === "cloud_basic" ? "API token (without scopes)" : "Personal access token"}{isEdit && " (leave blank to keep the saved one)"}
+                {source === "confluence" && confluenceAuthMode === "cloud_basic" ? tr("API token (without scopes)") : tr("Personal access token")}{isEdit && " " + tr("(leave blank to keep the saved one)")}
               </label>
               <input
                 type="password"
@@ -375,16 +371,15 @@ export function ImportConfigForm() {
             {source === "confluence" ? (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">A page link</label>
+                  <label className="block text-sm font-medium text-slate-700">{tr("A page link")}</label>
                   <input
                     value={pageUrl}
                     onChange={(e) => setPageUrl(e.target.value)}
-                    placeholder="https://wiki.example.org/x/YwX6AQ"
+                    placeholder={tr("https://wiki.example.org/x/YwX6AQ")}
                     className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-sm"
                   />
                   <p className="mt-1 text-xs text-slate-500">
-                    The short link from the page's Share button, or the page's address. The token's
-                    account must be able to open the page.
+                    {tr("The short link from the page's Share button, or the page's address. The token's account must be able to open the page.")}
                   </p>
                   {pageUrl.trim() && (
                     <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
@@ -393,34 +388,33 @@ export function ImportConfigForm() {
                         checked={includeChildren}
                         onChange={(e) => setIncludeChildren(e.target.checked)}
                       />
-                      And every page under it
+                      {tr("And every page under it")}
                     </label>
                   )}
                 </div>
                 {!pageUrl.trim() && (
                 <>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Or a space key</label>
+                  <label className="block text-sm font-medium text-slate-700">{tr("Or a space key")}</label>
                   <input
                     value={spaceKey}
                     onChange={(e) => setSpaceKey(e.target.value)}
-                    placeholder="LNF"
+                    placeholder={tr("LNF")}
                     className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">
-                    Or a CQL query
+                    {tr("Or a CQL query")}
                   </label>
                   <input
                     value={cql}
                     onChange={(e) => setCql(e.target.value)}
-                    placeholder='space = LNF AND label = "procedure"'
+                    placeholder={tr("space = LNF AND label = \"procedure\"")}
                     className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-sm"
                   />
                   <p className="mt-1 text-xs text-slate-500">
-                    Pages become documents, typed from their labels. Bodies are converted to
-                    Markdown; re-importing a page whose version hasn't changed adds no revision.
+                    {tr("Pages become documents, typed from their labels. Bodies are converted to Markdown; re-importing a page whose version hasn't changed adds no revision.")}
                   </p>
                 </div>
                 </>
@@ -433,9 +427,9 @@ export function ImportConfigForm() {
                     className="mt-0.5"
                   />
                   <span>
-                    Link documents to objects they mention
+                    {tr("Link documents to objects they mention")}
                     <span className="block text-xs text-slate-500">
-                      A page whose text contains an object key (LNFT2-145356) is attached to it.
+                      {tr("A page whose text contains an object key (LNFT2-145356) is attached to it.")}
                     </span>
                   </span>
                 </label>
@@ -443,7 +437,7 @@ export function ImportConfigForm() {
               </>
             ) : source === "jira" ? (
               <div>
-                <label className="block text-sm font-medium text-slate-700">Object schema ID</label>
+                <label className="block text-sm font-medium text-slate-700">{tr("Object schema ID")}</label>
                 <input
                   value={jiraSchemaId}
                   onChange={(e) => setJiraSchemaId(e.target.value)}
@@ -457,18 +451,17 @@ export function ImportConfigForm() {
               <>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">
-                    Which issues (a Jira search query)
+                    {tr("Which issues (a Jira search query)")}
                   </label>
                   <input
                     value={jql}
                     onChange={(e) => setJql(e.target.value)}
-                    placeholder='project = LNF AND updated >= -90d'
+                    placeholder={tr("project = LNF AND updated >= -90d")}
                     required
                     className="mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono text-sm"
                   />
                   <p className="mt-1 text-xs text-slate-500">
-                    Any query the token's account can run in Jira. Start narrow — one project,
-                    recent issues — and widen once the result looks right.
+                    {tr("Any query the token's account can run in Jira. Start narrow — one project, recent issues — and widen once the result looks right.")}
                   </p>
                 </div>
                 <label className="flex items-start gap-2 text-sm text-slate-700">
@@ -479,10 +472,9 @@ export function ImportConfigForm() {
                     className="mt-0.5"
                   />
                   <span>
-                    Link tickets to objects they mention
+                    {tr("Link tickets to objects they mention")}
                     <span className="block text-xs text-slate-500">
-                      A ticket whose text contains an object key (LNFT2-145356) is attached to
-                      that object.
+                      {tr("A ticket whose text contains an object key (LNFT2-145356) is attached to that object.")}
                     </span>
                   </span>
                 </label>
@@ -492,29 +484,29 @@ export function ImportConfigForm() {
         ) : (
           <>
             <div>
-              <label className="block text-sm font-medium text-slate-700">Provider</label>
+              <label className="block text-sm font-medium text-slate-700">{tr("Provider")}</label>
               <select
                 value={provider}
                 onChange={(e) => setProvider(e.target.value as "github" | "gitlab")}
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
               >
-                <option value="github">GitHub</option>
-                <option value="gitlab">GitLab</option>
+                <option value="github">{tr("GitHub")}</option>
+                <option value="gitlab">{tr("GitLab")}</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700">Repository URL</label>
+              <label className="block text-sm font-medium text-slate-700">{tr("Repository URL")}</label>
               <input
                 value={repoUrl}
                 onChange={(e) => setRepoUrl(e.target.value)}
-                placeholder="https://github.com/owner/repo"
+                placeholder={tr("https://github.com/owner/repo")}
                 required
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700">
-                Personal access token{isEdit && " (leave blank to keep the saved one)"}
+                {tr("Personal access token")}{isEdit && " " + tr("(leave blank to keep the saved one)")}
               </label>
               <input
                 type="password"
@@ -524,12 +516,12 @@ export function ImportConfigForm() {
               />
               <p className="mt-1 text-xs text-slate-500">
                 {isEdit
-                  ? "Leave blank to keep whatever is saved."
-                  : "Leave blank for a public repository — no token is sent at all, rather than an empty one."}
+                  ? tr("Leave blank to keep whatever is saved.")
+                  : tr("Leave blank for a public repository — no token is sent at all, rather than an empty one.")}
               </p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700">Branch</label>
+              <label className="block text-sm font-medium text-slate-700">{tr("Branch")}</label>
               <input
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
@@ -541,18 +533,16 @@ export function ImportConfigForm() {
               <>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">
-                    Path to the beamline configuration
+                    {tr("Path to the beamline configuration")}
                   </label>
                   <input
                     value={valuesPath}
                     onChange={(e) => setValuesPath(e.target.value)}
-                    placeholder="deploy/values.yaml"
+                    placeholder={tr("deploy/values.yaml")}
                     className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
                   />
                   <p className="mt-1 text-xs text-slate-500">
-                    One beamline per configuration. Read only — the file in git deploys
-                    the accelerator, and each imported object records the revision it
-                    came from.
+                    {tr("One beamline per configuration. Read only — the file in git deploys the accelerator, and each imported object records the revision it came from.")}
                   </p>
                 </div>
                 <label className="flex items-start gap-2 text-sm text-slate-700">
@@ -563,70 +553,66 @@ export function ImportConfigForm() {
                     className="mt-0.5"
                   />
                   <span>
-                    Create an object for an address nothing in the inventory carries
+                    {tr("Create an object for an address nothing in the inventory carries")}
                     <span className="block text-xs text-slate-500">
-                      Addresses are matched to equipment you already hold — a terminal
-                      server is linked, not duplicated. The rest become Access Points
-                      marked as needing confirmation. Unchecked, they are only listed in
-                      the import's warnings.
+                      {tr("Addresses are matched to equipment you already hold — a terminal server is linked, not duplicated. The rest become Access Points marked as needing confirmation. Unchecked, they are only listed in the import's warnings.")}
                     </span>
                   </span>
                 </label>
 
                 <fieldset className="rounded border border-slate-200 p-3">
                   <legend className="px-1 text-sm font-medium text-slate-700">
-                    Infer the hardware chain
+                    {tr("Infer the hardware chain")}
                   </legend>
                   <p className="mb-2 text-xs text-slate-500">
-                    The file names channels, not hardware. These options make what the
-                    channels imply, marked as inferred and waiting for someone to confirm.
+                    {tr("The file names channels, not hardware. These options make what the channels imply, marked as inferred and waiting for someone to confirm.")}
                   </p>
                   <div className="space-y-2">
                     <Check
                       checked={clearPrevious}
                       onChange={setClearPrevious}
-                      label="Clear what this file no longer declares"
-                      hint="Retires the records an earlier import of this file made and this revision no longer states, such as a renamed IOC. Records that did not change are left alone either way, and a retired one returns if the file states it again."
+                      label={tr("Clear what this file no longer declares")}
+                      hint={tr("Retires the records an earlier import of this file made and this revision no longer states, such as a renamed IOC. Records that did not change are left alone either way, and a retired one returns if the file states it again.")}
                     />
                     <Check
                       checked={inferElements}
                       onChange={setInferElements}
-                      label="Infer equipment and lattice elements (rules)"
-                      hint="The pumps, gauges, magnets, supplies, cameras and BPM electronics the channels drive, from the channel metadata and the naming convention. Needs the type catalogue seeded."
+                      label={tr("Infer equipment and lattice elements (rules)")}
+                      hint={tr("The pumps, gauges, magnets, supplies, cameras and BPM electronics the channels drive, from the channel metadata and the naming convention. Needs the type catalogue seeded.")}
                     />
                     <div className={`space-y-2 pl-6 ${inferElements ? "" : "opacity-50"}`}>
                       <Check
                         checked={inferControllers}
                         disabled={!inferElements}
                         onChange={setInferControllers}
-                        label="Infer controllers"
-                        hint="The box an IOC talks to (an IPCMini, a TPG 366, a Pollux chain), powering what its channels drive and reached through the IOC's address."
+                        label={tr("Infer controllers")}
+                        hint={tr("The box an IOC talks to (an IPCMini, a TPG 366, a Pollux chain), powering what its channels drive and reached through the IOC's address.")}
                       />
                       <Check
                         checked={linkInventory}
                         disabled={!inferElements}
                         onChange={setLinkInventory}
-                        label="Link to units already in the inventory"
-                        hint="When the inventory holds the unit (same tag, or the same network address), the channel is proposed as linked to it instead of getting an inferred twin. You confirm links under Assets → Channels ↔ hardware."
+                        label={tr("Link to units already in the inventory")}
+                        hint={tr("When the inventory holds the unit (same tag, or the same network address), the channel is proposed as linked to it instead of getting an inferred twin. You confirm links under Assets → Channels ↔ hardware.")}
                       />
                       <Check
                         checked={aiUnrecognised}
                         disabled={!inferElements}
                         onChange={setAiUnrecognised}
-                        label="Ask the AI about channels the rules don't recognise"
-                        hint="Uses this workspace's AI endpoint. The AI picks from the catalogue's equipment types only, and its answers are proposals in the review queue, never records."
+                        label={tr("Ask the AI about channels the rules don't recognise")}
+                        hint={tr("Uses this workspace's AI endpoint. The AI picks from the catalogue's equipment types only, and its answers are proposals in the review queue, never records.")}
                       />
                     </div>
                     <div>
                       <label className="block text-sm text-slate-700">
-                        IT workspace for converters, servers and their ports
+                        {tr("IT workspace for converters, servers and their ports")}
                       </label>
                       <select
                         value={itWorkspace}
                         onChange={(e) => setItWorkspace(e.target.value)}
                         className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
                       >
-                        <option value="">None — don't make IT equipment</option>
+                        <option value="">{tr("None — don't make IT equipment")}</option>
                         {(myWorkspaces.data ?? []).map((w) => (
                           <option key={w.id} value={w.id}>
                             {w.name}
@@ -634,9 +620,7 @@ export function ImportConfigForm() {
                         ))}
                       </select>
                       <p className="mt-1 text-xs text-slate-500">
-                        A serial converter or a server named by a hostname is made once
-                        there, shared, with the ports the lines use (TCP 4003 → P3). You
-                        need permission to create objects in that workspace.
+                        {tr("A serial converter or a server named by a hostname is made once there, shared, with the ports the lines use (TCP 4003 → P3). You need permission to create objects in that workspace.")}
                       </p>
                     </div>
                   </div>
@@ -650,7 +634,7 @@ export function ImportConfigForm() {
 
         <div>
           <label className="block text-sm font-medium text-slate-700">
-            When a matching object already exists
+            {tr("When a matching object already exists")}
           </label>
           <select
             value={mergeStrategy}
@@ -667,8 +651,7 @@ export function ImportConfigForm() {
             {MERGE_STRATEGIES.find((s) => s.value === mergeStrategy)?.description}
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            Imports never delete records: values people edited are kept, and anything the source
-            no longer contains is left for review.
+            {tr("Imports never delete records: values people edited are kept, and anything the source no longer contains is left for review.")}
           </p>
         </div>
 
@@ -676,7 +659,7 @@ export function ImportConfigForm() {
           <p className="text-sm text-red-600">
             {saveMutation.error instanceof ApiError
               ? JSON.stringify(saveMutation.error.body)
-              : "Failed to save configuration"}
+              : tr("Failed to save configuration")}
           </p>
         )}
 
@@ -686,10 +669,10 @@ export function ImportConfigForm() {
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
           {saveMutation.isPending
-            ? "Saving…"
+            ? tr("Saving…")
             : isEdit
-              ? "Save changes"
-              : "Save and run now"}
+              ? tr("Save changes")
+              : tr("Save and run now")}
         </button>
       </form>
     </div>
@@ -726,36 +709,36 @@ function Check({
   );
 }
 
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const WEEKDAYS = [tr("Monday"), tr("Tuesday"), tr("Wednesday"), tr("Thursday"), tr("Friday"), tr("Saturday"), tr("Sunday")];
 
 /** When the import runs again by itself — the same run as the Run button, as the person who sets it. */
 function ScheduleFields({ value, onChange }: { value: ImportSchedule; onChange: (v: ImportSchedule) => void }) {
   const set = (patch: Partial<ImportSchedule>) => onChange({ ...value, ...patch });
   return (
     <fieldset className="rounded border border-slate-200 p-3">
-      <legend className="px-1 text-sm font-medium text-slate-700">Run again by itself</legend>
+      <legend className="px-1 text-sm font-medium text-slate-700">{tr("Run again by itself")}</legend>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <select value={value.kind} onChange={(e) => set({ kind: e.target.value as ImportSchedule["kind"] })}
-                className="rounded border border-slate-300 px-2 py-1.5" aria-label="Schedule">
-          <option value="off">No — only when I press Run</option>
-          <option value="hours">Every few hours</option>
-          <option value="daily">Every day</option>
-          <option value="weekly">Every week</option>
+                className="rounded border border-slate-300 px-2 py-1.5" aria-label={tr("Schedule")}>
+          <option value="off">{tr("No — only when I press Run")}</option>
+          <option value="hours">{tr("Every few hours")}</option>
+          <option value="daily">{tr("Every day")}</option>
+          <option value="weekly">{tr("Every week")}</option>
         </select>
         {value.kind === "hours" && (
-          <label className="flex items-center gap-1">every
+          <label className="flex items-center gap-1">{tr("every")}
             <input type="number" min={1} max={168} value={value.every_hours ?? 24}
                    onChange={(e) => set({ every_hours: Number(e.target.value) || 1 })}
-                   className="w-20 rounded border border-slate-300 px-2 py-1.5" /> hours</label>
+                   className="w-20 rounded border border-slate-300 px-2 py-1.5" />{" "}{tr("hours")}</label>
         )}
         {value.kind === "weekly" && (
           <select value={value.weekday ?? 0} onChange={(e) => set({ weekday: Number(e.target.value) })}
-                  className="rounded border border-slate-300 px-2 py-1.5" aria-label="Day">
-            {WEEKDAYS.map((d, i) => <option key={d} value={i}>on {d}</option>)}
+                  className="rounded border border-slate-300 px-2 py-1.5" aria-label={tr("Day")}>
+            {WEEKDAYS.map((d, i) => <option key={d} value={i}>{tr("on {d}", { d })}</option>)}
           </select>
         )}
         {(value.kind === "daily" || value.kind === "weekly") && (
-          <label className="flex items-center gap-1">at
+          <label className="flex items-center gap-1">{tr("at")}
             <input type="time" value={value.time ?? "02:00"} onChange={(e) => set({ time: e.target.value })}
                    className="rounded border border-slate-300 px-2 py-1.5" />
             <span className="text-xs text-slate-500">({value.timezone})</span></label>
@@ -763,8 +746,7 @@ function ScheduleFields({ value, onChange }: { value: ImportSchedule; onChange: 
       </div>
       {value.kind !== "off" && (
         <p className="mt-2 text-xs text-slate-500">
-          It runs as you, with your permissions at the time. It does not start while its previous run is still going;
-          if it fails you are told, and after 3 failures in a row the schedule switches itself off.
+          {tr("It runs as you, with your permissions at the time. It does not start while its previous run is still going; if it fails you are told, and after 3 failures in a row the schedule switches itself off.")}
         </p>
       )}
     </fieldset>

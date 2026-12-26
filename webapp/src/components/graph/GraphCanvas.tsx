@@ -3,6 +3,7 @@ import {
   COL_GAP, edgeKey, KIND_STYLE, LAYER_STYLE, NODE_H, NODE_W,
   type GEdge, type GNode,
 } from "./model";
+import { builtIn, tr, trn } from "../../i18n";
 
 export const IN = "#d97706"; // amber: points at the selected node
 export const OUT = "#4f46e5"; // indigo: the selected node points at it
@@ -137,7 +138,7 @@ export function GraphCanvas({
         {colouring === "direction" && cols.map((col) => (
           <text key={`h${col}`} x={col * (NODE_W + COL_GAP) + NODE_W / 2} y={bounds.minY - 16} textAnchor="middle"
                 fontSize={11} className="fill-slate-400">
-            {col < 0 ? `← inbound${col < -1 ? ` (${-col} hops)` : ""}` : col > 0 ? `outbound${col > 1 ? ` (${col} hops)` : ""} →` : ""}
+            {col < 0 ? col < -1 ? tr("← inbound ({value} hops)", { value: -col }) : tr("← inbound") : col > 0 ? trn(col, "outbound →", "outbound ({n} hops) →") : ""}
           </text>
         ))}
 
@@ -166,7 +167,7 @@ export function GraphCanvas({
                     strokeDasharray={semantic ? "6 4" : undefined} markerEnd={semantic ? undefined : `url(#arrow-${kind})`} />
               <text x={mx} y={my - 4} textAnchor="middle" fontSize={10} className={quiet ? "fill-slate-400" : "fill-slate-700"}
                     stroke="#f8fafc" strokeWidth={3} paintOrder="stroke">
-                {e.relation}
+                {builtIn(e.relation)}
               </text>
             </g>
           );
@@ -187,8 +188,8 @@ export function GraphCanvas({
                onClick={() => onSelect(n.id)}
                onDoubleClick={() => onOpen?.(n)}>
               <title>
-                {n.bundle ? `${n.label} (${n.sub}) — double-click to show them`
-                  : `${n.label}${n.sub ? ` (${n.sub})` : ""}${onOpen && expandable ? `\nDouble-click to ${isOpen ? "fold" : "open"} its branches` : ""}`}
+                {n.bundle ? tr("{label} ({sub}) — double-click to show them", { label: n.label, sub: builtIn(n.sub ?? "") })
+                  : n.sub ? onOpen && expandable ? isOpen ? tr("{label} ({sub})\nDouble-click to fold its branches", { label: n.label, sub: builtIn(n.sub ?? "") }) : tr("{label} ({sub})\nDouble-click to open its branches", { label: n.label, sub: builtIn(n.sub ?? "") }) : `${n.label} (${n.sub})` : onOpen && expandable ? isOpen ? tr("{label}\nDouble-click to fold its branches", { label: n.label }) : tr("{label}\nDouble-click to open its branches", { label: n.label }) : `${n.label}`}
               </title>
               <rect width={NODE_W} height={NODE_H} rx={8}
                     fill={markFill ?? (dark ? "#0f172a" : style.fill)}
@@ -196,10 +197,10 @@ export function GraphCanvas({
                     strokeWidth={isSel ? 3 : n.mark ? 1.8 : 1.2}
                     strokeDasharray={n.bundle ? "4 3" : undefined} />
               <text x={10} y={18} fontSize={11} fontWeight={600} className={dark ? "fill-white" : "fill-slate-900"}>
-                {n.restricted ? "Restricted" : clip(n.label, 25)}
+                {n.restricted ? tr("Restricted") : clip(n.label, 25)}
               </text>
               <text x={10} y={33} fontSize={9.5} className={dark ? "fill-slate-300" : "fill-slate-500"}>
-                {clip(n.loss ? `${n.sub ?? ""} · ${n.loss}` : n.sub ?? "", 31)}
+                {clip(n.loss ? `${builtIn(n.sub ?? "")} · ${n.loss}` : builtIn(n.sub ?? ""), 31)}
               </text>
               {onOpen && expandable && !n.restricted && !n.bundle && (
                 <text x={NODE_W - 10} y={18} fontSize={12} textAnchor="end" className={dark ? "fill-slate-300" : "fill-slate-400"}>
@@ -212,7 +213,7 @@ export function GraphCanvas({
       </svg>
       <button type="button" onClick={fit}
               className="absolute right-2 top-2 rounded border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 shadow-sm hover:bg-slate-50">
-        Fit
+        {tr("Fit")}
       </button>
     </div>
   );

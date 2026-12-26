@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_grants, get_identity, require_permission
 from app.db import get_db
+from app.i18n import tr
 from app.models.asset import Asset
 from app.models.indoor import FloorPlan
 from app.models.ways import IndoorWays
@@ -197,7 +198,7 @@ def route(to: str = Query(description="The record to go to"), start: Optional[st
              "to": {"uid": end.uid, "key": end.key, "name": end.name}}
     try:
         a = finder.place(here) if here else (plan, (x, z))
-        found = finder.route(a, finder.place(end, a[0]), (here.key or here.name if here else "where you are", end.key or end.name))
+        found = finder.route(a, finder.place(end, a[0]), (here.key or here.name if here else tr("where you are"), end.key or end.name))
     except routes.NoWay as e:
         return {**about, "found": False, "reason": str(e)}
     return {**about, "found": True, **found}

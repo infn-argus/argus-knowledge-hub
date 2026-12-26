@@ -49,7 +49,7 @@ function BrowserRow({
             type="button"
             onClick={() => onPick(node.schema)}
             className="truncate rounded px-1.5 py-0.5 text-left text-sm text-slate-800 hover:bg-indigo-50 hover:text-indigo-700"
-            title={node.schema.description ?? undefined}
+            title={node.schema.description ? builtIn(node.schema.description) : undefined}
           >
             {builtIn(node.schema.name)}
           </button>

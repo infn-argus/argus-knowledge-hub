@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BeamNode, BeamPathGraph } from "../../api/types";
+import { tr, word } from "../../i18n";
 
 /** The beam path drawn to scale: in the hall (the survey — each element from its entry point along its heading,
  *  dipoles as the arcs they bend) and unrolled along `s`, with each kind of element its own glyph and the
@@ -9,33 +10,33 @@ import type { BeamNode, BeamPathGraph } from "../../api/types";
 export interface KindStyle { label: string; colour: string; glyph: "sector" | "box" | "bar" | "square" | "diamond" | "triangle" | "circle" | "pill" }
 
 export const KIND_STYLE: Record<string, KindStyle> = {
-  bpm: { label: "BPM", colour: "#a3e3a0", glyph: "diamond" },
-  kicker: { label: "fast kicker", colour: "#d4d4d4", glyph: "square" },
-  septum: { label: "septum", colour: "#9b7fd4", glyph: "square" },
-  corrector: { label: "corrector", colour: "#d8392f", glyph: "square" },
-  dipole: { label: "dipole", colour: "#6b9a5c", glyph: "sector" },
-  quadrupole: { label: "quadrupole", colour: "#ecc93b", glyph: "box" },
-  sextupole: { label: "sextupole", colour: "#c8379a", glyph: "bar" },
-  rf_cavity: { label: "RF cavity", colour: "#38bdf8", glyph: "pill" },
-  screen: { label: "screen", colour: "#f472b6", glyph: "triangle" },
-  generic_monitor: { label: "monitor", colour: "#a5b4fc", glyph: "triangle" },
-  solenoid: { label: "solenoid", colour: "#fb923c", glyph: "box" },
-  collimator: { label: "collimator", colour: "#a8a29e", glyph: "bar" },
-  undulator: { label: "undulator", colour: "#a3e635", glyph: "box" },
-  source: { label: "source", colour: "#34d399", glyph: "circle" },
-  dump: { label: "dump", colour: "#78716c", glyph: "square" },
-  mirror: { label: "mirror", colour: "#c4b5fd", glyph: "bar" },
-  lens: { label: "lens", colour: "#7dd3fc", glyph: "pill" },
-  beam_splitter: { label: "beam splitter", colour: "#e879f9", glyph: "diamond" },
-  pump_port: { label: "vacuum pump", colour: "#2dd4bf", glyph: "circle" },
-  gauge_port: { label: "vacuum gauge", colour: "#5eead4", glyph: "triangle" },
-  gate_valve: { label: "valve", colour: "#14b8a6", glyph: "square" },
-  fast_valve: { label: "fast valve", colour: "#0d9488", glyph: "square" },
-  bellows: { label: "bellows", colour: "#99f6e4", glyph: "bar" },
-  generic_vacuum: { label: "vacuum", colour: "#2dd4bf", glyph: "circle" },
-  marker: { label: "marker", colour: "#cbd5e1", glyph: "diamond" },
-  drift: { label: "drift", colour: "#475569", glyph: "box" },
-  generic: { label: "other", colour: "#94a3b8", glyph: "circle" },
+  bpm: { label: tr("BPM"), colour: "#a3e3a0", glyph: "diamond" },
+  kicker: { label: tr("fast kicker"), colour: "#d4d4d4", glyph: "square" },
+  septum: { label: tr("septum"), colour: "#9b7fd4", glyph: "square" },
+  corrector: { label: tr("corrector"), colour: "#d8392f", glyph: "square" },
+  dipole: { label: tr("dipole"), colour: "#6b9a5c", glyph: "sector" },
+  quadrupole: { label: tr("quadrupole"), colour: "#ecc93b", glyph: "box" },
+  sextupole: { label: tr("sextupole"), colour: "#c8379a", glyph: "bar" },
+  rf_cavity: { label: tr("RF cavity"), colour: "#38bdf8", glyph: "pill" },
+  screen: { label: tr("screen"), colour: "#f472b6", glyph: "triangle" },
+  generic_monitor: { label: tr("monitor"), colour: "#a5b4fc", glyph: "triangle" },
+  solenoid: { label: tr("solenoid"), colour: "#fb923c", glyph: "box" },
+  collimator: { label: tr("collimator"), colour: "#a8a29e", glyph: "bar" },
+  undulator: { label: tr("undulator"), colour: "#a3e635", glyph: "box" },
+  source: { label: tr("source"), colour: "#34d399", glyph: "circle" },
+  dump: { label: tr("dump"), colour: "#78716c", glyph: "square" },
+  mirror: { label: tr("mirror"), colour: "#c4b5fd", glyph: "bar" },
+  lens: { label: tr("lens"), colour: "#7dd3fc", glyph: "pill" },
+  beam_splitter: { label: tr("beam splitter"), colour: "#e879f9", glyph: "diamond" },
+  pump_port: { label: tr("vacuum pump"), colour: "#2dd4bf", glyph: "circle" },
+  gauge_port: { label: tr("vacuum gauge"), colour: "#5eead4", glyph: "triangle" },
+  gate_valve: { label: tr("valve"), colour: "#14b8a6", glyph: "square" },
+  fast_valve: { label: tr("fast valve"), colour: "#0d9488", glyph: "square" },
+  bellows: { label: tr("bellows"), colour: "#99f6e4", glyph: "bar" },
+  generic_vacuum: { label: tr("vacuum"), colour: "#2dd4bf", glyph: "circle" },
+  marker: { label: tr("marker"), colour: "#cbd5e1", glyph: "diamond" },
+  drift: { label: tr("drift"), colour: "#475569", glyph: "box" },
+  generic: { label: tr("other"), colour: "#94a3b8", glyph: "circle" },
 };
 const ORDER = Object.keys(KIND_STYLE);
 export const styleOf = (kind?: string | null) => KIND_STYLE[kind ?? "generic"] ?? KIND_STYLE.generic;
@@ -168,10 +169,10 @@ export function KindChips({ nodes, hidden, toggle }: { nodes: BeamNode[]; hidden
       {kinds.map((k) => {
         const off = hidden.has(k);
         return (
-          <button key={k} type="button" onClick={() => toggle(k)} title={off ? "Show" : "Hide"}
+          <button key={k} type="button" onClick={() => toggle(k)} title={off ? tr("Show") : tr("Hide")}
                   className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${off ? "border-slate-600 text-slate-500" : "border-indigo-300/70 bg-slate-800 text-slate-100"}`}>
             <span className="inline-block h-3 w-3 rounded-sm" style={{ background: off ? "transparent" : styleOf(k).colour, border: `1px solid ${styleOf(k).colour}` }} />
-            {styleOf(k).label === "other" ? k.replace(/_/g, " ") : styleOf(k).label}
+            {k in KIND_STYLE ? styleOf(k).label : word(k)}
             <span className="text-slate-400">{counts.get(k)}</span>
           </button>
         );
@@ -289,8 +290,8 @@ export function LayoutView({ g, placed, selected, onPick }: { g: BeamPathGraph; 
       <KindChips nodes={g.nodes} hidden={hidden} toggle={(k) => setHidden((h) => { const n = new Set(h); n.has(k) ? n.delete(k) : n.add(k); return n; })} />
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-700" style={{ background: CANVAS }}>
         <div className="absolute left-3 top-3 z-10 flex gap-2">
-          <Tool onClick={pz.reset}>Reset view</Tool>
-          <Tool on={names} onClick={() => setNames((v) => !v)}>Names</Tool>
+          <Tool onClick={pz.reset}>{tr("Reset view")}</Tool>
+          <Tool on={names} onClick={() => setNames((v) => !v)}>{tr("Names")}</Tool>
         </div>
         <ScaleBar box={pz.box} svg={pz.ref} />
         <svg ref={pz.ref} className="h-full w-full cursor-grab touch-none active:cursor-grabbing" {...pz.handlers}
@@ -344,7 +345,7 @@ function ScaleBar({ box, svg }: { box: Box; svg: React.RefObject<SVGSVGElement |
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 z-10 text-[11px] text-slate-300">
       <div className="h-1.5 border-x border-b border-slate-300" style={{ width: m / mPerPx }} />
-      {m >= 1 ? `${m} m` : `${Math.round(m * 1000)} mm`}
+      {m >= 1 ? `${m} m` : tr("{Math} mm", { Math: Math.round(m * 1000) })}
     </div>
   );
 }
@@ -419,17 +420,17 @@ export function LineView({ g, selected, onPick }: { g: BeamPathGraph; selected: 
     <div className="flex h-full flex-col gap-3 p-3" style={{ background: "#0f1311" }}>
       <KindChips nodes={g.nodes} hidden={hidden} toggle={(kd) => setHidden((h) => { const n = new Set(h); n.has(kd) ? n.delete(kd) : n.add(kd); return n; })} />
       <div className="flex gap-2">
-        <Tool onClick={() => setZoom(1)}>Reset view</Tool>
-        <Tool on={names} onClick={() => setNames((v) => !v)}>Names</Tool>
+        <Tool onClick={() => setZoom(1)}>{tr("Reset view")}</Tool>
+        <Tool on={names} onClick={() => setNames((v) => !v)}>{tr("Names")}</Tool>
         <Tool onClick={() => setZoom((z) => Math.min(z * 1.6, 40))}>＋</Tool>
         <Tool onClick={() => setZoom((z) => Math.max(z / 1.6, 1))}>－</Tool>
-        {withS && <span className="self-center text-[11px] text-slate-400">{k >= 1 ? `${k.toFixed(1)} px/m` : `${(1 / k).toFixed(2)} m/px`} · same scale for lengths and gaps</span>}
+        {withS && <span className="self-center text-[11px] text-slate-400">{k >= 1 ? tr("{k} px/m", { k: k.toFixed(1) }) : tr("{value} m/px", { value: (1 / k).toFixed(2) })}{" · "}{tr("same scale for lengths and gaps")}</span>}
       </div>
       <div ref={wrap} className="min-h-0 flex-1 overflow-x-auto overflow-y-auto rounded-lg border border-slate-700" style={{ background: CANVAS }}>
         <svg width={W} height={H} style={{ display: "block" }}>
           <line x1={M} y1={AX} x2={M + total * k} y2={AX} stroke="#8a948f" strokeWidth={1.2} />
           {g.topology === "closed" && withS && (
-            <text x={M + total * k} y={AX + 28} fontSize={11} textAnchor="end" fill="#94a3b8">↻ closes to {nodes[0]?.name}</text>
+            <text x={M + total * k} y={AX + 28} fontSize={11} textAnchor="end" fill="#94a3b8">{tr("↻ closes to {name}", { name: nodes[0]?.name })}</text>
           )}
           {names && visible.map((n, i) => {
             const x = xOf(n) + wOf(n) / 2;
@@ -451,7 +452,7 @@ export function LineView({ g, selected, onPick }: { g: BeamPathGraph; selected: 
               <text x={M + t * k} y={AX + 60} fontSize={11} textAnchor="middle" fill="#9ca3af">{t} m</text>
             </g>
           ))}
-          {!withS && <text x={M} y={AX + 60} fontSize={11} fill="#9ca3af">no s in this dataset: elements in beam order, not to scale</text>}
+          {!withS && <text x={M} y={AX + 60} fontSize={11} fill="#9ca3af">{tr("no s in this dataset: elements in beam order, not to scale")}</text>}
           {hasOptics && (
             <g>
               <line x1={M} y1={AX + 90 + PLOT} x2={M + total * k} y2={AX + 90 + PLOT} stroke="#374151" />

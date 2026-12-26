@@ -9,6 +9,7 @@ import { AiOrb } from "../../components/AiOrb";
 import { MarkdownView } from "../../components/MarkdownView";
 import { ProposedChanges, TOOL_WORDS } from "../../components/ProposedChanges";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
+import { tr, trn } from "../../i18n";
 
 /** Ask ARGUS, as a conversation.
  *
@@ -19,10 +20,10 @@ import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 
 // For any workspace, whatever it holds: an accelerator, an IT service, a building.
 const STARTERS = [
-  "How many objects, tickets and documents are in this workspace?",
-  "Which tickets are still open, and on what equipment?",
-  "What has gone wrong most often, and how was it fixed?",
-  "Which procedures do we have, and what do they cover?",
+  tr("How many objects, tickets and documents are in this workspace?"),
+  tr("Which tickets are still open, and on what equipment?"),
+  tr("What has gone wrong most often, and how was it fixed?"),
+  tr("Which procedures do we have, and what do they cover?"),
 ];
 
 interface Turn {
@@ -67,11 +68,11 @@ function summaryOf(step: AskStep & { summary?: string }): string {
   if (step.error) return step.error;
   try {
     const data = JSON.parse(step.result) as Record<string, unknown>;
-    if (data.available === false) return "not available here";
+    if (data.available === false) return tr("not available here");
     if (Array.isArray(data.results)) return `${data.results.length} passages`;
     if (typeof data.total === "number") return `${data.total} found`;
-    if (Array.isArray(data.nodes)) return `${data.nodes.length} connected records`;
-    if (data.found === false) return "not found";
+    if (Array.isArray(data.nodes)) return tr("{n} connected records", { n: data.nodes.length });
+    if (data.found === false) return tr("not found");
     if (data.found === true) return "1 record";
   } catch {
     /* not JSON: nothing to summarise */
@@ -91,7 +92,7 @@ function planButtons(steps: AskStep[]): { label: string; to: string }[] {
         const names = [r.key || r.name, ...(r.relative_to ?? []).filter((o) => o.floor_plan).map((o) => o.key || o.name)]
           .filter(Boolean);
         const label = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
-        out.set(r.show_on_plan, { label: label || "it", to: r.show_on_plan });
+        out.set(r.show_on_plan, { label: label || tr("it"), to: r.show_on_plan });
       }
     } catch {
       /* a truncated result: no button */
@@ -107,7 +108,7 @@ function in3dButtons(steps: AskStep[]): { label: string; to: string }[] {
     if ((s.tool !== "show_in_3d" && s.tool !== "scene_route") || s.error) continue;
     try {
       const r = JSON.parse(s.result) as { shown?: string; show_in_3d?: string };
-      if (r.show_in_3d?.startsWith("/plans/")) out.set(r.show_in_3d, { label: r.shown || "it", to: r.show_in_3d });
+      if (r.show_in_3d?.startsWith("/plans/")) out.set(r.show_in_3d, { label: r.shown || tr("it"), to: r.show_in_3d });
     } catch {
       /* a truncated result: no button */
     }
@@ -212,23 +213,23 @@ function RateAnswer({ conversationId, answerIndex, initial }: {
     onSuccess: (r) => {
       setRating(r.rating);
       setAsking(false);
-      setNote(r.reported ? "Thanks — sent, without your name, to the people who improve Ask ARGUS." : "Thanks!");
+      setNote(r.reported ? tr("Thanks — sent, without your name, to the people who improve Ask ARGUS.") : tr("Thanks!"));
     },
-    onError: (e) => setNote(e instanceof Error ? e.message : "Could not send the rating."),
+    onError: (e) => setNote(e instanceof Error ? e.message : tr("Could not send the rating.")),
   });
   if (!conversationId) return null;
   if (rating && !asking) {
-    return <span className="ml-auto text-slate-500">{note ?? (rating === "up" ? "You found this useful" : "You found this not useful")}</span>;
+    return <span className="ml-auto text-slate-500">{note ?? (rating === "up" ? tr("You found this useful") : tr("You found this not useful"))}</span>;
   }
   return (
     <span className="ml-auto flex flex-wrap items-center gap-1.5">
       {!asking && (
         <>
-          <span>Useful?</span>
-          <button type="button" title="Useful" aria-label="Useful" disabled={send.isPending}
+          <span>{tr("Useful?")}</span>
+          <button type="button" title={tr("Useful")} aria-label={tr("Useful")} disabled={send.isPending}
                   onClick={() => send.mutate({ rating: "up" })}
                   className="rounded px-1.5 py-0.5 text-sm hover:bg-emerald-50">👍</button>
-          <button type="button" title="Not useful" aria-label="Not useful" disabled={send.isPending}
+          <button type="button" title={tr("Not useful")} aria-label={tr("Not useful")} disabled={send.isPending}
                   onClick={() => setAsking(true)}
                   className="rounded px-1.5 py-0.5 text-sm hover:bg-rose-50">👎</button>
         </>
@@ -237,13 +238,13 @@ function RateAnswer({ conversationId, answerIndex, initial }: {
         <span className="flex w-full flex-wrap items-center gap-2 text-xs text-slate-600">
           <input autoFocus value={comment} onChange={(e) => setComment(e.target.value)} maxLength={5000}
                  onKeyDown={(e) => { if (e.key === "Enter") send.mutate({ rating: "down", comment }); }}
-                 placeholder="What was wrong or missing? (optional)"
+                 placeholder={tr("What was wrong or missing? (optional)")}
                  className="min-w-64 flex-1 rounded border border-slate-300 px-2 py-1 text-xs" />
           <button type="button" disabled={send.isPending} onClick={() => send.mutate({ rating: "down", comment })}
-                  className="rounded bg-slate-900 px-2 py-1 text-white disabled:opacity-50">Send</button>
-          <button type="button" onClick={() => setAsking(false)} className="underline">Cancel</button>
+                  className="rounded bg-slate-900 px-2 py-1 text-white disabled:opacity-50">{tr("Send")}</button>
+          <button type="button" onClick={() => setAsking(false)} className="underline">{tr("Cancel")}</button>
           <span className="w-full text-[11px] text-slate-400">
-            Sent without your name: the question, the answer and how it was found (workspace, model, lookups).
+            {tr("Sent without your name: the question, the answer and how it was found (workspace, model, lookups).")}
           </span>
         </span>
       )}
@@ -275,7 +276,7 @@ function AssistantTurn({ turn, actions, conversationId, answerIndex, onRetry }: 
                  slowAfter={45} testid="ask-orb" />
           {turn.thinking && (
             <button type="button" onClick={() => setShowThinking((v) => !v)} className="ml-2 underline">
-              {showThinking ? "hide reasoning" : "show reasoning"}
+              {showThinking ? tr("hide reasoning") : tr("show reasoning")}
             </button>
           )}
           {showThinking && (
@@ -296,13 +297,13 @@ function AssistantTurn({ turn, actions, conversationId, answerIndex, onRetry }: 
           {onPlan.map((b) => (
             <Link key={b.to} to={b.to}
                   className="rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100">
-              Show {b.label} on the floor plan
+              {tr("Show {label} on the floor plan", { label: b.label })}
             </Link>
           ))}
           {in3d.map((b) => (
             <Link key={b.to} to={b.to}
                   className="rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100">
-              See {b.label} in 3D
+              {tr("See {label} in 3D", { label: b.label })}
             </Link>
           ))}
         </div>
@@ -310,25 +311,25 @@ function AssistantTurn({ turn, actions, conversationId, answerIndex, onRetry }: 
       {actions.length > 0 && <ProposedChanges actions={actions} conversationId={conversationId} />}
       {!turn.live && !turn.content && (
         <p className="px-4 py-3 text-sm text-slate-500">
-          {turn.stopped === "cancelled" ? "Stopped before an answer was written." : `No answer came back${turn.error ? `: ${turn.error}` : "."}`}
+          {turn.stopped === "cancelled" ? tr("Stopped before an answer was written.") : turn.error ? tr("No answer came back: {error}", { error: turn.error }) : tr("No answer came back.")}
         </p>
       )}
       {!turn.live && (
         <div className="flex flex-wrap gap-x-3 border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-400">
           {turn.seconds != null && <span>{turn.seconds}s</span>}
-          <span>{turn.steps.length === 1 ? "1 lookup" : `${turn.steps.length} lookups`}</span>
+          <span>{trn(turn.steps.length, "1 lookup", "{n} lookups")}</span>
           {turn.steps.length === 0 && turn.content && (
-            <span className="text-rose-600">No lookups: this answer is not from the records — treat it as unfounded.</span>
+            <span className="text-rose-600">{tr("No lookups: this answer is not from the records — treat it as unfounded.")}</span>
           )}
           {turn.stopped === "exhausted" && (
-            <span className="text-amber-700">Cut short at the lookup limit: what had been found by then, not a complete answer.</span>
+            <span className="text-amber-700">{tr("Cut short at the lookup limit: what had been found by then, not a complete answer.")}</span>
           )}
-          {turn.stopped === "cancelled" && <span className="text-amber-700">Stopped.</span>}
+          {turn.stopped === "cancelled" && <span className="text-amber-700">{tr("Stopped.")}</span>}
           {turn.stopped === "failed" && <span className="text-rose-600">{turn.error}</span>}
           {onRetry && (
             <button type="button" onClick={onRetry}
                     className="rounded border border-slate-300 bg-white px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-50">
-              Try again
+              {tr("Try again")}
             </button>
           )}
           <RateAnswer conversationId={conversationId} answerIndex={answerIndex} initial={turn.rating} />
@@ -505,7 +506,7 @@ export function Ask() {
             disabled={busy}
             className="w-full rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:bg-slate-300"
           >
-            New chat
+            {tr("New chat")}
           </button>
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
@@ -527,7 +528,7 @@ export function Ask() {
               </button>
               <button
                 type="button"
-                aria-label="Delete conversation"
+                aria-label={tr("Delete conversation")}
                 disabled={busy}
                 onClick={() => remove.mutate(c.id)}
                 className="ml-1 hidden rounded px-1 text-xs text-slate-400 hover:bg-rose-50 hover:text-rose-600 group-hover:block"
@@ -536,7 +537,7 @@ export function Ask() {
               </button>
             </li>
           ))}
-          {conversations.data?.length === 0 && <li className="px-2 py-1 text-xs text-slate-400">No conversations yet.</li>}
+          {conversations.data?.length === 0 && <li className="px-2 py-1 text-xs text-slate-400">{tr("No conversations yet.")}</li>}
         </ul>
       </aside>
 
@@ -545,16 +546,15 @@ export function Ask() {
           <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
             {turns.length === 0 && (
               <header>
-                <h1 className="text-lg font-semibold text-slate-900">Ask ARGUS</h1>
+                <h1 className="text-lg font-semibold text-slate-900">{tr("Ask ARGUS")}</h1>
                 <p className="mt-1 text-sm text-slate-600">
-                  Answers come only from this workspace's records — objects, tickets and documentation — and
-                  every lookup is shown as it runs. Ask a follow-up to continue the conversation.
+                  {tr("Answers come only from this workspace's records — objects, tickets and documentation — and every lookup is shown as it runs. Ask a follow-up to continue the conversation.")}
                 </p>
                 {status.isSuccess && !usable && (
                   <div className="mt-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                    {status.data?.reason ?? "AI features are not available in this workspace."}{" "}
+                    {status.data?.reason ?? tr("AI features are not available in this workspace.")}{" "}
                     <Link className="underline" to={workspaceId ? `/workspaces/${workspaceId}/ai` : "/"}>
-                      Configure the AI endpoint
+                      {tr("Configure the AI endpoint")}
                     </Link>
                   </div>
                 )}
@@ -573,7 +573,7 @@ export function Ask() {
                 </div>
               </header>
             )}
-            {loaded.isLoading && <p className="text-sm text-slate-400">Loading the conversation…</p>}
+            {loaded.isLoading && <p className="text-sm text-slate-400">{tr("Loading the conversation…")}</p>}
             {turns.map((t, i) =>
               t.role === "user" ? (
                 <div key={t.id} className="flex flex-col items-end self-end">
@@ -592,13 +592,13 @@ export function Ask() {
                   )}
                 </div>
                 {t.content && usable && !busy && (
-                  <button type="button" title="Put this question in the box below to change it and send it again"
+                  <button type="button" title={tr("Put this question in the box below to change it and send it again")}
                           onClick={() => {
                             setDraft(t.content);
                             input.current?.focus();
                           }}
                           className="mt-0.5 rounded px-1.5 text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-                    Edit
+                    {tr("Edit")}
                   </button>
                 )}
                 </div>
@@ -621,21 +621,21 @@ export function Ask() {
           className="border-t border-slate-200 bg-white p-3"
         >
           {(files.length > 0 || reading) && (
-            <ul className="mx-auto mb-2 flex max-w-3xl flex-wrap gap-2" aria-label="Attached files">
+            <ul className="mx-auto mb-2 flex max-w-3xl flex-wrap gap-2" aria-label={tr("Attached files")}>
               {files.map((f, i) => (
                 <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-xs text-slate-700"
-                    title={f.truncated ? "Long: only its beginning goes with the question" : undefined}>
+                    title={f.truncated ? tr("Long: only its beginning goes with the question") : undefined}>
                   <span aria-hidden>📎</span> {f.name}
-                  <span className="text-slate-400">({f.format === "image" ? "read by the vision model" : `${f.text.length} characters`}{f.truncated ? ", shortened" : ""})</span>
-                  <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles((all) => all.filter((_, j) => j !== i))}
+                  <span className="text-slate-400">{f.format === "image" ? f.truncated ? tr("(read by the vision model, shortened)") : tr("(read by the vision model)") : f.truncated ? tr("({n} characters, shortened)", { n: f.text.length }) : tr("({n} characters)", { n: f.text.length })}</span>
+                  <button type="button" aria-label={tr("Remove {name}", { name: f.name })} onClick={() => setFiles((all) => all.filter((_, j) => j !== i))}
                           className="ml-1 text-slate-400 hover:text-rose-600">✕</button>
                 </li>
               ))}
-              {reading && <li className="px-2 py-1"><AiOrb state="reading" label="Reading the file" /></li>}
+              {reading && <li className="px-2 py-1"><AiOrb state="reading" label={tr("Reading the file")} /></li>}
             </ul>
           )}
           <div className="mx-auto flex max-w-3xl items-end gap-2">
-            <button type="button" aria-label="Attach a file" title="Attach a photo, a screenshot, a PDF or a text file"
+            <button type="button" aria-label={tr("Attach a file")} title={tr("Attach a photo, a screenshot, a PDF or a text file")}
                     disabled={!usable || busy || reading || files.length >= MAX_FILES}
                     onClick={() => picker.current?.click()}
                     className="rounded border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40">
@@ -659,7 +659,7 @@ export function Ask() {
                 }
               }}
               rows={Math.min(6, Math.max(1, draft.split("\n").length))}
-              placeholder={turns.length ? "Ask a follow-up…" : "What has gone wrong with this unit before?"}
+              placeholder={turns.length ? tr("Ask a follow-up…") : tr("What has gone wrong with this unit before?")}
               disabled={!usable}
               className="min-h-[2.5rem] flex-1 resize-none rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
             />
@@ -669,7 +669,7 @@ export function Ask() {
                 onClick={() => abort.current?.abort()}
                 className="rounded border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
               >
-                Stop
+                {tr("Stop")}
               </button>
             ) : (
               <button
@@ -677,13 +677,13 @@ export function Ask() {
                 disabled={!usable || reading || (!draft.trim() && !files.length)}
                 className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:bg-slate-300"
               >
-                Send
+                {tr("Send")}
               </button>
             )}
           </div>
           {error && <p className="mx-auto mt-2 max-w-3xl text-sm text-rose-700">{error}</p>}
           <p className="mx-auto mt-1 max-w-3xl text-[11px] text-slate-400">
-            Enter to send · Shift+Enter for a new line · 📎 adds a photo, a screenshot or a file · keys in answers open their records
+            {tr("Enter to send")}{" · "}{tr("Shift+Enter for a new line")}{" · "}{tr("📎 adds a photo, a screenshot or a file")}{" · "}{tr("keys in answers open their records")}
           </p>
         </form>
       </section>

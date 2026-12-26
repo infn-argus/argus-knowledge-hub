@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { aiApi, problemText, webImportApi, type WebFolderImported, type WebFolderPreview } from "../api/client";
 import { AiWorking } from "./AiOrb";
+import { Tr, tr, trn } from "../i18n";
 
 const MAX_SUGGESTED = 20;
 
@@ -57,19 +58,18 @@ export function WebFolderImport({ documentTypeUid, confidentiality, authorityLev
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-3">
-      <h2 className="text-sm font-semibold text-slate-800">Import a web page folder</h2>
+      <h2 className="text-sm font-semibold text-slate-800">{tr("Import a web page folder")}</h2>
       <p className="mt-1 text-xs text-slate-500">
-        An HTML page saved with its pictures (a LabVIEW or Doxygen export, a saved web page): one document per page,
-        with its pictures in place and the original files attached.
+        {tr("An HTML page saved with its pictures (a LabVIEW or Doxygen export, a saved web page): one document per page, with its pictures in place and the original files attached.")}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={() => folderInput.current?.click()} disabled={look.isPending || run.isPending}
                 className="rounded border border-slate-300 px-3 py-1.5 text-xs disabled:opacity-40">
-          Choose a folder
+          {tr("Choose a folder")}
         </button>
         <button type="button" onClick={() => zipInput.current?.click()} disabled={look.isPending || run.isPending}
                 className="rounded border border-slate-300 px-3 py-1.5 text-xs disabled:opacity-40">
-          …or a .zip of it
+          {tr("…or a .zip of it")}
         </button>
         <input ref={folderInput} type="file" multiple className="hidden" {...{ webkitdirectory: "", directory: "" }}
                onChange={(e) => {
@@ -80,13 +80,12 @@ export function WebFolderImport({ documentTypeUid, confidentiality, authorityLev
         <input ref={zipInput} type="file" accept=".zip,application/zip" className="hidden"
                onChange={(e) => { pick(e.target.files, e.target.files?.[0]?.name ?? "zip"); e.target.value = ""; }} />
       </div>
-      {look.isPending && <p className="mt-2 text-xs text-slate-500">Reading {name}…</p>}
+      {look.isPending && <p className="mt-2 text-xs text-slate-500">{tr("Reading {name}…", { name })}</p>}
       {look.isError && <p className="mt-2 text-xs text-rose-700">{problemText(look.error)}</p>}
       {preview && !done && (
         <div className="mt-3 space-y-2 text-xs">
           <p className="text-slate-600">
-            <b>{name}</b>: {preview.files} files, {preview.pages.length} page{preview.pages.length === 1 ? "" : "s"}.
-            {preview.unused.length > 0 && ` ${preview.unused.length} file(s) no page uses will be attached to the first document.`}
+            {preview.unused.length > 0 ? <Tr n={preview.pages.length} one={"<b/>: {files} files, {n} page. {count} file(s) no page uses will be attached to the first document."} text={"<b/>: {files} files, {n} pages. {count} file(s) no page uses will be attached to the first document."} values={{ files: preview.files, count: preview.unused.length }} tags={{ b: () => <b>{name}</b> }} /> : <Tr n={preview.pages.length} one={"<b/>: {files} files, {n} page."} text={"<b/>: {files} files, {n} pages."} values={{ files: preview.files }} tags={{ b: () => <b>{name}</b> }} />}
           </p>
           <ul className="max-h-60 space-y-1 overflow-y-auto">
             {preview.pages.map((p) => (
@@ -100,49 +99,48 @@ export function WebFolderImport({ documentTypeUid, confidentiality, authorityLev
                          })} />
                   <span>
                     <span className="font-medium text-slate-800">{p.title}</span>
-                    <span className="block text-slate-500">{p.path} · {p.pictures} picture{p.pictures === 1 ? "" : "s"}</span>
+                    <span className="block text-slate-500">{p.path}{" · "}{trn(p.pictures, "{n} picture", "{n} pictures")}</span>
                   </span>
                 </label>
               </li>
             ))}
           </ul>
           <p className="text-slate-500">
-            Each becomes a draft document{documentTypeUid ? " of the type chosen in the form" : " without a type (choose one in the form first, or later)"}, {confidentiality}.
+            {documentTypeUid ? tr("Each becomes a draft document of the type chosen in the form, {confidentiality}.", { confidentiality }) : tr("Each becomes a draft document without a type (choose one in the form first, or later), {confidentiality}.", { confidentiality })}
           </p>
           {canSuggest && (
             <label className="flex items-start gap-2 text-slate-700">
               <input type="checkbox" checked={suggest} onChange={(e) => setSuggest(e.target.checked)} className="mt-0.5" />
               <span>
-                Let the assistant suggest each page&apos;s type{documentTypeUid ? " (the form's is kept)" : ""}, a summary
-                and keywords, from its text
+                {tr("Let the assistant suggest each page's type")}{documentTypeUid ? " " + tr("(the form's is kept)") : ""}{tr(", a summary and keywords, from its text")}
                 <span className="block text-slate-500">
                   {chosen.size > MAX_SUGGESTED
-                    ? `For at most ${MAX_SUGGESTED} pages at a time: these are imported without suggestions.`
-                    : "It reads the text, not the pictures; check what it wrote on each document."}
+                    ? tr("For at most {MAX_SUGGESTED} pages at a time: these are imported without suggestions.", { MAX_SUGGESTED })
+                    : tr("It reads the text, not the pictures; check what it wrote on each document.")}
                 </span>
               </span>
             </label>
           )}
           <button type="button" onClick={() => run.mutate()} disabled={run.isPending || chosen.size === 0}
                   className="rounded bg-slate-900 px-3 py-1.5 font-medium text-white disabled:opacity-40">
-            {run.isPending ? (suggesting ? "Importing, with the assistant…" : "Importing…")
-              : `Import ${chosen.size} document${chosen.size === 1 ? "" : "s"}`}
+            {run.isPending ? (suggesting ? tr("Importing, with the assistant…") : tr("Importing…"))
+              : trn(chosen.size, "Import {n} document", "Import {n} documents")}
           </button>
-          <AiWorking active={run.isPending && !!suggesting} state="reading" label="Importing, with the assistant reading each page"
+          <AiWorking active={run.isPending && !!suggesting} state="reading" label={tr("Importing, with the assistant reading each page")}
                      slowAfter={60} />
           {run.isError && <p className="text-rose-700">{problemText(run.error)}</p>}
         </div>
       )}
       {done && (
         <div className="mt-3 text-xs">
-          <p className="text-emerald-800">Imported as {done.documents.length} draft document{done.documents.length === 1 ? "" : "s"}:</p>
+          <p className="text-emerald-800">{trn(done.documents.length, "Imported as {n} draft document:", "Imported as {n} draft documents:")}</p>
           <ul className="mt-1 list-disc pl-4">
             {done.documents.map((d) => (
               <li key={d.uid}>
                 <Link to={`/documents/${d.uid}`} className="text-indigo-600 hover:underline">{d.code} {d.title}</Link>
-                {d.suggested.length > 0 && <span className="text-slate-500"> · suggested by the assistant: {d.suggested.map(
-                  (f) => ({ title: "title", document_type_uid: "type", summary: "summary", "attributes.argus_keywords": "keywords" } as Record<string, string>)[f] ?? f).join(", ")}</span>}
-                {done.suggestions_failed.includes(d.path) && <span className="text-amber-800"> · the assistant could not read it</span>}
+                {d.suggested.length > 0 && <span className="text-slate-500">{" · "}{tr("suggested by the assistant:")}{" "}{d.suggested.map(
+                  (f) => ({ title: tr("title"), document_type_uid: "type", summary: "summary", "attributes.argus_keywords": "keywords" } as Record<string, string>)[f] ?? f).join(", ")}</span>}
+                {done.suggestions_failed.includes(d.path) && <span className="text-amber-800">{" · "}{tr("the assistant could not read it")}</span>}
               </li>
             ))}
           </ul>

@@ -132,8 +132,8 @@ def test_the_draft_shows_each_picture_under_its_entry_read_once_and_saved_with_t
     # Read four at a time: in any order.
     assert any("The entry it belongs to: 10h35: misura emittanza driver AC1" in x for x in seen["looks"])
     draft = out["markdown"]
-    assert "## Figures" in draft and "**Figure 1 — 10h35: misura emittanza driver AC1** (page 1)" in draft
-    assert "> X fit εn = 1.7 µm" in draft and "to check" in draft
+    assert "## Figure\n" in draft and "**Figura 1 — 10h35: misura emittanza driver AC1** (pagina 1)" in draft
+    assert "> X fit εn = 1.7 µm" in draft and "da verificare" in draft
     assert [f["reading"] is not None for f in out["figures"]] == [True] * 4
     again = client.post("/v1/ai/reshape", headers=w["h"], json=body)
     assert again.status_code == 200 and len(seen["looks"]) == 3              # kept: not read again

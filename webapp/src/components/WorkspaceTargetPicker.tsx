@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { workspacesApi } from "../api/client";
+import { tr } from "../i18n";
 
 /** Pick some *other* workspace as the destination of a copy/move — unlike
  * the sidebar switcher or WorkspacePicker, this never changes the session's
@@ -22,7 +23,7 @@ export function WorkspaceTargetPicker({
       onChange={(e) => onChange(e.target.value)}
       className="rounded border border-slate-300 px-2 py-1 text-sm"
     >
-      <option value="">Choose a workspace…</option>
+      <option value="">{tr("Choose a workspace…")}</option>
       {options.map((w) => (
         <option key={w.id} value={w.id}>
           {w.name} ({w.id})

@@ -117,7 +117,7 @@ def _link(a: Asset) -> dict:
 def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dict:
     from app.ledger.cutover import authoritative
     from app.ledger.identity import _holders, strong_identifiers
-    from app.services.attribute_validation import check_attributes, effective_attributes
+    from app.services.attribute_validation import check_attributes, effective_attributes, is_required
     from app.services.visibility import asset_visible_in, visible_assets_clause
     checks: list[dict] = []
     questions = {
@@ -214,7 +214,7 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
                 checks.append(_check(ERROR, tr("{field} is required.", field=built_in(attr.get("name") or k)), f"attributes.{k}"))
         for msg in check_attributes(db, schema, {k: v for k, v in attrs.items() if v not in (None, "")},
                                     workspace_id, Asset, exclude_uid=own, skip_unique=False):
-            if not msg.endswith("is required"):
+            if not is_required(msg):
                 checks.append(_check(ERROR, msg, None, id=f"attr-{len(checks)}"))
         steps["details"] = not required_missing
 
@@ -299,15 +299,15 @@ def guide_asset(db: Session, workspace_id: str, draft: dict, grants=None) -> dic
 def guide_ticket(db: Session, workspace_id: str, draft: dict, grants=None) -> dict:
     from app.ledger.tickets import OccurrenceRequired, is_incident_type, validate_occurrence
     from app.models.issue import Issue
-    from app.services.attribute_validation import check_attributes
+    from app.services.attribute_validation import check_attributes, is_required
     from app.services.visibility import asset_visible_in, visible_issues_clause
     checks: list[dict] = []
     questions = {
-        "title": "In one line, what is wrong?",
-        "description": "What did you see, when, and what have you already tried?",
-        "asset_uid": "Which equipment or place is affected?",
-        "attributes.occurred_from": "When did it happen? The day is enough if you do not know the time.",
-        "schema_uid": "What kind of ticket is it: a fault, a request, a task?",
+        "title": tr("In one line, what is wrong?"),
+        "description": tr("What did you see, when, and what have you already tried?"),
+        "asset_uid": tr("Which equipment or place is affected?"),
+        "attributes.occurred_from": tr("When did it happen? The day is enough if you do not know the time."),
+        "schema_uid": tr("What kind of ticket is it: a fault, a request, a task?"),
     }
     title, description = (draft.get("title") or "").strip(), (draft.get("description") or "").strip()
     attrs = dict(draft.get("attributes") or {})
@@ -316,27 +316,27 @@ def guide_ticket(db: Session, workspace_id: str, draft: dict, grants=None) -> di
              "when": True, "duplicates": True}
 
     if not title:
-        checks.append(_check(ERROR, "Say in one line what is wrong.", "title"))
+        checks.append(_check(ERROR, tr("Say in one line what is wrong."), "title"))
     if len(description) < 20:
-        checks.append(_check(WARNING, "Describe what you saw, when it started, and what you already tried. "
-                             "It is what the person picking this up needs first.", "description"))
+        checks.append(_check(WARNING, tr("Describe what you saw, when it started, and what you already tried. "
+                             "It is what the person picking this up needs first."), "description"))
     kinds = db.scalar(select(Schema.uid).where(Schema.applies_to == "tickets", or_(
         Schema.workspace_id == workspace_id, Schema.is_global.is_(True))).limit(1))
     if schema is None and kinds:
-        checks.append(_check(WARNING, "Choose the kind of ticket, so it follows the right workflow.",
+        checks.append(_check(WARNING, tr("Choose the kind of ticket, so it follows the right workflow."),
                              "schema_uid"))
     if schema is not None and is_incident_type(db, schema.uid):
         steps["when"] = False
         try:
             validate_occurrence(db, schema.uid, attrs)
             steps["when"] = True
-        except OccurrenceRequired as exc:
-            checks.append(_check(ERROR, f"An operational incident says when it happened: {exc}",
+        except OccurrenceRequired:
+            checks.append(_check(ERROR, tr("Say when the incident happened. The day is enough if you do not know the time."),
                                  "attributes.occurred_from"))
     if schema is not None:
         for msg in check_attributes(db, schema, {k: v for k, v in attrs.items() if v not in (None, "")},
                                     workspace_id, Issue, skip_unique=True):
-            if not msg.endswith("is required"):
+            if not is_required(msg):
                 checks.append(_check(ERROR, msg, None, id=f"attr-{len(checks)}"))
 
     if not draft.get("asset_uid"):
@@ -347,14 +347,14 @@ def guide_ticket(db: Session, workspace_id: str, draft: dict, grants=None) -> di
             a = db.get(Asset, f["uid"])
             if a is not None and asset_visible_in(a, workspace_id, grants):
                 links.append({**_link(a), "matched_on": f["matched_on"]})
-        checks.append(_check(WARNING, "Say which equipment or place is affected, so the ticket appears on its "
-                             "record and in its history." + (" The report mentions:" if links else ""),
+        checks.append(_check(WARNING, tr("Say which equipment or place is affected, so the ticket appears on its "
+                             "record and in its history.") + (" " + tr("The report mentions:") if links else ""),
                              "asset_uid", links=links or None,
                              fix={"field": "asset_uid", "options": links} if links else None))
     else:
         a = db.get(Asset, draft["asset_uid"])
         if a is None or not asset_visible_in(a, workspace_id, grants):
-            checks.append(_check(ERROR, "The affected record does not exist here.", "asset_uid"))
+            checks.append(_check(ERROR, tr("The affected record does not exist here."), "asset_uid"))
             steps["subject"] = False
 
     if title:
@@ -369,18 +369,18 @@ def guide_ticket(db: Session, workspace_id: str, draft: dict, grants=None) -> di
         similar = _similar(rows, title, "title", threshold=0.6)
         if similar:
             steps["duplicates"] = False
-            checks.append(_check(WARNING, "Open tickets look similar. If one is the same problem, add to it "
-                                 "instead of opening another.", "title", id="similar",
+            checks.append(_check(WARNING, tr("Open tickets look similar. If one is the same problem, add to it "
+                                 "instead of opening another."), "title", id="similar",
                                  links=[{"uid": i.uid, "key": i.uid[:8], "name": i.title,
                                          "path": f"/tickets/{i.uid}"} for i in similar]))
 
     found = secrets.scan(f"{title}\n{description}")
     if found:
-        checks.append(_check(ERROR, "The text contains what looks like a password or key. Remove it: "
-                             "secrets are never stored in tickets.", "description", id="secret"))
+        checks.append(_check(ERROR, tr("The text contains what looks like a password or key. Remove it: "
+                             "secrets are never stored in tickets."), "description", id="secret"))
 
-    order = [("what", "What is wrong"), ("detail", "What you saw"), ("subject", "What is affected"),
-             ("when", "When it happened"), ("duplicates", "Not already reported")]
+    order = [("what", tr("What is wrong")), ("detail", tr("What you saw")), ("subject", tr("What is affected")),
+             ("when", tr("When it happened")), ("duplicates", tr("Not already reported"))]
     return _result("ticket", checks, [{"id": i, "label": l, "done": steps[i]} for i, l in order], questions)
 
 
@@ -391,9 +391,9 @@ def guide_document(db: Session, workspace_id: str, draft: dict, grants=None) -> 
     from app.services.document_codes import next_code
     checks: list[dict] = []
     questions = {
-        "title": "What is the document called?",
-        "document_type_uid": "What kind of document is it: a procedure, a drawing, a report?",
-        "body_markdown": "What should it say? Describe it and a draft can be written for you.",
+        "title": tr("What is the document called?"),
+        "document_type_uid": tr("What kind of document is it: a procedure, a drawing, a report?"),
+        "body_markdown": tr("What should it say? Describe it and a draft can be written for you."),
     }
     title = (draft.get("title") or "").strip()
     body = draft.get("body_markdown") or ""
@@ -402,21 +402,21 @@ def guide_document(db: Session, workspace_id: str, draft: dict, grants=None) -> 
              "safe": True}
 
     if not title:
-        checks.append(_check(ERROR, "Give the document a title.", "title"))
+        checks.append(_check(ERROR, tr("Give the document a title."), "title"))
     if not type_uid:
-        checks.append(_check(WARNING, "Choose the kind of document. It sets its code, its approval route and "
-                             "how long it is kept.", "document_type_uid"))
+        checks.append(_check(WARNING, tr("Choose the kind of document. It sets its code, its approval route and "
+                             "how long it is kept."), "document_type_uid"))
     elif db.get(Schema, type_uid) is None:
-        checks.append(_check(ERROR, "That document type does not exist.", "document_type_uid"))
+        checks.append(_check(ERROR, tr("That document type does not exist."), "document_type_uid"))
     if code:
         if db.scalar(select(Document.uid).where(Document.code == code, Document.uid != (draft.get("uid") or ""))):
-            checks.append(_check(ERROR, f"The code {code} is already used. Leave it empty to get the next "
-                                 "free one.", "code"))
+            checks.append(_check(ERROR, tr("The code {code} is already used. Leave it empty to get the next "
+                                                "free one.", code=code), "code"))
     else:
-        checks.append(_check(INFO, f"It will be numbered {next_code(db, workspace_id, type_uid)}.", "code",
+        checks.append(_check(INFO, tr("It will be numbered {code}.", code=next_code(db, workspace_id, type_uid)), "code",
                              id="code-preview"))
     if not body.strip():
-        checks.append(_check(INFO, "The document has no content yet.", "body_markdown"))
+        checks.append(_check(INFO, tr("The document has no content yet."), "body_markdown"))
 
     if title:
         rows = list(db.scalars(select(Document).where(
@@ -427,15 +427,15 @@ def guide_document(db: Session, workspace_id: str, draft: dict, grants=None) -> 
         similar = _similar(rows, title, "title", threshold=0.7)
         if similar:
             steps["duplicates"] = False
-            checks.append(_check(WARNING, "Documents with similar titles exist. If one of them is this "
-                                 "document, add a revision to it instead.", "title", id="similar",
+            checks.append(_check(WARNING, tr("Documents with similar titles exist. If one of them is this "
+                                 "document, add a revision to it instead."), "title", id="similar",
                                  links=[{"uid": d.uid, "key": d.code, "name": d.title,
                                          "path": f"/documents/{d.uid}"} for d in similar]))
 
     if secrets.scan(f"{title}\n{body}"):
         steps["safe"] = False
-        checks.append(_check(ERROR, "The document contains what looks like a password or key. Remove it: "
-                             "secrets are never stored in documents.", "body_markdown", id="secret"))
+        checks.append(_check(ERROR, tr("The document contains what looks like a password or key. Remove it: "
+                             "secrets are never stored in documents."), "body_markdown", id="secret"))
     if body.strip():
         from app.services.text_links import objects_mentioned
         from app.services.visibility import asset_visible_in
@@ -445,11 +445,11 @@ def guide_document(db: Session, workspace_id: str, draft: dict, grants=None) -> 
             if a is not None and asset_visible_in(a, workspace_id, grants):
                 links.append(_link(a))
         if links:
-            checks.append(_check(INFO, "It mentions these records. Link the ones it describes.", None,
+            checks.append(_check(INFO, tr("It mentions these records. Link the ones it describes."), None,
                                  id="mentions", links=links))
 
-    order = [("title", "Title"), ("type", "Kind of document"), ("content", "Content"),
-             ("duplicates", "Not already recorded"), ("safe", "No secrets")]
+    order = [("title", tr("Title")), ("type", tr("Kind of document")), ("content", tr("Content")),
+             ("duplicates", tr("Not already recorded")), ("safe", tr("No secrets"))]
     return _result("document", checks, [{"id": i, "label": l, "done": steps[i]} for i, l in order], questions)
 
 

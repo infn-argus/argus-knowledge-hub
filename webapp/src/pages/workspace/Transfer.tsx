@@ -7,11 +7,12 @@ import type { TransferMode } from "../../api/types";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { WorkspaceScopeBanner } from "../../components/WorkspaceScopeBanner";
 import { WorkspaceTargetPicker } from "../../components/WorkspaceTargetPicker";
+import { tr, trn } from "../../i18n";
 
 const GROUPS: ["objects" | "tickets" | "documents", string][] = [
-  ["objects", "Object types"],
-  ["tickets", "Ticket types"],
-  ["documents", "Document types"],
+  ["objects", tr("Object types")],
+  ["tickets", tr("Ticket types")],
+  ["documents", tr("Document types")],
 ];
 
 /** Copy or move a whole type — and, optionally, every instance of it — into
@@ -49,7 +50,7 @@ export function WorkspaceTransfer() {
         force: mode === "copy" ? force : undefined,
       }),
     onSuccess: (job) => navigate(`/workspaces/${workspaceId}/transfers/${job.uid}`),
-    onError: (err) => notify(err instanceof Error ? err.message : "Could not start the transfer."),
+    onError: (err) => notify(err instanceof Error ? err.message : tr("Could not start the transfer."), "error"),
   });
 
   // Only types actually owned here — an is_global type from elsewhere just
@@ -64,22 +65,20 @@ export function WorkspaceTransfer() {
   return (
     <div className="max-w-3xl">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-slate-900">Transfer to another workspace</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Transfer to another workspace")}</h1>
         <Link to={`/workspaces/${workspaceId}/transfers`} className="text-sm text-slate-500 hover:underline">
-          History
+          {tr("History")}
         </Link>
       </div>
       <p className="mt-1 max-w-2xl text-sm text-slate-500">
-        Copy or move a type — and, if you like, every object of that type — into another
-        workspace. A relation or link to something left behind is dropped, not migrated; the
-        finished transfer reports how many.
+        {tr("Copy or move a type — and, if you like, every object of that type — into another workspace. A relation or link to something left behind is dropped, not migrated; the finished transfer reports how many.")}
       </p>
-      <WorkspaceScopeBanner action="This transfers out of" />
+      <WorkspaceScopeBanner action={tr("This transfers out of")} />
 
-      {schemas.isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+      {schemas.isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
 
       {schemas.data && own.length === 0 && (
-        <p className="mt-4 text-sm text-slate-400">No types owned by this workspace yet.</p>
+        <p className="mt-4 text-sm text-slate-400">{tr("No types owned by this workspace yet.")}</p>
       )}
 
       {GROUPS.map(([appliesTo, label]) => {
@@ -101,7 +100,7 @@ export function WorkspaceTransfer() {
                     {s.name}
                     {children > 0 && (
                       <span className="text-xs text-slate-400">
-                        ({children} child type{children === 1 ? "" : "s"})
+                        {trn(children, "({n} child type)", "({n} child types)")}
                       </span>
                     )}
                   </label>
@@ -119,7 +118,7 @@ export function WorkspaceTransfer() {
             checked={includeInstances}
             onChange={(e) => setIncludeInstances(e.target.checked)}
           />
-          Include every object of the selected type(s)
+          {tr("Include every object of the selected type(s)")}
         </label>
         <label
           className={`flex items-center gap-2 text-sm ${selectedHaveChildren ? "text-slate-700" : "text-slate-400"}`}
@@ -129,7 +128,7 @@ export function WorkspaceTransfer() {
             checked={includeDescendantTypes}
             onChange={(e) => setIncludeDescendantTypes(e.target.checked)}
           />
-          Include child types
+          {tr("Include child types")}
         </label>
         <span className="text-sm text-slate-300">|</span>
         <select
@@ -137,26 +136,26 @@ export function WorkspaceTransfer() {
           onChange={(e) => setMode(e.target.value as TransferMode)}
           className="rounded border border-slate-300 px-2 py-1 text-sm"
         >
-          <option value="copy">Copy</option>
-          <option value="move">Move</option>
+          <option value="copy">{tr("Copy")}</option>
+          <option value="move">{tr("Move")}</option>
         </select>
         {mode === "copy" && (
           <label
             className="flex items-center gap-2 text-sm text-slate-700"
-            title="If a type with the same name already exists at the same level in the target, merge into it (and match objects by key/code) instead of refusing."
+            title={tr("If a type with the same name already exists at the same level in the target, merge into it (and match objects by key/code) instead of refusing.")}
           >
             <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />
-            Force overwrite
+            {tr("Force overwrite")}
           </label>
         )}
-        <span className="text-sm text-slate-400">to</span>
+        <span className="text-sm text-slate-400">{tr("to")}</span>
         <WorkspaceTargetPicker excludeWorkspaceId={currentWorkspaceId} value={target} onChange={setTarget} />
         <button
           onClick={() => transfer.mutate()}
           disabled={selected.size === 0 || !target || transfer.isPending}
           className="ml-auto rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {transfer.isPending ? "Starting…" : mode === "copy" ? "Copy" : "Move"}
+          {transfer.isPending ? tr("Starting…") : mode === "copy" ? tr("Copy") : tr("Move")}
         </button>
       </div>
     </div>

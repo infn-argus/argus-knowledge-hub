@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { exportApi, type ExportKind } from "../api/client";
 import { MarkdownView } from "../components/MarkdownView";
+import { tr } from "../i18n";
 
 const KINDS: ExportKind[] = ["document", "asset", "ticket"];
 
@@ -44,7 +45,7 @@ export function PrintPage() {
     return () => window.clearInterval(timer);
   }, [md.data]);
 
-  if (!valid) return <p className="p-6 text-sm text-red-600">Nothing to print here.</p>;
+  if (!valid) return <p className="p-6 text-sm text-red-600">{tr("Nothing to print here.")}</p>;
 
   return (
     <div className="min-h-screen bg-slate-100 print:bg-white">
@@ -59,7 +60,7 @@ export function PrintPage() {
         }
       `}</style>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 text-sm print:hidden">
-        <span className="text-slate-600">Printing opens by itself once the page is ready.</span>
+        <span className="text-slate-600">{tr("Printing opens by itself once the page is ready.")}</span>
         <div className="flex gap-2">
           <button
             type="button"
@@ -67,16 +68,16 @@ export function PrintPage() {
             disabled={!md.data}
             className="rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-40"
           >
-            Print…
+            {tr("Print…")}
           </button>
           <button type="button" onClick={() => window.close()} className="rounded border border-slate-300 px-3 py-1.5">
-            Close
+            {tr("Close")}
           </button>
         </div>
       </div>
       <div className="print-sheet mx-auto my-6 max-w-4xl rounded border border-slate-200 bg-white p-10 shadow-sm">
-        {md.isLoading && <p className="text-sm text-slate-500">Preparing…</p>}
-        {md.isError && <p className="text-sm text-red-600">Could not load it: you may not have access, or it no longer exists.</p>}
+        {md.isLoading && <p className="text-sm text-slate-500">{tr("Preparing…")}</p>}
+        {md.isError && <p className="text-sm text-red-600">{tr("Could not load it: you may not have access, or it no longer exists.")}</p>}
         {md.data && <MarkdownView markdown={md.data.text} />}
       </div>
     </div>

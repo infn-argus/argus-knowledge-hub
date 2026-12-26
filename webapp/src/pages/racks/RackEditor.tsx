@@ -9,6 +9,7 @@ import { problemText, racksApi, type RackCandidate, type RackElevationView, type
 import { RackElevation, nameOf, spanOf } from "../../components/RackElevation";
 import { Card } from "../../components/hub/ui";
 import { notify } from "../../lib/dialogs";
+import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
 
 type Face = "front" | "rear" | "both";
 
@@ -64,7 +65,7 @@ export default function RackEditor() {
       queryClient.invalidateQueries({ queryKey: ["rack", uid] });
       queryClient.invalidateQueries({ queryKey: ["rack-history", uid] });
       queryClient.invalidateQueries({ queryKey: ["relations"] });
-      notify(`Rack saved: ${r.changes.length} change${r.changes.length === 1 ? "" : "s"}.${r.notes?.length ? `\n${r.notes.join("\n")}` : ""}`, "info");
+      notify(r.notes?.length ? trn(r.changes.length, "Rack saved: {n} change.\n{notes}", "Rack saved: {n} changes.\n{notes}", { notes: r.notes.join("\n") }) : trn(r.changes.length, "Rack saved: {n} change.", "Rack saved: {n} changes."), "info");
     },
   });
 
@@ -73,12 +74,12 @@ export default function RackEditor() {
     onSuccess: (r) => {
       queryClient.invalidateQueries({ queryKey: ["rack", uid] });
       queryClient.invalidateQueries({ queryKey: ["relations"] });
-      notify(`${r.located} unit${r.located === 1 ? "" : "s"} now in this rack.${r.notes.length ? `\n${r.notes.join("\n")}` : ""}`, "info");
+      notify(r.notes.length ? trn(r.located, "{n} unit now in this rack.\n{notes}", "{n} units now in this rack.\n{notes}", { notes: r.notes.join("\n") }) : trn(r.located, "{n} unit now in this rack.", "{n} units now in this rack."), "info");
     },
   });
 
   if (stored.isError) return <p className="text-sm text-rose-700">{problemText(stored.error)}</p>;
-  if (!stored.data) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (!stored.data) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
   const staged = ops.length > 0 && preview.data ? preview.data : null;
   const view = staged?.elevation ?? stored.data;
   const problems = staged?.problems ?? stored.data.problems;
@@ -139,115 +140,113 @@ export default function RackEditor() {
           <h1 className="text-2xl font-semibold text-slate-900">{view.rack.name}</h1>
           <p className="text-sm text-slate-500">
             <span className="font-mono">{view.rack.key}</span> · {view.rack.units} U ·{" "}
-            <Link to={`/assets/${view.rack.uid}`} className="text-indigo-600 hover:underline">the rack's record</Link>
-            {" · "}<Link to={`/floor-plan?show=${view.rack.uid}`} className="text-indigo-600 hover:underline">on the floor plan</Link>
-            {view.plan && <>{" · "}<Link to={`/plans/${view.plan.uid}?focus=${view.rack.uid}`} className="text-indigo-600 hover:underline">plan with layers</Link></>}
+            <Link to={`/assets/${view.rack.uid}`} className="text-indigo-600 hover:underline">{tr("the rack's record")}</Link>
+            {" · "}<Link to={`/floor-plan?show=${view.rack.uid}`} className="text-indigo-600 hover:underline">{tr("on the floor plan")}</Link>
+            {view.plan && <>{" · "}<Link to={`/plans/${view.plan.uid}?focus=${view.rack.uid}`} className="text-indigo-600 hover:underline">{tr("plan with layers")}</Link></>}
           </p>
         </div>
-        <p className="text-xs text-slate-500">Drag a block to another unit, or use the forms. Nothing is saved until you confirm.</p>
+        <p className="text-xs text-slate-500">{tr("Drag a block to another unit, or use the forms. Nothing is saved until you confirm.")}</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card title="Elevation" action={<span className="text-xs text-slate-400">U1 at the bottom</span>}>
+        <Card title={tr("Elevation")} action={<span className="text-xs text-slate-400">{tr("U1 at the bottom")}</span>}>
           <RackElevation view={view} selected={sel?.uid ?? null} problems={problems}
                          onSelect={(m) => { setLookedFor(null); setSelected(m.uid); }} onDrop={drop} />
           {lostUnit && (
             <p className="mt-2 text-xs text-amber-700">
-              The unit looked for is in this rack but has no position in it yet: <Link to={`/assets/${lostUnit}`}
-              className="underline">open its record</Link>, or mount it here.
+              <Tr text="The unit looked for is in this rack but has no position in it yet: <a>open its record</a>, or mount it here." tags={{ a: (c) => <Link to={`/assets/${lostUnit}`}
+              className="underline">{c}</Link> }} />
             </p>
           )}
         </Card>
 
         <div className="space-y-4">
           {(ops.length > 0 || problems.length > 0) && (
-            <Card title={ops.length > 0 ? "Changes to confirm" : "What is wrong now"}>
+            <Card title={ops.length > 0 ? tr("Changes to confirm") : tr("What is wrong now")}>
               {staged?.changes.map((c, i) => <p key={i} className="text-sm text-slate-800">{c.text}</p>)}
               {problems.map((p, i) => <p key={i} className="mt-1 text-sm text-red-700">{p.message}</p>)}
               {apply.isError && <p className="mt-1 text-sm text-red-700">{problemText(apply.error)}</p>}
               {ops.length > 0 && (
                 <div className="mt-3 flex gap-2">
                   <button type="button" disabled={apply.isPending || !staged?.ok} onClick={() => apply.mutate()}
-                          title={staged && !staged.ok ? "Resolve what is wrong first" : undefined}
+                          title={staged && !staged.ok ? tr("Resolve what is wrong first") : undefined}
                           className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
-                    Confirm {ops.length} change{ops.length === 1 ? "" : "s"}
+                    {trn(ops.length, "Confirm {n} change", "Confirm {n} changes")}
                   </button>
-                  <button type="button" onClick={() => { setOps([]); setSelected(null); }} className={small}>Discard</button>
+                  <button type="button" onClick={() => { setOps([]); setSelected(null); }} className={small}>{tr("Discard")}</button>
                 </div>
               )}
             </Card>
           )}
 
           {sel && (
-            <Card title={nameOf(sel)} action={<button type="button" onClick={() => setSelected(null)} className="text-xs text-slate-400">close</button>}>
+            <Card title={nameOf(sel)} action={<button type="button" onClick={() => setSelected(null)} className="text-xs text-slate-400">{tr("close")}</button>}>
               <p className="text-xs text-slate-500">
-                {spanOf(sel)} · {sel.face}{sel.asset ? ` · ${sel.asset.type}` : ""}{sel.since ? ` · since ${new Date(sel.since).toLocaleDateString()}` : " · not saved yet"}
+                {spanOf(sel)} · {word(sel.face)}{sel.asset ? ` · ${builtIn(sel.asset.type ?? "")}` : ""}{sel.since ? " · " + tr("since {value}", { value: new Date(sel.since).toLocaleDateString(locale()) }) : " · " + tr("not saved yet")}
               </p>
               {sel.asset && (
                 <p className="mt-1 text-xs">
-                  <Link to={`/assets/${sel.asset.uid}`} className="text-indigo-600 hover:underline">Open {sel.asset.key ?? "the record"}</Link>
-                  <span className="text-slate-400"> — its ports, cables, tickets, documents and photos</span>
+                  <Link to={`/assets/${sel.asset.uid}`} className="text-indigo-600 hover:underline">{tr("Open {key}", { key: sel.asset.key ?? tr("the record") })}</Link>
+                  <span className="text-slate-400">{tr("— its ports, cables, tickets, documents and photos")}</span>
                 </p>
               )}
               {sel.top_u != null && (
                 <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
-                  <label>First unit<Typed key={`s${sel.uid}`} type="number" min={1} max={view.rack.units} value={String(sel.start_u ?? 1)}
+                  <label>{tr("First unit")}<Typed key={`s${sel.uid}`} type="number" min={1} max={view.rack.units} value={String(sel.start_u ?? 1)}
                                           className={input} onDone={(v) => move(sel, { start_u: Number(v) || 1 })} /></label>
-                  <label>Height (U)<Typed key={`h${sel.uid}`} type="number" min={1} max={view.rack.units} value={String(sel.height_u)}
+                  <label>{tr("Height (U)")}<Typed key={`h${sel.uid}`} type="number" min={1} max={view.rack.units} value={String(sel.height_u)}
                                           className={input} onDone={(v) => move(sel, { height_u: Number(v) || 1 })} /></label>
-                  <label>Side<select value={sel.face} className={input} onChange={(e) => move(sel, { face: e.target.value as Face })}>
-                    <option value="front">front</option><option value="rear">rear</option><option value="both">both</option>
+                  <label>{tr("Side")}<select value={sel.face} className={input} onChange={(e) => move(sel, { face: e.target.value as Face })}>
+                    <option value="front">{tr("front")}</option><option value="rear">{tr("rear")}</option><option value="both">{tr("both")}</option>
                   </select></label>
                 </div>
               )}
               {!sel.asset && sel.kind !== "zero_u" && (
-                <label className="mt-2 block text-xs">{sel.kind === "shelf" ? "Shelf label" : "Label"}
+                <label className="mt-2 block text-xs">{sel.kind === "shelf" ? tr("Shelf label") : tr("Label")}
                   <Typed key={`l${sel.uid}`} value={sel.label ?? ""} className={input}
                          onDone={(v) => move(sel, { label: v.trim() })} /></label>
               )}
-              {sel.evidence && <p className="mt-2 text-xs text-slate-500">Read from a photograph: {JSON.stringify(sel.evidence)}</p>}
+              {sel.evidence && <p className="mt-2 text-xs text-slate-500">{tr("Read from a photograph: {JSON}", { JSON: JSON.stringify(sel.evidence) })}</p>}
               <button type="button" onClick={() => takeOut(sel)} className="mt-3 rounded border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50">
-                Take it out of the rack
+                {tr("Take it out of the rack")}
               </button>
             </Card>
           )}
 
           {(stored.data.not_located ?? []).length > 0 && (
-            <Card title="Mounted here, located elsewhere">
+            <Card title={tr("Mounted here, located elsewhere")}>
               <p className="text-xs text-slate-500">
-                {stored.data.not_located!.length} unit{stored.data.not_located!.length === 1 ? " is" : "s are"} mounted in this
-                rack but {stored.data.not_located!.length === 1 ? "does" : "do"} not say so in Located in (mounted by an import,
-                or moved by hand): its room, its floor plan and the map do not show {stored.data.not_located!.length === 1 ? "it" : "them"} here.
+                {trn(stored.data.not_located!.length, "{n} unit is mounted in this rack but does not say so in Located in (mounted by an import, or moved by hand): its room, its floor plan and the map do not show it here.", "{n} units are mounted in this rack but do not say so in Located in (mounted by an import, or moved by hand): its room, its floor plan and the map do not show them here.")}
               </p>
               <button type="button" disabled={locate.isPending} onClick={() => locate.mutate()}
                       className="mt-2 rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50">
-                {locate.isPending ? "Locating…" : "Locate them in this rack"}
+                {locate.isPending ? tr("Locating…") : tr("Locate them in this rack")}
               </button>
             </Card>
           )}
 
           {waiting.length > 0 && (
-            <Card title="In this rack, no position yet">
-              <p className="text-xs text-slate-500">Said to be in this rack, but not on its drawing: give each its units.</p>
+            <Card title={tr("In this rack, no position yet")}>
+              <p className="text-xs text-slate-500">{tr("Said to be in this rack, but not on its drawing: give each its units.")}</p>
               <ul className="mt-1 max-h-56 divide-y divide-slate-100 overflow-auto">
                 {waiting.map((c) => (
                   <li key={c.uid} className={`flex items-center justify-between gap-2 py-1 text-xs ${c.uid === lookedFor ? "bg-amber-50" : ""}`}>
                     <span className="min-w-0">
                       <span className="block truncate font-medium text-slate-800">{c.name}</span>
-                      <span className="block truncate text-slate-500">{c.type}{c.serial ? ` · s/n ${c.serial}` : ""}
-                        {c.suggested_height_u ? ` · ${c.suggested_height_u} U suggested` : ""}</span>
+                      <span className="block truncate text-slate-500">{builtIn(c.type)}{c.serial ? ` · s/n ${c.serial}` : ""}
+                        {c.suggested_height_u ? " · " + tr("{suggested_height_u} U suggested", { suggested_height_u: c.suggested_height_u }) : ""}</span>
                     </span>
-                    <button type="button" onClick={() => choose(c)} className={small}>Mount…</button>
+                    <button type="button" onClick={() => choose(c)} className={small}>{tr("Mount…")}</button>
                   </li>
                 ))}
               </ul>
             </Card>
           )}
 
-          <Card title="Mount a unit" action={<Link to="/assets/new" target="_blank" className="text-xs text-indigo-600 hover:underline">New record…</Link>}>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, key or serial…" className={input} aria-label="Find a record to mount" />
+          <Card title={tr("Mount a unit")} action={<Link to="/assets/new" target="_blank" className="text-xs text-indigo-600 hover:underline">{tr("New record…")}</Link>}>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Name, key or serial…")} className={input} aria-label={tr("Find a record to mount")} />
             {search.trim().length >= 2 && found.data?.length === 0 && (
-              <p className="mt-1 text-xs text-slate-500">Nothing by that name here. Make it with “New record…”, then find it.</p>
+              <p className="mt-1 text-xs text-slate-500">{tr("Nothing by that name here. Make it with “New record…”, then find it.")}</p>
             )}
             <ul className="mt-1 max-h-48 divide-y divide-slate-100 overflow-auto">
               {found.data?.map((c) => (
@@ -255,11 +254,11 @@ export default function RackEditor() {
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-slate-800">{c.name}</span>
                     <span className="block truncate text-slate-500">
-                      {c.type}{c.key ? ` · ${c.key}` : ""}{c.serial ? ` · s/n ${c.serial}` : ""}
-                      {c.mounted ? ` · now in ${c.mounted.rack ?? "a rack"}${c.mounted.start_u ? ` U${c.mounted.start_u}` : ""}` : ""}
+                      {builtIn(c.type)}{c.key ? ` · ${c.key}` : ""}{c.serial ? ` · s/n ${c.serial}` : ""}
+                      {c.mounted ? " · " + (c.mounted.start_u ? tr("now in {rack} U{start_u}", { rack: c.mounted.rack ?? "a rack", start_u: c.mounted.start_u }) : tr("now in {rack}", { rack: c.mounted.rack ?? "a rack" })) : ""}
                     </span>
                   </span>
-                  <button type="button" onClick={() => choose(c)} className={small}>{c.mounted ? "Move here" : "Mount"}</button>
+                  <button type="button" onClick={() => choose(c)} className={small}>{c.mounted ? tr("Move here") : tr("Mount")}</button>
                 </li>
               ))}
             </ul>
@@ -276,38 +275,38 @@ export default function RackEditor() {
                     }}>
                 <p className="font-medium text-slate-800">{draft.c.name}</p>
                 <div className="grid grid-cols-2 gap-2">
-                  <label>How<select value={draft.kind} className={input} onChange={(e) => setDraft({ ...draft, kind: e.target.value as "device" | "zero_u" })}>
-                    <option value="device">in rack units</option><option value="zero_u">0U (on the post)</option>
+                  <label>{tr("How")}<select value={draft.kind} className={input} onChange={(e) => setDraft({ ...draft, kind: e.target.value as "device" | "zero_u" })}>
+                    <option value="device">{tr("in rack units")}</option><option value="zero_u">{tr("0U (on the post)")}</option>
                   </select></label>
-                  <label>Side<select value={draft.face} className={input}
+                  <label>{tr("Side")}<select value={draft.face} className={input}
                                      onChange={(e) => { const face = e.target.value as Face; setDraft({ ...draft, face, start: String(firstFree(view, Number(draft.height) || 1, face) ?? draft.start) }); }}>
-                    <option value="front">front</option><option value="rear">rear</option><option value="both">both (full depth)</option>
+                    <option value="front">{tr("front")}</option><option value="rear">{tr("rear")}</option><option value="both">{tr("both (full depth)")}</option>
                   </select></label>
                   {draft.kind === "device" && !draft.shelf && (
-                    <label>First unit<input type="number" required min={1} max={view.rack.units} value={draft.start} className={input}
+                    <label>{tr("First unit")}<input type="number" required min={1} max={view.rack.units} value={draft.start} className={input}
                                             onChange={(e) => setDraft({ ...draft, start: e.target.value })} /></label>
                   )}
                   {draft.kind === "device" && (
-                    <label>Height (U){draft.c.suggested_height_u ? <span className="text-slate-400"> · model says {draft.c.suggested_height_u}</span> : null}
+                    <label>{tr("Height (U)")}{draft.c.suggested_height_u ? <span className="text-slate-400">{" · "}{tr("model says {suggested_height_u}", { suggested_height_u: draft.c.suggested_height_u })}</span> : null}
                       <input type="number" required min={1} max={view.rack.units} value={draft.height} className={input}
                              onChange={(e) => setDraft({ ...draft, height: e.target.value })} /></label>
                   )}
                   {draft.kind === "device" && shelves.length > 0 && (
-                    <label className="col-span-2">Standing on<select value={draft.shelf} className={input} onChange={(e) => setDraft({ ...draft, shelf: e.target.value })}>
-                      <option value="">the rails (its own units)</option>
+                    <label className="col-span-2">{tr("Standing on")}<select value={draft.shelf} className={input} onChange={(e) => setDraft({ ...draft, shelf: e.target.value })}>
+                      <option value="">{tr("the rails (its own units)")}</option>
                       {shelves.filter((s) => s.since != null).map((s) => <option key={s.uid} value={s.uid}>{nameOf(s)} ({spanOf(s)})</option>)}
                     </select></label>
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <button type="submit" className="rounded bg-slate-900 px-2 py-1 text-white">Add to the changes</button>
-                  <button type="button" onClick={() => setDraft(null)} className={small}>Cancel</button>
+                  <button type="submit" className="rounded bg-slate-900 px-2 py-1 text-white">{tr("Add to the changes")}</button>
+                  <button type="button" onClick={() => setDraft(null)} className={small}>{tr("Cancel")}</button>
                 </div>
               </form>
             )}
           </Card>
 
-          <Card title="Shelf or reserved space">
+          <Card title={tr("Shelf or reserved space")}>
             <form className="grid grid-cols-2 gap-2 text-xs"
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -315,32 +314,32 @@ export default function RackEditor() {
                             label: space.label.trim() || undefined });
                     setSpace({ ...space, start: "", label: "" });
                   }}>
-              <label>What<select value={space.what} className={input} onChange={(e) => setSpace({ ...space, what: e.target.value as "shelf" | "reserve" })}>
-                <option value="reserve">reserved space</option><option value="shelf">shelf</option>
+              <label>{tr("What")}<select value={space.what} className={input} onChange={(e) => setSpace({ ...space, what: e.target.value as "shelf" | "reserve" })}>
+                <option value="reserve">{tr("reserved space")}</option><option value="shelf">{tr("shelf")}</option>
               </select></label>
-              <label>Side<select value={space.face} className={input} onChange={(e) => setSpace({ ...space, face: e.target.value as Face })}>
-                <option value="front">front</option><option value="rear">rear</option><option value="both">both</option>
+              <label>{tr("Side")}<select value={space.face} className={input} onChange={(e) => setSpace({ ...space, face: e.target.value as Face })}>
+                <option value="front">{tr("front")}</option><option value="rear">{tr("rear")}</option><option value="both">{tr("both")}</option>
               </select></label>
-              <label>First unit<input type="number" required min={1} max={view.rack.units} value={space.start} className={input}
+              <label>{tr("First unit")}<input type="number" required min={1} max={view.rack.units} value={space.start} className={input}
                                       onChange={(e) => setSpace({ ...space, start: e.target.value })} /></label>
-              <label>Height (U)<input type="number" required min={1} max={view.rack.units} value={space.height} className={input}
+              <label>{tr("Height (U)")}<input type="number" required min={1} max={view.rack.units} value={space.height} className={input}
                                       onChange={(e) => setSpace({ ...space, height: e.target.value })} /></label>
-              <label className="col-span-2">{space.what === "reserve" ? "Kept for" : "Name"}
+              <label className="col-span-2">{space.what === "reserve" ? tr("Kept for") : tr("Name")}
                 <input value={space.label} className={input} onChange={(e) => setSpace({ ...space, label: e.target.value })}
-                       placeholder={space.what === "reserve" ? "the second core switch" : "shelf for small boxes"} /></label>
-              <button type="submit" className="col-span-2 justify-self-start rounded bg-slate-900 px-2 py-1 text-white">Add to the changes</button>
+                       placeholder={space.what === "reserve" ? tr("the second core switch") : tr("shelf for small boxes")} /></label>
+              <button type="submit" className="col-span-2 justify-self-start rounded bg-slate-900 px-2 py-1 text-white">{tr("Add to the changes")}</button>
             </form>
           </Card>
 
-          <Card title="History" action={<button type="button" onClick={() => setShowHistory((v) => !v)} className="text-xs text-indigo-600">{showHistory ? "hide" : "show"}</button>}>
-            {!showHistory ? <p className="text-xs text-slate-500">Every mounting this rack has had, and who changed it.</p> : (
+          <Card title={tr("History")} action={<button type="button" onClick={() => setShowHistory((v) => !v)} className="text-xs text-indigo-600">{showHistory ? tr("hide") : tr("show")}</button>}>
+            {!showHistory ? <p className="text-xs text-slate-500">{tr("Every mounting this rack has had, and who changed it.")}</p> : (
               <ul className="max-h-64 space-y-1 overflow-auto text-xs">
-                {history.data?.length === 0 && <li className="text-slate-500">Nothing yet.</li>}
+                {history.data?.length === 0 && <li className="text-slate-500">{tr("Nothing yet.")}</li>}
                 {history.data?.map((h) => (
                   <li key={h.uid} className="border-l-2 border-slate-100 pl-2">
-                    <span className="text-slate-800">{nameOf(h)}</span> · {spanOf(h)} {h.face}
+                    <span className="text-slate-800">{nameOf(h)}</span> · {spanOf(h)} {word(h.face)}
                     <span className="block text-slate-400">
-                      {h.from ? new Date(h.from).toLocaleString() : ""}{h.until ? ` → ${new Date(h.until).toLocaleString()} (${h.state === "removed" ? "taken out" : "moved"})` : " → now"}
+                      {h.from ? new Date(h.from).toLocaleString(locale()) : ""}{h.until ? " " + (h.state === "removed" ? tr("→ {value} (taken out)", { value: new Date(h.until).toLocaleString(locale()) }) : tr("→ {value} (moved)", { value: new Date(h.until).toLocaleString(locale()) })) : " " + tr("→ now")}
                       {h.by ? ` · ${h.by}` : ""}
                     </span>
                   </li>

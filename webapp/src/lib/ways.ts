@@ -1,11 +1,12 @@
 import type { WayEdge, WayNode } from "../api/client";
+import { tr } from "../i18n";
 
 /** Editing the ways to walk on a plan: what a click does, without anything drawn. All in the plan's pixels. */
 export interface Net { nodes: WayNode[]; edges: WayEdge[] }
 type P = { x: number; y: number };
 
 export const KIND_NAMES: Record<WayNode["kind"], string> = {
-  junction: "Point of the way", door: "Door", stairs: "Stairs", lift: "Lift", ramp: "Ramp", exit: "Exit", assembly: "Assembly point", access: "Work place",
+  junction: tr("Point of the way"), door: tr("Door"), stairs: tr("Stairs"), lift: tr("Lift"), ramp: tr("Ramp"), exit: tr("Exit"), assembly: tr("Assembly point"), access: tr("Work place"),
 };
 /** What can lead to another plan. */
 export const LEADS: WayNode["kind"][] = ["stairs", "lift", "ramp", "door", "exit"];

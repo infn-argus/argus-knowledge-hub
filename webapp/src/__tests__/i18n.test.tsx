@@ -52,6 +52,7 @@ describe("the names of ARGUS's own types and fields", () => {
     expect(builtIn("Ion Pump")).toBe("Pompa ionica");
     expect(builtIn("Pumping speed (l/s)")).toBe("Velocità di pompaggio (l/s)");
     expect(builtIn("located in")).toBe("si trova in");
+    expect(builtIn("A bending\n  magnet.")).toBe("Un magnete che curva il fascio.");
     expect(builtIn("Our own box")).toBe("Our own box");
     await loadLanguage("en");
     expect(builtIn("Ion Pump")).toBe("Ion Pump");

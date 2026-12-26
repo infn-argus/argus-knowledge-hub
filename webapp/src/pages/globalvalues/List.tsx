@@ -2,6 +2,7 @@ import { ask } from "../../lib/dialogs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { globalValuesApi } from "../../api/client";
+import { Tr, tr, word } from "../../i18n";
 
 export function GlobalValueList() {
   const queryClient = useQueryClient();
@@ -17,27 +18,27 @@ export function GlobalValueList() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-slate-900">Global Values</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Global Values")}</h1>
         <Link
           to="/global-values/new"
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
         >
-          New value
+          {tr("New value")}
         </Link>
       </div>
 
-      {isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+      {isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
 
       {data && (
         <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-2">Name</th>
-                <th className="px-4 py-2">Key</th>
-                <th className="px-4 py-2">Context</th>
-                <th className="px-4 py-2">Type</th>
-                <th className="px-4 py-2">Options</th>
+                <th className="px-4 py-2">{tr("Name")}</th>
+                <th className="px-4 py-2">{tr("Key")}</th>
+                <th className="px-4 py-2">{tr("Context")}</th>
+                <th className="px-4 py-2">{tr("Type")}</th>
+                <th className="px-4 py-2">{tr("Options")}</th>
                 <th className="px-4 py-2" />
               </tr>
             </thead>
@@ -50,15 +51,14 @@ export function GlobalValueList() {
                         board and the list take them from. */}
                     {gv.applies_to === "tickets" && gv.key === "status" && (
                       <span className="block text-xs font-normal text-slate-500" data-testid="ticket-status-note">
-                        The states of tickets that follow the default workflow: the board's columns and the list's
-                        filter. A type with its own workflow uses that one (<Link to="/tickets/workflows"
-                        className="text-indigo-600 hover:underline">Ticket workflows</Link>).
+                        <Tr text="The states of tickets that follow the default workflow: the board's columns and the list's filter. A type with its own workflow uses that one (<a>Ticket workflows</a>)." tags={{ a: (c) => <Link to="/tickets/workflows"
+                        className="text-indigo-600 hover:underline">{c}</Link> }} />
                       </span>
                     )}
                   </td>
                   <td className="px-4 py-2 text-slate-500">{gv.key}</td>
                   <td className="px-4 py-2 text-slate-500 capitalize">{gv.applies_to}</td>
-                  <td className="px-4 py-2 text-slate-500">{gv.type}</td>
+                  <td className="px-4 py-2 text-slate-500">{word(gv.type)}</td>
                   <td className="px-4 py-2 text-slate-500">
                     {gv.options?.map((o) => o.value).join(", ") ?? "—"}
                   </td>
@@ -67,15 +67,15 @@ export function GlobalValueList() {
                       to={`/global-values/${gv.uid}/edit`}
                       className="mr-3 text-slate-500 hover:text-slate-900"
                     >
-                      Edit
+                      {tr("Edit")}
                     </Link>
                     <button
                       onClick={async () => {
-                        if (await ask(`Delete "${gv.name}"?`)) deleteMutation.mutate(gv.uid);
+                        if (await ask(tr("Delete \"{name}\"?", { name: gv.name }), { danger: true })) deleteMutation.mutate(gv.uid);
                       }}
                       className="text-red-500 hover:text-red-700"
                     >
-                      Delete
+                      {tr("Delete")}
                     </button>
                   </td>
                 </tr>
@@ -83,7 +83,7 @@ export function GlobalValueList() {
               {data.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
-                    No global values yet.
+                    {tr("No global values yet.")}
                   </td>
                 </tr>
               )}

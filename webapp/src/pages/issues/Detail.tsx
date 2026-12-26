@@ -29,6 +29,7 @@ import { ExportMenu } from "../../components/ExportMenu";
 import { workflowApi } from "../../api/client";
 import { SemanticRelated } from "../../components/SemanticRelated";
 import { ServiceRequestCard } from "../../components/hub/ServiceRequestCard";
+import { Tr, builtIn, locale, tr, word } from "../../i18n";
 
 const STATE_STYLES: Record<string, string> = {
   new: "bg-slate-100 text-slate-600",
@@ -50,11 +51,11 @@ const PRIORITY_STYLES: Record<string, string> = {
  * "duplicates" mean the same thing both ways; the rest invert, and saying
  * "relates of" for a symmetric one is just wrong. */
 const TICKET_RELATION_LABELS: Record<string, [string, string]> = {
-  epic: ["in epic", "epic of"],
-  parent: ["child of", "parent of"],
-  blocks: ["blocks", "blocked by"],
-  relates: ["relates to", "relates to"],
-  duplicates: ["duplicates", "duplicated by"],
+  epic: [tr("in epic"), tr("epic of")],
+  parent: [tr("child of"), tr("parent of")],
+  blocks: [tr("blocks"), tr("blocked by")],
+  relates: [tr("relates to"), tr("relates to")],
+  duplicates: [tr("duplicates"), tr("duplicated by")],
 };
 
 function ticketRelationLabel(relation: string, outgoing: boolean): string {
@@ -315,8 +316,8 @@ export function IssueDetail() {
     },
   });
 
-  if (issue.isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
-  if (!issue.data) return <p className="text-sm text-red-600">Ticket not found.</p>;
+  if (issue.isLoading) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
+  if (!issue.data) return <p className="text-sm text-red-600">{tr("Ticket not found.")}</p>;
 
   const i = issue.data;
   const currentStatus = statusOptions.find((o) => o.id === i.state);
@@ -337,7 +338,13 @@ export function IssueDetail() {
     const known = m ?? (id && asked?.id === id ? asked : undefined);
     return known ? known.name || known.email : id;
   };
-  const priorityLabel = priorityOptions.find((o) => o.id === i.priority)?.value ?? i.priority;
+  const priorityLabel = i.priority && word(priorityOptions.find((o) => o.id === i.priority)?.value ?? i.priority);
+  // The history holds the ids of people and states: their names are what is read.
+  const said = (field: string, value: string) =>
+    field === "Assignee" ? who(value)
+      : field === "Status" || field === "Priority" ? builtIn((field === "Status" ? moves.data?.states.find((o) => o.key === value)?.name ?? statusOptions.find((o) => o.id === value)?.value
+          : priorityOptions.find((o) => o.id === value)?.value) ?? word(value))
+        : value;
   const attr = (key: string) => i.attributes?.[key];
   const sourceKey = attr("argus_source_key") as string | undefined;
   const sourceUrl = attr("argus_source_url") as string | undefined;
@@ -355,7 +362,7 @@ export function IssueDetail() {
     const value = i.attributes?.[key];
     if (value == null || value === "" || (Array.isArray(value) && value.length === 0)) return null;
     return (
-      <FieldRow key={key} label={def.name}>
+      <FieldRow key={key} label={builtIn(def.name)}>
         <AttributeValue
           attribute={def}
           value={value}
@@ -381,7 +388,7 @@ export function IssueDetail() {
           <p className="text-xs text-slate-500">
             {i.key && <span className="mr-2 font-mono text-slate-600">{i.key}</span>}
             {schema.data?.name && schema.data.name !== "Ticket" && (
-              <span className="mr-2 rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">{schema.data.name}</span>
+              <span className="mr-2 rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">{builtIn(schema.data.name)}</span>
             )}
             {sourceProject && <span>{sourceProject} / </span>}
             {sourceUrl && sourceKey ? (
@@ -407,7 +414,7 @@ export function IssueDetail() {
             onChange={(e) => updateMutation.mutate({ state: e.target.value })}
             title={
               currentStatus
-                ? `${currentStatus.responsible ? `Responsible: ${currentStatus.responsible}. ` : ""}${currentStatus.meaning ?? ""}`
+                ? currentStatus.responsible ? tr("Responsible: {responsible}. {meaning}", { responsible: builtIn(currentStatus.responsible), meaning: builtIn(currentStatus.meaning ?? "") }) : builtIn(currentStatus.meaning ?? "")
                 : undefined
             }
             className={`rounded border-0 px-2 py-1 text-xs font-medium ${STATE_STYLES[i.state] ?? "bg-slate-100 text-slate-600"}`}
@@ -415,13 +422,13 @@ export function IssueDetail() {
             {quickMoves ? (
               quickMoves.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.value}
+                  {builtIn(o.value)}
                 </option>
               ))
             ) : statusOptions.length > 0 ? (
               statusOptions.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.value}
+                  {builtIn(o.value)}
                 </option>
               ))
             ) : (
@@ -432,7 +439,7 @@ export function IssueDetail() {
             to={`/tickets/${i.uid}/edit`}
             className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
           >
-            Edit
+            {tr("Edit")}
           </Link>
           <ExportMenu kind="ticket" uid={i.uid}
                       className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50" />
@@ -443,39 +450,39 @@ export function IssueDetail() {
           />
           <button
             onClick={async () => {
-              if (await ask("Delete this ticket?")) deleteMutation.mutate();
+              if (await ask(tr("Delete this ticket?"), { danger: true })) deleteMutation.mutate();
             }}
             className="rounded border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
           >
-            Delete
+            {tr("Delete")}
           </button>
         </div>
       </div>
 
       {sourceStatus && sourceStatus.toLowerCase() !== (currentStatus?.value ?? "").toLowerCase() && (
         <p className="mt-1 text-xs text-slate-400">
-          Status at source: <span className="font-medium text-slate-500">{sourceStatus}</span>
+          <Tr text="Status at source: <s/>" tags={{ s: () => <span className="font-medium text-slate-500">{sourceStatus}</span> }} />
         </p>
       )}
       {currentStatus?.meaning && (
         <p className="mt-1 text-xs text-slate-400">
-          {currentStatus.meaning}
-          {currentStatus.responsible && ` — responsible: ${currentStatus.responsible}`}
+          {builtIn(currentStatus.meaning)}
+          {currentStatus.responsible && " " + tr("— responsible: {responsible}", { responsible: builtIn(currentStatus.responsible) })}
         </p>
       )}
 
       <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-4">
-          <Panel title="Details">
+          <Panel title={tr("Details")}>
             <dl>
-              <FieldRow label="Priority">
+              <FieldRow label={tr("Priority")}>
                 <span className={PRIORITY_STYLES[i.priority ?? ""] ?? "text-slate-900"}>
                   {priorityLabel ?? "—"}
                 </span>
               </FieldRow>
               {DETAIL_KEYS.map(renderAttr)}
               {i.labels.length > 0 && (
-                <FieldRow label="Labels">
+                <FieldRow label={tr("Labels")}>
                   <span className="flex flex-wrap gap-1">
                     {i.labels.map((l) => (
                       <span
@@ -491,14 +498,14 @@ export function IssueDetail() {
               {otherAttrs.map((a) => renderAttr(a.key ?? a.name))}
               {parentType && (
                 <p className="pt-1 text-[10px] uppercase tracking-wide text-slate-400">
-                  Fields inherited from {parentType.name}
+                  {tr("Fields inherited from {name}", { name: parentType.name })}
                 </p>
               )}
             </dl>
           </Panel>
 
           <Panel
-            title="Affected objects and documents"
+            title={tr("Affected objects and documents")}
             action={
               (links.data?.assets.length ||
                 links.data?.documents.length ||
@@ -507,21 +514,20 @@ export function IssueDetail() {
                   onClick={() => setShowGraph(true)}
                   className="text-xs text-indigo-600 hover:text-indigo-800"
                 >
-                  View graph
+                  {tr("View graph")}
                 </button>
               ) : undefined
             }
           >
             <p className="mb-2 text-xs text-slate-500">
-              What this ticket is about. These are links, not fields — the same
-              connection is visible from the object and from the document.
+              {tr("What this ticket is about. These are links, not fields — the same connection is visible from the object and from the document.")}
             </p>
 
             <ul className="space-y-1 text-sm">
               {links.data?.assets.map((a) => (
                 <li key={a.asset_uid} className="flex items-center gap-2">
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-                    {a.relation}
+                    {word(a.relation)}
                   </span>
                   <Link to={`/assets/${a.asset_uid}`} className="text-indigo-600 hover:underline">
                     {a.name}
@@ -531,14 +537,14 @@ export function IssueDetail() {
                     onClick={() => unlinkAssetMutation.mutate(a.asset_uid)}
                     className="ml-auto text-xs text-red-500 hover:text-red-700"
                   >
-                    Unlink
+                    {tr("Unlink")}
                   </button>
                 </li>
               ))}
               {links.data?.documents.map((d) => (
                 <li key={d.relation_id} className="flex items-center gap-2">
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-                    {d.relation}
+                    {word(d.relation)}
                   </span>
                   <Link
                     to={`/documents/${d.document_uid}`}
@@ -551,7 +557,7 @@ export function IssueDetail() {
                     onClick={() => unlinkDocumentMutation.mutate(d.relation_id)}
                     className="ml-auto text-xs text-red-500 hover:text-red-700"
                   >
-                    Unlink
+                    {tr("Unlink")}
                   </button>
                 </li>
               ))}
@@ -570,7 +576,7 @@ export function IssueDetail() {
                     onClick={() => unlinkTicketMutation.mutate(t.link_id)}
                     className="ml-auto text-xs text-red-500 hover:text-red-700"
                   >
-                    Unlink
+                    {tr("Unlink")}
                   </button>
                 </li>
               ))}
@@ -578,38 +584,38 @@ export function IssueDetail() {
                 links.data.assets.length === 0 &&
                 links.data.documents.length === 0 &&
                 links.data.tickets.length === 0 && (
-                  <p className="text-slate-400">Nothing linked yet.</p>
+                  <p className="text-slate-400">{tr("Nothing linked yet.")}</p>
                 )}
             </ul>
 
             <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
               <PickFromList
-                id="link-object" placeholder="Link an object: type its name or key…"
+                id="link-object" placeholder={tr("Link an object: type its name or key…")}
                 options={(allAssets.data ?? []).map((a) => ({ id: a.uid, label: a.key ? `${a.name} (${a.key})` : a.name }))}
                 onPick={(id) => linkAssetMutation.mutate(id)} />
               <PickFromList
-                id="link-document" placeholder="Link a document: type its title or code…"
+                id="link-document" placeholder={tr("Link a document: type its title or code…")}
                 options={(documents.data ?? []).map((d) => ({ id: d.uid, label: `${d.title} (${d.code})` }))}
                 onPick={(id) => linkDocumentMutation.mutate(id)} />
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <select
-                aria-label="How this ticket is related"
+                aria-label={tr("How this ticket is related")}
                 value={ticketRelation}
                 onChange={(e) => setTicketRelation(e.target.value)}
                 className="rounded border border-slate-300 px-2 py-1 text-xs"
               >
-                <option value="relates">relates to</option>
-                <option value="epic">in epic</option>
-                <option value="parent">child of</option>
-                <option value="blocks">blocks</option>
-                <option value="duplicates">duplicates</option>
+                <option value="relates">{tr("relates to")}</option>
+                <option value="epic">{tr("in epic")}</option>
+                <option value="parent">{tr("child of")}</option>
+                <option value="blocks">{tr("blocks")}</option>
+                <option value="duplicates">{tr("duplicates")}</option>
               </select>
               <TicketPicker
                 options={allIssues.data ?? []}
                 excludeUid={i.uid}
                 onPick={(issueUid) => linkTicketMutation.mutate(issueUid)}
-                placeholder="Link a ticket…"
+                placeholder={tr("Link a ticket…")}
               />
             </div>
             {(linkAssetMutation.isError ||
@@ -618,29 +624,29 @@ export function IssueDetail() {
               <p className="mt-2 text-xs text-red-600">
                 {((linkAssetMutation.error ??
                   linkDocumentMutation.error ??
-                  linkTicketMutation.error) as ApiError)?.detail ?? "Could not link that."}
+                  linkTicketMutation.error) as ApiError)?.detail ?? tr("Could not link that.")}
               </p>
             )}
           </Panel>
 
-          <Panel title="Description">
+          <Panel title={tr("Description")}>
             {i.description ? (
               <p className="whitespace-pre-wrap break-words text-sm text-slate-700">
                 {i.description}
               </p>
             ) : (
-              <p className="text-sm text-slate-400">No description.</p>
+              <p className="text-sm text-slate-400">{tr("No description.")}</p>
             )}
           </Panel>
 
           <Panel
-            title={`Attachments${attachments.data?.length ? ` (${attachments.data.length})` : ""}`}
+            title={attachments.data?.length ? tr("Attachments ({n})", { n: attachments.data.length }) : tr("Attachments")}
             action={
               <button
                 onClick={() => fileInputRef.current?.click()}
                 className="text-xs text-indigo-600 hover:text-indigo-800"
               >
-                + Upload
+                {tr("+ Upload")}
               </button>
             }
           >
@@ -672,14 +678,14 @@ export function IssueDetail() {
                   );
                   uploadMutation.mutate(named);
                 } else {
-                  setPasteHint("That clipboard item isn't an image.");
+                  setPasteHint(tr("That clipboard item isn't an image."));
                 }
               }}
               className="mb-3 rounded border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-500 focus:border-indigo-400 focus:outline-none"
             >
               {uploadMutation.isPending
-                ? "Uploading…"
-                : (pasteHint ?? "Click here and press ⌘V to paste a screenshot.")}
+                ? tr("Uploading…")
+                : (pasteHint ?? tr("Click here and press ⌘V to paste a screenshot."))}
             </div>
 
             <ul className="space-y-2 text-sm">
@@ -703,11 +709,11 @@ export function IssueDetail() {
                     <span className="min-w-0 flex-1 truncate">
                       {att.filename}{" "}
                       <span className="text-xs text-slate-400">
-                        ({att.file_size ? `${Math.round(att.file_size / 1024)} KB` : "?"})
+                        {att.file_size ? tr("({Math} KB)", { Math: Math.round(att.file_size / 1024) }) : `(?)`}
                       </span>
                       {portalRequest && att.audience === "requester" && (
                         <span className="ml-1 rounded bg-indigo-100 px-1 text-[10px] font-semibold uppercase text-indigo-800">
-                          Shared with requester
+                          {tr("Shared with requester")}
                         </span>
                       )}
                     </span>
@@ -717,46 +723,43 @@ export function IssueDetail() {
                           onClick={() => shareMutation.mutate({ att: att.uid, to: att.audience === "requester" ? "internal" : "requester" })}
                           className="text-xs text-indigo-600 hover:text-indigo-800"
                         >
-                          {att.audience === "requester" ? "Make internal" : "Share with requester"}
+                          {att.audience === "requester" ? tr("Make internal") : tr("Share with requester")}
                         </button>
                       )}
                       <button
                         onClick={() => downloadAttachment(att.uid, att.filename)}
                         className="text-xs text-indigo-600 hover:text-indigo-800"
                       >
-                        Download
+                        {tr("Download")}
                       </button>
                       <button
                         onClick={() => deleteAttachmentMutation.mutate(att.uid)}
                         className="text-xs text-red-500 hover:text-red-700"
                       >
-                        Delete
+                        {tr("Delete")}
                       </button>
                     </span>
                   </li>
                 );
               })}
               {attachments.data?.length === 0 && (
-                <p className="text-slate-400">No attachments.</p>
+                <p className="text-slate-400">{tr("No attachments.")}</p>
               )}
             </ul>
           </Panel>
 
-          <Panel title={`Activity${comments.data?.length ? ` (${comments.data.length})` : ""}`}>
+          <Panel title={comments.data?.length ? tr("Activity ({n})", { n: comments.data.length }) : tr("Activity")}>
             <ul className="space-y-3">
               {comments.data?.map((c) => (
                 <li key={c.uid} className={`border-l-2 pl-3 ${c.audience === "requester" ? "border-indigo-300" : "border-slate-100"}`}>
                   <p className="whitespace-pre-wrap break-words text-sm text-slate-800">{c.body}</p>
                   <p className="mt-1 text-xs text-slate-400">
-                    {who(c.author)} · {new Date(c.created_at).toLocaleString()}
-                    {portalRequest && (c.audience === "requester"
-                      ? <span className="ml-2 rounded bg-indigo-100 px-1 text-[10px] font-semibold uppercase text-indigo-800">Public reply</span>
-                      : <span className="ml-2 rounded bg-amber-100 px-1 text-[10px] font-semibold uppercase text-amber-900">Internal note</span>)}
+                    {who(c.author)}{" · "}{portalRequest ? c.audience === "requester" ? <Tr text={"{value}<s>Public reply</s>"} values={{ value: new Date(c.created_at).toLocaleString(locale()) }} tags={{ s: (c) => <span className="ml-2 rounded bg-indigo-100 px-1 text-[10px] font-semibold uppercase text-indigo-800">{c}</span> }} /> : <Tr text={"{value}<s>Internal note</s>"} values={{ value: new Date(c.created_at).toLocaleString(locale()) }} tags={{ s: (c) => <span className="ml-2 rounded bg-amber-100 px-1 text-[10px] font-semibold uppercase text-amber-900">{c}</span> }} /> : `${new Date(c.created_at).toLocaleString(locale())}`}
                   </p>
                 </li>
               ))}
               {comments.data?.length === 0 && (
-                <p className="text-sm text-slate-400">No comments yet.</p>
+                <p className="text-sm text-slate-400">{tr("No comments yet.")}</p>
               )}
             </ul>
 
@@ -774,17 +777,17 @@ export function IssueDetail() {
                   value={commentAuthor}
                   onChange={(e) => setCommentAuthor(e.target.value)}
                   className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
-                  placeholder="Your name"
+                  placeholder={tr("Your name")}
                 />
               )}
               {portalRequest && (
-                <div role="radiogroup" aria-label="Who reads it" className="inline-flex overflow-hidden rounded border border-slate-300 text-xs">
+                <div role="radiogroup" aria-label={tr("Who reads it")} className="inline-flex overflow-hidden rounded border border-slate-300 text-xs">
                   {(["internal", "requester"] as const).map((a) => (
                     <button key={a} type="button" role="radio" aria-checked={audience === a} onClick={() => setAudience(a)}
                             className={`px-3 py-1.5 ${audience === a
                               ? (a === "requester" ? "bg-indigo-600 text-white" : "bg-amber-500 text-white")
                               : "bg-white text-slate-700 hover:bg-slate-50"}`}>
-                      {a === "requester" ? "Public reply" : "Internal note"}
+                      {a === "requester" ? tr("Public reply") : tr("Internal note")}
                     </button>
                   ))}
                 </div>
@@ -793,18 +796,18 @@ export function IssueDetail() {
                 value={commentBody}
                 onChange={(e) => setCommentBody(e.target.value)}
                 rows={3}
-                aria-label={portalRequest ? (audience === "requester" ? "Public reply to the requester" : "Internal note") : "Comment"}
+                aria-label={portalRequest ? (audience === "requester" ? tr("Public reply to the requester") : tr("Internal note")) : tr("Comment")}
                 className={`w-full rounded border px-3 py-2 text-sm ${portalRequest && audience === "internal"
                   ? "border-amber-300 bg-amber-50/40" : "border-slate-300"}`}
                 placeholder={portalRequest
-                  ? (audience === "requester" ? "Reply to the requester — they will read this…" : "Internal note — only staff see this…")
-                  : "Add a comment…"}
+                  ? (audience === "requester" ? tr("Reply to the requester — they will read this…") : tr("Internal note — only staff see this…"))
+                  : tr("Add a comment…")}
               />
               <button
                 type="submit"
                 className="rounded bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-800"
               >
-                {portalRequest ? (audience === "requester" ? "Send public reply" : "Add internal note") : "Comment"}
+                {portalRequest ? (audience === "requester" ? tr("Send public reply") : tr("Add internal note")) : tr("Add comment")}
               </button>
             </form>
           </Panel>
@@ -815,18 +818,18 @@ export function IssueDetail() {
           <TicketWorkflowCard ticketUid={i.uid} />
           <WatchersCard ticketUid={i.uid} />
           <TicketContextPanel ticketUid={i.uid} />
-          <Panel title="People">
+          <Panel title={tr("People")}>
             <dl>
-              <FieldRow label="Assignee">
+              <FieldRow label={tr("Assignee")}>
                 <select
-                  aria-label="Assignee"
+                  aria-label={tr("Assignee")}
                   value={i.assignee ?? ""}
                   onChange={(e) =>
                     updateMutation.mutate({ assignee: e.target.value || null })
                   }
                   className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
                 >
-                  <option value="">Unassigned</option>
+                  <option value="">{tr("Unassigned")}</option>
                   {/* An imported assignee is a Jira display name, not one of
                       our users; keep it selectable so saving doesn't silently
                       drop it. */}
@@ -847,55 +850,55 @@ export function IssueDetail() {
                 </select>
               </FieldRow>
               {PEOPLE_KEYS.map(renderAttr)}
-              {i.created_by && <FieldRow label="Created by">{who(i.created_by)}</FieldRow>}
+              {i.created_by && <FieldRow label={tr("Created by")}>{who(i.created_by)}</FieldRow>}
             </dl>
           </Panel>
 
-          <Panel title="Dates">
+          <Panel title={tr("Dates")}>
             <dl>
               {DATE_KEYS.map(renderAttr)}
-              <FieldRow label={sourceKey ? "Imported" : "Created"}>{new Date(i.created_at).toLocaleString()}</FieldRow>
+              <FieldRow label={sourceKey ? tr("Imported") : tr("Created")}>{new Date(i.created_at).toLocaleString(locale())}</FieldRow>
               {i.due_date && (
-                <FieldRow label="Due">{new Date(i.due_date).toLocaleDateString()}</FieldRow>
+                <FieldRow label={tr("Due")}>{new Date(i.due_date).toLocaleDateString(locale())}</FieldRow>
               )}
               {i.closed_at && (
-                <FieldRow label="Resolved">{new Date(i.closed_at).toLocaleString()}</FieldRow>
+                <FieldRow label={tr("Resolved")}>{new Date(i.closed_at).toLocaleString(locale())}</FieldRow>
               )}
             </dl>
           </Panel>
 
-          <Panel title="Related by meaning">
+          <Panel title={tr("Related by meaning")}>
             <SemanticRelated kind="ticket" uid={i.uid} />
           </Panel>
 
-          <Panel title="History">
+          <Panel title={tr("History")}>
             <ul className="space-y-2 text-sm">
               {history.data?.slice(0, 40).map((h) => (
                 <li key={h.uid} className="border-l-2 border-slate-100 pl-2">
                   <p className="text-slate-800">
                     {h.field ? (
                       <>
-                        <span className="text-slate-500">{h.field}</span>{" "}
+                        <span className="text-slate-500">{word(h.field)}</span>{" "}
                         {h.from_value && (
-                          <span className="text-slate-400 line-through">{h.from_value}</span>
+                          <span className="text-slate-400 line-through">{said(h.field, h.from_value)}</span>
                         )}{" "}
-                        {h.to_value && <span>{h.to_value}</span>}
+                        {h.to_value && <span>{said(h.field, h.to_value)}</span>}
                       </>
                     ) : (
-                      h.details
+                      h.details && word(h.details)
                     )}
                   </p>
                   <p className="text-xs text-slate-400">
-                    {who(h.author)} · {new Date(h.timestamp).toLocaleString()}
+                    {who(h.author)} · {new Date(h.timestamp).toLocaleString(locale())}
                   </p>
                 </li>
               ))}
               {history.data?.length === 0 && (
-                <p className="text-slate-400">Nothing recorded yet.</p>
+                <p className="text-slate-400">{tr("Nothing recorded yet.")}</p>
               )}
               {(history.data?.length ?? 0) > 40 && (
                 <p className="text-xs text-slate-400">
-                  Showing the 40 most recent of {history.data!.length}.
+                  {tr("Showing the 40 most recent of {n}.", { n: history.data!.length })}
                 </p>
               )}
             </ul>
@@ -908,7 +911,7 @@ export function IssueDetail() {
               rel="noreferrer"
               className="block rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-indigo-600 hover:bg-slate-50"
             >
-              Open at source ↗
+              {tr("Open at source ↗")}
             </a>
           )}
         </div>

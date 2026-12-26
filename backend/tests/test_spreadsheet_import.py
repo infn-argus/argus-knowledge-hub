@@ -358,3 +358,29 @@ def test_a_type_named_as_the_sheet_is_chosen_even_when_few_columns_say_so(world)
     out = _plan(world, content, name="register.xlsx")
     assert out["plan"]["target"]["mode"] == "existing"
     assert out["plan"]["target"]["schema_uid"] == f"{world['ws']}:extinguisher"
+
+
+def test_a_sheet_named_in_italian_is_the_built_in_type_and_its_problems_are_said_in_italian(world):
+    db = SessionLocal()
+    install(db, world["ws"], ["accelerator"])
+    db.commit()
+    db.close()
+    sheet = _xlsx("Pompe ioniche", [["Nome", "Matricola", "Ubicazione", "Velocità di pompaggio (l/s)"],
+                                    ["Pompa 1", "S-1", "Hall A", 75], ["Pompa 2", "S-2", "Galleria", 150]])
+    headers = {**world["headers"], "X-ARGUS-Language": "it"}
+
+    def ask(path, language=headers, **form):
+        r = client.post(f"/v1/spreadsheet-imports/{path}", headers=language, data=form,
+                        files={"file": ("inventario.xlsx", sheet, "application/octet-stream")})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    plan = ask("analyse", use_ai="false")["plan"]
+    db = SessionLocal()
+    assert db.get(Schema, plan["target"]["schema_uid"]).name == "Ion Pump"
+    db.close()
+    assert plan["target"]["reason"] == "il foglio ha il nome del tipo Pompa ionica"
+    assert ask("analyse", world["headers"], use_ai="false")["plan"]["target"].get("schema_uid") != plan["target"]["schema_uid"]
+    checked = ask("preview", plan=json.dumps(plan))
+    problem = next(r for r in checked["rows"] if r["name"] == "Pompa 2")["problems"]
+    assert problem == ["Si trova in: nessuna scheda di tipo Luogo, o più di una, si chiama 'Galleria'"]

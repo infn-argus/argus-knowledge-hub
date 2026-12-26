@@ -10,6 +10,7 @@ from typing import Callable, Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.i18n import tr
 from app.models.asset import Asset, Relation
 from app.models.indoor import FloorPlan, IndoorPlacement, PlaceLevel
 from app.models.rack import RackMounting
@@ -132,7 +133,7 @@ class Finder:
             node = self.db.get(Asset, holder) if holder else None
             if node is not None and (node.deleted_at is not None or not self.may(node)):
                 break
-        raise NoWay(f"{a.key or a.name} is not on any floor plan you can see.")
+        raise NoWay(tr("{what} is not on any floor plan you can see.", what=a.key or a.name))
 
     def room(self, uid: str, at) -> Optional[list]:
         """The room a point is in: what the drawing's walls close around it, else the smallest room outline over it."""
@@ -146,15 +147,16 @@ class Finder:
     def _join(self, uid: str, at, what: str) -> dict:
         name = self.plans[uid].name
         if uid not in self.ways:
-            raise NoWay(f"The ways to walk on “{name}” are not drawn yet." if plan_layers.metres_per_px(self.plans[uid])[1]
-                        else f"“{name}” is not placed on the map, so its size is not known.")
+            raise NoWay(tr("The ways to walk on “{name}” are not drawn yet.", name=name) if plan_layers.metres_per_px(self.plans[uid])[1]
+                        else tr("“{name}” is not placed on the map, so its size is not known.", name=name))
         fabric = self.fabric(uid) or {"walls": [], "windows": []}
         solid = [*fabric["walls"], *fabric["windows"]]
         room = self.room(uid, at)
         found = ways.join(self.ways[uid], at, room, step_free=self.step_free, today=self.today,
                           blocked=lambda p, q: any(ways.crosses(p, q, w) for w in solid))
         if found is None:
-            raise NoWay(f"No way drawn on “{name}” comes to {what}." + (" There may be one with steps." if self.step_free else ""))
+            raise NoWay(tr("No way drawn on “{name}” comes to {what}.", name=name, what=what)
+                        + (" " + tr("There may be one with steps.") if self.step_free else ""))
         return found
 
     # ------------------------------------------------------------------ the route
@@ -168,7 +170,8 @@ class Finder:
             return any(inside(shape, *at) for area_, shape in self.restricted(uid) if plan_layers.restriction_level(area_) > 1 for at in (p, mid, q))
         steps = ways.find(self.ways, self.links, (start[0], a), (end[0], b), step_free=self.step_free, today=self.today, restricted=bad)
         if steps is None:
-            raise NoWay("The ways drawn do not join these two places" + (" without steps." if self.step_free else "."))
+            raise NoWay(tr("The ways drawn do not join these two places without steps.") if self.step_free
+                        else tr("The ways drawn do not join these two places."))
         legs, unsure = [], []
         for s in steps:
             if not legs or legs[-1]["plan"]["uid"] != s["plan"]:
@@ -178,9 +181,10 @@ class Finder:
                     legs[-1]["then"] = {"kind": k["kind"], "to_plan": plan.name, "m": None if k["m"] is None else round(k["m"], 1),
                                         "rise_m": k["rise_m"]}
                     if k["m"] is None:
-                        unsure.append(f"How far it is from “{legs[-1]['plan']['name']}” to “{plan.name}” is not known, and not counted.")
+                        unsure.append(tr("How far it is from “{one}” to “{other}” is not known, and not counted.",
+                                         one=legs[-1]["plan"]["name"], other=plan.name))
                     elif self.plans[k["plan"]].place_uid != self.plans[k["to_plan"]].place_uid and k["m"] > 1:
-                        unsure.append("Outside, between buildings, the distance is in a straight line.")
+                        unsure.append(tr("Outside, between buildings, the distance is in a straight line."))
                 legs.append({"plan": {"uid": plan.uid, "name": plan.name, "level": level.name if level else None,
                                       "floor_m": plan_layers.floor_height(self.db, plan.level_uid)}, "points": [], "m": 0.0, "by": []})
             leg = legs[-1]
@@ -189,7 +193,7 @@ class Finder:
                 leg["m"] += s["m"]
                 e = self.ways[s["plan"]]["edges"][s["edge"]]
                 if self.step_free and e.get("step_free") is None:
-                    unsure.append("Nobody has said whether all of this way is free of steps.")
+                    unsure.append(tr("Nobody has said whether all of this way is free of steps."))
             n = next((n for n in self.ways[s["plan"]]["nodes"] if n["id"] == s["node"]), None)
             if n and n["kind"] != "junction":
                 rec = self.db.get(Asset, n["asset_uid"]) if n.get("asset_uid") else None
@@ -213,7 +217,7 @@ class Finder:
                         if area_.uid not in through and inside(shape, *at):
                             seen = self.may(area_)
                             through[area_.uid] = {"uid": area_.uid if seen else None, "key": area_.key if seen else None,
-                                                  "name": area_.name if seen else "A restricted area", "plan": leg["plan"]["name"],
+                                                  "name": area_.name if seen else tr("A restricted area"), "plan": leg["plan"]["name"],
                                                   "why": plan_layers.entry_restriction(area_) if seen else "Restricted",
                                                   "level": plan_layers.restriction_level(area_)}
             leg["points"] = [[round(x, 2), round(z, 2)] for k, (x, z) in enumerate(pts) if k == 0 or math.dist(pts[k - 1], (x, z)) > 0.01]
@@ -337,7 +341,7 @@ class Finder:
         for uid in sorted(areas):
             a = self.db.get(Asset, uid)
             seen = self.may(a)
-            told.append({"uid": uid if seen else None, "key": a.key if seen else None, "name": a.name if seen else "A restricted area",
+            told.append({"uid": uid if seen else None, "key": a.key if seen else None, "name": a.name if seen else tr("A restricted area"),
                          "why": plan_layers.entry_restriction(a) if seen else "Restricted", "level": plan_layers.restriction_level(a)})
         return {"plans": plans, "areas": told, "spots": joins, "records": records,
                 "links": [{**k, "outside": self.plans[k["plan"]].place_uid != self.plans[k["to_plan"]].place_uid}

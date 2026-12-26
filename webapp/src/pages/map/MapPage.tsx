@@ -15,6 +15,7 @@ import { MAP_TILES, placesApi, schemasApi, workspacesApi, type LocationImport, t
 import { useShowKeys } from "../../api/displayPrefs";
 import { openInWorkspace } from "../../api/session";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
+import { Tr, builtIn, tr, trn, word } from "../../i18n";
 
 const LAYER_COLOURS: Record<string, string> = { equipment: "#2563eb", places: "#059669" };
 const STATUSES = ["Active", "Planned", "Provisional", "Retired"];
@@ -41,7 +42,7 @@ export function findOnMap(features: MapFeature[], text: string, limit = 30): Map
   const seen = new Set<string>();
   const hits = features.filter((f) => {
     if (seen.has(f.properties.uid)) return false;
-    const t = `${f.properties.name} ${f.properties.key} ${f.properties.type}`.toLowerCase();
+    const t = `${f.properties.name} ${f.properties.key} ${f.properties.type} ${builtIn(f.properties.type)}`.toLowerCase();
     if (!words.every((w) => t.includes(w))) return false;
     seen.add(f.properties.uid);
     return true;
@@ -150,7 +151,7 @@ export function MapPage() {
     for (const p of plans.data ?? []) {
       const k = floorOf(p);
       if (!seen.has(k)) seen.set(k, new Set());
-      seen.get(k)!.add(p.level?.name ?? "plans of whole places");
+      seen.get(k)!.add(p.level?.name ?? tr("plans of whole places"));
     }
     return [...seen.entries()].sort(([a], [b]) => (a === "whole" ? 1e9 : Number(a)) - (b === "whole" ? 1e9 : Number(b)));
   }, [plans.data]);
@@ -209,7 +210,7 @@ export function MapPage() {
     const count = new Map<string, number>();
     for (const s of objectTypes) count.set(s.name, (count.get(s.name) ?? 0) + 1);
     return (s: (typeof objectTypes)[number]) =>
-      (count.get(s.name) ?? 0) > 1 ? `${s.name} (${s.workspace_id === here ? "this workspace" : s.workspace_id ?? "shared"})` : s.name;
+      (count.get(s.name) ?? 0) > 1 ? `${s.name} (${s.workspace_id === here ? tr("this workspace") : s.workspace_id ?? "shared"})` : s.name;
   }, [objectTypes, here]);
   const label = (f: MapFeature) => f.properties.name + (showKeys ? ` · ${f.properties.key}` : "");
   const open = (f: MapFeature, e?: React.MouseEvent) => {
@@ -228,37 +229,37 @@ export function MapPage() {
       <aside className="max-h-[45%] w-full shrink-0 space-y-4 overflow-y-auto border-t border-slate-200 bg-white p-4 text-sm md:max-h-none md:w-80 md:border-r md:border-t-0">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">Map</h1>
+            <h1 className="text-xl font-semibold text-slate-900">{tr("Map")}</h1>
             <ViewSwitch views={[
-              { label: "List", to: `/assets/search${filters.types?.length === 1 ? `?type=${encodeURIComponent(filters.types[0])}` : ""}`, current: false },
-              { label: "Map", to: "/map", current: true },
+              { label: tr("List"), to: `/assets/search${filters.types?.length === 1 ? `?type=${encodeURIComponent(filters.types[0])}` : ""}`, current: false },
+              { label: tr("Map"), to: "/map", current: true },
             ]} />
           </div>
           <p className="text-xs text-slate-500">
-            Records with an approved location — points, routes and outlines. {shown && `${shown.length} in view`}
-            {byView && view.data?.truncated && " (only the first 2000: zoom in)"}
+            {shown ? tr("Records with an approved location — points, routes and outlines. {n} in view", { n: shown.length }) : tr("Records with an approved location — points, routes and outlines.")}
+            {byView && view.data?.truncated && " " + tr("(only the first 2000: zoom in)")}
           </p>
         </div>
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase text-slate-500">Layers</p>
+          <p className="text-xs font-semibold uppercase text-slate-500">{tr("Layers")}</p>
           {(layers.data ?? []).filter((l) => l.count !== 0 || inView.has(l.id)).map((l) => (
             <button key={l.id} type="button" aria-pressed={!hidden.has(l.id)} onClick={() => toggleLayer(l.id)}
-                    title={hidden.has(l.id) ? "Show this layer" : "Hide this layer"}
+                    title={hidden.has(l.id) ? tr("Show this layer") : tr("Hide this layer")}
                     className={`flex w-full items-center gap-2 rounded px-1 text-left hover:bg-slate-50 ${hidden.has(l.id) ? "text-slate-400 line-through" : ""}`}>
               <span className="inline-block h-3 w-3 rounded-full" style={{ background: hidden.has(l.id) ? "#cbd5e1" : LAYER_COLOURS[l.id] ?? "#64748b" }} />
-              {l.name}
+              {builtIn(l.name)}
             </button>
           ))}
-          {(layers.data?.length ?? 0) > 0 && <p className="text-[11px] text-slate-400">Click a layer to hide or show it.</p>}
-          {layers.data?.length === 0 && <p className="text-xs text-slate-500">This workspace's packages define none.</p>}
+          {(layers.data?.length ?? 0) > 0 && <p className="text-[11px] text-slate-400">{tr("Click a layer to hide or show it.")}</p>}
+          {layers.data?.length === 0 && <p className="text-xs text-slate-500">{tr("This workspace's packages define none.")}</p>}
         </div>
         <div>
-          <p className="text-xs font-semibold uppercase text-slate-500">Find on the map</p>
-          <input type="search" value={find} onChange={(e) => setFind(e.target.value)} aria-label="Find on the map"
-                 placeholder="A building, a room, a rack, a key…" className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-xs" />
+          <p className="text-xs font-semibold uppercase text-slate-500">{tr("Find on the map")}</p>
+          <input type="search" value={find} onChange={(e) => setFind(e.target.value)} aria-label={tr("Find on the map")}
+                 placeholder={tr("A building, a room, a rack, a key…")} className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-xs" />
           {find.trim() && (
             <ul className="mt-1 max-h-56 space-y-0.5 overflow-y-auto">
-              {found.length === 0 && <li className="text-xs text-slate-500">{everything.isLoading ? "Looking…" : "Nothing located matches."}</li>}
+              {found.length === 0 && <li className="text-xs text-slate-500">{everything.isLoading ? tr("Looking…") : tr("Nothing located matches.")}</li>}
               {found.map((f) => (
                 <li key={f.properties.uid}>
                   <button type="button" onClick={() => focusOn(f)}
@@ -266,7 +267,7 @@ export function MapPage() {
                     <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ background: LAYER_COLOURS[f.properties.map_layer ?? ""] ?? "#64748b" }} />
                     <span className="truncate">{label(f)}</span>
-                    <span className="ml-auto shrink-0 text-slate-400">{f.properties.type}</span>
+                    <span className="ml-auto shrink-0 text-slate-400">{builtIn(f.properties.type)}</span>
                   </button>
                 </li>
               ))}
@@ -274,34 +275,34 @@ export function MapPage() {
           )}
         </div>
         {focusedInside.length > 0 && (
-          <div className="rounded border border-emerald-200 bg-emerald-50 p-2 text-xs" aria-label="Inside">
-            <p className="font-semibold text-emerald-900">Inside {focusedName}</p>
+          <div className="rounded border border-emerald-200 bg-emerald-50 p-2 text-xs" aria-label={tr("Inside")}>
+            <p className="font-semibold text-emerald-900">{tr("Inside {focusedName}", { focusedName })}</p>
             <ul className="mt-1 space-y-0.5">
               {focusedInside.map((p) => (
                 <li key={p.uid} className="flex items-center gap-2">
                   <Link to={`/plans/${p.uid}`} className="text-indigo-700 hover:underline">{p.level?.name ?? p.name}</Link>
                   {p.corners && <button type="button" onClick={() => setFloor(floorOf(p))}
-                                        className="text-slate-600 underline">on the map</button>}
+                                        className="text-slate-600 underline">{tr("on the map")}</button>}
                 </li>
               ))}
             </ul>
           </div>
         )}
         <details>
-          <summary className="cursor-pointer text-xs font-semibold uppercase text-slate-500">Filter by type
+          <summary className="cursor-pointer text-xs font-semibold uppercase text-slate-500">{tr("Filter by type")}
             {filters.types?.length ? ` (${filters.types.length})` : ""}</summary>
-          <select multiple aria-label="Types to show" value={filters.types ?? []} size={5}
+          <select multiple aria-label={tr("Types to show")} value={filters.types ?? []} size={5}
                   onChange={(e) => setFilters({ ...filters, types: Array.from(e.target.selectedOptions).map((o) => o.value) })}
                   className="mt-1 w-full rounded border border-slate-300 text-xs">
             {objectTypes.map((s) => <option key={s.uid} value={s.uid}>{typeLabel(s)}</option>)}
           </select>
-          <p className="text-[11px] text-slate-400">A type includes the types under it. None selected: all.</p>
+          <p className="text-[11px] text-slate-400">{tr("A type includes the types under it. None selected: all.")}</p>
         </details>
         <div>
-          <p className="text-xs font-semibold uppercase text-slate-500">Workspaces</p>
+          <p className="text-xs font-semibold uppercase text-slate-500">{tr("Workspaces")}</p>
           <p className="text-[11px] text-slate-400">
-            {site ? "This workspace is shown; tick the others of its site to show theirs too (the map moves to take them in)."
-                  : "This workspace belongs to no site: only its own records are shown."}</p>
+            {site ? tr("This workspace is shown; tick the others of its site to show theirs too (the map moves to take them in).")
+                  : tr("This workspace belongs to no site: only its own records are shown.")}</p>
           {siteWorkspaces.map((w) => (
             <label key={w.id} className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={filters.workspaces ? filters.workspaces.includes(w.id) : w.id === here}
@@ -311,48 +312,48 @@ export function MapPage() {
           ))}
         </div>
         <div>
-          <p className="text-xs font-semibold uppercase text-slate-500">Status</p>
+          <p className="text-xs font-semibold uppercase text-slate-500">{tr("Status")}</p>
           {STATUSES.map((s) => {
             const on = (filters.status ?? IN_USE).includes(s), last = on && filters.status?.length === 1;
             return (
-              <label key={s} title={last ? "At least one is shown" : undefined} className="mr-3 inline-flex items-center gap-1 text-xs">
+              <label key={s} title={last ? tr("At least one is shown") : undefined} className="mr-3 inline-flex items-center gap-1 text-xs">
                 <input type="checkbox" checked={on} disabled={last}
                        onChange={() => setFilters((cur) => ({ ...cur, status: statusAfter(cur.status, s) }))} />
-                {s}
+                {word(s)}
               </label>
             );
           })}
         </div>
         <div className="space-y-1 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold uppercase text-slate-500">Indoors</p>
+          <p className="text-xs font-semibold uppercase text-slate-500">{tr("Indoors")}</p>
           {floors.length === 0 ? (
-            <p className="text-[11px] text-slate-400">No floor plan placed on the map here.</p>
+            <p className="text-[11px] text-slate-400">{tr("No floor plan placed on the map here.")}</p>
           ) : (
-            <select value={floor} onChange={(e) => setFloor(e.target.value)} aria-label="Floor"
+            <select value={floor} onChange={(e) => setFloor(e.target.value)} aria-label={tr("Floor")}
                     className="w-full rounded border border-slate-300 px-2 py-1 text-xs">
-              <option value="">Outdoors: no plan</option>
+              <option value="">{tr("Outdoors: no plan")}</option>
               {floors.map(([k, names]) => (
-                <option key={k} value={k}>{k === "whole" ? "" : `Floor ${k}: `}{[...names].join(", ")}</option>
+                <option key={k} value={k}>{k === "whole" ? `${[...names].join(", ")}` : tr("Floor {k}: {value}", { k, value: [...names].join(", ") })}</option>
               ))}
             </select>
           )}
         </div>
         <div className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold uppercase text-slate-500">Near a point</p>
+          <p className="text-xs font-semibold uppercase text-slate-500">{tr("Near a point")}</p>
           <div className="flex items-center gap-2">
-            <select aria-label="Distance" value={radius} onChange={(e) => setRadius(Number(e.target.value))}
+            <select aria-label={tr("Distance")} value={radius} onChange={(e) => setRadius(Number(e.target.value))}
                     className="rounded border border-slate-300 px-2 py-1 text-xs">
-              {RADII.map((r) => <option key={r} value={r}>within {r < 1000 ? `${r} m` : `${r / 1000} km`}</option>)}
+              {RADII.map((r) => <option key={r} value={r}>{r < 1000 ? tr("within {r} m", { r }) : tr("within {r} km", { r: r / 1000 })}</option>)}
             </select>
             <button type="button" className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50"
                     onClick={() => map && setCentre([map.getCenter().lat, map.getCenter().lng])}>
-              of the map's centre
+              {tr("of the map's centre")}
             </button>
-            {centre && <button type="button" className="text-xs text-slate-500 underline" onClick={() => setCentre(null)}>clear</button>}
+            {centre && <button type="button" className="text-xs text-slate-500 underline" onClick={() => setCentre(null)}>{tr("clear")}</button>}
           </div>
           {nearby.data && (
             <ul className="space-y-1">
-              {nearby.data.features.length === 0 && <li className="text-xs text-slate-500">Nothing within that distance.</li>}
+              {nearby.data.features.length === 0 && <li className="text-xs text-slate-500">{tr("Nothing within that distance.")}</li>}
               {nearby.data.features.map((f) => (
                 <li key={f.id} className="flex justify-between gap-2 text-xs">
                   <Link to={`/assets/${f.properties.uid}`} onClick={(e) => open(f, e)} className="truncate hover:underline">
@@ -369,18 +370,18 @@ export function MapPage() {
           queryClient.invalidateQueries({ queryKey: ["location-reviews"] });
         }} />
         <div className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold uppercase text-slate-500">Observed elsewhere: to review ({reviews.data?.length ?? 0})</p>
+          <p className="text-xs font-semibold uppercase text-slate-500">{tr("Observed elsewhere: to review ({n})", { n: reviews.data?.length ?? 0 })}</p>
           {(reviews.data ?? []).map((o) => (
             <div key={o.id} className="rounded border border-amber-200 bg-amber-50 p-2 text-xs">
               <Link to={`/assets/${o.subject_uid}`} className="font-medium hover:underline">{o.record?.name}</Link>
               <p className="text-slate-600">
-                {o.approved ? `${Math.round(o.distance_m ?? 0)} m from its location` : "no location yet"}
-                {o.accuracy_m != null && ` · ±${Math.round(o.accuracy_m)} m`}{o.observed_by && ` · by ${o.observed_by}`}
+                {o.approved ? tr("{Math} m from its location", { Math: Math.round(o.distance_m ?? 0) }) : tr("no location yet")}
+                {o.accuracy_m != null && ` · ±${Math.round(o.accuracy_m)} m`}{o.observed_by && " · " + tr("by {observed_by}", { observed_by: o.observed_by })}
               </p>
               <div className="mt-1 flex gap-2">
-                <button type="button" onClick={() => map?.setView([o.latitude, o.longitude], 18)} className="underline">show</button>
-                <button type="button" onClick={() => decide.mutate({ id: o.id, accept: true })} className="text-emerald-700 underline">accept</button>
-                <button type="button" onClick={() => decide.mutate({ id: o.id, accept: false })} className="text-red-700 underline">reject</button>
+                <button type="button" onClick={() => map?.setView([o.latitude, o.longitude], 18)} className="underline">{tr("show")}</button>
+                <button type="button" onClick={() => decide.mutate({ id: o.id, accept: true })} className="text-emerald-700 underline">{tr("accept")}</button>
+                <button type="button" onClick={() => decide.mutate({ id: o.id, accept: false })} className="text-red-700 underline">{tr("reject")}</button>
               </div>
             </div>
           ))}
@@ -406,20 +407,20 @@ export function MapPage() {
               <GeoShape key={f.id} geometry={f.geometry} style={style}>
                 <Popup>
                   <p className="font-medium">{label(f)}</p>
-                  <p className="text-xs text-slate-500">{f.properties.type} · {f.properties.status}
-                    {f.properties.role !== "position" && ` · its ${f.properties.role}`}
+                  <p className="text-xs text-slate-500">{builtIn(f.properties.type)} · {word(f.properties.status ?? "")}
+                    {f.properties.role !== "position" && " · " + tr("its {role}", { role: f.properties.role })}
                     {f.properties.base_m != null && f.properties.top_m != null && ` · ${f.properties.base_m}–${f.properties.top_m} m`}
                     {f.properties.accuracy_m != null && ` · ±${Math.round(f.properties.accuracy_m)} m`}</p>
-                  <Link to={`/assets/${f.properties.uid}`} onClick={(e) => open(f, e)}>Open</Link>
+                  <Link to={`/assets/${f.properties.uid}`} onClick={(e) => open(f, e)}>{tr("Open")}</Link>
                   {inside.length > 0 && (
                     <div className="mt-2 border-t border-slate-200 pt-1 text-xs" data-inside="">
-                      <p className="font-medium text-slate-700">Inside: {inside.length === 1 ? "a floor plan" : `${inside.length} floor plans`}</p>
+                      <p className="font-medium text-slate-700">{trn(inside.length, "Inside: a floor plan", "Inside: {n} floor plans")}</p>
                       <ul>
                         {[...inside].sort((a, b) => (a.level?.ordinal ?? 0) - (b.level?.ordinal ?? 0)).map((p) => (
                           <li key={p.uid}>
                             <Link to={`/plans/${p.uid}`}>{p.level?.name ?? p.name}</Link>
                             {p.corners && <button type="button" className="ml-2 text-slate-500 underline"
-                                                  onClick={() => setFloor(floorOf(p))}>on the map</button>}
+                                                  onClick={() => setFloor(floorOf(p))}>{tr("on the map")}</button>}
                           </li>
                         ))}
                       </ul>
@@ -432,7 +433,7 @@ export function MapPage() {
           {(reviews.data ?? []).map((o) => (
             <CircleMarker key={`o${o.id}`} center={[o.latitude, o.longitude]} radius={6}
                           pathOptions={{ color: "#f59e0b", dashArray: "3", fillOpacity: 0.2 }}>
-              <Popup>Observed position of {o.record?.name}, to review</Popup>
+              <Popup>{tr("Observed position of {name}, to review", { name: o.record?.name })}</Popup>
             </CircleMarker>
           ))}
         </MapContainer>
@@ -440,8 +441,7 @@ export function MapPage() {
         {shown?.length === 0 && framed !== null && (
           <div className="pointer-events-none absolute inset-x-0 top-3 z-[500] flex justify-center px-3" data-testid="map-empty">
             <p className="pointer-events-auto max-w-md rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow">
-              Nothing with a position in this view. Zoom out, or give a record a place on the map: open it and use
-              <b> Set its position</b> (or draw its route or outline), or import locations from the panel.
+              <Tr text="Nothing with a position in this view. Zoom out, or give a record a place on the map: open it and use<b> Set its position</b> (or draw its route or outline), or import locations from the panel." tags={{ b: (c) => <b>{c}</b> }} />
             </p>
           </div>
         )}
@@ -467,7 +467,7 @@ function PlanOverlay({ plan }: { plan: FloorPlanView }) {
 }
 
 const OUTCOMES: Record<string, string> = {
-  set: "location set", consistent: "agrees with its location", to_review: "differs: to review", rejected: "refused",
+  set: tr("location set"), consistent: tr("agrees with its location"), to_review: tr("differs: to review"), rejected: tr("refused"),
 };
 
 /** Locations from a survey or another system: previewed row by row, then applied. A record that already has a
@@ -483,30 +483,27 @@ function LocationImportBox({ onDone }: { onDone: () => void }) {
   });
   return (
     <div className="space-y-2 border-t border-slate-100 pt-3">
-      <p className="text-xs font-semibold uppercase text-slate-500">Import locations</p>
-      <p className="text-[11px] text-slate-400">CSV (key or label, latitude, longitude, accuracy_m) or GeoJSON, in WGS 84: points,
-        lines (routes) and polygons (outlines, with base_m and top_m for a volume). A record&apos;s route or outline is
-        never replaced by a file.</p>
-      <input type="file" aria-label="Import points (CSV or GeoJSON)" accept=".csv,.json,.geojson" className="text-xs"
+      <p className="text-xs font-semibold uppercase text-slate-500">{tr("Import locations")}</p>
+      <p className="text-[11px] text-slate-400">{tr("CSV (key or label, latitude, longitude, accuracy_m) or GeoJSON, in WGS 84: points, lines (routes) and polygons (outlines, with base_m and top_m for a volume). A record's route or outline is never replaced by a file.")}</p>
+      <input type="file" aria-label={tr("Import points (CSV or GeoJSON)")} accept=".csv,.json,.geojson" className="text-xs"
              onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); }} />
       <div className="flex gap-2">
         <button type="button" disabled={!file || run.isPending} onClick={() => run.mutate(true)}
-                className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50">Preview</button>
+                className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50">{tr("Preview")}</button>
         {preview?.dry_run && (preview.counts.set + preview.counts.to_review + preview.counts.consistent) > 0 && (
           <button type="button" disabled={run.isPending} onClick={() => run.mutate(false)}
-                  className="rounded bg-slate-900 px-2 py-1 text-xs text-white">Apply</button>
+                  className="rounded bg-slate-900 px-2 py-1 text-xs text-white">{tr("Apply")}</button>
         )}
       </div>
       {error && <p className="text-xs text-red-600">{error}</p>}
       {preview && (
         <div className="text-xs">
-          <p className="font-medium">{preview.dry_run ? "Would do" : "Done"}: {preview.counts.set} set ·{" "}
-            {preview.counts.consistent} agree · {preview.counts.to_review} to review · {preview.counts.rejected} refused</p>
+          <p className="font-medium">{preview.dry_run ? tr("Would do: {set} set", { set: preview.counts.set }) : tr("Done: {set} set", { set: preview.counts.set })}{" · "}{tr("{consistent} agree", { consistent: preview.counts.consistent })}{" · "}{tr("{to_review} to review", { to_review: preview.counts.to_review })}{" · "}{tr("{rejected} refused", { rejected: preview.counts.rejected })}</p>
           <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto">
             {preview.rows.filter((r) => r.outcome !== "set" && r.outcome !== "consistent").map((r) => (
               <li key={r.row} className={r.outcome === "rejected" ? "text-red-700" : "text-amber-700"}>
-                row {r.row} ({r.identifier || "—"}): {OUTCOMES[r.outcome]}{r.problem ? ` — ${r.problem}` : ""}
-                {r.distance_m != null && ` (${Math.round(r.distance_m)} m away)`}
+                {tr("row {row} ({identifier}): {value}", { row: r.row, identifier: r.identifier || "—", value: OUTCOMES[r.outcome] })}{r.problem ? ` — ${r.problem}` : ""}
+                {r.distance_m != null && " " + tr("({Math} m away)", { Math: Math.round(r.distance_m) })}
               </li>
             ))}
           </ul>

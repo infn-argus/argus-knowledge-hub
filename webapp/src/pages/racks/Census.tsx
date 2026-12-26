@@ -15,6 +15,7 @@ import { Card } from "../../components/hub/ui";
 import { AiOrb } from "../../components/AiOrb";
 import { notify } from "../../lib/dialogs";
 import { takeRackPhoto } from "../../lib/rackPhoto";
+import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
 
 const btn = "rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50";
 const primary = "rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50";
@@ -36,12 +37,12 @@ function FindRecord({ types, placeholder, onPick, testid }: {
              data-testid={testid} />
       {found.data && (
         <ul className="max-h-48 overflow-auto rounded-md border border-slate-200 text-sm">
-          {found.data.length === 0 && <li className="px-2 py-1 text-slate-500">Nothing found.</li>}
+          {found.data.length === 0 && <li className="px-2 py-1 text-slate-500">{tr("Nothing found.")}</li>}
           {found.data.map((a) => (
             <li key={a.uid}>
               <button type="button" className="w-full px-2 py-1 text-left hover:bg-slate-50"
                       onClick={() => { onPick(a); setQ(""); }}>
-                {a.name} <span className="text-slate-500">{a.key} · {a.type}</span>
+                {a.name} <span className="text-slate-500">{a.key} · {builtIn(a.type ?? "")}</span>
               </button>
             </li>
           ))}
@@ -55,7 +56,7 @@ function PhotoButton({ label, onFile, disabled, testid }: {
   label: string; onFile: (f: File) => void; disabled?: boolean; testid?: string;
 }) {
   return (
-    <label className={`${btn} inline-block cursor-pointer ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+    <label className={disabled ? `${btn} inline-block cursor-pointer pointer-events-none opacity-50` : `${btn} inline-block cursor-pointer`}>
       {label}
       <input type="file" accept="image/*" capture="environment" className="hidden" data-testid={testid}
              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }} />
@@ -75,30 +76,28 @@ export function CensusStart() {
   });
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
-      <h1 className="text-xl font-semibold">Survey a rack</h1>
+      <h1 className="text-xl font-semibold">{tr("Survey a rack")}</h1>
       <p className="text-sm text-slate-600">
-        Photograph the rack's front: the units seen on it are proposed top down, and the rack itself can be a new
-        record. What is read is proposed, never filled in for you; nothing changes in ARGUS until you review the whole
-        rack and save it. You can stop and come back, here or on the phone.
+        {tr("Photograph the rack's front: the units seen on it are proposed top down, and the rack itself can be a new record. What is read is proposed, never filled in for you; nothing changes in ARGUS until you review the whole rack and save it. You can stop and come back, here or on the phone.")}
       </p>
-      <Card title="A rack not recorded yet">
+      <Card title={tr("A rack not recorded yet")}>
         <button className={primary} onClick={() => start.mutate(undefined)} disabled={start.isPending}
-                data-testid="census-new">Start from its photo</button>
+                data-testid="census-new">{tr("Start from its photo")}</button>
       </Card>
-      <Card title="A rack already in ARGUS">
-        <FindRecord types={["Rack"]} placeholder="Rack name or key…" onPick={(a) => start.mutate(a.uid)}
+      <Card title={tr("A rack already in ARGUS")}>
+        <FindRecord types={["Rack"]} placeholder={tr("Rack name or key…")} onPick={(a) => start.mutate(a.uid)}
                     testid="census-existing" />
       </Card>
-      <Card title="Left half-way">
-        {open.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
-        {open.data?.length === 0 && <p className="text-sm text-slate-500">None.</p>}
+      <Card title={tr("Left half-way")}>
+        {open.isLoading && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
+        {open.data?.length === 0 && <p className="text-sm text-slate-500">{tr("None.")}</p>}
         <ul className="divide-y divide-slate-100 text-sm">
           {open.data?.map((c) => (
             <li key={c.uid} className="py-2">
               <Link to={`/racks/census/${c.uid}`} className="text-slate-900 hover:underline">
-                {c.rack ?? "A rack not identified yet"}
+                {c.rack ?? tr("A rack not identified yet")}
               </Link>
-              <span className="text-slate-500"> · {c.items} unit{c.items === 1 ? "" : "s"} · {new Date(c.updated_at).toLocaleString()}</span>
+              <span className="text-slate-500">{" · "}{trn(c.items, "{n} unit", "{n} units")}{" · "}{new Date(c.updated_at).toLocaleString(locale())}</span>
             </li>
           ))}
         </ul>
@@ -147,13 +146,13 @@ export function CensusSurvey() {
     if (!p) return;
     setHint(p.hint);
     void run(() => censusApi.photo(uid, "rack_front", p.file, undefined, p.hint),
-             p.hint ? "Reading the photo of the rack, with your description" : "Reading the photo of the rack")
+             p.hint ? tr("Reading the photo of the rack, with your description") : tr("Reading the photo of the rack"))
       .then((o) => o?.reading.note && notify(o.reading.note, "info"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [survey.data, uid]);
 
   const c = survey.data;
-  if (survey.isLoading) return <p className="p-6 text-sm text-slate-500">Loading the survey…</p>;
+  if (survey.isLoading) return <p className="p-6 text-sm text-slate-500">{tr("Loading the survey…")}</p>;
   if (!c) return <p className="p-6 text-sm text-red-700">{censusProblem(survey.error)}</p>;
   const editable = c.state === "open";
   // What ARGUS already has in the rack that no unit of the survey stands for: shown, and left as it is.
@@ -164,35 +163,35 @@ export function CensusSurvey() {
     const out = await run(() => censusApi.apply(uid));
     if (!out) return;
     qc.invalidateQueries({ queryKey: ["census-open"] });
-    notify(`${out.rack.name} saved: ${out.changes.length} unit(s), ${out.created.length} new record(s).`, "info");
+    notify(tr("{name} saved: {n} unit(s), {n2} new record(s).", { name: out.rack.name, n: out.changes.length, n2: out.created.length }), "info");
     navigate(`/racks/${out.rack.uid}`);
   };
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-semibold">Rack survey</h1>
-        <Link to="/racks/census" className={btn}>Leave it for later</Link>
+        <h1 className="mr-auto text-xl font-semibold">{tr("Rack survey")}</h1>
+        <Link to="/racks/census" className={btn}>{tr("Leave it for later")}</Link>
         {editable && (
           <button className={btn} disabled={busy} data-testid="census-abandon"
                   onClick={() => run(() => censusApi.abandon(uid)).then((r) => r && navigate("/racks/census"))}>
-            Abandon
+            {tr("Abandon")}
           </button>
         )}
       </div>
       {busy && (reading
         ? <AiOrb state="reading" size="md" label={reading} testid="census-orb"
-                 hint="the vision model reads every unit on the photo: a whole rack can take a minute or two" />
-        : <p className="text-sm text-slate-500" role="status">Working…</p>)}
-      {!editable && <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-900">This survey is {c.state}.</p>}
+                 hint={tr("the vision model reads every unit on the photo: a whole rack can take a minute or two")} />
+        : <p className="text-sm text-slate-500" role="status">{tr("Working…")}</p>)}
+      {!editable && <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-900">{tr("This survey is {state}.", { state: word(c.state) })}</p>}
 
       <RackPart c={c} editable={editable && !busy} run={run} hint={hint} setHint={setHint} />
       <SeenPart c={c} editable={editable && !busy} run={run} />
 
-      <Card title="2 · Its units">
+      <Card title={tr("2 · Its units")}>
         <div className="grid gap-4 md:grid-cols-[1fr_180px]">
           <ul className="divide-y divide-slate-100" data-testid="census-units">
-            {c.items.length === 0 && unchecked.length === 0 && <li className="py-2 text-sm text-slate-500">No unit yet.</li>}
+            {c.items.length === 0 && unchecked.length === 0 && <li className="py-2 text-sm text-slate-500">{tr("No unit yet.")}</li>}
             {c.items.map((i, n) => (
               <li key={i.id} className="py-2">
                 <button type="button" className="flex w-full items-center gap-2 text-left text-sm"
@@ -207,13 +206,13 @@ export function CensusSurvey() {
             {unchecked.length > 0 && (
               <li className="py-2 text-sm" data-testid="census-mounted">
                 <p className="text-slate-500">
-                  Already in ARGUS{c.items.length ? ", not checked in this survey" : ""} — saving leaves them as they are:
+                  {c.items.length ? tr("Already in ARGUS, not checked in this survey — saving leaves them as they are:") : tr("Already in ARGUS — saving leaves them as they are:")}
                 </p>
                 <ul className="mt-1 space-y-0.5">
                   {unchecked.map((m) => (
                     <li key={m.asset_uid}>
                       <Link to={`/assets/${m.asset_uid}`} className="font-medium hover:underline">{m.name}</Link>
-                      <span className="text-slate-500"> · {where(m)}{m.type ? ` · ${m.type}` : ""}</span>
+                      <span className="text-slate-500"> · {where(m)}{m.type ? ` · ${builtIn(m.type)}` : ""}</span>
                     </li>
                   ))}
                 </ul>
@@ -225,13 +224,13 @@ export function CensusSurvey() {
         </div>
         {editable && (
           <div className="mt-3">
-            <PhotoButton label="Photograph one unit" disabled={busy} testid="census-unit-photo"
-                         onFile={(f) => run(() => censusApi.photo(uid, "device", f), "Reading the unit's photo").then((r) => r?.item && setOpen(r.item))} />
+            <PhotoButton label={tr("Photograph one unit")} disabled={busy} testid="census-unit-photo"
+                         onFile={(f) => run(() => censusApi.photo(uid, "device", f), tr("Reading the unit's photo")).then((r) => r?.item && setOpen(r.item))} />
           </div>
         )}
       </Card>
 
-      <Card title="3 · Review and save">
+      <Card title={tr("3 · Review and save")}>
         {review.data && (
           <div className="space-y-2 text-sm">
             {review.data.missing.map((m, k) => (
@@ -241,14 +240,14 @@ export function CensusSurvey() {
             {review.data.problems.map((p, k) => <p key={k} className="text-red-700">• {p.message}</p>)}
             {review.data.ok && (
               <>
-                {review.data.new_rack && <p>The rack will be made as a new record.</p>}
+                {review.data.new_rack && <p>{tr("The rack will be made as a new record.")}</p>}
                 {review.data.changes.map((ch) => <p key={ch}>→ {ch}</p>)}
-                {review.data.new_records > 0 && <p>{review.data.new_records} new record(s) will be made.</p>}
+                {review.data.new_records > 0 && <p>{tr("{new_records} new record(s) will be made.", { new_records: review.data.new_records })}</p>}
               </>
             )}
             <button className={primary} disabled={!review.data.ok || !editable || busy} onClick={save}
                     data-testid="census-save">
-              {review.data.ok ? "Save the rack" : "Resolve what is listed first"}
+              {review.data.ok ? tr("Save the rack") : tr("Resolve what is listed first")}
             </button>
           </div>
         )}
@@ -263,11 +262,11 @@ type Run = <T>(f: () => Promise<T>, aiLabel?: string) => Promise<T | undefined>;
 function where(m: CensusMounted) {
   if (m.on_shelf) return "on a shelf";
   if (m.start_u == null) return "0U";
-  return `U${m.start_u}${m.height_u > 1 ? `–U${m.start_u + m.height_u - 1}` : ""} ${m.face}`;
+  return `U${m.start_u}${m.height_u > 1 ? `–U${m.start_u + m.height_u - 1}` : ""} ${word(m.face)}`;
 }
 
 function title(i: CensusItem, n: number) {
-  return String(valueOf(i.values.name) ?? i.proposals.name?.value ?? `Unit ${n + 1}`);
+  return String(valueOf(i.values.name) ?? i.proposals.name?.value ?? tr("Unit {n}", { n: n + 1 }));
 }
 
 function span(i: CensusItem): [number, number] | null {
@@ -277,10 +276,10 @@ function span(i: CensusItem): [number, number] | null {
 
 function summary(i: CensusItem) {
   const sp = span(i);
-  const words: Record<string, string> = { link: "existing record", create: "new record", skip: "left out" };
+  const words: Record<string, string> = { link: tr("existing record"), create: tr("new record"), skip: tr("left out") };
   const d = words[i.decision ?? ""] ?? "to decide";
   const dup = (i.duplicates ?? []).some((x) => x.strength !== "weak") && !i.duplicate_checked && i.decision !== "link";
-  return [sp ? `U${sp[0]}${sp[1] > sp[0] ? `–U${sp[1]}` : ""}` : "U not set", d, dup ? "possible duplicate" : null]
+  return [sp ? `U${sp[0]}${sp[1] > sp[0] ? `–U${sp[1]}` : ""}` : tr("U not set"), d, dup ? tr("possible duplicate") : null]
     .filter(Boolean).join(" · ");
 }
 
@@ -290,7 +289,7 @@ function MiniRack({ units, items, mounted = [], onPick }: {
 }) {
   const rows = Array.from({ length: Math.min(60, Math.max(1, units)) }, (_, k) => units - k);
   return (
-    <div className="rounded-md border border-slate-300 bg-slate-50 p-1 text-[10px]" aria-label="The rack, top down">
+    <div className="rounded-md border border-slate-300 bg-slate-50 p-1 text-[10px]" aria-label={tr("The rack, top down")}>
       {rows.map((u) => {
         const at = items.find((i) => { const s = span(i); return s && s[0] <= u && u <= s[1] && i.decision !== "skip"; });
         const s = at ? span(at) : null;
@@ -307,7 +306,7 @@ function MiniRack({ units, items, mounted = [], onPick }: {
               if (!m) return <span className="h-full flex-1 border-b border-dashed border-slate-200" />;
               const topU = (m.start_u ?? 0) + m.height_u - 1;
               return (
-                <span title={`${m.name} — in ARGUS`} data-testid="census-mini-mounted"
+                <span title={tr("{name} — in ARGUS", { name: m.name })} data-testid="census-mini-mounted"
                       className={`h-full flex-1 truncate bg-slate-200 px-1 text-slate-600 ${topU === u ? "rounded-t" : ""} ${m.start_u === u ? "rounded-b" : ""}`}>
                   {topU === u ? m.name : ""}
                 </span>
@@ -336,36 +335,35 @@ function RackPart({ c, editable, run, hint, setHint }: {
   useEffect(() => { setKey(String(v.key ?? "")); }, [v.key]);
   useEffect(() => { setUnits(String(v.units ?? "")); }, [v.units]);
   const [room, setRoom] = useState<{ uid: string; name: string } | null>(
-    v.place_uid ? { uid: String(v.place_uid), name: "the room chosen" } : null);
+    v.place_uid ? { uid: String(v.place_uid), name: tr("the room chosen") } : null);
   const has = (role: string) => r.photos.some((p) => p.role === role);
   const setValues = (values: Record<string, unknown>) => run(() => censusApi.setRack(c.uid, { values }));
   return (
-    <Card title="1 · The rack">
+    <Card title={tr("1 · The rack")}>
       <p className="mb-2 text-sm" data-testid="census-rack">
         {isNew
-          ? <><b>{String(v.name || r.proposals.name?.value || "A new rack")}</b> — not recorded yet: it is made as a new record when the survey is saved.</>
-          : <><b>{r.record!.name}</b> — in ARGUS, {r.record!.units} U.</>}
+          ? <><b>{String(v.name || r.proposals.name?.value || tr("A new rack"))}</b>{" "}{tr("— not recorded yet: it is made as a new record when the survey is saved.")}</>
+          : <><b>{r.record!.name}</b>{" "}{tr("— in ARGUS, {units} U.", { units: r.record!.units })}</>}
       </p>
       {editable && (
         <div className="mb-3 space-y-2">
           <label className="block text-sm">
-            What is in it <span className="text-slate-500">(optional — a guide for the reading, e.g. “11 Libera
-            Brilliance Single Pass and a switch at the bottom” — naming the products, and where they are, helps most)</span>
+            <Tr text="What is in it <s>(optional — a guide for the reading, e.g. “11 Libera Brilliance Single Pass and a switch at the bottom” — naming the products, and where they are, helps most)</s>" tags={{ s: (c) => <span className="text-slate-500">{c}</span> }} />
             <textarea className={`${input} mt-1`} rows={2} value={hint} onChange={(e) => setHint(e.target.value)}
                       data-testid="census-rack-hint" />
           </label>
           <div className="flex flex-wrap gap-2">
-            <PhotoButton label={`Photo of the front${has("rack_front") ? " ✓" : ""}`} testid="census-rack-front"
-                         onFile={(f) => run(() => censusApi.photo(c.uid, "rack_front", f, undefined, hint), "Reading the photo of the rack's front").then((o) => o?.reading.note && notify(o.reading.note, "info"))} />
-            <PhotoButton label={`Photo of the rear${has("rack_rear") ? " ✓" : ""}`} testid="census-rack-rear"
-                         onFile={(f) => run(() => censusApi.photo(c.uid, "rack_rear", f, undefined, hint), "Reading the photo of the rack's rear")} />
+            <PhotoButton label={has("rack_front") ? tr("Photo of the front ✓") : tr("Photo of the front")} testid="census-rack-front"
+                         onFile={(f) => run(() => censusApi.photo(c.uid, "rack_front", f, undefined, hint), tr("Reading the photo of the rack's front")).then((o) => o?.reading.note && notify(o.reading.note, "info"))} />
+            <PhotoButton label={has("rack_rear") ? tr("Photo of the rear ✓") : tr("Photo of the rear")} testid="census-rack-rear"
+                         onFile={(f) => run(() => censusApi.photo(c.uid, "rack_rear", f, undefined, hint), tr("Reading the photo of the rack's rear"))} />
           </div>
         </div>
       )}
       {r.photos.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-2">
           {r.photos.map((p) => (
-            <AuthenticatedImage key={p.uid} uid={p.uid} alt={p.role === "rack_rear" ? "Rack rear" : "Rack front"}
+            <AuthenticatedImage key={p.uid} uid={p.uid} alt={p.role === "rack_rear" ? tr("Rack rear") : tr("Rack front")}
                                 className="h-28 rounded border border-slate-200 object-cover" />
           ))}
         </div>
@@ -373,7 +371,7 @@ function RackPart({ c, editable, run, hint, setHint }: {
       {isNew && editable && (
         <div className="space-y-3">
           {(["name", "key", "units"] as const).filter((f) => r.proposals[f]).map((f) => (
-            <Proposal key={f} field={f} p={r.proposals[f]} onUse={() => {
+            <Proposal key={f} field={word(f)} p={r.proposals[f]} onUse={() => {
               const val = r.proposals[f].value;
               if (f === "name") setName(String(val)); else if (f === "key") setKey(String(val)); else setUnits(String(val));
               setValues({ [f]: val });
@@ -381,31 +379,31 @@ function RackPart({ c, editable, run, hint, setHint }: {
           ))}
           {r.candidates.length > 0 && (
             <div className="text-sm">
-              <p className="text-slate-600">It may be one already recorded:</p>
+              <p className="text-slate-600">{tr("It may be one already recorded:")}</p>
               {r.candidates.map((x) => (
                 <div key={x.uid} className="flex items-center gap-2 py-1">
                   <span>{x.name} <span className="text-slate-500">{x.key} · {x.why}</span></span>
-                  <button className={btn} onClick={() => run(() => censusApi.setRack(c.uid, { existing: x.uid }))}>It is this one</button>
+                  <button className={btn} onClick={() => run(() => censusApi.setRack(c.uid, { existing: x.uid }))}>{tr("It is this one")}</button>
                 </div>
               ))}
             </div>
           )}
           <div className="grid gap-2 sm:grid-cols-3">
-            <label className="text-sm">Name<input className={input} value={name} onChange={(e) => setName(e.target.value)} data-testid="census-rack-name" /></label>
-            <label className="text-sm">Identifier on its label<input className={input} value={key} onChange={(e) => setKey(e.target.value)} /></label>
-            <label className="text-sm">Height in units (U)<input className={input} inputMode="numeric" value={units} onChange={(e) => setUnits(e.target.value)} data-testid="census-rack-units" /></label>
+            <label className="text-sm">{tr("Name")}<input className={input} value={name} onChange={(e) => setName(e.target.value)} data-testid="census-rack-name" /></label>
+            <label className="text-sm">{tr("Identifier on its label")}<input className={input} value={key} onChange={(e) => setKey(e.target.value)} /></label>
+            <label className="text-sm">{tr("Height in units (U)")}<input className={input} inputMode="numeric" value={units} onChange={(e) => setUnits(e.target.value)} data-testid="census-rack-units" /></label>
           </div>
           <div className="text-sm">
-            <p>Room: <b>{room?.name ?? "not chosen"}</b> <span className="text-slate-500">(its point on the floor plan can be set later, on the plan)</span></p>
-            <FindRecord placeholder="Find the room…" onPick={(a) => setRoom({ uid: a.uid, name: a.name })} testid="census-rack-room" />
+            <p><Tr text="Room: <b/> <s>(its point on the floor plan can be set later, on the plan)</s>" tags={{ b: () => <b>{room?.name ?? tr("not chosen")}</b>, s: (c) => <span className="text-slate-500">{c}</span> }} /></p>
+            <FindRecord placeholder={tr("Find the room…")} onPick={(a) => setRoom({ uid: a.uid, name: a.name })} testid="census-rack-room" />
           </div>
           <button className={primary} data-testid="census-rack-save" onClick={() => setValues({
             name: name.trim() || null, key: key.trim() || null, units: units.trim() ? Number(units) : null,
             place_uid: room?.uid ?? null,
-          })}>Keep these values</button>
+          })}>{tr("Keep these values")}</button>
           <details className="text-sm">
-            <summary className="cursor-pointer text-slate-600">It is a rack already in ARGUS</summary>
-            <FindRecord types={["Rack"]} placeholder="Rack name or key…"
+            <summary className="cursor-pointer text-slate-600">{tr("It is a rack already in ARGUS")}</summary>
+            <FindRecord types={["Rack"]} placeholder={tr("Rack name or key…")}
                         onPick={(a) => run(() => censusApi.setRack(c.uid, { existing: a.uid }))} />
           </details>
         </div>
@@ -429,29 +427,29 @@ function SeenPart({ c, editable, run }: { c: Census; editable: boolean; run: Run
   const toggle = (k: number) => { const s = new Set(sel); if (s.has(k)) s.delete(k); else s.add(k); setChosen(s); };
   const isNew = !c.rack.record;
   return (
-    <Card title={`Seen on the photo of the ${seen.face} — ${seen.units.length} unit${seen.units.length === 1 ? "" : "s"}`}>
-      {seen.hint && <p className="mb-2 text-sm text-slate-600">You said: “{seen.hint}”</p>}
+    <Card title={trn(seen.units.length, "Seen on the photo of the {face} — {n} unit", "Seen on the photo of the {face} — {n} units", { face: word(seen.face) })}>
+      {seen.hint && <p className="mb-2 text-sm text-slate-600">{tr("You said: “{hint}”", { hint: seen.hint })}</p>}
       {seen.hint && seen.evidence && (
-        <p className="mb-2 text-sm text-slate-600" data-testid="census-seen-evidence">What the reading saw: {seen.evidence}</p>
+        <p className="mb-2 text-sm text-slate-600" data-testid="census-seen-evidence">{tr("What the reading saw: {evidence}", { evidence: seen.evidence })}</p>
       )}
       {seen.note && <p className="mb-2 text-sm text-slate-600">{seen.note}</p>}
       {seen.units.length > 0 && (
         <div className="grid gap-4 md:grid-cols-[220px_1fr]">
-          <AuthenticatedImage uid={seen.photo} alt="The photo the units were seen on"
+          <AuthenticatedImage uid={seen.photo} alt={tr("The photo the units were seen on")}
                               className="max-h-96 w-full rounded border border-slate-200 object-contain" />
           <div className="space-y-3 text-sm">
             <ol className="divide-y divide-slate-100" data-testid="census-seen">
               {seen.units.map((u, k) => (
                 <li key={k} className="flex items-start gap-2 py-1">
                   <input type="checkbox" className="mt-1" disabled={taken.has(k) || !editable} checked={taken.has(k) || sel.has(k)}
-                         onChange={() => toggle(k)} aria-label={`Take unit ${k + 1}`} />
+                         onChange={() => toggle(k)} aria-label={tr("Take unit {k}", { k: k + 1 })} />
                   <span>
-                    <b>{k + 1}.</b> {u.label ?? ([u.manufacturer, u.model].filter(Boolean).join(" ") || u.kind || "Unit")}
+                    <b>{k + 1}.</b> {u.label ?? ([u.manufacturer, u.model].filter(Boolean).join(" ") || u.kind || tr("Unit"))}
                     <span className="text-slate-500">
-                      {" "}· {u.type ?? (u.kind ? `${u.kind} (not a type here)` : "type not read")} · {u.height_u ?? "?"} U
-                      {u.gap_above_u ? ` · ${u.gap_above_u} U empty above` : ""}{u.start_u ? ` · at U${u.start_u}` : ""}{pct(u.confidence)}
-                      {taken.has(k) ? " · in the survey" : ""}
-                      {u.in_argus ? ` · in ARGUS: ${u.in_argus.name}` : ""}
+                      {" "}· {u.type ? builtIn(u.type) : (u.kind ? tr("{kind} (not a type here)", { kind: u.kind }) : tr("type not read"))} · {u.height_u ?? "?"} U
+                      {u.gap_above_u ? " · " + tr("{gap_above_u} U empty above", { gap_above_u: u.gap_above_u }) : ""}{u.start_u ? " · " + tr("at U{start_u}", { start_u: u.start_u }) : ""}{pct(u.confidence)}
+                      {taken.has(k) ? " · " + tr("in the survey") : ""}
+                      {u.in_argus ? " · " + tr("in ARGUS: {name}", { name: u.in_argus.name }) : ""}
                     </span>
                     {u.evidence && <span className="block text-xs text-slate-400">{u.evidence}</span>}
                   </span>
@@ -460,18 +458,18 @@ function SeenPart({ c, editable, run }: { c: Census; editable: boolean; run: Run
             </ol>
             {editable && free.length > 0 && (
               <div className="space-y-2 rounded-md bg-slate-50 p-3">
-                <label className="block">The top unit of the first one (U), to count the others down
+                <label className="block">{tr("The top unit of the first one (U), to count the others down")}
                   <input className={`${input} mt-1 max-w-24`} inputMode="numeric" value={top} onChange={(e) => setTop(e.target.value)}
                          placeholder={String(c.rack.record?.units ?? c.rack.values.units ?? "")} data-testid="census-seen-top" />
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={use} onChange={(e) => setUse(e.target.checked)} />
-                  Use what was read as the values (each still to check; a name not written on a unit is made up and says so)
+                  {tr("Use what was read as the values (each still to check; a name not written on a unit is made up and says so)")}
                 </label>
                 {isNew && (
                   <label className="flex items-center gap-2">
                     <input type="checkbox" checked={rack} onChange={(e) => setRack(e.target.checked)} data-testid="census-seen-rack" />
-                    Record the rack itself too, as a new record
+                    {tr("Record the rack itself too, as a new record")}
                   </label>
                 )}
                 <button className={primary} disabled={sel.size === 0} data-testid="census-seen-take"
@@ -479,7 +477,7 @@ function SeenPart({ c, editable, run }: { c: Census; editable: boolean; run: Run
                           units: [...sel].filter((k) => !taken.has(k)), use, rack: isNew && rack,
                           ...(top.trim() ? { top_u: Number(top) } : {}),
                         })).then(() => setChosen(null))}>
-                  Add {sel.size} unit{sel.size === 1 ? "" : "s"} to the survey
+                  {trn(sel.size, "Add {n} unit to the survey", "Add {n} units to the survey")}
                 </button>
               </div>
             )}
@@ -493,21 +491,30 @@ function SeenPart({ c, editable, run }: { c: Census; editable: boolean; run: Run
 // --------------------------------------------------------------------------- one unit
 
 const FIELDS: { f: string; label: string; number?: boolean }[] = [
-  { f: "name", label: "Name" }, { f: "manufacturer", label: "Manufacturer" }, { f: "model", label: "Model" },
-  { f: "serial", label: "Serial number" }, { f: "height_u", label: "Height (U)", number: true },
-  { f: "start_u", label: "Lowest unit (U)", number: true },
+  { f: "name", label: tr("Name") }, { f: "manufacturer", label: tr("Manufacturer") }, { f: "model", label: tr("Model") },
+  { f: "serial", label: tr("Serial number") }, { f: "height_u", label: tr("Height (U)"), number: true },
+  { f: "start_u", label: tr("Lowest unit (U)"), number: true },
 ];
+
+/** What a value was read from: ARGUS's own words in the language, the model's as it wrote them. */
+function seenAs(evidence: string): string {
+  const written = evidence.match(/^written on it: (.+)$/), counted = evidence.match(/^counted down from U(\d+)/);
+  if (written) return tr("written on it: {label}", { label: written[1] });
+  if (counted) return tr("counted down from U{top}: heights and gaps seen on the photo", { top: counted[1] });
+  if (evidence.startsWith("no name is written on it")) return tr("no name is written on it: made from what it is and its place");
+  return word(evidence);
+}
 
 function Proposal({ field, p, onUse }: { field: string; p: CensusProposal; onUse?: () => void }) {
   const weak = p.grounded === false || (p.confidence != null && p.confidence < 0.6);
   return (
     <div className={`flex items-start gap-2 rounded px-2 py-1 text-sm ${weak ? "bg-amber-50" : "bg-sky-50"}`}>
       <span className="flex-1">
-        <span className="text-slate-500">{field}:</span> <b>{p.label ?? String(p.value)}</b>
-        <span className="text-slate-500"> · {p.source}{pct(p.confidence)}{p.grounded === false ? " · not read" : ""}</span>
-        {p.evidence && <span className="block text-xs text-slate-500">“{p.evidence}”</span>}
+        <span className="text-slate-500">{field}:</span> <b>{p.label ? builtIn(p.label) : String(p.value)}</b>
+        <span className="text-slate-500"> · {word(p.source ?? "")}{pct(p.confidence)}{p.grounded === false ? " · " + tr("not read") : ""}</span>
+        {p.evidence && <span className="block text-xs text-slate-500">“{seenAs(p.evidence)}”</span>}
       </span>
-      {onUse && <button type="button" className={btn} onClick={onUse}>Use</button>}
+      {onUse && <button type="button" className={btn} onClick={onUse}>{tr("Use")}</button>}
     </div>
   );
 }
@@ -528,14 +535,14 @@ function UnitEditor({ uid, item, editable, run }: { uid: string; item: CensusIte
       )}
       <div className="space-y-1">
         {Object.entries(item.proposals).map(([f, p]) => (
-          <Proposal key={f} field={f === "product_model" ? "catalogue model" : f} p={p}
+          <Proposal key={f} field={f === "product_model" ? tr("catalogue model") : word(f)} p={p}
                     onUse={editable && valueOf(item.values[f]) !== p.value
                       ? () => set({ values: { [f]: { value: p.value, source: p.source, ...(p.confidence ? { confidence: p.confidence } : {}) } } })
                       : undefined} />
         ))}
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
-        <label className="text-sm">Type
+        <label className="text-sm">{tr("Type")}
           <input className={input} value={draft.type ?? typeName} disabled={!editable}
                  onChange={(e) => setDraft({ ...draft, type: e.target.value })}
                  onBlur={() => draft.type !== undefined && set({ values: { type: draft.type.trim() || null } })} />
@@ -552,49 +559,49 @@ function UnitEditor({ uid, item, editable, run }: { uid: string; item: CensusIte
                    }} />
           </label>
         ))}
-        <label className="text-sm">Face
+        <label className="text-sm">{tr("Face")}
           <select className={input} value={String(valueOf(item.values.face) ?? "front")} disabled={!editable}
                   onChange={(e) => set({ values: { face: e.target.value } })}>
-            <option value="front">front</option><option value="rear">rear</option><option value="both">both (through)</option>
+            <option value="front">{tr("front")}</option><option value="rear">{tr("rear")}</option><option value="both">{tr("both (through)")}</option>
           </select>
         </label>
       </div>
       {(item.duplicates ?? []).length > 0 && (
         <div className="text-sm">
-          <p className="text-slate-600">It may already be:</p>
+          <p className="text-slate-600">{tr("It may already be:")}</p>
           {item.duplicates!.map((d) => (
             <div key={d.uid} className="flex flex-wrap items-center gap-2 py-1">
               <span className={d.strength === "strong" ? "text-red-700" : ""}>
-                {d.name} <span className="text-slate-500">{d.key} · {d.why}{d.mounted?.rack ? ` · in ${d.mounted.rack}` : ""}</span>
+                {d.name} <span className="text-slate-500">{d.key} · {d.why}{d.mounted?.rack ? " · " + tr("in {rack}", { rack: d.mounted.rack }) : ""}</span>
               </span>
-              {editable && <button className={btn} onClick={() => set({ asset_uid: d.uid })}>It is this one</button>}
+              {editable && <button className={btn} onClick={() => set({ asset_uid: d.uid })}>{tr("It is this one")}</button>}
             </div>
           ))}
           {editable && item.decision === "create" && (
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={!!item.duplicate_checked} onChange={(e) => set({ duplicate_checked: e.target.checked })} />
-              I checked: it is another unit
+              {tr("I checked: it is another unit")}
             </label>
           )}
         </div>
       )}
       {editable && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-slate-600">Record:</span>
+          <span className="text-slate-600">{tr("Record:")}</span>
           {(["create", "link", "skip"] as const).map((d) => (
             <button key={d} className={item.decision === d ? primary : btn} onClick={() => set({ decision: d })}>
-              {{ create: "Make a new one", link: "An existing one", skip: "Leave it out" }[d]}
+              {{ create: tr("Make a new one"), link: tr("An existing one"), skip: tr("Leave it out") }[d]}
             </button>
           ))}
           {item.decision === "link" && (
             <div className="w-full sm:w-80">
-              {item.asset_uid && <p className="text-slate-600">Linked.</p>}
-              <FindRecord placeholder="Find the record…" onPick={(a) => set({ asset_uid: a.uid })} />
+              {item.asset_uid && <p className="text-slate-600">{tr("Linked.")}</p>}
+              <FindRecord placeholder={tr("Find the record…")} onPick={(a) => set({ asset_uid: a.uid })} />
             </div>
           )}
-          <PhotoButton label="Its label" onFile={(f) => run(() => censusApi.photo(uid, "label", f, item.id), "Reading the label")} />
-          <PhotoButton label="Another photo" onFile={(f) => run(() => censusApi.photo(uid, "device", f, item.id), "Reading the unit's photo")} />
-          <button className={`${btn} text-red-700`} onClick={() => run(() => censusApi.removeItem(uid, item.id))}>Remove</button>
+          <PhotoButton label={tr("Its label")} onFile={(f) => run(() => censusApi.photo(uid, "label", f, item.id), tr("Reading the label"))} />
+          <PhotoButton label={tr("Another photo")} onFile={(f) => run(() => censusApi.photo(uid, "device", f, item.id), tr("Reading the unit's photo"))} />
+          <button className={`${btn} text-red-700`} onClick={() => run(() => censusApi.removeItem(uid, item.id))}>{tr("Remove")}</button>
         </div>
       )}
     </div>

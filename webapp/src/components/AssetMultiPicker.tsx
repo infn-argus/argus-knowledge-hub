@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Asset } from "../api/types";
 import { assetDisplayName, assetMatches } from "../lib/assetPresentation";
+import { tr } from "../i18n";
 
 /** Search-as-you-type picker for several objects at once.
  *
@@ -16,7 +17,7 @@ export function AssetMultiPicker({
   options,
   value,
   onChange,
-  placeholder = "Search objects…",
+  placeholder = tr("Search objects…"),
   subjectFirst = true,
 }: {
   options: Asset[];
@@ -55,7 +56,7 @@ export function AssetMultiPicker({
             >
               {subjectFirst && index === 0 && (
                 <span className="rounded bg-indigo-100 px-1 text-[10px] uppercase tracking-wide">
-                  subject
+                  {tr("subject")}
                 </span>
               )}
               {asset ? `${assetDisplayName(asset)} (${asset.key})` : uid}
@@ -63,7 +64,7 @@ export function AssetMultiPicker({
                 type="button"
                 onClick={() => onChange(value.filter((v) => v !== uid))}
                 className="text-indigo-400 hover:text-indigo-700"
-                aria-label={`Remove ${asset ? assetDisplayName(asset) : uid}`}
+                aria-label={asset ? tr("Remove {asset}", { asset: assetDisplayName(asset) }) : tr("Remove {uid}", { uid })}
               >
                 ×
               </button>
@@ -113,7 +114,7 @@ export function AssetMultiPicker({
       </div>
       {subjectFirst && value.length > 1 && (
         <p className="mt-1 text-xs text-slate-500">
-          The first is the ticket's subject; the others are linked to it.
+          {tr("The first is the ticket's subject; the others are linked to it.")}
         </p>
       )}
     </div>

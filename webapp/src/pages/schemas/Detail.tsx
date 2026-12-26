@@ -20,6 +20,7 @@ import { originText } from "../../components/browse/TypeExplorer";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { useWorkspaceNames } from "../../api/useWorkspaceNames";
 import { effectiveAttributes, inheritedKeys } from "../../lib/schemaAttributes";
+import { Tr, builtIn, tr, word } from "../../i18n";
 
 function resolveUserLabel(members: MemberDirectoryEntry[] | undefined, value: unknown): string {
   if (value == null || value === "") return "—";
@@ -80,7 +81,7 @@ export function SchemaDetail() {
   const deleteMutation = useMutation({
     mutationFn: assetsApi.delete,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["assets"] }),
-    onError: () => notify("Delete failed."),
+    onError: () => notify(tr("Delete failed."), "error"),
   });
 
   // The icon shows up in the type tree and next to every object of the type,
@@ -110,7 +111,7 @@ export function SchemaDetail() {
       queryClient.invalidateQueries({ queryKey: ["issues"] });
       navigate("/");
     },
-    onError: () => notify("Delete failed."),
+    onError: () => notify(tr("Delete failed."), "error"),
   });
 
   const filteredAssets = useMemo(() => {
@@ -118,7 +119,7 @@ export function SchemaDetail() {
     const q = search.trim().toLowerCase();
     if (!q) return assets.data;
     return assets.data.filter(
-      (a) => a.name.toLowerCase().includes(q) || a.key.toLowerCase().includes(q),
+      (a) => a.name.toLowerCase().includes(q) || builtIn(a.name).toLowerCase().includes(q) || a.key.toLowerCase().includes(q),
     );
   }, [assets.data, search]);
 
@@ -149,7 +150,7 @@ export function SchemaDetail() {
       const isUserAttr = attr.type === "user" || attr.type === "current_user";
       return {
         key: `attr:${attrKey}`,
-        label: attr.name,
+        label: builtIn(attr.name),
         defaultVisible: false,
         render: (a) =>
           isUserAttr
@@ -164,28 +165,28 @@ export function SchemaDetail() {
     return [
       {
         key: "name",
-        label: "Name",
+        label: tr("Name"),
         alwaysOn: true,
         render: (a) => (
           <Link to={`/assets/${a.uid}`} className="font-medium text-slate-900 hover:underline">
-            {a.name}
+            {builtIn(a.name)}
           </Link>
         ),
         sortValue: (a) => a.name.toLowerCase(),
       },
-      { key: "key", label: "Key", render: (a) => a.key, sortValue: (a) => a.key.toLowerCase() },
-      { key: "type", label: "Type", defaultVisible: false, render: (a) => a.type, sortValue: (a) => a.type },
+      { key: "key", label: tr("Key"), render: (a) => a.key, sortValue: (a) => a.key.toLowerCase() },
+      { key: "type", label: tr("Type"), defaultVisible: false, render: (a) => builtIn(a.type ?? ""), sortValue: (a) => a.type },
       ...attrCols,
       {
         key: "created_at",
-        label: "Created",
+        label: tr("Created"),
         defaultVisible: false,
         render: (a) => formatDate(a.created_at),
         sortValue: (a) => a.created_at,
       },
       {
         key: "updated_at",
-        label: "Updated",
+        label: tr("Updated"),
         defaultVisible: false,
         render: (a) => formatDate(a.updated_at),
         sortValue: (a) => a.updated_at,
@@ -198,15 +199,15 @@ export function SchemaDetail() {
         render: (a) => (
           <>
             <Link to={`/assets/${a.uid}/edit`} className="mr-3 text-slate-500 hover:text-slate-900">
-              Edit
+              {tr("Edit")}
             </Link>
             <button
               onClick={async () => {
-                if (await ask(`Delete asset "${a.name}"?`)) deleteMutation.mutate(a.uid);
+                if (await ask(tr("Delete asset \"{name}\"?", { name: a.name }), { danger: true })) deleteMutation.mutate(a.uid);
               }}
               className="text-red-500 hover:text-red-700"
             >
-              Delete
+              {tr("Delete")}
             </button>
           </>
         ),
@@ -220,7 +221,7 @@ export function SchemaDetail() {
       const isUserAttr = attr.type === "user" || attr.type === "current_user";
       return {
         key: `attr:${attrKey}`,
-        label: attr.name,
+        label: builtIn(attr.name),
         defaultVisible: false,
         render: (i) =>
           isUserAttr
@@ -235,7 +236,7 @@ export function SchemaDetail() {
     return [
       {
         key: "title",
-        label: "Title",
+        label: tr("Title"),
         alwaysOn: true,
         render: (i) => (
           <Link to={`/tickets/${i.uid}`} className="font-medium text-slate-900 hover:underline">
@@ -246,32 +247,32 @@ export function SchemaDetail() {
       },
       {
         key: "state",
-        label: "State",
+        label: tr("State"),
         render: (i) => (
           <span
             className={`rounded px-2 py-0.5 text-xs ${ISSUE_STATE_STYLES[i.state] ?? "bg-slate-100 text-slate-600"}`}
           >
-            {i.state}
+            {word(i.state ?? "")}
           </span>
         ),
         sortValue: (i) => i.state,
       },
       {
         key: "priority",
-        label: "Priority",
+        label: tr("Priority"),
         render: (i) => priorityOptions.find((o) => o.id === i.priority)?.value ?? i.priority ?? "—",
         sortValue: (i) => i.priority,
       },
       {
         key: "assignee",
-        label: "Assignee",
+        label: tr("Assignee"),
         defaultVisible: false,
         render: (i) => resolveUserLabel(members.data, i.assignee),
         sortValue: (i) => i.assignee,
       },
       {
         key: "due_date",
-        label: "Due date",
+        label: tr("Due date"),
         defaultVisible: false,
         render: (i) => formatDate(i.due_date),
         sortValue: (i) => i.due_date,
@@ -279,14 +280,14 @@ export function SchemaDetail() {
       ...attrCols,
       {
         key: "created_at",
-        label: "Created",
+        label: tr("Created"),
         defaultVisible: false,
         render: (i) => formatDate(i.created_at),
         sortValue: (i) => i.created_at,
       },
       {
         key: "updated_at",
-        label: "Updated",
+        label: tr("Updated"),
         defaultVisible: false,
         render: (i) => formatDate(i.updated_at),
         sortValue: (i) => i.updated_at,
@@ -298,7 +299,7 @@ export function SchemaDetail() {
     () => [
       {
         key: "code",
-        label: "Code",
+        label: tr("Code"),
         alwaysOn: true,
         render: (d) => (
           <Link to={`/documents/${d.uid}`} className="font-mono text-xs text-slate-500 hover:underline">
@@ -309,7 +310,7 @@ export function SchemaDetail() {
       },
       {
         key: "title",
-        label: "Title",
+        label: tr("Title"),
         render: (d) => (
           <Link to={`/documents/${d.uid}`} className="font-medium text-slate-900 hover:underline">
             {d.title}
@@ -319,34 +320,34 @@ export function SchemaDetail() {
       },
       {
         key: "status",
-        label: "Status",
+        label: tr("Status"),
         render: (d) => (d.current_revision_uid ? "published" : "unpublished"),
         sortValue: (d) => (d.current_revision_uid ? "published" : "unpublished"),
       },
       {
         key: "confidentiality",
-        label: "Confidentiality",
+        label: tr("Confidentiality"),
         defaultVisible: false,
         render: (d) => d.confidentiality,
         sortValue: (d) => d.confidentiality,
       },
       {
         key: "authority_level",
-        label: "Authority",
+        label: tr("Authority"),
         defaultVisible: false,
         render: (d) => d.authority_level,
         sortValue: (d) => d.authority_level,
       },
       {
         key: "created_at",
-        label: "Created",
+        label: tr("Created"),
         defaultVisible: false,
         render: (d) => formatDate(d.created_at),
         sortValue: (d) => d.created_at,
       },
       {
         key: "updated_at",
-        label: "Updated",
+        label: tr("Updated"),
         defaultVisible: false,
         render: (d) => formatDate(d.updated_at),
         sortValue: (d) => d.updated_at,
@@ -366,8 +367,8 @@ export function SchemaDetail() {
     [documentTable, filteredDocuments],
   );
 
-  if (isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
-  if (!schema) return <p className="text-sm text-red-600">Schema not found.</p>;
+  if (isLoading) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
+  if (!schema) return <p className="text-sm text-red-600">{tr("Schema not found.")}</p>;
 
   const parent = allSchemas.data?.find((s) => s.uid === schema.parent_schema_uid);
   const children = allSchemas.data?.filter((s) => s.parent_schema_uid === schema.uid) ?? [];
@@ -381,7 +382,7 @@ export function SchemaDetail() {
           <ImageSlot
             attachmentUid={schema.icon_uid}
             fallbackText={schema.name}
-            alt={`${schema.name} icon`}
+            alt={tr("{name} icon", { name: schema.name })}
             size={40}
             busy={uploadIconMutation.isPending}
             onPick={(file) => uploadIconMutation.mutate(file)}
@@ -394,7 +395,7 @@ export function SchemaDetail() {
                   onClick={() => setIconPickerOpen((v) => !v)}
                   className="text-xs text-indigo-600 hover:text-indigo-800"
                 >
-                  Choose from library
+                  {tr("Choose from library")}
                 </button>
                 {iconPickerOpen && (
                   <div className="absolute left-0 z-20 mt-1 w-64">
@@ -411,15 +412,15 @@ export function SchemaDetail() {
           />
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-semibold text-slate-900">
-              {schema.name}
+              {builtIn(schema.name)}
               {schema.is_global && (
                 <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700">
-                  Global
+                  {tr("Global")}
                 </span>
               )}
             </h1>
-            <p className="text-sm text-slate-500">{schema.description ?? "No description"}</p>
-            <p className="text-xs text-slate-400">Origin: {originText(schema, currentWs, nameOf)}</p>
+            <p className="text-sm text-slate-500">{schema.description ? builtIn(schema.description) : tr("No description")}</p>
+            <p className="text-xs text-slate-400">{tr("Origin: {schema}", { schema: originText(schema, currentWs, nameOf) })}</p>
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -427,21 +428,21 @@ export function SchemaDetail() {
             to={`/schemas/${schema.uid}/edit`}
             className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
           >
-            Edit
+            {tr("Edit")}
           </Link>
           <TransferItemAction kind="type" uid={schema.uid} hasChildren={children.length > 0} />
           <button
             onClick={async () => {
-              const noun = isTicketType ? "ticket" : isDocumentType ? "document" : "object";
+              const noun = isTicketType ? tr("ticket") : isDocumentType ? tr("document") : tr("object");
               const warning = children.length > 0
-                ? `Delete "${schema.name}"? This also permanently deletes its ${children.length} child type(s) and every ${noun} of this type or any child type — including ones in other workspaces if it's global. This cannot be undone.`
-                : `Delete "${schema.name}"? This also permanently deletes every ${noun} of this type — including ones in other workspaces if it's global. This cannot be undone.`;
+                ? tr("Delete \"{name}\"? This also permanently deletes its {n} child type(s) and every {noun} of this type or any child type — including ones in other workspaces if it's global. This cannot be undone.", { name: schema.name, n: children.length, noun })
+                : tr("Delete \"{name}\"? This also permanently deletes every {noun} of this type — including ones in other workspaces if it's global. This cannot be undone.", { name: schema.name, noun });
               if (await askTyped(warning, nameOf(currentWs ?? ""))) deleteSchemaMutation.mutate();
             }}
             disabled={deleteSchemaMutation.isPending}
             className="rounded border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
           >
-            Delete
+            {tr("Delete")}
           </button>
         </div>
       </div>
@@ -449,7 +450,7 @@ export function SchemaDetail() {
       {children.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
-            Child types
+            {tr("Child types")}
           </span>
           {children.map((c) => (
             <Link
@@ -457,17 +458,16 @@ export function SchemaDetail() {
               to={`/schemas/${c.uid}`}
               className="rounded border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 hover:border-slate-300"
             >
-              {c.name}
+              {builtIn(c.name)}
             </Link>
           ))}
         </div>
       )}
       {parent && (
         <p className="mt-2 text-sm text-slate-500">
-          Part of{" "}
-          <Link to={`/schemas/${parent.uid}`} className="text-indigo-600 hover:underline">
-            {parent.name}
-          </Link>
+          <Tr text="Part of <a/>" tags={{ a: () => <Link to={`/schemas/${parent.uid}`} className="text-indigo-600 hover:underline">
+            {builtIn(parent.name)}
+          </Link> }} />
         </p>
       )}
 
@@ -483,11 +483,11 @@ export function SchemaDetail() {
           >
             {t === "items"
               ? isTicketType
-                ? "Tickets"
+                ? tr("Tickets")
                 : isDocumentType
-                  ? "Documents"
-                  : "Objects"
-              : t}
+                  ? tr("Documents")
+                  : tr("Objects")
+              : tr("Attributes")}
           </button>
         ))}
       </div>
@@ -497,7 +497,7 @@ export function SchemaDetail() {
           <div className="mt-4">
             <div className="flex items-center justify-between gap-3">
               <input
-                placeholder="Search by title or code…"
+                placeholder={tr("Search by title or code…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-64 rounded border border-slate-300 px-3 py-1.5 text-sm"
@@ -512,12 +512,12 @@ export function SchemaDetail() {
                   to={`/documents/new?document_type_uid=${schema.uid}`}
                   className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
                 >
-                  New document
+                  {tr("New document")}
                 </Link>
               </div>
             </div>
 
-            {documents.isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+            {documents.isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
 
             {documents.data && (
               <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -547,7 +547,7 @@ export function SchemaDetail() {
                     {sortedDocuments.length === 0 && (
                       <tr>
                         <td colSpan={documentTable.orderedColumns.length} className="px-4 py-6 text-center text-slate-400">
-                          No documents found.
+                          {tr("No documents found.")}
                         </td>
                       </tr>
                     )}
@@ -557,7 +557,7 @@ export function SchemaDetail() {
             )}
             {documents.data && (
               <p className="mt-2 text-xs text-slate-400">
-                Showing {sortedDocuments.length} of {documents.data.length}
+                {tr("Showing {n} of {n2}", { n: sortedDocuments.length, n2: documents.data.length })}
               </p>
             )}
           </div>
@@ -565,7 +565,7 @@ export function SchemaDetail() {
           <div className="mt-4">
             <div className="flex items-center justify-between gap-3">
               <input
-                placeholder="Search by title…"
+                placeholder={tr("Search by title…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-64 rounded border border-slate-300 px-3 py-1.5 text-sm"
@@ -580,12 +580,12 @@ export function SchemaDetail() {
                   to={`/tickets/new?schema_uid=${schema.uid}`}
                   className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
                 >
-                  New ticket
+                  {tr("New ticket")}
                 </Link>
               </div>
             </div>
 
-            {issues.isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+            {issues.isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
 
             {issues.data && (
               <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -615,7 +615,7 @@ export function SchemaDetail() {
                     {sortedIssues.length === 0 && (
                       <tr>
                         <td colSpan={issueTable.orderedColumns.length} className="px-4 py-6 text-center text-slate-400">
-                          No tickets found.
+                          {tr("No tickets found.")}
                         </td>
                       </tr>
                     )}
@@ -625,7 +625,7 @@ export function SchemaDetail() {
             )}
             {issues.data && (
               <p className="mt-2 text-xs text-slate-400">
-                Showing {sortedIssues.length} of {issues.data.length}
+                {tr("Showing {n} of {n2}", { n: sortedIssues.length, n2: issues.data.length })}
               </p>
             )}
           </div>
@@ -633,7 +633,7 @@ export function SchemaDetail() {
           <div className="mt-4">
             <div className="flex items-center justify-between gap-3">
               <input
-                placeholder="Search by name or key…"
+                placeholder={tr("Search by name or key…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-64 rounded border border-slate-300 px-3 py-1.5 text-sm"
@@ -648,12 +648,12 @@ export function SchemaDetail() {
                   to={`/assets/new?schema_uid=${schema.uid}`}
                   className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
                 >
-                  New object
+                  {tr("New object")}
                 </Link>
               </div>
             </div>
 
-            {assets.isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+            {assets.isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
 
             {assets.data && (
               <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -687,7 +687,7 @@ export function SchemaDetail() {
                     {sortedAssets.length === 0 && (
                       <tr>
                         <td colSpan={assetTable.orderedColumns.length} className="px-4 py-6 text-center text-slate-400">
-                          No objects found.
+                          {tr("No objects found.")}
                         </td>
                       </tr>
                     )}
@@ -697,7 +697,7 @@ export function SchemaDetail() {
             )}
             {assets.data && (
               <p className="mt-2 text-xs text-slate-400">
-                Showing {sortedAssets.length} of {assets.data.length}
+                {tr("Showing {n} of {n2}", { n: sortedAssets.length, n2: assets.data.length })}
               </p>
             )}
           </div>
@@ -706,20 +706,20 @@ export function SchemaDetail() {
         <div className="mt-4">
           <div className="grid grid-cols-3 gap-4 text-sm">
             <div className="rounded border border-slate-200 bg-white p-4">
-              <p className="text-slate-500">Concrete</p>
-              <p className="font-medium">{schema.is_concrete ? "Yes" : "No"}</p>
+              <p className="text-slate-500">{tr("Concrete")}</p>
+              <p className="font-medium">{schema.is_concrete ? tr("Yes") : tr("No")}</p>
             </div>
             <div className="rounded border border-slate-200 bg-white p-4">
-              <p className="text-slate-500">Version</p>
+              <p className="text-slate-500">{tr("Version")}</p>
               <p className="font-medium">{schema.version}</p>
             </div>
             <div className="rounded border border-slate-200 bg-white p-4">
-              <p className="text-slate-500">Attributes</p>
+              <p className="text-slate-500">{tr("Attributes")}</p>
               <p className="font-medium">
                 {attrDefs.length}
                 {inherited.size > 0 && (
                   <span className="ml-1 text-xs font-normal text-slate-400">
-                    ({attrDefs.length - inherited.size} own + {inherited.size} inherited)
+                    {tr("({n} own + {n2} inherited)", { n: attrDefs.length - inherited.size, n2: inherited.size })}
                   </span>
                 )}
               </p>
@@ -730,17 +730,17 @@ export function SchemaDetail() {
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-2">Name</th>
-                  <th className="px-4 py-2">Key</th>
-                  <th className="px-4 py-2">Type</th>
-                  <th className="px-4 py-2">Required</th>
-                  <th className="px-4 py-2">Source</th>
+                  <th className="px-4 py-2">{tr("Name")}</th>
+                  <th className="px-4 py-2">{tr("Key")}</th>
+                  <th className="px-4 py-2">{tr("Type")}</th>
+                  <th className="px-4 py-2">{tr("Required")}</th>
+                  <th className="px-4 py-2">{tr("Source")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {attrDefs.map((a, i) => (
                   <tr key={a.id ?? i}>
-                    <td className="px-4 py-2 font-medium text-slate-900">{a.name}</td>
+                    <td className="px-4 py-2 font-medium text-slate-900">{builtIn(a.name)}</td>
                     <td className="px-4 py-2 text-slate-500">{a.key ?? a.name}</td>
                     <td className="px-4 py-2">
                       <span
@@ -752,17 +752,17 @@ export function SchemaDetail() {
                               : "bg-slate-100 text-slate-600"
                         }`}
                       >
-                        {a.type}
-                        {a.type === "reference" && a.referenceType ? ` → ${a.referenceType}` : ""}
-                        {a.global ? " (global)" : ""}
+                        {word(a.type)}
+                        {a.type === "reference" && a.referenceType ? ` → ${builtIn(a.referenceType)}` : ""}
+                        {a.global ? " " + tr("(global)") : ""}
                       </span>
                     </td>
-                    <td className="px-4 py-2 text-slate-500">{a.required ? "Yes" : "No"}</td>
+                    <td className="px-4 py-2 text-slate-500">{a.required ? tr("Yes") : tr("No")}</td>
                     <td className="px-4 py-2 text-slate-500">
                       {inherited.has(a.key ?? a.name) ? (
-                        <span className="text-xs text-slate-400">inherited</span>
+                        <span className="text-xs text-slate-400">{tr("inherited")}</span>
                       ) : (
-                        <span className="text-xs text-slate-600">own</span>
+                        <span className="text-xs text-slate-600">{tr("own")}</span>
                       )}
                     </td>
                   </tr>
@@ -770,7 +770,7 @@ export function SchemaDetail() {
                 {attrDefs.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
-                      No attributes defined.
+                      {tr("No attributes defined.")}
                     </td>
                   </tr>
                 )}

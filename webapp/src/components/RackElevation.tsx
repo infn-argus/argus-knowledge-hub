@@ -5,6 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 import type { RackElevationView, RackMountingView, RackProblem } from "../api/client";
+import { builtIn, tr, word } from "../i18n";
 
 const ROW = 22;
 /** The width of a 0U strip along the side of a face. */
@@ -97,11 +98,11 @@ export function RackFace({ view, face, selected, onSelect, onDrop, problems = []
   return (
     <div className="min-w-0 flex-1">
       <div className="mb-1 flex items-baseline justify-between text-xs">
-        <span className="font-semibold uppercase tracking-wide text-slate-600">{face}</span>
-        <span className="text-slate-400">{view.used_units[face]} of {units} U used</span>
+        <span className="font-semibold uppercase tracking-wide text-slate-600">{word(face)}</span>
+        <span className="text-slate-400">{tr("{value} of {units} U used", { value: view.used_units[face], units })}</span>
       </div>
       <div data-rack-face={face} className="relative rounded border-2 border-slate-700 bg-white" style={{ height: units * ROW + 4 }}
-           role="img" aria-label={`${view.rack.name}, ${face}: ${said.join("; ") || "empty"}`}>
+           role="img" aria-label={`${view.rack.name}, ${word(face)}: ${said.join("; ") || tr("empty")}`}>
         {Array.from({ length: units }, (_, i) => units - i).map((u) => (
           <div key={u}
                className={`flex items-center border-b border-slate-100 text-[10px] text-slate-400 ${
@@ -133,7 +134,7 @@ export function RackFace({ view, face, selected, onSelect, onDrop, problems = []
                   <span className="flex min-h-0 flex-1 gap-px" data-shelf-slots={m.uid}>
                     {on.map((u) => (
                       <span key={u.uid} role="button" tabIndex={0} data-on-shelf={u.uid}
-                            title={`${nameOf(u)} · on ${nameOf(m)}${u.asset?.key ? ` · ${u.asset.key}` : ""}`}
+                            title={u.asset?.key ? tr("{u} · on {m} · {key}", { u: nameOf(u), m: nameOf(m), key: u.asset.key }) : tr("{u} · on {m}", { u: nameOf(u), m: nameOf(m) })}
                             onPointerDown={(e) => { if (!onDrop) e.stopPropagation(); }}
                             onClick={(e) => { e.stopPropagation(); if (!suppressClick) onSelect?.(u); }}
                             onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onSelect?.(u); } }}
@@ -149,7 +150,7 @@ export function RackFace({ view, face, selected, onSelect, onDrop, problems = []
                 <span className="block truncate font-medium">{nameOf(m)}</span>
                 {m.height_u > 1 && (
                   <span className="block truncate text-[10px] opacity-70">
-                    {m.asset ? `${m.asset.type}${m.asset.key ? ` · ${m.asset.key}` : ""}` : spanOf(m)}
+                    {m.asset ? `${builtIn(m.asset.type ?? "")}${m.asset.key ? ` · ${m.asset.key}` : ""}` : spanOf(m)}
                   </span>
                 )}
               </>)}

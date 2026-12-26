@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useLocation } from "react-router-dom";
 import { ApiError, linksApi } from "../../api/client";
+import { tr } from "../../i18n";
 
 /** The stable universal links (/asset/<uid>, /position/<uid>, /installation/<uid>, /document/<uid>,
  * /ticket/<key>, /review/<uid>): the same URL opens the record here and in the field client
@@ -12,14 +13,14 @@ export function LinkRedirect() {
   if (q.isError) {
     return (
       <div className="max-w-xl">
-        <h1 className="text-xl font-semibold text-slate-900">Not found</h1>
+        <h1 className="text-xl font-semibold text-slate-900">{tr("Not found")}</h1>
         <p className="mt-2 text-sm text-slate-600">
           {q.error instanceof ApiError && q.error.status === 404
-            ? "This link does not open anything you can see in ARGUS."
-            : "The link could not be opened."}
+            ? tr("This link does not open anything you can see in ARGUS.")
+            : tr("The link could not be opened.")}
         </p>
       </div>
     );
   }
-  return <p className="text-sm text-slate-500">Opening…</p>;
+  return <p className="text-sm text-slate-500">{tr("Opening…")}</p>;
 }

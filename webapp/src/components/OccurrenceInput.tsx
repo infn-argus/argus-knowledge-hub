@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { tr } from "../i18n";
 
 /** When something happened, with the precision the person actually knows
  * (asset-model-revision §8.2, D8): an exact time, a day, or a month. The
@@ -48,21 +49,21 @@ export function OccurrenceInput({
   return (
     <div>
       <label className="block text-sm font-medium text-slate-700">
-        When did it happen?{required && <span className="text-red-500"> *</span>}
+        {tr("When did it happen?")}{required && <span className="text-red-500"> *</span>}
       </label>
       <div className="mt-1 flex gap-2">
         <select
           value={precision}
           onChange={(e) => changePrecision(e.target.value as Precision)}
           className="rounded border border-slate-300 px-2 py-2 text-sm"
-          aria-label="How precisely you know it"
+          aria-label={tr("How precisely you know it")}
         >
-          <option value="instant">at an exact time</option>
-          <option value="day">on a day</option>
-          <option value="month">in a month</option>
+          <option value="instant">{tr("at an exact time")}</option>
+          <option value="day">{tr("on a day")}</option>
+          <option value="month">{tr("in a month")}</option>
         </select>
         <input
-          aria-label="When it happened"
+          aria-label={tr("When it happened")}
           type={type}
           value={toInput(value)}
           required={required}
@@ -70,7 +71,7 @@ export function OccurrenceInput({
           className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
         />
       </div>
-      <p className="mt-1 text-xs text-slate-500">The day is enough if you do not know the time.</p>
+      <p className="mt-1 text-xs text-slate-500">{tr("The day is enough if you do not know the time.")}</p>
     </div>
   );
 }

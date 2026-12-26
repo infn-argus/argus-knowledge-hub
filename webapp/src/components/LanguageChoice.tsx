@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { workspacesApi } from "../api/client";
-import { isLanguage, LANGUAGES, type Language, language, saveLanguage, savedLanguage, tr } from "../i18n";
 import { notify } from "../lib/dialogs";
+import { LANGUAGES, isLanguage, language, saveLanguage, savedLanguage, tr, type Language } from "../i18n";
 
 let looked = false;
 
@@ -18,7 +18,7 @@ export function useAccountLanguage(chosen: string | null | undefined) {
 }
 
 const options = () => LANGUAGES.map((l) => (
-  <option key={l.code} value={l.code} lang={l.code}>{l.name}{l.reviewed ? "" : " (beta)"}</option>));
+  <option key={l.code} value={l.code} lang={l.code}>{l.name}{l.reviewed ? "" : " " + tr("(beta)")}</option>));
 
 /** On the sign-in page: nobody is signed in yet, so it is kept in this browser only. */
 export function SignInLanguage() {
@@ -53,7 +53,8 @@ export function LanguageChoice({ account }: { /** Signed in as a person: a token
         {options()}
       </select>
       <p className="mt-2 max-w-2xl text-xs text-slate-500">
-        {tr("For the menus, the cockpit and the asset pages so far; the other pages are in English. What people wrote (names, documents, tickets) stays as they wrote it.")}
+        {language() === "it" ? tr("For every page; the phone app and most of the guide are still in English. What people wrote (names, documents, tickets) stays as they wrote it.")
+          : tr("For the menus, the cockpit and the asset pages so far; the other pages are in English. What people wrote (names, documents, tickets) stays as they wrote it.")}
       </p>
     </section>
   );

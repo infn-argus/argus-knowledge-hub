@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { tr } from "../i18n";
 
 /** Labels as chips, with what's already in use offered as you type.
  *
@@ -11,7 +12,7 @@ export function LabelInput({
   value,
   onChange,
   suggestions = [],
-  placeholder = "Add a label…",
+  placeholder = tr("Add a label…"),
   /** What these values are called, for the hint under the field — this
    * input holds components and sprints as well as labels. */
   noun = "labels",
@@ -60,7 +61,7 @@ export function LabelInput({
               type="button"
               onClick={() => onChange(value.filter((v) => v !== label))}
               className="text-indigo-400 hover:text-indigo-700"
-              aria-label={`Remove ${label}`}
+              aria-label={tr("Remove {label}", { label })}
             >
               ×
             </button>
@@ -106,7 +107,7 @@ export function LabelInput({
         </div>
       </div>
       <p className="mt-1 text-xs text-slate-500">
-        Enter or comma to add. Existing {noun} are suggested as you type.
+        {tr("Enter or comma to add. Existing {noun} are suggested as you type.", { noun: tr(noun) })}
       </p>
     </div>
   );

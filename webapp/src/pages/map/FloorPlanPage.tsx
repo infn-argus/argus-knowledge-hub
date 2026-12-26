@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { FullPage, useFullPage } from "../../components/FullPage";
 import { indoorApi, type FloorPlanShow } from "../../api/client";
 import { PlanView, type PlanLine, type PlanPin } from "../../components/PlanView";
+import { Tr, builtIn, tr } from "../../i18n";
 
 const COLOURS = ["#dc2626", "#2563eb", "#16a34a", "#9333ea", "#ea580c", "#0891b2"];
 
@@ -20,9 +21,9 @@ export function FloorPlanPage() {
                        enabled: wanted.length > 0 });
   const [full, setFull] = useState<string | null>(null);
 
-  if (wanted.length === 0) return <p className="p-6 text-sm text-slate-500">Nothing to show: no record was named.</p>;
-  if (q.isLoading) return <p className="p-6 text-sm text-slate-500">Loading the floor plans…</p>;
-  if (q.isError || !q.data) return <p className="p-6 text-sm text-red-600">The floor plans could not be loaded.</p>;
+  if (wanted.length === 0) return <p className="p-6 text-sm text-slate-500">{tr("Nothing to show: no record was named.")}</p>;
+  if (q.isLoading) return <p className="p-6 text-sm text-slate-500">{tr("Loading the floor plans…")}</p>;
+  if (q.isError || !q.data) return <p className="p-6 text-sm text-red-600">{tr("The floor plans could not be loaded.")}</p>;
 
   const { records, plans } = q.data;
   const colour = new Map(records.map((r, i) => [r.uid, COLOURS[i % COLOURS.length]]));
@@ -32,7 +33,7 @@ export function FloorPlanPage() {
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">On the floor plan</h1>
+        <h1 className="text-lg font-semibold text-slate-900">{tr("On the floor plan")}</h1>
         <ul className="mt-2 space-y-1 text-sm">
           {records.map((r) => (
             <li key={r.uid} className="flex flex-wrap items-baseline gap-x-2">
@@ -41,16 +42,15 @@ export function FloorPlanPage() {
               <span className="text-slate-600">{r.name}</span>
               {r.spot?.via && (
                 <span className="text-xs text-slate-500">
-                  no point of its own: shown where its {r.spot.via.type.toLowerCase()}{" "}
-                  <Link to={`/assets/${r.spot.via.uid}`} className="hover:underline">{r.spot.via.key || r.spot.via.name}</Link> is
+                  <Tr text={"no point of its own: shown where its {type} <a/> is"} values={{ type: builtIn(r.spot.via.type).toLowerCase() }} tags={{ a: () => <Link to={`/assets/${r.spot!.via!.uid}`} className="hover:underline">{r.spot!.via!.key || r.spot!.via!.name}</Link> }} />
                 </span>
               )}
               {r.from_first && first && r.uid !== first.uid && (
                 <span className="text-xs text-slate-700">
-                  — {r.from_first.metres} m{r.from_first.direction && ` ${r.from_first.direction}`} of {first.key || first.name}
+                  {r.from_first.direction ? tr("— {metres} m {direction} of {key}", { metres: r.from_first.metres, direction: r.from_first.direction, key: first.key || first.name }) : tr("— {metres} m of {key}", { metres: r.from_first.metres, key: first.key || first.name })}
                 </span>
               )}
-              {!r.spot && <span className="text-xs text-amber-700">not on any floor plan</span>}
+              {!r.spot && <span className="text-xs text-amber-700">{tr("not on any floor plan")}</span>}
             </li>
           ))}
         </ul>
@@ -84,10 +84,10 @@ export function FloorPlanPage() {
                 {plan.name}{plan.level && <span className="font-normal text-slate-500"> · {plan.level.name}</span>}
               </h2>
               <Link to={`/plans/${plan.uid}?focus=${here.map((r) => r.uid).join(",")}`}
-                    className="text-xs text-indigo-700 hover:underline">With layers →</Link>
+                    className="text-xs text-indigo-700 hover:underline">{tr("With layers →")}</Link>
               {full !== plan.uid && (
                 <button type="button" onClick={() => setFull(plan.uid)}
-                        className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">Full screen</button>
+                        className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">{tr("Full screen")}</button>
               )}
             </div>
             <FullPage open={full === plan.uid} title={plan.name} onClose={() => setFull(null)}>
@@ -98,7 +98,7 @@ export function FloorPlanPage() {
         );
       })}
       {unplaced.length > 0 && plans.length === 0 && (
-        <p className="text-sm text-slate-500">None of them is on a floor plan, nor is any place they are in.</p>
+        <p className="text-sm text-slate-500">{tr("None of them is on a floor plan, nor is any place they are in.")}</p>
       )}
     </div>
   );

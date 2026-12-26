@@ -1,4 +1,5 @@
 import { AppSchema, SchemaAttribute } from "../api/types";
+import { tr } from "../i18n";
 
 /** A schema's own attributes plus everything inherited from its ancestor
  * chain (root-most first). A child redefining an ancestor's key overrides it
@@ -64,7 +65,7 @@ export function oneVendorField(attrs: SchemaAttribute[], values: Record<string, 
     .map((a) => (a.key ?? a.name) !== "vendor_ref" ? a : {
       ...a, name: "Vendor",
       ...(mode === "form" && !values.vendor_ref && text
-        ? { description: `“${text}” is not linked to a vendor record yet: choose it, or add it.` } : {}),
+        ? { description: tr("“{text}” is not linked to a vendor record yet: choose it, or add it.", { text }) } : {}),
     });
 }
 

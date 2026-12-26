@@ -5,24 +5,22 @@ import { portalApi, portalError } from "../../api/client";
 import type { PortalCatalogue, PortalRequestTypeCard, PortalService } from "../../api/portalTypes";
 import { LinkedText } from "../../components/LinkedText";
 import { PortalFrame, PortalMessage } from "./PortalFrame";
+import { Tr, tr, trn } from "../../i18n";
 
 /** /support: the sites whose portal this person may use. One site: straight to it. */
 export function PortalHome() {
   const sites = useQuery({ queryKey: ["portal", "sites"], queryFn: portalApi.sites });
-  if (sites.isLoading) return <PortalFrame><p className="text-sm text-slate-500">Loading…</p></PortalFrame>;
+  if (sites.isLoading) return <PortalFrame><p className="text-sm text-slate-500">{tr("Loading…")}</p></PortalFrame>;
   if (sites.error) return <PortalFrame><PortalMessage tone="error">{portalError(sites.error)}</PortalMessage></PortalFrame>;
   const list = sites.data ?? [];
   if (list.length === 1) return <Navigate to={`/support/${list[0].id}`} replace />;
   return (
     <PortalFrame>
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-semibold text-slate-900">Services &amp; Support</h1>
-      <p className="mt-1 text-sm text-slate-500">Choose the laboratory you need help from.</p>
+      <h1 className="text-2xl font-semibold text-slate-900">{tr("Services & Support")}</h1>
+      <p className="mt-1 text-sm text-slate-500">{tr("Choose the laboratory you need help from.")}</p>
       {list.length === 0 && (
-        <div className="mt-6"><PortalMessage>No site's help centre is open to you yet. Here people ask a site's
-          services for help — the network, the workshop, the vacuum group — and follow their requests. It opens once
-          a site's administrators publish its services (Administration → Site → Help centre); until then requests are
-          made as tickets in the workspace. <Link to="/" className="font-medium underline">Back to the Knowledge Hub</Link>
+        <div className="mt-6"><PortalMessage><Tr text="No site's help centre is open to you yet. Here people ask a site's services for help — the network, the workshop, the vacuum group — and follow their requests. It opens once a site's administrators publish its services (Administration → Site → Help centre); until then requests are made as tickets in the workspace. <a>Back to the Knowledge Hub</a>" tags={{ a: (c) => <Link to="/" className="font-medium underline">{c}</Link> }} />
         </PortalMessage></div>
       )}
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -31,8 +29,8 @@ export function PortalHome() {
             <Link to={`/support/${s.id}`}
                   className="block rounded-lg border border-slate-200 bg-white p-4 hover:border-indigo-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
               <p className="font-medium text-slate-900">{s.name}</p>
-              <p className="mt-1 text-xs text-slate-500">From {s.origins.map((o) => o.name).join(", ")}</p>
-              {!s.open && <p className="mt-2 text-xs font-medium text-amber-700">Not open yet — you manage this site.</p>}
+              <p className="mt-1 text-xs text-slate-500">{tr("From {value}", { value: s.origins.map((o) => o.name).join(", ") })}</p>
+              {!s.open && <p className="mt-2 text-xs font-medium text-amber-700">{tr("Not open yet — you manage this site.")}</p>}
             </Link>
           </li>
         ))}
@@ -81,9 +79,9 @@ export function SitePortal() {
     return out.filter((h) => 2 * h.n >= best).sort((a, b) => b.n - a.n).slice(0, 6);
   }, [data, q]);
 
-  if (cat.isLoading) return <PortalFrame siteId={siteId}><p className="text-sm text-slate-500">Loading…</p></PortalFrame>;
+  if (cat.isLoading) return <PortalFrame siteId={siteId}><p className="text-sm text-slate-500">{tr("Loading…")}</p></PortalFrame>;
   if (cat.error || !data) {
-    return <PortalFrame siteId={siteId}><PortalMessage tone="error">{portalError(cat.error) ?? "This help centre is not available."}</PortalMessage></PortalFrame>;
+    return <PortalFrame siteId={siteId}><PortalMessage tone="error">{portalError(cat.error) ?? tr("This help centre is not available.")}</PortalMessage></PortalFrame>;
   }
   const shown = data.categories.filter((c) => !category || c.name === category);
 
@@ -92,33 +90,32 @@ export function SitePortal() {
       <div className="text-center">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{data.headline}</h1>
         {data.welcome && <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-200"><LinkedText text={data.welcome} /></p>}
-        <label htmlFor="portal-search" className="sr-only">Search for help</label>
+        <label htmlFor="portal-search" className="sr-only">{tr("Search for help")}</label>
         <input id="portal-search" type="search" value={q} onChange={(e) => setQ(e.target.value)}
-               placeholder="What do you need help with?"
+               placeholder={tr("What do you need help with?")}
                className="mx-auto mt-5 block w-full max-w-2xl rounded-lg border-0 px-4 py-3 text-base text-slate-900 shadow-lg placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
       </div>
     }>
-      {!data.open && <div className="mb-4"><PortalMessage>This help centre is not open to requesters yet: you see it
-        because you manage the site.</PortalMessage></div>}
+      {!data.open && <div className="mb-4"><PortalMessage>{tr("This help centre is not open to requesters yet: you see it because you manage the site.")}</PortalMessage></div>}
 
       {data.open_requests > 0 && (
         <Link to={`/support/${siteId}/requests`}
               className="mb-6 flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900 hover:bg-indigo-100">
-          <span>You have <b>{data.open_requests}</b> open request{data.open_requests === 1 ? "" : "s"}.</span>
+          <span><Tr n={data.open_requests} one="You have <b/> open request." text="You have <b/> open requests." tags={{ b: () => <b>{data.open_requests}</b> }} /></span>
           <span aria-hidden>→</span>
         </Link>
       )}
 
       {q.trim() ? (
-        <section aria-label="Search results">
-          <h2 className="mb-3 text-sm font-semibold text-slate-700">{hits.length} matching request type{hits.length === 1 ? "" : "s"}</h2>
+        <section aria-label={tr("Search results")}>
+          <h2 className="mb-3 text-sm font-semibold text-slate-700">{trn(hits.length, "{n} matching request type", "{n} matching request types")}</h2>
           <ul className="space-y-2">
             {hits.map(({ svc, rt }) => (
               <li key={rt.uid}><RequestTypeLink siteId={siteId} rt={rt} service={svc.name} /></li>
             ))}
           </ul>
           {data.assistance && data.origins.length > 1 && (
-            <label className="mt-4 flex items-center gap-2 text-sm text-slate-600">Asking from
+            <label className="mt-4 flex items-center gap-2 text-sm text-slate-600">{tr("Asking from")}
               <select value={origin} onChange={(e) => setFrom(e.target.value)}
                       className="rounded border border-slate-300 bg-white px-2 py-1 text-sm">
                 {data.origins.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -131,12 +128,12 @@ export function SitePortal() {
       ) : (
         <>
           {data.categories.length > 1 && (
-            <div role="tablist" aria-label="Categories" className="mb-5 flex flex-wrap gap-2">
+            <div role="tablist" aria-label={tr("Categories")} className="mb-5 flex flex-wrap gap-2">
               {[null, ...data.categories.map((c) => c.name)].map((name) => (
                 <button key={name ?? "all"} role="tab" aria-selected={category === name} onClick={() => setCategory(name)}
                         className={`rounded-full px-3 py-1 text-sm ${category === name
                           ? "bg-slate-900 text-white" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"}`}>
-                  {name ?? "All"}
+                  {name ?? tr("All")}
                 </button>
               ))}
             </div>
@@ -149,19 +146,19 @@ export function SitePortal() {
               </div>
             </section>
           ))}
-          {data.categories.length === 0 && <PortalMessage>No service is published here yet.</PortalMessage>}
+          {data.categories.length === 0 && <PortalMessage>{tr("No service is published here yet.")}</PortalMessage>}
         </>
       )}
 
       {data.helpdesk && (
         <div className="mt-8 flex flex-col items-start gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
           <div className="flex-1">
-            <p className="font-medium text-slate-900">Not sure who to ask?</p>
-            <p className="text-sm text-slate-500">Describe it to the service desk: they will find the right team.</p>
+            <p className="font-medium text-slate-900">{tr("Not sure who to ask?")}</p>
+            <p className="text-sm text-slate-500">{tr("Describe it to the service desk: they will find the right team.")}</p>
           </div>
           <Link to={`/support/${siteId}/new/helpdesk`}
                 className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
-            I'm not sure — ask the service desk
+            {tr("I'm not sure — ask the service desk")}
           </Link>
         </div>
       )}
@@ -210,10 +207,7 @@ function RequestTypeLink({ siteId, rt, service }: { siteId: string; rt: PortalRe
 function AskArgus({ text }: { text: string }) {
   return (
     <p className="mt-4 text-sm text-slate-600">
-      A question rather than a request?{" "}
-      <Link to={`/ask?draft=${encodeURIComponent(text.trim())}`} className="font-medium text-indigo-700 hover:underline">
-        Ask ARGUS in the Knowledge Hub →
-      </Link>
+      <Tr text="A question rather than a request? <a>Ask ARGUS in the Knowledge Hub →</a>" tags={{ a: (c) => <Link to={`/ask?draft=${encodeURIComponent(text.trim())}`} className="font-medium text-indigo-700 hover:underline">{c}</Link> }} />
     </p>
   );
 }
@@ -234,7 +228,7 @@ function AssistHint({ siteId, data, text, origin }: { siteId: string; data: Port
     .find((rt) => rt.uid === suggestion);
   const steps = ai?.first_help ?? [];
   if (asked && articles.isFetching) {
-    return <p className="mt-6 text-sm text-slate-500" role="status">The assistant is looking at the help articles…</p>;
+    return <p className="mt-6 text-sm text-slate-500" role="status">{tr("The assistant is looking at the help articles…")}</p>;
   }
   if (!res) return null;
   const draft = ai && {
@@ -247,7 +241,7 @@ function AssistHint({ siteId, data, text, origin }: { siteId: string; data: Port
     <div className="mt-6 space-y-3">
       {res.ai_available && !asked && (
         <button onClick={() => setAsked(true)} className="text-sm font-medium text-indigo-700 hover:underline">
-          Ask the assistant for help →
+          {tr("Ask the assistant for help →")}
         </button>
       )}
       {ai?.error && <PortalMessage tone="error">{ai.error}</PortalMessage>}
@@ -255,50 +249,50 @@ function AssistHint({ siteId, data, text, origin }: { siteId: string; data: Port
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4" aria-live="polite">
           {steps.length > 0 ? (
             <>
-              <h3 className="text-sm font-semibold text-emerald-900">Try this first</h3>
+              <h3 className="text-sm font-semibold text-emerald-900">{tr("Try this first")}</h3>
               <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-800">
                 {steps.map((s, i) => <li key={i}>{s}</li>)}
               </ol>
               {!!ai.sources?.length && (
-                <p className="mt-2 text-xs text-slate-600">From: {ai.sources.map((a, i) => (
+                <p className="mt-2 text-xs text-slate-600">{tr("From:")}{" "}{ai.sources.map((a, i) => (
                   <span key={a.uid}>{i > 0 && " · "}<Link to={docLink(a)} className="text-indigo-700 hover:underline">{a.title}</Link></span>
                 ))}</p>
               )}
             </>
           ) : (
-            <p className="text-sm text-slate-700">The help articles do not cover this: send a request to the team.</p>
+            <p className="text-sm text-slate-700">{tr("The help articles do not cover this: send a request to the team.")}</p>
           )}
           {ai.why && <p className="mt-2 text-sm text-slate-700">{ai.why}</p>}
           {solved ? (
-            <p className="mt-3 text-sm font-medium text-emerald-900" role="status">Glad it is solved — no request was sent.</p>
+            <p className="mt-3 text-sm font-medium text-emerald-900" role="status">{tr("Glad it is solved — no request was sent.")}</p>
           ) : (
             <div className="mt-3 flex flex-wrap gap-2">
               {steps.length > 0 && (
                 <button onClick={() => setSolved(true)}
                         className="rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-100">
-                  That solved it
+                  {tr("That solved it")}
                 </button>
               )}
               {suggestion && (
                 <Link to={`/support/${siteId}/new/${suggestion}`} state={{ draft }}
                       className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">
-                  {steps.length > 0 ? "Still need help? " : ""}Send “{suggested?.name ?? "the request"}” with the drafted summary →
+                  {steps.length > 0 ? tr("Still need help? Send “{name}” with the drafted summary →", { name: suggested?.name ?? tr("the request") }) : tr("Send “{name}” with the drafted summary →", { name: suggested?.name ?? tr("the request") })}
                 </Link>
               )}
             </div>
           )}
-          <span className="mt-2 block text-xs text-slate-500">Suggestions from the help articles: you decide, and you review anything before it is sent.</span>
+          <span className="mt-2 block text-xs text-slate-500">{tr("Suggestions from the help articles: you decide, and you review anything before it is sent.")}</span>
         </div>
       )}
       {!!res.searched?.length && (
         <p className="text-xs text-slate-500" data-searched>
-          {res.articles.length ? "Articles" : "No article"} found in {res.searched.map((w) => w.name).join(", ")}.
+          {res.articles.length ? tr("Articles found in {value}.", { value: res.searched.map((w) => w.name).join(", ") }) : tr("No article found in {value}.", { value: res.searched.map((w) => w.name).join(", ") })}
         </p>
       )}
       {res.articles.length === 0 && !(ai?.first_help?.length) && <AskArgus text={text} />}
       {res.articles.length > 0 && (
         <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <h3 className="text-sm font-semibold text-slate-700">Articles that may help</h3>
+          <h3 className="text-sm font-semibold text-slate-700">{tr("Articles that may help")}</h3>
           <ul className="mt-2 space-y-2">
             {res.articles.map((a) => (
               <li key={a.uid} className="text-sm">

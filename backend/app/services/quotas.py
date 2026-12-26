@@ -35,6 +35,8 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import tr
+
 SETTING = "quotas"
 GiB = 2 ** 30
 WARN_AT = 0.8
@@ -240,7 +242,7 @@ def status(db: Session, ws: str) -> list[dict]:
     for q in QUOTAS:
         limit, used = lim[q.key], use[q.key]
         ratio = (used / limit) if (limit and used is not None) else (1.0 if limit == 0 and used else None)
-        out.append({"key": q.key, "label": q.label, "unit": q.unit, "what": q.what, "limit": limit, "used": used,
+        out.append({"key": q.key, "label": tr(q.label), "unit": q.unit, "what": tr(q.what), "limit": limit, "used": used,
                     "ratio": ratio, "source": "workspace" if q.key in own else "default",
                     "level": None if ratio is None else "over" if ratio >= 1 else "warn" if ratio >= WARN_AT else "ok"})
     _publish(ws, out)

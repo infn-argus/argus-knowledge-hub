@@ -8,6 +8,7 @@ import { isLive } from "../../lib/liveRecords";
 import { KIND_STYLE, LAYER_STYLE, LOSS_LABEL, nodeId, place, bundleEdges, openBundle, STEP, type GEdge, type GNode, type Neighbour } from "../../components/graph/model";
 import { useBranches } from "../../components/graph/useBranches";
 import { DirectionLegend, RelationList } from "../../components/RelationGraph";
+import { Tr, builtIn, tr } from "../../i18n";
 
 /** The knowledge graph, three ways.
  *
@@ -18,13 +19,18 @@ import { DirectionLegend, RelationList } from "../../components/RelationGraph";
  * Impact and root cause follow how a failure travels along each relation (services/causal_model.py). */
 
 const START_KINDS = [
-  { kind: "asset", label: "Object" },
-  { kind: "ticket", label: "Ticket" },
-  { kind: "document", label: "Document" },
+  { kind: "asset", label: tr("Object") },
+  { kind: "ticket", label: tr("Ticket") },
+  { kind: "document", label: tr("Document") },
 ] as const;
 type StartKind = (typeof START_KINDS)[number]["kind"];
 type Mode = "explore" | "impact" | "rootcause";
 
+const LAYER_LABEL: Record<string, string> = {
+  power: tr("power"), cooling: tr("cooling"), vacuum: tr("vacuum"), control: tr("control"), timing: tr("timing"),
+  interlock: tr("interlock"), function: tr("function"), composition: tr("composition"), membership: tr("membership"),
+  beam: tr("beam"), environment: tr("environment"),
+};
 const LAYERS = ["power", "cooling", "vacuum", "control", "timing", "interlock", "function", "composition", "membership", "beam", "environment"];
 
 function detailPath(n: { kind: string; uid: string; restricted?: boolean }): string | null {
@@ -190,14 +196,14 @@ function StartPicker({
           setOpen(true);
         }}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder={loading ? "Loading…" : placeholder ?? `Search ${kind}s…`}
+        placeholder={loading ? tr("Loading…") : placeholder ?? tr("Search {kind}s…", { kind: START_KINDS.find((k) => k.kind === kind)!.label.toLowerCase() })}
         className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
       />
       {open && (
         <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded border border-slate-200 bg-white shadow-lg">
           {matches.length === 0 && (
             <p className="px-2 py-2 text-xs text-slate-400">
-              {loading ? "Loading…" : "Nothing matches"}
+              {loading ? tr("Loading…") : tr("Nothing matches")}
             </p>
           )}
           {matches.map((o) => (
@@ -325,17 +331,16 @@ export function GraphExplorer() {
     <div className="-m-6 flex h-[calc(100vh-3.5rem)] min-h-0 flex-col">
       <div className="border-b border-slate-200 bg-white px-6 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-xl font-semibold text-slate-900">Knowledge graph</h1>
+          <h1 className="text-xl font-semibold text-slate-900">{tr("Knowledge graph")}</h1>
           {summary.data && (
             <p className="text-xs text-slate-500">
-              {summary.data.nodes.assets} objects · {summary.data.nodes.tickets} tickets · {summary.data.nodes.documents} documents ·{" "}
-              {Object.values(summary.data.edges).reduce((a, b) => a + b, 0)} connections
+              {tr("{assets} objects", { assets: summary.data.nodes.assets })}{" · "}{tr("{tickets} tickets", { tickets: summary.data.nodes.tickets })}{" · "}{tr("{documents} documents", { documents: summary.data.nodes.documents })}{" · "}{tr("{value} connections", { value: Object.values(summary.data.edges).reduce((a, b) => a + b, 0) })}
             </p>
           )}
         </div>
         <div className="mt-2 flex flex-wrap items-end gap-3">
           <div className="flex rounded border border-slate-300 text-sm">
-            {([["explore", "Explore"], ["impact", "Impact"], ["rootcause", "Root cause"]] as const).map(([m, label]) => (
+            {([["explore", tr("Explore")], ["impact", tr("Impact")], ["rootcause", tr("Root cause")]] as const).map(([m, label]) => (
               <button key={m} type="button" onClick={() => go(m)}
                       className={`px-3 py-1.5 ${mode === m ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-50"}`}>
                 {label}
@@ -346,14 +351,14 @@ export function GraphExplorer() {
           {mode !== "rootcause" && (
             <>
               {mode === "explore" && (
-                <select aria-label="What to start from" value={startKind} onChange={(e) => { setStartKind(e.target.value as StartKind); setStart(null); }}
+                <select aria-label={tr("What to start from")} value={startKind} onChange={(e) => { setStartKind(e.target.value as StartKind); setStart(null); }}
                         className="rounded border border-slate-300 px-2 py-1.5 text-sm">
                   {START_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
                 </select>
               )}
               <div className="w-80">
                 <StartPicker kind={mode === "impact" ? "asset" : startKind} value={start}
-                             placeholder={mode === "impact" ? "What fails? Search objects…" : undefined}
+                             placeholder={mode === "impact" ? tr("What fails? Search objects…") : undefined}
                              onPick={(uid, label) => { if (mode === "impact") setStartKind("asset"); setStart({ uid, label }); setSelected(null); setOpened(new Set()); }} />
               </div>
             </>
@@ -362,16 +367,16 @@ export function GraphExplorer() {
           {mode === "rootcause" && (
             <div className="flex flex-wrap items-center gap-2">
               <div className="w-64">
-                <StartPicker kind="asset" value={null} placeholder="Add what misbehaves…" onPick={addSymptom} />
+                <StartPicker kind="asset" value={null} placeholder={tr("Add what misbehaves…")} onPick={addSymptom} />
               </div>
               <div className="w-56">
-                <StartPicker kind="asset" value={null} placeholder="Add what still works…"
+                <StartPicker kind="asset" value={null} placeholder={tr("Add what still works…")}
                              onPick={(uid, label) => setHealthy((h) => (h.some((x) => x.uid === uid) ? h : [...h, { uid, label }]))} />
               </div>
               <button type="button" disabled={!symptoms.length || rootCause.isFetching}
                       onClick={() => { setCandidate(0); setSelected(null); setOpened(new Set()); void rootCause.refetch(); }}
                       className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white disabled:bg-slate-300">
-                {rootCause.isFetching ? "Working it out…" : "Find causes"}
+                {rootCause.isFetching ? tr("Working it out…") : tr("Find causes")}
               </button>
             </div>
           )}
@@ -395,20 +400,19 @@ export function GraphExplorer() {
                 );
               })}
               <label className="ml-2 flex items-center gap-1 text-xs text-teal-700"
-                     title="From the knowledge index: records whose written knowledge is about the same thing as the start">
+                     title={tr("From the knowledge index: records whose written knowledge is about the same thing as the start")}>
                 <input type="checkbox" checked={byMeaning} onChange={(e) => setByMeaning(e.target.checked)} />
-                related by meaning
-                {byMeaning && semantic.isFetching && " …"}
+                {byMeaning && semantic.isFetching ? tr("related by meaning …") : tr("related by meaning")}
                 {byMeaning && semantic.data && !semantic.data.available && (
                   <span className="text-slate-400"> — {semantic.data.reason}</span>
                 )}
                 {byMeaning && semantic.data?.available && semantic.data.edges.length === 0 && (
-                  <span className="text-slate-400"> — none found</span>
+                  <span className="text-slate-400">{tr("— none found")}</span>
                 )}
               </label>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-1" title="Which ways a failure may travel; none selected means all">
+            <div className="flex flex-wrap gap-1" title={tr("Which ways a failure may travel; none selected means all")}>
               {LAYERS.map((l) => {
                 const on = layers.length === 0 || layers.includes(l);
                 return (
@@ -420,7 +424,7 @@ export function GraphExplorer() {
                           })}
                           className={`rounded-full border px-2 py-0.5 text-[11px] ${on ? "text-slate-700" : "text-slate-300"}`}
                           style={{ borderColor: on ? LAYER_STYLE[l] : "#e2e8f0" }}>
-                    {l}
+                    {LAYER_LABEL[l] ?? l}
                   </button>
                 );
               })}
@@ -445,14 +449,12 @@ export function GraphExplorer() {
 
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
-          {mode === "explore" && !start && <Hint>Start from one record: choose Object, Ticket or Document above and type a name
-            or a key (for instance a pump, or a ticket's number). The graph shows what points at it and what it points
-            at; any node opens and expands.</Hint>}
-          {mode === "impact" && !start && <Hint>Pick an object: everything that stops when it fails is drawn, with what it loses and the path.</Hint>}
-          {mode === "rootcause" && !rootCause.data && <Hint>Add what misbehaves (and, if you know, what still works), then Find causes.</Hint>}
-          {mode === "impact" && impact.isFetching && <Hint>Working out what depends on it…</Hint>}
-          {mode === "impact" && impact.data && impact.data.count === 0 && <Hint>Nothing depends on it along the selected layers.</Hint>}
-          {mode === "rootcause" && rootCause.data && rootCause.data.candidates.length === 0 && <Hint>No candidate explains these symptoms along the selected layers.</Hint>}
+          {mode === "explore" && !start && <Hint>{tr("Start from one record: choose Object, Ticket or Document above and type a name or a key (for instance a pump, or a ticket's number). The graph shows what points at it and what it points at; any node opens and expands.")}</Hint>}
+          {mode === "impact" && !start && <Hint>{tr("Pick an object: everything that stops when it fails is drawn, with what it loses and the path.")}</Hint>}
+          {mode === "rootcause" && !rootCause.data && <Hint>{tr("Add what misbehaves (and, if you know, what still works), then Find causes.")}</Hint>}
+          {mode === "impact" && impact.isFetching && <Hint>{tr("Working out what depends on it…")}</Hint>}
+          {mode === "impact" && impact.data && impact.data.count === 0 && <Hint>{tr("Nothing depends on it along the selected layers.")}</Hint>}
+          {mode === "rootcause" && rootCause.data && rootCause.data.candidates.length === 0 && <Hint>{tr("No candidate explains these symptoms along the selected layers.")}</Hint>}
           {explore.error && mode === "explore" && <Hint>{explore.error}</Hint>}
           {drawn.nodes.size > 0 && (
             <GraphCanvas nodes={drawn.nodes} edges={drawn.edges} rootId={drawn.rootId} selected={current}
@@ -470,13 +472,11 @@ export function GraphExplorer() {
 
           {mode === "impact" && impact.data && (
             <div className="mb-3 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-900">
-              If <b>{impact.data.origin.name}</b> fails, <b>{impact.data.count}</b> objects are affected
-              {Object.keys(impact.data.by_loss).length > 0 && ": "}
-              {Object.entries(impact.data.by_loss).map(([k, v]) => `${v} ${LOSS_LABEL[k] ?? k}`).join(", ")}.
+              {Object.keys(impact.data.by_loss).length > 0 ? <Tr text={"If <b/> fails, <b2/> objects are affected: {value}."} values={{ value: Object.entries(impact.data.by_loss).map(([k, v]) => `${v} ${LOSS_LABEL[k] ?? k}`).join(", ") }} tags={{ b: () => <b>{impact.data.origin.name}</b>, b2: () => <b>{impact.data.count}</b> }} /> : <Tr text={"If <b/> fails, <b2/> objects are affected{value}."} values={{ value: Object.entries(impact.data.by_loss).map(([k, v]) => `${v} ${LOSS_LABEL[k] ?? k}`).join(", ") }} tags={{ b: () => <b>{impact.data.origin.name}</b>, b2: () => <b>{impact.data.count}</b> }} />}
               <ul className="mt-1 text-red-800">
-                {Object.entries(impact.data.by_type).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, n]) => <li key={t}>{n} × {t}</li>)}
+                {Object.entries(impact.data.by_type).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, n]) => <li key={t}>{n} × {builtIn(t)}</li>)}
               </ul>
-              {impact.data.truncated && <p className="mt-1 text-amber-800">Cut short: there is more than shown.</p>}
+              {impact.data.truncated && <p className="mt-1 text-amber-800">{tr("Cut short: there is more than shown.")}</p>}
             </div>
           )}
 
@@ -484,9 +484,8 @@ export function GraphExplorer() {
             <div className="mb-3">
               {rootCause.data.hypotheses[0] && (
                 <p className="mb-2 rounded bg-amber-50 p-2 text-xs text-amber-900">
-                  Fewest causes that explain everything:{" "}
-                  {rootCause.data.hypotheses[0].causes.map((c) => c.name).join(" + ")}
-                  {rootCause.data.hypotheses[0].unexplained.length > 0 && ` (still unexplained: ${rootCause.data.hypotheses[0].unexplained.join(", ")})`}
+                  {tr("Fewest causes that explain everything: {value}", { value: rootCause.data.hypotheses[0].causes.map((c) => c.name).join(" + ") })}
+                  {rootCause.data.hypotheses[0].unexplained.length > 0 && " " + tr("(still unexplained: {unexplained})", { unexplained: rootCause.data.hypotheses[0].unexplained.join(", ") })}
                 </p>
               )}
               <ol className="space-y-1">
@@ -496,56 +495,56 @@ export function GraphExplorer() {
                             className={`w-full rounded px-2 py-1 text-left text-xs ${i === candidate ? "bg-slate-900 text-white" : "hover:bg-slate-50"}`}>
                       <span className="font-medium">{i + 1}. {c.name}</span>{" "}
                       <span className={i === candidate ? "text-slate-300" : "text-slate-500"}>
-                        {c.type} · fit {Math.round(c.fit * 100)}% · explains {c.explains.length}/{rootCause.data!.symptoms.length}
-                        {c.would_also_affect ? ` · would also affect ${c.would_also_affect}` : ""}
-                        {c.history.tickets ? ` · ${c.history.tickets} past tickets` : ""}
-                        {c.contradicted_by.length ? " · contradicted" : ""}
+                        {builtIn(c.type ?? "")}{" · "}{tr("fit {Math}%", { Math: Math.round(c.fit * 100) })}{" · "}{tr("explains {n}/{n2}", { n: c.explains.length, n2: rootCause.data!.symptoms.length })}
+                        {c.would_also_affect ? " · " + tr("would also affect {would_also_affect}", { would_also_affect: c.would_also_affect }) : ""}
+                        {c.history.tickets ? " · " + tr("{tickets} past tickets", { tickets: c.history.tickets }) : ""}
+                        {c.contradicted_by.length ? " · " + tr("contradicted") : ""}
                       </span>
                     </button>
                   </li>
                 ))}
               </ol>
-              {rootCause.data.not_found.length > 0 && <p className="mt-1 text-xs text-slate-400">Not found: {rootCause.data.not_found.join(", ")}</p>}
+              {rootCause.data.not_found.length > 0 && <p className="mt-1 text-xs text-slate-400">{tr("Not found: {not_found}", { not_found: rootCause.data.not_found.join(", ") })}</p>}
             </div>
           )}
 
           {sel && (
             <div className="border-t border-slate-100 pt-3">
-              <div className="font-semibold text-slate-900">{sel.restricted ? "Restricted" : sel.label}</div>
-              <div className="text-xs text-slate-500">{sel.bundle ? `grouped by “${sel.sub}”` : sel.sub}{sel.loss ? ` · ${sel.loss}` : ""}</div>
+              <div className="font-semibold text-slate-900">{sel.restricted ? tr("Restricted") : sel.label}</div>
+              <div className="text-xs text-slate-500">{sel.bundle ? tr("grouped by “{sub}”", { sub: builtIn(sel.sub ?? "") }) : builtIn(sel.sub ?? "")}{sel.loss ? ` · ${sel.loss}` : ""}</div>
               <div className="mt-2 flex flex-wrap gap-1">
                 {sel.bundle ? (
-                  <Btn onClick={() => openNode(sel)}>Show all {sel.bundle.members.length}</Btn>
+                  <Btn onClick={() => openNode(sel)}>{tr("Show all {n}", { n: sel.bundle.members.length })}</Btn>
                 ) : (
                   <>
-                    {detailPath(sel) && <Link to={detailPath(sel)!} className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">Open</Link>}
-                    {mode === "explore" && !sel.restricted && <Btn onClick={() => explore.toggle(sel)}>{explore.open.has(sel.id) ? "Fold branches" : "Open branches"}</Btn>}
+                    {detailPath(sel) && <Link to={detailPath(sel)!} className="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50">{tr("Open")}</Link>}
+                    {mode === "explore" && !sel.restricted && <Btn onClick={() => explore.toggle(sel)}>{explore.open.has(sel.id) ? tr("Fold branches") : tr("Open branches")}</Btn>}
                     {mode === "explore" && sel.id !== drawn.rootId && ["asset", "ticket", "document"].includes(sel.kind) && (
-                      <Btn onClick={() => { setStartKind(sel.kind as StartKind); setStart({ uid: sel.uid, label: sel.label }); setSelected(null); }}>Centre here</Btn>
+                      <Btn onClick={() => { setStartKind(sel.kind as StartKind); setStart({ uid: sel.uid, label: sel.label }); setSelected(null); }}>{tr("Centre here")}</Btn>
                     )}
                     {sel.kind === "asset" && !sel.restricted && mode !== "impact" && (
-                      <Btn onClick={() => { setStartKind("asset"); setStart({ uid: sel.uid, label: sel.label }); go("impact"); }}>What stops if it fails?</Btn>
+                      <Btn onClick={() => { setStartKind("asset"); setStart({ uid: sel.uid, label: sel.label }); go("impact"); }}>{tr("What stops if it fails?")}</Btn>
                     )}
                     {sel.kind === "asset" && !sel.restricted && (
-                      <Btn onClick={() => { addSymptom(sel.uid, sel.label); go("rootcause"); }}>It misbehaves: find causes</Btn>
+                      <Btn onClick={() => { addSymptom(sel.uid, sel.label); go("rootcause"); }}>{tr("It misbehaves: find causes")}</Btn>
                     )}
                   </>
                 )}
               </div>
               {mode === "explore" && !sel.bundle && (
                 <>
-                  <RelationList title="Inbound" color={IN} edges={drawn.edges.filter((e) => e.to === sel.id && drawn.nodes.has(e.from))} side="in" name={name} onPick={setSelected} />
-                  <RelationList title="Outbound" color={OUT} edges={drawn.edges.filter((e) => e.from === sel.id && drawn.nodes.has(e.to))} side="out" name={name} onPick={setSelected} />
+                  <RelationList title={tr("Inbound")} color={IN} edges={drawn.edges.filter((e) => e.to === sel.id && drawn.nodes.has(e.from))} side="in" name={name} onPick={setSelected} />
+                  <RelationList title={tr("Outbound")} color={OUT} edges={drawn.edges.filter((e) => e.from === sel.id && drawn.nodes.has(e.to))} side="out" name={name} onPick={setSelected} />
                 </>
               )}
               {mode === "impact" && affected && (
                 <div className="mt-3 text-xs">
-                  <div className="font-semibold uppercase tracking-wide text-slate-500">How it is reached</div>
+                  <div className="font-semibold uppercase tracking-wide text-slate-500">{tr("How it is reached")}</div>
                   <ol className="mt-1 space-y-0.5">
                     {affected.path.map((s, i) => (
                       <li key={i}>
                         <span className="text-slate-900">{s.provider}</span>{" "}
-                        <span style={{ color: LAYER_STYLE[s.layer] ?? "#64748b" }}>{s.relation} ({s.layer})</span> →{" "}
+                        <span style={{ color: LAYER_STYLE[s.layer] ?? "#64748b" }}>{builtIn(s.relation)} ({LAYER_LABEL[s.layer] ?? s.layer})</span> →{" "}
                         <span className="text-slate-900">{s.dependent}</span>
                       </li>
                     ))}
@@ -570,11 +569,11 @@ function Btn({ children, onClick }: { children: React.ReactNode; onClick: () => 
 
 function LayerLegend({ edges }: { edges: GEdge[] }) {
   const used = [...new Set(edges.map((e) => e.via).filter((v): v is string => !!v && !!LAYER_STYLE[v]))];
-  if (!used.length) return <span>Paths are coloured by how the failure travels.</span>;
+  if (!used.length) return <span>{tr("Paths are coloured by how the failure travels.")}</span>;
   return (
     <span className="flex flex-wrap gap-x-3 gap-y-1">
       {used.map((l) => (
-        <span key={l} className="flex items-center gap-1"><span className="inline-block h-0.5 w-5" style={{ background: LAYER_STYLE[l] }} /> {l}</span>
+        <span key={l} className="flex items-center gap-1"><span className="inline-block h-0.5 w-5" style={{ background: LAYER_STYLE[l] }} /> {LAYER_LABEL[l] ?? l}</span>
       ))}
     </span>
   );

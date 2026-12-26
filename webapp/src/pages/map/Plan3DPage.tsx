@@ -23,12 +23,14 @@ import { usePlanImage } from "../../components/PlanView";
 import { arc, drawnRelations, planPointOf, turnOf, turned } from "../../lib/scene3d";
 import { useRights } from "../../lib/permissions";
 import { isEmbedded } from "../../api/session";
+import { Tr, builtIn, tr } from "../../i18n";
+import { entryRule } from "../../i18n/words";
 
 type Shown = "places" | "beamline" | "racks" | "fixed" | "devices" | "zones" | "paths" | "walls";
 const SHOWN: { id: Shown; label: string }[] = [
-  { id: "places", label: "Rooms" }, { id: "racks", label: "Racks and units" }, { id: "beamline", label: "Beamline" },
-  { id: "fixed", label: "Fixed plant" }, { id: "devices", label: "Other devices" }, { id: "zones", label: "Zones" },
-  { id: "paths", label: "Cables and pipes" }, { id: "walls", label: "Walls and doors" },
+  { id: "places", label: tr("Rooms") }, { id: "racks", label: tr("Racks and units") }, { id: "beamline", label: tr("Beamline") },
+  { id: "fixed", label: tr("Fixed plant") }, { id: "devices", label: tr("Other devices") }, { id: "zones", label: tr("Zones") },
+  { id: "paths", label: tr("Cables and pipes") }, { id: "walls", label: tr("Walls and doors") },
 ];
 /** Walls cut low, to see into the rooms from the side. */
 const LOW_WALLS = 0.35;
@@ -369,7 +371,7 @@ export default function Plan3DPage() {
         if (line && (line.object instanceof THREE.Sprite || !h || h.object.userData.area || line.distance < h.distance)) {
           return setHover({ uid: "", text: line.object.userData.says, x: e.clientX - r.left, y: e.clientY - r.top });
         }
-        setHover(h ? { uid: h.object.userData.uid, text: `${h.object.userData.key || h.object.userData.name} · ${h.object.userData.type}`,
+        setHover(h ? { uid: h.object.userData.uid, text: `${h.object.userData.key || h.object.userData.name} · ${builtIn(h.object.userData.type ?? "")}`,
                        x: e.clientX - r.left, y: e.clientY - r.top } : null);
       });
     };
@@ -611,8 +613,8 @@ export default function Plan3DPage() {
     const at = model.anchors;
     drawRelations(w.relations, !relationsOn ? [] : drawnRelations(model, chosen, picked?.uid ?? null, onlySelected).flatMap((r) => {
       const a = at.get(r.from), b = at.get(r.to);
-      return a && b ? [{ a: arc(a, b), type: r.type, colour: r.colour,
-                         says: `${model.names.get(r.from) ?? "?"} ${r.type} ${model.names.get(r.to) ?? "?"}` }] : [];
+      return a && b ? [{ a: arc(a, b), type: builtIn(r.type), colour: r.colour,
+                         says: `${model.names.get(r.from) ?? "?"} ${builtIn(r.type)} ${model.names.get(r.to) ?? "?"}` }] : [];
     }));
   }, [picked, relationsOn, chosen, onlySelected, model, image.data, arrived, detailed, touring]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -693,10 +695,10 @@ export default function Plan3DPage() {
     },
   });
 
-  if (q.isLoading) return <p className="p-6 text-sm text-slate-500">Loading the plan…</p>;
+  if (q.isLoading) return <p className="p-6 text-sm text-slate-500">{tr("Loading the plan…")}</p>;
   if (q.isError || !model) return (
-    <p className="p-6 text-sm text-red-600">The plan could not be loaded.{" "}
-      <button type="button" onClick={() => q.refetch()} className="underline">Try again</button></p>
+    <p className="p-6 text-sm text-red-600">{tr("The plan could not be loaded.")}{" "}
+      <button type="button" onClick={() => q.refetch()} className="underline">{tr("Try again")}</button></p>
   );
 
   // Going to a record found: selected, its layer shown.
@@ -725,80 +727,79 @@ export default function Plan3DPage() {
         <div>
           <h1 className="text-lg font-semibold text-slate-900">{model.name} · 3D</h1>
           <p className="text-sm text-slate-600">
-            {embedded ? <>One finger turns, two fingers zoom and move. Tap something to see what it is.</> : <>
-            <Link to={`/plans/${model.uid}`} className="text-indigo-700 hover:underline">Back to the plan</Link>
-            {" · "}Drag to turn, scroll to zoom where you point, right-drag to move, double-click to go to something.</>}
-            {hasWalls && " Walls, doors and windows are read from the drawing; their heights are usual ones unless the floor or the drawing says its own."}
-            {model.scaleFrom && <span className="text-amber-700"> The plan is not placed on the map: its scale is {model.scaleFrom === "beamline" ? "estimated from the elements' positions along the beam" : "assumed"}.</span>}
+            {embedded ? <>{tr("One finger turns, two fingers zoom and move. Tap something to see what it is.")}</> : <>
+            <Tr text="<a>Back to the plan</a>" tags={{ a: (c) => <Link to={`/plans/${model.uid}`} className="text-indigo-700 hover:underline">{c}</Link> }} />{" · "}{tr("Drag to turn, scroll to zoom where you point, right-drag to move, double-click to go to something.")}</>}
+            {hasWalls && " " + tr("Walls, doors and windows are read from the drawing; their heights are usual ones unless the floor or the drawing says its own.")}
+            {model.scaleFrom && <span className="text-amber-700">{model.scaleFrom === "beamline" ? tr("The plan is not placed on the map: its scale is estimated from the elements' positions along the beam.") : tr("The plan is not placed on the map: its scale is assumed.")}</span>}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") next(); }}
-                 placeholder="Find on this plan" aria-label="Find on this plan"
+                 placeholder={tr("Find on this plan")} aria-label={tr("Find on this plan")}
                  className="w-44 rounded border border-slate-300 px-2 py-1 text-xs" />
-          {ar && <Link to={`/plans/${model.uid}/ar`} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Try in AR</Link>}
-          <div role="group" aria-label="How to go through it" className="flex overflow-hidden rounded border border-slate-300">
-            {([["orbit", "Orbit"], ["walk", "Walk"], ["fly", "Fly"]] as const).map(([m, label]) => (
+          {ar && <Link to={`/plans/${model.uid}/ar`} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">{tr("Try in AR")}</Link>}
+          <div role="group" aria-label={tr("How to go through it")} className="flex overflow-hidden rounded border border-slate-300">
+            {([["orbit", tr("Orbit")], ["walk", tr("Walk")], ["fly", tr("Fly")]] as const).map(([m, label]) => (
               <button key={m} type="button" aria-pressed={mode === m} onClick={() => enter(m)}
                       className={`px-2 py-1 text-xs ${mode === m ? "bg-slate-900 text-white" : "bg-white hover:bg-slate-50"}`}>{label}</button>
             ))}
           </div>
-          <button type="button" onClick={() => world.current?.reset()} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Reset view</button>
+          <button type="button" onClick={() => world.current?.reset()} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">{tr("Reset view")}</button>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="What to show">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tr("What to show")}>
         {SHOWN.filter((s) => s.id !== "walls" || hasWalls).map((s) => (
           <button key={s.id} type="button" aria-pressed={on.has(s.id)} onClick={() => setOn(toggle(on, s.id))} className={chip(on.has(s.id))}>{s.label}</button>
         ))}
         {hasWalls && on.has("walls") && (
-          <button type="button" aria-pressed={lowWalls} onClick={() => setLowWalls(!lowWalls)} className={chip(lowWalls)}>Low walls</button>
+          <button type="button" aria-pressed={lowWalls} onClick={() => setLowWalls(!lowWalls)} className={chip(lowWalls)}>{tr("Low walls")}</button>
         )}
         {unsure.size > 0 && (
           <button type="button" aria-pressed={unsureOn} onClick={() => setUnsureOn(!unsureOn)} className={chip(unsureOn)}
-                  title="Thins what is not known to stand within half a metre of where it is drawn.">Approximate positions {unsure.size}</button>
+                  title={tr("Thins what is not known to stand within half a metre of where it is drawn.")}>{tr("Approximate positions {n}", { n: unsure.size })}</button>
         )}
         {openTickets > 0 && (
-          <button type="button" aria-pressed={ticketsOn} onClick={() => setTicketsOn(!ticketsOn)} className={chip(ticketsOn)}>Open tickets {openTickets}</button>
+          <button type="button" aria-pressed={ticketsOn} onClick={() => setTicketsOn(!ticketsOn)} className={chip(ticketsOn)}>{tr("Open tickets {openTickets}", { openTickets })}</button>
         )}
         {doc?.representations.includes("detailed") && (
           <button type="button" aria-pressed={detailed} className={chip(detailed)}
-                  title="Things as such ones are usually built, or as plain blocks"
-                  onClick={() => setDetailed(!detailed)}>Detailed shapes</button>
+                  title={tr("Things as such ones are usually built, or as plain blocks")}
+                  onClick={() => setDetailed(!detailed)}>{tr("Detailed shapes")}</button>
         )}
         {states.restricted.size > 0 && (
           <button type="button" aria-pressed={restrictedOn} className={chip(restrictedOn)}
-                  title="Tints the rooms and zones that are not entered freely."
-                  onClick={() => { if (!restrictedOn) setOn(new Set([...on, "places", "zones"])); setRestrictedOn(!restrictedOn); }}>Restricted areas {states.restricted.size}</button>
+                  title={tr("Tints the rooms and zones that are not entered freely.")}
+                  onClick={() => { if (!restrictedOn) setOn(new Set([...on, "places", "zones"])); setRestrictedOn(!restrictedOn); }}>{tr("Restricted areas {n}", { n: states.restricted.size })}</button>
         )}
         <button type="button" aria-pressed={relationsOn} onClick={() => setRelationsOn(!relationsOn)}
-                className={`${chip(relationsOn)} font-medium`}>Relations {model.relations.length}</button>
+                className={`${chip(relationsOn)} font-medium`}>{tr("Relations {n}", { n: model.relations.length })}</button>
       </div>
       {relationsOn && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Relation types">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tr("Relation types")}>
           <label className="mr-2 flex items-center gap-1 text-xs text-slate-700">
             <input type="checkbox" checked={onlySelected} onChange={(e) => setOnlySelected(e.target.checked)} />
-            only those of the record selected
+            {tr("only those of the record selected")}
           </label>
           {allTypes.map((t) => (
             <button key={t} type="button" aria-pressed={chosen.has(t)} onClick={() => setTypes(toggle(chosen, t))} className={chip(chosen.has(t))}>
-              <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: model.relations.find((r) => r.type === t)?.colour  }} />{t}
+              <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: model.relations.find((r) => r.type === t)?.colour  }} />{builtIn(t)}
             </button>
           ))}
-          {allTypes.length === 0 && <span className="text-xs text-slate-500">No relations between what this plan shows.</span>}
+          {allTypes.length === 0 && <span className="text-xs text-slate-500">{tr("No relations between what this plan shows.")}</span>}
         </div>
       )}
       <div className="grid gap-3 lg:grid-cols-[1fr_18rem]">
         <div ref={host} className={`relative ${embedded ? "h-[62vh] min-h-[16rem]" : "h-[68vh] min-h-[22rem]"} overflow-hidden rounded border ${moving ? "cursor-crosshair border-amber-400" : "border-slate-200"}`}
-             role="img" aria-label={`3D view of ${model.name}`}>
+             role="img" aria-label={tr("3D view of {name}", { name: model.name })}>
           {hover && (
             <div className="pointer-events-none absolute z-10 rounded bg-slate-900/85 px-2 py-0.5 text-xs text-white"
                  style={{ left: hover.x + 12, top: hover.y + 12 }}>{hover.text}</div>
           )}
           {mode !== "orbit" && (
             <div className="absolute left-3 top-3 z-10 rounded bg-slate-900/75 p-2 text-xs text-white">
-              <p>Drag to look, arrows or W A S D to go{mode === "fly" ? ", Q and E down and up" : ""}, Shift faster.</p>
+              <p>{mode === "fly" ? tr("Drag to look, arrows or W A S D to go, Q and E down and up, Shift faster.") : tr("Drag to look, arrows or W A S D to go, Shift faster.")}</p>
               <div className="mt-1 flex gap-1">
-                {([["←", "Left", [-1, 0, 0]], ["↑", "Ahead", [0, 0, 1]], ["↓", "Back", [0, 0, -1]], ["→", "Right", [1, 0, 0]]] as [string, string, [number, number, number]][]).map(([sign, name, way]) => (
+                {([["←", tr("Left"), [-1, 0, 0]], ["↑", tr("Ahead"), [0, 0, 1]], ["↓", tr("Back"), [0, 0, -1]], ["→", tr("Right"), [1, 0, 0]]] as [string, string, [number, number, number]][]).map(([sign, name, way]) => (
                   <button key={name} type="button" aria-label={name} className="h-8 w-8 touch-none select-none rounded bg-white/15 hover:bg-white/25"
                           onPointerDown={() => walker.current?.hold(way)} onPointerUp={() => walker.current?.hold(null)}
                           onPointerLeave={() => walker.current?.hold(null)} onPointerCancel={() => walker.current?.hold(null)}>{sign}</button>
@@ -809,22 +810,22 @@ export default function Plan3DPage() {
           {tour.data && <TourPlayer tour={tour.data} at={at} onStop={(k) => goStop(tour.data, k)}
                                     away={!!shown} onReturn={() => { setShown(null); if (here && here.plan_uid === uid) show(here); else goStop(tour.data, at); }}
                                     onLeave={() => { setShown(null); navigate(`/plans/${uid}/3d`, { replace: true }); }} />}
-          {tour.isError && <p role="alert" className="absolute inset-x-3 bottom-3 z-10 rounded bg-white p-2 text-xs text-red-700">This tour is not there, or is not for you to see.</p>}
+          {tour.isError && <p role="alert" className="absolute inset-x-3 bottom-3 z-10 rounded bg-white p-2 text-xs text-red-700">{tr("This tour is not there, or is not for you to see.")}</p>}
         </div>
         <aside className="space-y-2 text-sm">
           {text.trim().length > 1 && (
-            <section aria-label="Found" className="rounded border border-slate-200 bg-white p-3 text-xs">
-              <p className="text-slate-600" role="status">{found.length ? `${found.length} found on this plan` : "Nothing on this plan matches."}</p>
+            <section aria-label={tr("Found")} className="rounded border border-slate-200 bg-white p-3 text-xs">
+              <p className="text-slate-600" role="status">{found.length ? tr("{n} found on this plan", { n: found.length }) : tr("Nothing on this plan matches.")}</p>
               <ul className="mt-1 space-y-0.5">
                 {found.slice(0, LISTED).map((r) => (
                   <li key={r.uid}>
                     <button type="button" onClick={() => goTo(r.uid)} aria-current={picked?.uid === r.uid || undefined}
                             className={`text-left text-indigo-700 hover:underline ${picked?.uid === r.uid ? "font-semibold" : ""}`}>{r.key || r.name}</button>
-                    <span className="text-slate-500">{r.key && r.name && r.name !== r.key ? ` ${r.name}` : ""} · {r.type}</span>
+                    <span className="text-slate-500">{r.key && r.name && r.name !== r.key ? ` ${r.name}` : ""} · {builtIn(r.type ?? "")}</span>
                   </li>
                 ))}
               </ul>
-              {found.length > LISTED && <p className="mt-1 text-slate-500">and {found.length - LISTED} more, outlined on the plan.</p>}
+              {found.length > LISTED && <p className="mt-1 text-slate-500">{tr("and {n} more, outlined on the plan.", { n: found.length - LISTED })}</p>}
             </section>
           )}
           <RoutePanel route={route} planUid={uid} view="/3d" here={standing} onWalk={walkIt} />
@@ -832,51 +833,51 @@ export default function Plan3DPage() {
             viewNow={viewNow} />}
           {!editing && <GuidePanel touring={!!tourUid} mayEdit={rights.can_modify} onView={guided}
             now={() => ({ plan_uid: uid, mode, camera: viewNow()?.camera ?? null, record_uid: picked?.uid ?? null, tour_uid: tourUid, stop: tourUid ? at + 1 : null })} />}
-          {!picked ? !editing && <p className="text-slate-500">Click a rack, a unit, a room or a device to see what it is and how it is related.</p> : (
-            <section aria-label="Selected" className="rounded border border-slate-200 bg-white p-3">
+          {!picked ? !editing && <p className="text-slate-500">{tr("Click a rack, a unit, a room or a device to see what it is and how it is related.")}</p> : (
+            <section aria-label={tr("Selected")} className="rounded border border-slate-200 bg-white p-3">
               <Link to={`/assets/${picked.uid}`} className="font-medium text-indigo-700 hover:underline">{picked.key || picked.name}</Link>
-              <div className="text-xs text-slate-500">{picked.name !== picked.key && picked.key ? `${picked.name} · ` : ""}{picked.type}</div>
-              {unsure.has(picked.uid) && <p className="mt-1 text-xs text-amber-700">Its place on the plan is known to about {unsure.get(picked.uid)} m.</p>}
-              {states.restricted.has(picked.uid) && <p className="mt-1 text-xs font-medium text-red-700">{states.restricted.get(picked.uid)}.</p>}
-              {states.empty.has(picked.uid) && <p className="mt-1 text-xs text-slate-600">Nothing is installed here now.</p>}
+              <div className="text-xs text-slate-500">{picked.name !== picked.key && picked.key ? `${picked.name} · ` : ""}{builtIn(picked.type)}</div>
+              {unsure.has(picked.uid) && <p className="mt-1 text-xs text-amber-700">{tr("Its place on the plan is known to about {unsure} m.", { unsure: unsure.get(picked.uid) })}</p>}
+              {states.restricted.has(picked.uid) && <p className="mt-1 text-xs font-medium text-red-700">{entryRule(states.restricted.get(picked.uid)!)}.</p>}
+              {states.empty.has(picked.uid) && <p className="mt-1 text-xs text-slate-600">{tr("Nothing is installed here now.")}</p>}
               {tickets.has(picked.uid) && (
-                <ul aria-label="Open tickets" className="mt-1 space-y-0.5 text-xs">
+                <ul aria-label={tr("Open tickets")} className="mt-1 space-y-0.5 text-xs">
                   {tickets.get(picked.uid)!.map((t) => (
-                    <li key={t.uid}><Link to={`/tickets/${t.uid}`} className="text-red-700 hover:underline">{t.key || "Ticket"}</Link>
+                    <li key={t.uid}><Link to={`/tickets/${t.uid}`} className="text-red-700 hover:underline">{t.key || tr("Ticket")}</Link>
                       <span className="text-slate-600"> {t.title}</span></li>
                   ))}
                 </ul>
               )}
-              <button type="button" onClick={() => route.set({ to: picked.uid, from: null, at: null })} className="mt-2 block text-xs text-indigo-700 underline">How do I get there?</button>
-              {picked.rack && <button type="button" onClick={() => navigate(`/racks/${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">Open the rack</button>}
-              {picked.inRack && <button type="button" onClick={() => navigate(`/racks/${picked.inRack}?unit=${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">Open it in its rack</button>}
+              <button type="button" onClick={() => route.set({ to: picked.uid, from: null, at: null })} className="mt-2 block text-xs text-indigo-700 underline">{tr("How do I get there?")}</button>
+              {picked.rack && <button type="button" onClick={() => navigate(`/racks/${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">{tr("Open the rack")}</button>}
+              {picked.inRack && <button type="button" onClick={() => navigate(`/racks/${picked.inRack}?unit=${picked.uid}`)} className="mt-2 text-xs text-indigo-700 underline">{tr("Open it in its rack")}</button>}
               {(() => {
                 const item = placeOf(picked.uid);
                 if (!item || !rights.can_modify) return null;
-                if (item.onPlan) return <p className="mt-2 text-xs text-slate-500">It is placed on the plan <b>{item.onPlan}</b>: move it there.</p>;
+                if (item.onPlan) return <p className="mt-2 text-xs text-slate-500"><Tr text="It is placed on the plan <b/>: move it there." tags={{ b: () => <b>{item.onPlan}</b> }} /></p>;
                 if (!item.may) return null;
                 if (!moving || moving.uid !== picked.uid) {
                   return <button type="button" onClick={() => { save.reset(); setMoving({ uid: picked.uid, x: item.x, y: item.y, rotation: item.rotation }); }}
-                                 className="mt-2 block rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">Move it</button>;
+                                 className="mt-2 block rounded border border-slate-300 bg-white px-2 py-1 text-xs hover:bg-slate-50">{tr("Move it")}</button>;
                 }
                 return (
-                  <div className="mt-2 space-y-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs" aria-label="Moving it">
-                    <p className="text-slate-700">Click the floor where it goes; turn it to face the right way.</p>
+                  <div className="mt-2 space-y-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs" aria-label={tr("Moving it")}>
+                    <p className="text-slate-700">{tr("Click the floor where it goes; turn it to face the right way.")}</p>
                     <div className="flex items-center gap-1">
-                      <button type="button" aria-label="Turn left 15°" onClick={() => setMoving({ ...moving, rotation: turned(moving.rotation, -15) })}
+                      <button type="button" aria-label={tr("Turn left 15°")} onClick={() => setMoving({ ...moving, rotation: turned(moving.rotation, -15) })}
                               className="rounded border border-slate-300 bg-white px-2 py-0.5">↺ 15°</button>
-                      <button type="button" aria-label="Turn right 15°" onClick={() => setMoving({ ...moving, rotation: turned(moving.rotation, 15) })}
+                      <button type="button" aria-label={tr("Turn right 15°")} onClick={() => setMoving({ ...moving, rotation: turned(moving.rotation, 15) })}
                               className="rounded border border-slate-300 bg-white px-2 py-0.5">↻ 15°</button>
-                      <button type="button" aria-label="Turn half round" onClick={() => setMoving({ ...moving, rotation: turned(moving.rotation, 180) })}
+                      <button type="button" aria-label={tr("Turn half round")} onClick={() => setMoving({ ...moving, rotation: turned(moving.rotation, 180) })}
                               className="rounded border border-slate-300 bg-white px-2 py-0.5">180°</button>
-                      <span className="ml-1 text-slate-600">facing {moving.rotation}°</span>
+                      <span className="ml-1 text-slate-600">{tr("facing {rotation}°", { rotation: moving.rotation })}</span>
                     </div>
-                    <p className="text-slate-500">At {Math.round(moving.x)}, {Math.round(moving.y)} px of the plan.</p>
+                    <p className="text-slate-500">{tr("At {Math}, {Math2} px of the plan.", { Math: Math.round(moving.x), Math2: Math.round(moving.y) })}</p>
                     {save.isError && <p className="text-rose-700">{(save.error as Error).message}</p>}
                     <div className="flex gap-2">
                       <button type="button" disabled={save.isPending} onClick={() => save.mutate(moving)}
-                              className="rounded bg-slate-900 px-2 py-1 text-white disabled:opacity-50">{save.isPending ? "Saving…" : "Save"}</button>
-                      <button type="button" onClick={() => setMoving(null)} className="text-slate-600 underline">Cancel</button>
+                              className="rounded bg-slate-900 px-2 py-1 text-white disabled:opacity-50">{save.isPending ? tr("Saving…") : tr("Save")}</button>
+                      <button type="button" onClick={() => setMoving(null)} className="text-slate-600 underline">{tr("Cancel")}</button>
                     </div>
                   </div>
                 );
@@ -886,13 +887,13 @@ export default function Plan3DPage() {
                   {mine.map((r, k) => (
                     <li key={k}>
                       <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: r.colour }} />
-                      {r.from === picked.uid ? <>{r.type} <b>{names.get(r.to)}</b></> : <><b>{names.get(r.from)}</b> {r.type} it</>}
+                      {r.from === picked.uid ? <>{builtIn(r.type)} <b>{names.get(r.to)}</b></> : <><b>{names.get(r.from)}</b>{" "}{tr("{type} it", { type: builtIn(r.type) })}</>}
                     </li>
                   ))}
                 </ul>
               )}
               {mine.length > 0 && !relationsOn && (
-                <button type="button" onClick={() => setRelationsOn(true)} className="mt-2 text-xs text-indigo-700 underline">Show them in 3D</button>
+                <button type="button" onClick={() => setRelationsOn(true)} className="mt-2 text-xs text-indigo-700 underline">{tr("Show them in 3D")}</button>
               )}
             </section>
           )}

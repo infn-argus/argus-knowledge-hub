@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 /* What a directed graph of hub records is made of, shared by the asset graph and the Knowledge graph.
 
    Columns carry direction: what points at a node is drawn to its left, what it points at to its right.
@@ -47,12 +48,12 @@ export const edgeKey = (e: GEdge) => `${e.from}|${e.to}|${e.relation}`;
 export const nodeId = (kind: string, uid: string) => `${kind}:${uid}`;
 
 export const KIND_STYLE: Record<string, { fill: string; stroke: string; label: string }> = {
-  asset: { fill: "#eef2ff", stroke: "#818cf8", label: "Objects" },
-  ticket: { fill: "#fffbeb", stroke: "#f59e0b", label: "Tickets" },
-  document: { fill: "#ecfdf5", stroke: "#10b981", label: "Documents" },
-  group: { fill: "#f0f9ff", stroke: "#0ea5e9", label: "Groups" },
-  person: { fill: "#f5f3ff", stroke: "#8b5cf6", label: "People" },
-  bundle: { fill: "#f8fafc", stroke: "#94a3b8", label: "Groups of neighbours" },
+  asset: { fill: "#eef2ff", stroke: "#818cf8", label: tr("Objects") },
+  ticket: { fill: "#fffbeb", stroke: "#f59e0b", label: tr("Tickets") },
+  document: { fill: "#ecfdf5", stroke: "#10b981", label: tr("Documents") },
+  group: { fill: "#f0f9ff", stroke: "#0ea5e9", label: tr("Groups") },
+  person: { fill: "#f5f3ff", stroke: "#8b5cf6", label: tr("People") },
+  bundle: { fill: "#f8fafc", stroke: "#94a3b8", label: tr("Groups of neighbours") },
 };
 
 /** Failure layers (services/causal_model.py), coloured for impact and root-cause paths. */
@@ -71,9 +72,9 @@ export const LAYER_STYLE: Record<string, string> = {
 };
 
 export const LOSS_LABEL: Record<string, string> = {
-  control: "loses its readout",
-  function: "stops working",
-  permit: "loses its permit",
+  control: tr("loses its readout"),
+  function: tr("stops working"),
+  permit: tr("loses its permit"),
 };
 
 /** Tops for `count` new boxes in a column: one block, as close as it fits to `nearY`. */

@@ -185,7 +185,7 @@ export function AuditTrail({ uid }: { uid: string }) {
             <span className="w-36 shrink-0 tabular-nums text-slate-400">{new Date(e.at).toLocaleString(locale())}</span>
             <span className="w-20 shrink-0 text-slate-500">{tr(ENTRY_LABEL[e.type])}</span>
             <span className="min-w-0 truncate text-slate-800">
-              {e.kind}
+              {word(e.kind ?? "")}
               {e.predicate ? ` · ${e.predicate}` : ""}
               {e.value !== undefined && e.value !== null ? ` = ${show(e.value)}` : ""}
               {e.after !== undefined && e.after !== null && e.type === "record" ? ` → ${show(e.after)}` : ""}

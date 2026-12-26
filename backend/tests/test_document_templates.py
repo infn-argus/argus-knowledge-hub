@@ -210,19 +210,20 @@ def test_meeting_minutes_from_an_email(world, model):
     assert out["template"]["ref"] == "official:meeting-minutes" and out["template"]["reason"] == "the official template"
     md = out["markdown"]
 
+    # The e-mail is in Italian: so are the headings and labels of ARGUS's own template.
     # The meeting date: "oggi", resolved against the e-mail's own Date header, and said so.
     assert out["dates"]["source_date"] == "2025-10-14" and "e-mail header" in out["dates"]["source_date_basis"]
     assert out["dates"]["event_date"] == "2025-10-14" and out["dates"]["document_date"] == "2025-10-14"
-    assert "| Date | 2025-10-14 [da verificare] |" in md
+    assert "| Data | 2025-10-14 [da verificare] |" in md
     assert any(i["kind"] == "date_resolved" for i in out["issues"])
     # Present, inferred, absent: a quote not in the source makes "present" an inference to check.
-    assert "| Participants | Marco Rossi, Laura Ferrari, Paolo Roberti |" in md
-    assert "| Chair | Marco Rossi [da verificare] |" in md
-    assert any(i["kind"] == "unsupported" and "Chair" in i["where"] for i in out["issues"])
+    assert "| Partecipanti | Marco Rossi, Laura Ferrari, Paolo Roberti |" in md
+    assert "| Presidente | Marco Rossi [da verificare] |" in md
+    assert any(i["kind"] == "unsupported" and "Presidente" in i["where"] for i in out["issues"])
     assert any(i["kind"] == "dropped" for i in out["issues"])
     # Optional sections with nothing are left out; decisions and proposals are kept apart.
-    assert "## Open questions" not in md and "## Place" not in md
-    assert "## Decisions\n- Sostituire la pompa IP-02" in md and "## Proposals\n- Aggiungere" in md
+    assert "## Domande aperte" not in md and "## Luogo" not in md
+    assert "## Decisioni\n- Sostituire la pompa IP-02" in md and "## Proposte\n- Aggiungere" in md
     assert "| Ordinare la pompa di ricambio | Paolo | 2025-10-15 (domani) [da verificare] |" in md
     # The line addressed to an assistant is text, reported; its braces cannot become a placeholder.
     assert any(i["kind"] == "addressed_to_assistant" and i["lines"] == [12] for i in out["issues"])

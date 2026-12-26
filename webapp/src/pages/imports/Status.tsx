@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { importPaths } from "./paths";
 import { importsApi } from "../../api/client";
 import { importSourceLabel } from "../../api/types";
+import { locale, tr, word } from "../../i18n";
 
 /** Every counter an importer can report, in the order they make sense to
  * read. One status page serves all four sources, so it shows what the run
@@ -12,18 +13,18 @@ import { importSourceLabel } from "../../api/types";
  * run reporting "Schemas 0, Assets 0, Relations 0" says nothing about
  * whether the pages arrived. */
 const COUNTS: [string, string][] = [
-  ["schemas", "Types"],
-  ["assets", "Objects"],
-  ["relations", "Relations"],
-  ["documents", "Documents"],
-  ["documents_updated", "Documents updated"],
-  ["documents_unchanged", "Documents unchanged (already current)"],
-  ["tickets", "Tickets"],
-  ["asset_links", "Links to objects"],
-  ["page_tree_links", "Page hierarchy links"],
-  ["attachments", "Attachments"],
-  ["comments", "Comments"],
-  ["history", "History entries"],
+  ["schemas", tr("Types")],
+  ["assets", tr("Objects")],
+  ["relations", tr("Relations")],
+  ["documents", tr("Documents")],
+  ["documents_updated", tr("Documents updated")],
+  ["documents_unchanged", tr("Documents unchanged (already current)")],
+  ["tickets", tr("Tickets")],
+  ["asset_links", tr("Links to objects")],
+  ["page_tree_links", tr("Page hierarchy links")],
+  ["attachments", tr("Attachments")],
+  ["comments", tr("Comments")],
+  ["history", tr("History entries")],
   ["labels", "QR codes"],
 ];
 
@@ -50,21 +51,21 @@ export function ImportStatus() {
   return (
     <div className="max-w-2xl">
       <Link to={importPaths.list(workspaceId!)} className="text-sm text-slate-500 hover:underline">
-        &larr; Imports
+        {tr("← Imports")}
       </Link>
 
-      {isLoading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+      {isLoading && <p className="mt-4 text-sm text-slate-500">{tr("Loading…")}</p>}
 
       {data && (
         <div className="mt-3">
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-semibold text-slate-900">
-              {importSourceLabel(data.source)} import
+              {tr("{source} import", { source: importSourceLabel(data.source) })}
             </h1>
             <span
               className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[data.status] ?? ""}`}
             >
-              {data.status}
+              {word(data.status ?? "")}
             </span>
           </div>
 
@@ -73,10 +74,10 @@ export function ImportStatus() {
               {/* A fact about this run, not about whichever workspace is
                   selected now: an import writes into one workspace and
                   afterwards nothing else on the page says which. */}
-              <dt className="text-slate-500">Wrote into workspace</dt>
+              <dt className="text-slate-500">{tr("Wrote into workspace")}</dt>
               <dd className="font-medium text-slate-900">{data.workspace_id}</dd>
 
-              <dt className="text-slate-500">Progress</dt>
+              <dt className="text-slate-500">{tr("Progress")}</dt>
               <dd className="text-slate-900">{data.progress ?? "—"}</dd>
 
               {/* Only the counters this run reported — "did it actually
@@ -92,26 +93,26 @@ export function ImportStatus() {
               )}
               {Object.keys(data.counts).length === 0 && data.status !== "failed" && (
                 <>
-                  <dt className="text-slate-500">Counts</dt>
-                  <dd className="text-slate-400">not reported yet</dd>
+                  <dt className="text-slate-500">{tr("Counts")}</dt>
+                  <dd className="text-slate-400">{tr("not reported yet")}</dd>
                 </>
               )}
 
               {data.counts.errors !== undefined && (
                 <>
-                  <dt className="text-slate-500">Errors</dt>
+                  <dt className="text-slate-500">{tr("Errors")}</dt>
                   <dd className="text-slate-900">{data.counts.errors}</dd>
                 </>
               )}
 
-              <dt className="text-slate-500">Started</dt>
+              <dt className="text-slate-500">{tr("Started")}</dt>
               <dd className="text-slate-900">
-                {data.started_at ? new Date(data.started_at).toLocaleString() : "—"}
+                {data.started_at ? new Date(data.started_at).toLocaleString(locale()) : "—"}
               </dd>
 
-              <dt className="text-slate-500">Completed</dt>
+              <dt className="text-slate-500">{tr("Completed")}</dt>
               <dd className="text-slate-900">
-                {data.completed_at ? new Date(data.completed_at).toLocaleString() : "—"}
+                {data.completed_at ? new Date(data.completed_at).toLocaleString(locale()) : "—"}
               </dd>
             </dl>
 
@@ -127,12 +128,12 @@ export function ImportStatus() {
           {data.status === "succeeded" && (
             <p className="mt-4 text-sm text-slate-500">
               {data.source === "dokuwiki"
-                ? "The wiki's pages are now under Documentation, published, with their pictures; a page under another is its child."
+                ? tr("The wiki's pages are now under Documentation, published, with their pictures; a page under another is its child.")
                 : data.source === "confluence" || data.source === "git"
-                ? "Imported pages are now under Documentation, typed from their labels."
+                ? tr("Imported pages are now under Documentation, typed from their labels.")
                 : data.source === "jira-issues"
-                  ? "Imported tickets are now under Tickets, on the list and the board."
-                  : "Imported types now appear in the Object types tree."}
+                  ? tr("Imported tickets are now under Tickets, on the list and the board.")
+                  : tr("Imported types now appear in the Object types tree.")}
             </p>
           )}
         </div>

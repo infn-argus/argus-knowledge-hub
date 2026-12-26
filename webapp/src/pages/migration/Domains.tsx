@@ -9,20 +9,21 @@ import type { DomainDetail, DomainView, ReconciliationDifference } from "../../a
 import { errorText } from "../../components/hub/LedgerPanels";
 import { Card, Empty } from "../../components/hub/ui";
 import { LedgerOnlyCard, LegacyMigrationCard, RegistryCard, SerialLinesCard } from "./LegacyMigration";
+import { Tr, locale, tr } from "../../i18n";
 
 const STAGES = ["T0", "T1", "T2", "T3", "T4", "T5"] as const;
 const STAGE_HELP: Record<string, string> = {
-  T0: "Prepare: stewards, mappings and readiness items.",
-  T1: "Import and reconcile: ARGUS holds a read-only mirror; stewards work the queues.",
-  T2: "Shadow validation: incremental imports and a reconciliation report per run.",
-  T3: "Cutover: the source is read-only, the streams are frozen at the watermark W.",
-  T4: "Archive: the source stays readable; exports verified; redirects active.",
-  T5: "Retire Jira: every domain past T4.",
+  T0: tr("Prepare: stewards, mappings and readiness items."),
+  T1: tr("Import and reconcile: ARGUS holds a read-only mirror; stewards work the queues."),
+  T2: tr("Shadow validation: incremental imports and a reconciliation report per run."),
+  T3: tr("Cutover: the source is read-only, the streams are frozen at the watermark W."),
+  T4: tr("Archive: the source stays readable; exports verified; redirects active."),
+  T5: tr("Retire Jira: every domain past T4."),
 };
 const ATTESTATIONS: Record<string, string> = {
-  jira_write_refused: "A write attempt against the Jira or Insight scope fails",
-  smoke_tests: "Create, edit, search, link and a ticket workflow pass in ARGUS",
-  export_verified: "The immutable export is taken and its checksums verified",
+  jira_write_refused: tr("A write attempt against the Jira or Insight scope fails"),
+  smoke_tests: tr("Create, edit, search, link and a ticket workflow pass in ARGUS"),
+  export_verified: tr("The immutable export is taken and its checksums verified"),
 };
 
 export function MigrationPage() {
@@ -32,20 +33,16 @@ export function MigrationPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Migration from Jira</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Migration from Jira")}</h1>
         <p className="mt-0.5 max-w-3xl text-sm text-slate-500">
-          For teams leaving Jira and Insight for ARGUS. A <i>domain</i> is a part of what Jira holds (a project, an
-          object schema) that moves as one: it is imported, compared with Jira while both run, frozen in Jira, and
-          finally signed over, after which ARGUS is where it is kept and changed. Until a domain's exit is signed,
-          Jira stays authoritative and ARGUS holds it read-only; after it, there is no way back to Jira. A workspace
-          that never used Jira has nothing to do here.
+          <Tr text="For teams leaving Jira and Insight for ARGUS. A <i>domain</i> is a part of what Jira holds (a project, an object schema) that moves as one: it is imported, compared with Jira while both run, frozen in Jira, and finally signed over, after which ARGUS is where it is kept and changed. Until a domain's exit is signed, Jira stays authoritative and ARGUS holds it read-only; after it, there is no way back to Jira. A workspace that never used Jira has nothing to do here." tags={{ i: (c) => <i>{c}</i> }} />
         </p>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[18rem_1fr]">
         <div className="space-y-3">
-          <Card title="Domains">
+          <Card title={tr("Domains")}>
             {domains.data && domains.data.length === 0 ? (
-              <Empty>No domain yet.</Empty>
+              <Empty>{tr("No domain yet.")}</Empty>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {(domains.data ?? []).map((d: DomainView) => (
@@ -66,7 +63,7 @@ export function MigrationPage() {
           </Card>
           <NewDomainForm onCreated={setSelected} />
         </div>
-        {current ? <DomainPanel id={current} /> : <Empty>Create a domain to start.</Empty>}
+        {current ? <DomainPanel id={current} /> : <Empty>{tr("Create a domain to start.")}</Empty>}
       </div>
       <LegacyMigrationCard />
       <LedgerOnlyCard />
@@ -99,18 +96,18 @@ function RetirementCard() {
   const retentionOpen = observed.some((c) => c.id === "retention" && !c.ok);
   return (
     <Card
-      title="Jira retirement (§19 item 14)"
+      title={tr("Jira retirement (§19 item 14)")}
       action={
         s.retired ? (
-          <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">retired</span>
+          <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">{tr("retired")}</span>
         ) : (
-          <span className="text-xs text-slate-400">{openCount} open</span>
+          <span className="text-xs text-slate-400">{tr("{openCount} open", { openCount })}</span>
         )
       }
     >
       {s.retired ? (
         <p className="py-1 text-sm text-slate-700">
-          Jira was retired on {new Date(s.retired_at!).toLocaleString()} by {s.signed_by}. Its links resolve through the lookup.
+          {tr("Jira was retired on {value} by {signed_by}. Its links resolve through the lookup.", { value: new Date(s.retired_at!).toLocaleString(locale()), signed_by: s.signed_by })}
         </p>
       ) : (
         <>
@@ -133,24 +130,24 @@ function RetirementCard() {
           </ul>
           {retentionOpen && (
             <div className="mt-2 flex flex-wrap items-center gap-2 rounded border border-slate-200 bg-slate-50 p-2 text-xs">
-              <span className="font-medium text-slate-700">Retention decision (U1)</span>
+              <span className="font-medium text-slate-700">{tr("Retention decision (U1)")}</span>
               <input value={retention.reference} onChange={(e) => setRetention({ ...retention, reference: e.target.value })}
-                     placeholder="Records policy or legal basis" className="flex-1 rounded border border-slate-300 px-2 py-1" />
+                     placeholder={tr("Records policy or legal basis")} className="flex-1 rounded border border-slate-300 px-2 py-1" />
               <label className="flex items-center gap-1 text-slate-600">
-                Jira archive kept until
+                {tr("Jira archive kept until")}
                 <input type="date" value={retention.jira_archive_until}
                        onChange={(e) => setRetention({ ...retention, jira_archive_until: e.target.value })}
                        className="rounded border border-slate-300 px-2 py-1" />
               </label>
               <button disabled={!retention.reference || !retention.jira_archive_until} onClick={() => record.mutate()}
                       className="rounded border border-slate-300 bg-white px-2 py-1 disabled:opacity-40">
-                Record
+                {tr("Record")}
               </button>
             </div>
           )}
           <button disabled={openCount > 0 || sign.isPending} onClick={() => sign.mutate()}
                   className="mt-3 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40">
-            Sign the retirement of Jira
+            {tr("Sign the retirement of Jira")}
           </button>
           {(record.isError || sign.isError) && <p className="mt-2 text-sm text-red-600">{errorText(record.error ?? sign.error)}</p>}
         </>
@@ -171,14 +168,14 @@ function AuditIntegrity() {
   });
   return (
     <Card
-      title="Audit log integrity"
+      title={tr("Audit log integrity")}
       action={
         <span className="flex gap-2">
           <button onClick={() => seal.mutate()} className="rounded border border-slate-300 px-2 py-1 text-xs">
-            Seal yesterday
+            {tr("Seal yesterday")}
           </button>
           <button onClick={() => verify.mutate()} className="rounded bg-slate-900 px-2 py-1 text-xs text-white">
-            Verify the chain
+            {tr("Verify the chain")}
           </button>
         </span>
       }
@@ -186,13 +183,13 @@ function AuditIntegrity() {
       {verify.data && (
         <p className={`py-1 text-sm ${verify.data.ok ? "text-emerald-700" : "text-red-700"}`}>
           {verify.data.ok
-            ? `Intact: ${verify.data.days} sealed day(s), head ${verify.data.head?.slice(0, 16) ?? "—"}…`
-            : `Broken at ${verify.data.day}: ${verify.data.reason}`}
+            ? tr("Intact: {days} sealed day(s), head {head}…", { days: verify.data.days, head: verify.data.head?.slice(0, 16) ?? "—" })
+            : tr("Broken at {day}: {reason}", { day: verify.data.day, reason: verify.data.reason })}
         </p>
       )}
       {(seal.error || verify.error) && <p className="text-sm text-red-600">{errorText(seal.error ?? verify.error)}</p>}
       {(digests.data ?? []).length === 0 ? (
-        <Empty>No day sealed yet. Run `python -m app.ledger audit-digest` daily and keep its output outside ARGUS.</Empty>
+        <Empty>{tr("No day sealed yet. Run `python -m app.ledger audit-digest` daily and keep its output outside ARGUS.")}</Empty>
       ) : (
         <ul className="divide-y divide-slate-50 font-mono text-xs">
           {digests.data!.slice(0, 7).map((d) => (
@@ -200,7 +197,7 @@ function AuditIntegrity() {
               <span>{d.day}</span>
               <span className="truncate text-slate-500">{d.digest}</span>
               <span className="shrink-0 text-slate-400">
-                {Object.values(d.counts).reduce((a, b) => a + b, 0)} events
+                {tr("{value} events", { value: Object.values(d.counts).reduce((a, b) => a + b, 0) })}
               </span>
             </li>
           ))}
@@ -218,7 +215,7 @@ function StageBadge({ d }: { d: DomainView }) {
       : "bg-slate-100 text-slate-600 ring-slate-200";
   return (
     <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${tone}`}>
-      {d.authoritative ? `${d.stage} · in ARGUS` : d.stage}
+      {d.authoritative ? tr("{stage} · in ARGUS", { stage: d.stage }) : d.stage}
     </span>
   );
 }
@@ -244,31 +241,31 @@ function NewDomainForm({ onCreated }: { onCreated: (id: string) => void }) {
   if (!open)
     return (
       <button onClick={() => setOpen(true)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium">
-        New domain…
+        {tr("New domain…")}
       </button>
     );
   const sources = (available.data ?? []).filter((s) => !["person", "resolver", "system"].includes(s.kind));
   return (
-    <Card title="New domain">
+    <Card title={tr("New domain")}>
       <div className="space-y-2 py-1 text-xs text-slate-600">
         <label className="block">
-          Id
+          {tr("Id")}
           <input value={id} onChange={(e) => setId(e.target.value)} className="mt-1 block w-full rounded border border-slate-300 px-2 py-1 text-sm" />
         </label>
         <label className="block">
-          Name
+          {tr("Name")}
           <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 block w-full rounded border border-slate-300 px-2 py-1 text-sm" />
         </label>
         <label className="block">
-          Scope
+          {tr("Scope")}
           <select value={resource} onChange={(e) => setResource(e.target.value)} className="mt-1 block w-full rounded border border-slate-300 px-2 py-1 text-sm">
-            <option value="objects">Equipment and positions</option>
-            <option value="tickets">Tickets</option>
-            <option value="documents">Documents</option>
+            <option value="objects">{tr("Equipment and positions")}</option>
+            <option value="tickets">{tr("Tickets")}</option>
+            <option value="documents">{tr("Documents")}</option>
           </select>
         </label>
         <fieldset>
-          <legend>Source streams</legend>
+          <legend>{tr("Source streams")}</legend>
           {sources.map((s) => (
             <label key={s.id} className="flex items-center gap-2 font-mono text-[11px]">
               <input
@@ -281,7 +278,7 @@ function NewDomainForm({ onCreated }: { onCreated: (id: string) => void }) {
           ))}
         </fieldset>
         <label className="block">
-          Archive URL (use {"{key}"} for the identifier)
+          {tr("Archive URL (use {key} for the identifier)")}
           <input value={archive} onChange={(e) => setArchive(e.target.value)} className="mt-1 block w-full rounded border border-slate-300 px-2 py-1 text-sm" />
         </label>
         {create.isError && <p className="text-red-600">{errorText(create.error)}</p>}
@@ -290,7 +287,7 @@ function NewDomainForm({ onCreated }: { onCreated: (id: string) => void }) {
           onClick={() => create.mutate()}
           className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
         >
-          Create
+          {tr("Create")}
         </button>
       </div>
     </Card>
@@ -307,7 +304,7 @@ function DomainPanel({ id }: { id: string }) {
   const [attested, setAttested] = useState<Record<string, boolean>>({});
   const stage = useMutation({ mutationFn: (s: string) => domainsApi.stage(id, s), onSuccess: refresh });
   const exit = useMutation({ mutationFn: () => domainsApi.exit(id, attested), onSuccess: refresh });
-  if (!detail.data) return <Empty>Loading…</Empty>;
+  if (!detail.data) return <Empty>{tr("Loading…")}</Empty>;
   const d: DomainDetail = detail.data;
   const index = STAGES.indexOf(d.stage);
   const next = STAGES[index + 1];
@@ -337,23 +334,23 @@ function DomainPanel({ id }: { id: string }) {
         <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-600">
           {d.streams.map((s) => (
             <span key={s.id} className="rounded border border-slate-200 px-2 py-0.5 font-mono">
-              {s.id} {s.frozen_at ? "· frozen" : ""}
+              {s.id} {s.frozen_at ? "· " + tr("frozen") : ""}
             </span>
           ))}
           {d.watermark && <span className="font-mono">W = {JSON.stringify(d.watermark)}</span>}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {next === "T5" && (
-            <span className="text-xs text-slate-500">T5 is reached by signing the Jira retirement below, for every domain at once.</span>
+            <span className="text-xs text-slate-500">{tr("T5 is reached by signing the Jira retirement below, for every domain at once.")}</span>
           )}
           {next && next !== "T3" && next !== "T5" && (d.stage !== "T3" || d.authoritative) && (
             <button onClick={() => stage.mutate(next)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium">
-              Move to {next} {d.stages[next]}
+              {tr("Move to {next} {value}", { next, value: d.stages[next] })}
             </button>
           )}
           {d.stage === "T3" && !d.authoritative && (
             <button onClick={() => stage.mutate("T2")} className="rounded-md border border-red-200 px-3 py-1.5 text-xs text-red-700">
-              Abort the cutover (back to T2)
+              {tr("Abort the cutover (back to T2)")}
             </button>
           )}
         </div>
@@ -364,7 +361,7 @@ function DomainPanel({ id }: { id: string }) {
       {d.stage !== "T0" && <ReconcileCard d={d} onDone={refresh} />}
 
       {d.stage === "T3" && (
-        <Card title="Exit criteria">
+        <Card title={tr("Exit criteria")}>
           <ul className="space-y-1.5 py-1">
             {d.exit_criteria.map((c) => (
               <li key={c.id} className="flex items-start gap-2 text-sm">
@@ -381,7 +378,7 @@ function DomainPanel({ id }: { id: string }) {
                 )}
                 <span className={c.ok || attested[c.id] || d.authoritative ? "text-slate-800" : "text-slate-600"}>
                   {c.text}
-                  {c.attested && <span className="ml-1 text-[11px] text-slate-400">(attested by the signer)</span>}
+                  {c.attested && <span className="ml-1 text-[11px] text-slate-400">{tr("(attested by the signer)")}</span>}
                 </span>
               </li>
             ))}
@@ -392,11 +389,11 @@ function DomainPanel({ id }: { id: string }) {
               onClick={() => exit.mutate()}
               className="mt-2 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
             >
-              Sign the exit — ARGUS becomes the system of record
+              {tr("Sign the exit — ARGUS becomes the system of record")}
             </button>
           ) : (
             <p className="mt-2 text-sm text-emerald-700">
-              Signed {new Date(d.exited_at!).toLocaleString()}. Editing is open in ARGUS for this domain.
+              {tr("Signed {value}. Editing is open in ARGUS for this domain.", { value: new Date(d.exited_at!).toLocaleString(locale()) })}
             </p>
           )}
         </Card>
@@ -446,7 +443,7 @@ function FreezeForm({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
   const criteria = d.entry_criteria ?? [];
   const open = criteria.filter((c) => !(c.attested ? attested[c.id] : c.met || (c.waivable && waivers[c.id]?.trim()))).length;
   return (
-    <Card title="Entry criteria and freeze (§17.4, T3)" action={<span className="text-xs text-slate-400">{open} open</span>}>
+    <Card title={tr("Entry criteria and freeze (§17.4, T3)")} action={<span className="text-xs text-slate-400">{tr("{open} open", { open })}</span>}>
       <ul className="space-y-1.5 py-1 text-sm">
         {criteria.map((c) => (
           <li key={c.id} className="flex flex-wrap items-start gap-2">
@@ -461,18 +458,18 @@ function FreezeForm({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
               {c.text}
               {c.id === "t2" && c.detail && (
                 <span className="block text-xs text-slate-500">
-                  {String(c.detail.days)} day(s) in T2 · {String(c.detail.clean_runs)} consecutive clean run(s)
-                  {c.detail.over_limit ? " · past 8 weeks: the governance group decides" : ""}
+                  {tr("{days} day(s) in T2", { days: String(c.detail.days) })}{" · "}{tr("{clean_runs} consecutive clean run(s)", { clean_runs: String(c.detail.clean_runs) })}
+                  {c.detail.over_limit ? " · " + tr("past 8 weeks: the governance group decides") : ""}
                 </span>
               )}
               {c.id === "queues_ageing" && c.detail && Number(c.detail.overdue) > 0 && (
-                <span className="block text-xs text-slate-500">{String(c.detail.overdue)} item(s) past their target</span>
+                <span className="block text-xs text-slate-500">{tr("{overdue} item(s) past their target", { overdue: String(c.detail.overdue) })}</span>
               )}
               {c.id === "stewards" && (
                 <span className="mt-1 flex flex-wrap gap-1 text-xs">
-                  <input value={stewards.steward} onChange={(e) => setStewards({ ...stewards, steward: e.target.value })} placeholder="Steward" className="rounded border border-slate-300 px-2 py-0.5" />
-                  <input value={stewards.backup} onChange={(e) => setStewards({ ...stewards, backup: e.target.value })} placeholder="Backup" className="rounded border border-slate-300 px-2 py-0.5" />
-                  <button onClick={() => saveStewards.mutate()} className="rounded border border-slate-300 px-2 py-0.5">Save</button>
+                  <input value={stewards.steward} onChange={(e) => setStewards({ ...stewards, steward: e.target.value })} placeholder={tr("Steward")} className="rounded border border-slate-300 px-2 py-0.5" />
+                  <input value={stewards.backup} onChange={(e) => setStewards({ ...stewards, backup: e.target.value })} placeholder={tr("Backup")} className="rounded border border-slate-300 px-2 py-0.5" />
+                  <button onClick={() => saveStewards.mutate()} className="rounded border border-slate-300 px-2 py-0.5">{tr("Save")}</button>
                 </span>
               )}
             </span>
@@ -481,7 +478,7 @@ function FreezeForm({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
               <input
                 value={waivers[c.id] ?? ""}
                 onChange={(e) => setWaivers({ ...waivers, [c.id]: e.target.value })}
-                placeholder="Waiver: the governance group's reason"
+                placeholder={tr("Waiver: the governance group's reason")}
                 className="basis-full rounded border border-slate-200 px-2 py-0.5 text-xs"
               />
             )}
@@ -489,12 +486,11 @@ function FreezeForm({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
         ))}
       </ul>
       <p className="mt-2 text-xs text-slate-500">
-        Take the freeze only after the source scope is read-only. W and the export manifest's hash are recorded on each
-        stream's final revision; the streams then refuse every later revision. Waivers are written into the freeze decision.
+        {tr("Take the freeze only after the source scope is read-only. W and the export manifest's hash are recorded on each stream's final revision; the streams then refuse every later revision. Waivers are written into the freeze decision.")}
       </p>
       <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
-        <JsonArea label="Watermark W" value={watermark} onChange={setWatermark} rows={3} />
-        <JsonArea label="Export manifest" value={manifest} onChange={setManifest} rows={3} />
+        <JsonArea label={tr("Watermark W")} value={watermark} onChange={setWatermark} rows={3} />
+        <JsonArea label={tr("Export manifest")} value={manifest} onChange={setManifest} rows={3} />
       </div>
       {(freeze.isError || saveStewards.isError) && (
         <p className="mt-2 text-sm text-red-600">{errorText(freeze.error ?? saveStewards.error)}</p>
@@ -504,7 +500,7 @@ function FreezeForm({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
         onClick={() => freeze.mutate()}
         className="mt-2 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
       >
-        Freeze the streams
+        {tr("Freeze the streams")}
       </button>
     </Card>
   );
@@ -521,11 +517,11 @@ function ReconcileCard({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
   const report = d.report;
   return (
     <Card
-      title="Reconciliation report"
+      title={tr("Reconciliation report")}
       action={
         report ? (
           <span className={`text-xs font-medium ${report.passed ? "text-emerald-700" : "text-red-700"}`}>
-            {report.passed ? "passed" : `${report.unexplained} unexplained difference(s)`}
+            {report.passed ? tr("passed") : tr("{unexplained} unexplained difference(s)", { unexplained: report.unexplained })}
           </span>
         ) : undefined
       }
@@ -535,9 +531,9 @@ function ReconcileCard({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
           <table className="mt-1 w-full text-sm">
             <thead>
               <tr className="text-left text-[11px] uppercase tracking-wide text-slate-400">
-                <th className="py-1 font-medium">Record type</th>
-                <th className="py-1 font-medium">Source</th>
-                <th className="py-1 font-medium">ARGUS</th>
+                <th className="py-1 font-medium">{tr("Record type")}</th>
+                <th className="py-1 font-medium">{tr("Source")}</th>
+                <th className="py-1 font-medium">{tr("ARGUS")}</th>
               </tr>
             </thead>
             <tbody>
@@ -557,16 +553,16 @@ function ReconcileCard({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
                   <p>
                     <span className="mr-2 rounded bg-slate-100 px-1.5 text-[11px]">{x.section}</span>
                     <span className="font-mono text-xs">{x.item}</span> — {x.message}
-                    {x.sha256 && <span className="ml-1 font-mono text-[11px] text-slate-500">sha256 {x.sha256.slice(0, 16)}…</span>}
+                    {x.sha256 && <span className="ml-1 font-mono text-[11px] text-slate-500">{tr("sha256 {sha256}…", { sha256: x.sha256.slice(0, 16) })}</span>}
                   </p>
                   {x.explained_by ? (
-                    <p className="text-xs text-emerald-700">explained by decision {x.explained_by.slice(0, 8)}</p>
+                    <p className="text-xs text-emerald-700">{tr("explained by decision {explained_by}", { explained_by: x.explained_by.slice(0, 8) })}</p>
                   ) : (
                     <div className="mt-1 flex gap-2">
                       <input
                         value={reason[x.id] ?? ""}
                         onChange={(e) => setReason({ ...reason, [x.id]: e.target.value })}
-                        placeholder="Why this difference is intended…"
+                        placeholder={tr("Why this difference is intended…")}
                         className="flex-1 rounded border border-slate-300 px-2 py-1 text-xs"
                       />
                       <button
@@ -574,7 +570,7 @@ function ReconcileCard({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
                         onClick={() => explain.mutate(x)}
                         className="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-50"
                       >
-                        Explain
+                        {tr("Explain")}
                       </button>
                     </div>
                   )}
@@ -583,21 +579,21 @@ function ReconcileCard({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
             </ul>
           )}
           <p className="mt-2 text-[11px] text-slate-400">
-            Manifest {report.manifest_hash.slice(0, 16)}… · {new Date(report.at).toLocaleString()} · stored immutably
+            {tr("Manifest {manifest_hash}…", { manifest_hash: report.manifest_hash.slice(0, 16) })}{" · "}{new Date(report.at).toLocaleString(locale())}{" · "}{tr("stored immutably")}
           </p>
         </>
       ) : (
-        <Empty>No report yet.</Empty>
+        <Empty>{tr("No report yet.")}</Empty>
       )}
       <div className="mt-3 border-t border-slate-100 pt-3">
-        <JsonArea label="Export manifest to compare" value={manifest} onChange={setManifest} rows={4} />
+        <JsonArea label={tr("Export manifest to compare")} value={manifest} onChange={setManifest} rows={4} />
         {run.isError && <p className="mt-1 text-sm text-red-600">{errorText(run.error)}</p>}
         <button
           disabled={parse(manifest) === undefined || run.isPending}
           onClick={() => run.mutate()}
           className="mt-2 rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium disabled:opacity-50"
         >
-          Run the reconciliation
+          {tr("Run the reconciliation")}
         </button>
       </div>
     </Card>
@@ -623,22 +619,21 @@ function PilotReversion({ d, onDone }: { d: DomainDetail; onDone: () => void }) 
   const revert = useMutation({ mutationFn: () => domainsApi.revert(d.id, reason), onSuccess: onDone });
   return (
     <div className="mt-3 rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-      <p className="font-medium">Pilot reversion window (30 days after the exit)</p>
+      <p className="font-medium">{tr("Pilot reversion window (30 days after the exit)")}</p>
       <p className="mt-0.5">
-        ARGUS never writes to Jira. If the pilot is abandoned, export the change report, have the Jira administrators
-        apply it, then return the domain to T1.
+        {tr("ARGUS never writes to Jira. If the pilot is abandoned, export the change report, have the Jira administrators apply it, then return the domain to T1.")}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button onClick={() => exportIt.mutate()} className="rounded border border-amber-300 bg-white px-2 py-1">
-          Export the change report
+          {tr("Export the change report")}
         </button>
-        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why the pilot is abandoned" className="min-w-[14rem] flex-1 rounded border border-amber-300 px-2 py-1" />
+        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("Why the pilot is abandoned")} className="min-w-[14rem] flex-1 rounded border border-amber-300 px-2 py-1" />
         <button
           disabled={!exported || !reason}
           onClick={() => revert.mutate()}
           className="rounded bg-amber-700 px-2 py-1 text-white disabled:opacity-50"
         >
-          Return the domain to T1
+          {tr("Return the domain to T1")}
         </button>
       </div>
       {(exportIt.error || revert.error) && <p className="mt-1 text-red-700">{errorText(exportIt.error ?? revert.error)}</p>}

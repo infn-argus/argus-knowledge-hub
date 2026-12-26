@@ -10,7 +10,12 @@ from fastapi.testclient import TestClient
 
 import app
 from app import help as guide
-from app.i18n import _language, built_in, tr
+from app.ledger.queues import QUEUES
+from app.services.quotas import BY_KEY
+from app.services.service_portal import REQUESTER_STATUS
+from app.services.plan_layers import LAYERS
+from app.i18n import _language, built_in, notifications, tr
+from app.services.notify import EDIT_FIELDS, EMAIL_CATEGORIES
 
 APP = Path(app.__file__).parent
 ITALIAN = json.loads((APP / "i18n" / "it.json").read_text(encoding="utf-8"))
@@ -36,7 +41,9 @@ def _marked() -> set[str]:
             if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "tr" and node.args \
                     and isinstance(node.args[0], ast.Constant):
                 out.add(node.args[0].value)
-    return out
+    return out | notifications.TEXTS | {label for _, label, _ in LAYERS} | {q[0] for q in QUEUES.values()} \
+        | {x for q in BY_KEY.values() for x in (q.label, q.what)} \
+        | set(REQUESTER_STATUS.values()) | {label for label, _ in EMAIL_CATEGORIES.values()}
 
 
 def test_every_marked_text_is_in_italian_and_none_is_left_over():
@@ -61,6 +68,25 @@ def test_a_text_and_a_type_name_follow_the_language():
     assert tr("The key {key} is already taken.", key="B12") == "The key B12 is already taken."
 
 
+def test_a_notification_is_read_in_the_language_of_who_reads_it():
+    leak = "Vacuum: gauge VG-01 reads high"
+    said = {("assigned", f"Assigned to you: {leak}"): f"Assegnata a te: {leak}",
+            ("transitioned", f"{leak}: new → in_progress"): f"{leak}: nuova → in corso",
+            ("transitioned", f"The requester reopened {leak}"): f"Chi ha fatto la richiesta ha riaperto {leak}",
+            ("updated", f"{leak}: title, due date changed"): f"{leak}: modifiche a titolo, scadenza",
+            ("document_changed", "PROC-0001 Pump: how to: revision 2 sent for review"): "PROC-0001 Pump: how to: revisione 2 inviata in revisione",
+            ("document_changed", "PROC-0001 Pump: something new"): "PROC-0001 Pump: something new",
+            ("a_new_kind", "Something else"): "Something else"}
+    for (kind, title), italian in said.items():
+        assert notifications.said(title, kind) == title
+        token = _language.set("it")
+        try:
+            assert notifications.said(title, kind) == italian
+        finally:
+            _language.reset(token)
+    assert set(EDIT_FIELDS.values()) == set(notifications.FIELDS)
+
+
 def test_the_guide_is_in_the_language_asked_for_with_english_for_what_is_not_translated(client):
     english = client.get("/v1/help/getting-started").json()
     italian = client.get("/v1/help/getting-started", headers={"X-ARGUS-Language": "it"}).json()
@@ -71,3 +97,29 @@ def test_the_guide_is_in_the_language_asked_for_with_english_for_what_is_not_tra
     assert [t["slug"] for t in client.get("/v1/help").json()] == \
         [t["slug"] for t in client.get("/v1/help", headers={"X-ARGUS-Language": "it"}).json()]
     assert client.get("/v1/help/getting-started", headers={"X-ARGUS-Language": "xx"}).json()["language"] == "en"
+
+
+def test_every_package_and_what_it_defines_is_described_in_italian():
+    import yaml
+    names = json.loads((APP / "i18n" / "names.it.json").read_text(encoding="utf-8"))
+    said: set[str] = set()
+
+    def walk(x):
+        if isinstance(x, dict):
+            if isinstance(x.get("description"), str):
+                said.add(" ".join(x["description"].split()))
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    files = sorted((APP.parent / "packages").glob("*/*.yaml"))
+    assert files
+    for f in files:
+        walk(yaml.safe_load(f.read_text(encoding="utf-8")))
+    assert sorted(d for d in said if d and d not in names) == []
+    token = _language.set("it")
+    try:
+        assert built_in("A bending\n  magnet.") == "Un magnete che curva il fascio."
+    finally:
+        _language.reset(token)

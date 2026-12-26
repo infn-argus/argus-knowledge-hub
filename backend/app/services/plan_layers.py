@@ -28,6 +28,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.db import keeping
+from app.i18n import tr
 from app.models.asset import Asset, Relation
 from app.models.indoor import FloorPlan, IndoorPlacement, PlaceLevel
 from app.models.issue import Issue
@@ -356,7 +357,7 @@ def layers(db: Session, plan: FloorPlan, may: Callable[[Asset], bool], *, may_re
     return {**indoor.plan_out(db, plan),
             # A drawing ARGUS made knows its building's walls: routes are drawn inside them, not over the title.
             "building": model["building"] if model else None,
-            "layers": [{"id": k, "label": label, "on": on, "count": count[k]} for k, label, on in LAYERS],
+            "layers": [{"id": k, "label": tr(label), "on": on, "count": count[k]} for k, label, on in LAYERS],
             "metres_per_px": (scale := plan_scale(plan, items))[0], "scale_known": scale[1] == "map",
             "scale_from": scale[1],
             "items": items, "outlines": outlines, "routes": routes, "tickets": tickets, "activities": activities,

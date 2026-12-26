@@ -5,6 +5,7 @@ import { ApiError, aiApi } from "../api/client";
 import { useCurrentWorkspaceId } from "../api/useCurrentWorkspaceId";
 import type { MentionedObject, ReviewFinding } from "../api/types";
 import { AiWorking } from "./AiOrb";
+import { tr, word } from "../i18n";
 
 const SEVERITY: Record<string, string> = {
   high: "border-red-200 bg-red-50 text-red-800",
@@ -16,7 +17,7 @@ function Mentions({ objects, onLink }: { objects: MentionedObject[]; onLink?: (u
   if (objects.length === 0) return null;
   return (
     <div className="mt-2 text-xs text-slate-600">
-      <p className="font-medium text-slate-700">Objects this text names:</p>
+      <p className="font-medium text-slate-700">{tr("Objects this text names:")}</p>
       <ul className="mt-1 space-y-0.5">
         {objects.map((o) => (
           <li key={o.uid} className="flex items-center gap-2">
@@ -25,7 +26,7 @@ function Mentions({ objects, onLink }: { objects: MentionedObject[]; onLink?: (u
             </Link>
             {o.key && <span className="text-slate-400">{o.key}</span>}
             <span className="text-[10px] uppercase tracking-wide text-slate-400">
-              matched on {o.matched_on}
+              {tr("matched on {matched_on}", { matched_on: o.matched_on })}
             </span>
             {onLink && (
               <button
@@ -33,7 +34,7 @@ function Mentions({ objects, onLink }: { objects: MentionedObject[]; onLink?: (u
                 onClick={() => onLink(o.uid)}
                 className="text-slate-500 hover:text-slate-900 hover:underline"
               >
-                Link
+                {tr("Link")}
               </button>
             )}
           </li>
@@ -106,10 +107,10 @@ export function DocumentAssistant({
     if (!ai?.configured) return null;
     return (
       <p className="mt-2 text-xs text-slate-500">
-        AI is configured but unavailable: {ai.reason}{" "}
+        {tr("AI is configured but unavailable: {reason}", { reason: ai.reason })}{" "}
         {workspaceId && (
           <Link to={`/workspaces/${workspaceId}/ai`} className="text-indigo-600 hover:underline">
-            Check the endpoint
+            {tr("Check the endpoint")}
           </Link>
         )}
       </p>
@@ -125,14 +126,14 @@ export function DocumentAssistant({
           type="button"
           onClick={() => draft.mutate()}
           disabled={!title.trim() || draft.isPending}
-          title={title.trim() ? undefined : "Give the document a title first"}
+          title={title.trim() ? undefined : tr("Give the document a title first")}
           className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs hover:bg-slate-50 disabled:opacity-50"
         >
           {draft.isPending
-            ? "Writing…"
+            ? tr("Writing…")
             : body.trim()
-              ? "Redraft from these notes"
-              : "Draft with AI"}
+              ? tr("Redraft from these notes")
+              : tr("Draft with AI")}
         </button>
         )}
         <button
@@ -141,15 +142,15 @@ export function DocumentAssistant({
           disabled={!body.trim() || review.isPending}
           className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs hover:bg-slate-50 disabled:opacity-50"
         >
-          {review.isPending ? "Reading…" : "Review"}
+          {review.isPending ? tr("Reading…") : tr("Review")}
         </button>
         <span className="text-[11px] text-slate-500">
           {onDraft
-            ? "A draft replaces what is in the editor; nothing is saved until you save it."
-            : "A published revision is read-only — a review changes nothing."}
+            ? tr("A draft replaces what is in the editor; nothing is saved until you save it.")
+            : tr("A published revision is read-only — a review changes nothing.")}
         </span>
       </div>
-      <AiWorking active={review.isPending} state="reading" label="Reviewing the document" className="mt-2" />
+      <AiWorking active={review.isPending} state="reading" label={tr("Reviewing the document")} className="mt-2" />
 
       {error && (
         <p className="mt-2 rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700">
@@ -159,7 +160,7 @@ export function DocumentAssistant({
 
       {findings && findings.length === 0 && (
         <p className="mt-2 text-xs text-slate-600">
-          Nothing flagged. That is not the same as correct — it is one reading.
+          {tr("Nothing flagged. That is not the same as correct — it is one reading.")}
         </p>
       )}
 
@@ -167,7 +168,7 @@ export function DocumentAssistant({
         <ul className="mt-2 space-y-1">
           {findings.map((f, i) => (
             <li key={i} className={`rounded border px-2 py-1 text-xs ${SEVERITY[f.severity]}`}>
-              <span className="font-medium uppercase tracking-wide">{f.severity}</span>{" "}
+              <span className="font-medium uppercase tracking-wide">{word(f.severity ?? "")}</span>{" "}
               {f.message}
             </li>
           ))}

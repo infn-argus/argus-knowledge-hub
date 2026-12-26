@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { completeInfnLogin, infnLoginLabel, ownPage } from "../api/infnAuth";
 import { addOidcProfile, defaultApiBaseUrl } from "../api/session";
+import { tr } from "../i18n";
 
 /** The page the identity provider sends the browser back to. Exchanges the
  * one-time code for tokens, saves the signed-in person as a profile, and
@@ -34,14 +35,14 @@ export function InfnCallback() {
       <div className="w-full max-w-md space-y-3 rounded-lg border border-slate-200 bg-white p-8 shadow-sm">
         {error ? (
           <>
-            <h1 className="text-xl font-semibold text-slate-900">{infnLoginLabel} did not complete</h1>
+            <h1 className="text-xl font-semibold text-slate-900">{tr("{infnLoginLabel} did not complete", { infnLoginLabel })}</h1>
             <p className="text-sm text-red-600">{error}</p>
             <a href="/" className="text-sm text-slate-600 underline">
-              Back to sign-in
+              {tr("Back to sign-in")}
             </a>
           </>
         ) : (
-          <p className="text-sm text-slate-500">Signing you in…</p>
+          <p className="text-sm text-slate-500">{tr("Signing you in…")}</p>
         )}
       </div>
     </div>

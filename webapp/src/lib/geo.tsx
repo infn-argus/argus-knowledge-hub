@@ -3,6 +3,7 @@ import "./leafletFocus";
 import { useEffect } from "react";
 import { CircleMarker, Polygon, Polyline, useMap } from "react-leaflet";
 import type { GeoGeometry } from "../api/client";
+import { tr } from "../i18n";
 
 export type LatLng = [number, number];
 
@@ -64,9 +65,9 @@ export function parseGeometry(text: string): GeoGeometry | string {
     if (v?.type === "FeatureCollection") v = v.features?.[0];
     if (v?.type === "Feature") v = v.geometry;
     if (v && typeof v.type === "string" && Array.isArray(v.coordinates)) return v as GeoGeometry;
-    return "That is not a GeoJSON geometry.";
+    return tr("That is not a GeoJSON geometry.");
   } catch {
-    return "That is not JSON.";
+    return tr("That is not JSON.");
   }
 }
 

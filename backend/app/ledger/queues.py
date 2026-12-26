@@ -18,6 +18,7 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import tr
 from app.ledger import engine
 from app.models.asset import Asset
 from app.models.ledger import (ClaimEvent, Conflict, ConflictEvent, FactState, LedgerDomain, LedgerStream,
@@ -126,7 +127,7 @@ def dashboard(db: Session, workspace_id: str, at: Optional[datetime] = None) -> 
     for q, (label, due, backup, governance) in QUEUES.items():
         mine = [i for i in all_items if i["queue"] == q]
         queues.append({
-            "queue": q, "label": label, "targets": {"due": due, "backup": backup, "governance": governance},
+            "queue": q, "label": tr(label), "targets": {"due": due, "backup": backup, "governance": governance},
             "size": len(mine), "overdue": sum(i["overdue"] for i in mine),
             "at_backup": sum(1 for i in mine if escalated.get(i["key"], 0) == 1),
             "at_governance": sum(1 for i in mine if escalated.get(i["key"], 0) >= 2),
