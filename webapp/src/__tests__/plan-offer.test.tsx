@@ -60,6 +60,18 @@ describe("a record said to be in a place that has a floor plan", () => {
     expect(save.mock.calls[0][1]).toMatchObject({ plan_uid: "pl", x: 120.5, y: 80, rotation: 90 });
   });
 
+  it("once saved, has the page read its relations and connections again", async () => {
+    mocks();
+    vi.spyOn(indoorApi, "setIndoors").mockResolvedValue({} as never);
+    const shown = ['["relations"]', '["hub-asset","sw"]', '["assets","sw"]'];
+    const { client } = renderWith(<IndoorCard uid="sw" editable />, { cache: Object.fromEntries(shown.map((k) => [k, []])) });
+    fireEvent.click(await screen.findByRole("button", { name: "Put it on the plan" }));
+    fireEvent.change(await screen.findByLabelText("Point x, pixels"), { target: { value: "120" } });
+    fireEvent.change(screen.getByLabelText("Point y, pixels"), { target: { value: "80" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(shown.filter((k) => !client.getQueryState(JSON.parse(k))?.isInvalidated)).toEqual([]));
+  });
+
   it("is not offered it on a page that only reads", async () => {
     mocks();
     renderWith(<IndoorCard uid="sw" editable={false} />);

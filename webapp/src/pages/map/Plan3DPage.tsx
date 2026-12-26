@@ -691,7 +691,7 @@ export default function Plan3DPage() {
         r.yaw = turnOf(m.rotation);
       }
       setMoving(null);
-      for (const k of ["asset-indoors", "asset-location", "asset-history", "plan-layers"]) queryClient.invalidateQueries({ queryKey: [k] });
+      for (const k of ["asset-indoors", "asset-location", "asset-history", "plan-layers", "relations", "hub-asset"]) queryClient.invalidateQueries({ queryKey: [k] });
     },
   });
 
