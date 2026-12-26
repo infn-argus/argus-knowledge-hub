@@ -230,7 +230,7 @@ export function ImportReports({ reports }: { reports: BeamImportReport[] }) {
         <div key={r.model}>
           <b>{r.model}</b>: {r.state === "published"
             ? <>{tr("{state} — {elements} elements, {values} dataset values", { state: r.state, elements: r.elements, values: r.values })}</>
-            : <span className="text-amber-800"><Tr text="not applied yet — it removes records that need a person's approval, so nothing has changed. <a>Approve it in the review queue</a>, then import again." tags={{ a: (c) => <Link to="/review" className="underline">{c}</Link> }} /></span>}
+            : <span className="text-amber-800"><Tr text={"not applied yet — it removes records that need a person's approval, so nothing has changed. <a>Approve it under To check</a>, then import again."} tags={{ a: (c) => <Link to="/review" className="underline">{c}</Link> }} /></span>}
           {r.awaiting_policy && <span className="text-amber-800">{" · "}{tr("waiting for the authority policy to cover this source")}</span>}
         </div>
       ))}

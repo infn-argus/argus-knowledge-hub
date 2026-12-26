@@ -9,7 +9,7 @@ Equipment and places can have a **location** on the earth: latitude and longitud
 with how accurate it is. Only types their package places on the map have one: **equipment** (every type
 under Asset, on the *Equipment* layer) and **places** (buildings, halls, racks, stores, on the *Places* layer),
 from Core objects; the electrical, hydraulic and HVAC packages show their equipment on layers of their own. A location is where a unit physically is; what it is connected to is the
-knowledge graph's, and the two are kept apart.
+connections, and the two are kept apart.
 
 ## A record's location
 
@@ -97,7 +97,7 @@ A laboratory such as LNF hosts several facilities (SPARC, BTF, DAΦNE…), each 
 buildings, halls, rooms, their floors and plans — are the laboratory's, drawn and kept once. Its workspace is a
 **site**, and each facility's workspace is **at** it.
 
-**Setting it up (administrators).** On *Administration › Workspaces*, the **Site** column: *Make it a site* on the
+**Setting it up (administrators).** On *Settings › Workspaces*, the **Site** column: *Make it a site* on the
 laboratory's workspace, then choose *at LNF* on each facility's. A site is at no site, the catalogue is neither,
 and a site cannot stop being one while facilities are at it. Taking a facility away from its site first lists
 the placements of its equipment on the site's places that would end.
@@ -126,7 +126,7 @@ open it and use **Sharing › Share…**: with every workspace at the site, or o
 shares only your own assets in it. In the asset list, select several and **Share…**. The others **look at it**, with its
 pictures and files, and can name it on their own records; only your workspace changes it. *Sharing* says who sees a
 record and why, and *Stop sharing* ends it, first listing their records that are related to it. A restricted record is
-never shared, nor is anything outside the site. Workspace settings › Access › *Changes to access* keeps who shared what.
+never shared, nor is anything outside the site. Settings › Access › *Changes to access* keeps who shared what.
 
 **Moving a place to the laboratory.** A record's *Copy/Move…* is previewed first: the report lists the records
 going, their floors and plans (whether their files are there and their fit kept), the placements carried or

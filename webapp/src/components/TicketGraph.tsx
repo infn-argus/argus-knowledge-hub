@@ -104,7 +104,7 @@ export function TicketGraph({
                 className="inline-block h-2 w-2 rounded-full"
                 style={{ background: NODE_STYLES[kind].stroke }}
               />
-              {kind === "asset" ? tr("objects") : kind === "document" ? tr("documents") : tr("tickets")}
+              {kind === "asset" ? tr("assets") : kind === "document" ? tr("documents") : tr("tickets")}
             </span>
           ))}
         </div>

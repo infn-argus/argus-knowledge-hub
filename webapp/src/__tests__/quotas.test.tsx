@@ -33,7 +33,7 @@ describe("quotas", () => {
     const storage = await screen.findByLabelText("Default for Storage, in GB");
     expect(storage).toHaveValue("50");
     expect(screen.getByLabelText("Default for Records")).toHaveValue("");
-    expect(screen.getByText(/a quota is near/)).toBeInTheDocument();
+    expect(screen.getByText(/a limit is near/)).toBeInTheDocument();
     fireEvent.change(storage, { target: { value: "20" } });
     fireEvent.change(screen.getByLabelText("Default for Records"), { target: { value: "5000" } });
     fireEvent.click(screen.getByRole("button", { name: "Save the defaults" }));
@@ -44,7 +44,7 @@ describe("quotas", () => {
     vi.spyOn(quotasApi, "workspace").mockResolvedValue({ workspace_id: "lnf", quotas: [
       row("storage_bytes", "Storage", "bytes", 50 * GiB, 45 * GiB, "warn"), row("assets", "Records", "count", 100, 100, "over")] });
     renderWith(<QuotaBanner workspaceId="lnf" />);
-    expect(await screen.findByText(/A quota of this workspace is reached/)).toBeInTheDocument();
+    expect(await screen.findByText(/A limit of this workspace is reached/)).toBeInTheDocument();
     expect(screen.getByText(/Records 100 of 100/)).toBeInTheDocument();
   });
 });

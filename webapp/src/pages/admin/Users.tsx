@@ -186,7 +186,7 @@ export function removalText(p: UserRemovalPreview): string {
   if (p.activities_count) lines.push(tr("{activities_count} they own or were given left without them.", { activities_count: n(p.activities_count, tr("planned activity"), tr("planned activities")) }));
   lines.push("", tr("What stays: their name on what they did (records, tickets, comments, revisions, approvals)") +
     (p.stays.documents_owned ? tr(", {documents_owned} they own", { documents_owned: n(p.stays.documents_owned, "document") }) : "") +
-    (p.stays.robot_tokens_made ? tr(", {robot_tokens_made} they made", { robot_tokens_made: n(p.stays.robot_tokens_made, tr("robot token")) }) : "") +
+    (p.stays.robot_tokens_made ? tr(", {robot_tokens_made} they made", { robot_tokens_made: n(p.stays.robot_tokens_made, tr("program token")) }) : "") +
     (p.directory_groups.length ? tr(", their place in the directory groups {directory_groups}", { directory_groups: p.directory_groups.join(", ") }) : "") + ".");
   return lines.join("\n");
 }

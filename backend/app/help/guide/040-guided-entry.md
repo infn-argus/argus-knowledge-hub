@@ -20,7 +20,7 @@ Always there, no AI needed. As you type, it shows:
 
 ## Describe it (AI)
 
-Appears when the workspace's AI endpoint is set up (*AI endpoint*).
+Appears when the workspace's AI service is set up (*AI service*).
 
 1. Write what you know, in your own words and any language ("Agilent ion pump VacIon Plus 75, serial
    77120, in the gun area"), or use **Add a photo or file**: a nameplate photo, a PDF datasheet, a Word
@@ -55,12 +55,12 @@ types. *How sure it is* says how confident the model is; it does not make a valu
 
 A datasheet describes a model's range; it does not give the serial number or the settings of your unit.
 **Use** fills the form; **Save** creates the record. For an existing asset completed from a file, accepting the
-proposal in the **Review queue** is what changes the record.
+proposal under **To check** is what changes the record.
 
 ## Complete an existing asset from a file
 
 On an asset's page, **Complete from a file** takes a datasheet, a photo or a note and proposes every value
-that differs from the record. The proposals wait in the **Review queue**: nothing on the record changes until
+that differs from the record. The proposals wait under **To check**: nothing on the record changes until
 someone accepts them.
 
 A file that lists the unit's **ports** one by one — a serial converter's *Serial Settings* page, a switch's port
@@ -70,19 +70,19 @@ Port* records (`port of` the unit), with **Baud rate**, **Framing** (data bits, 
 serial port 1* plus the port's number, when the page does not show it).
 
 - A port the unit already has (the same label, or the same MAC) gets the values that differ as proposals on
-  that port, in the **Review queue** with the unit's own.
+  that port, under **To check** with the unit's own.
 - The ports it does not have yet are listed under **Ports it does not have yet**, ticked. **Add … to this
   unit** makes the ticked ones; untick those you do not want. An address the file shows is offered the same way.
 
 When you register a new unit from such a page, the same ports are listed on the form under **Its ports** and are
-saved with the unit. The port settings need *core-objects* 2.1 in the workspace (**Packages → Upgrade**).
+saved with the unit. The port settings need *core-objects* 2.1 in the workspace (**Settings → Ready-made sets of types → Upgrade**).
 
 ## Write a document by voice, or from a photo
 
 In the mobile app, **Ask ARGUS → +** offers two ways to start a document without typing it:
 
 - **Write a document by voice**: record what you would write. The workspace's speech-to-text model turns it
-  into text (*AI endpoint → Speech model*); nothing of the recording is kept by the transcription.
+  into text (*AI service → Speech model*); nothing of the recording is kept by the transcription.
 - **Write a document from a photo**: photograph a page, a sign or a whiteboard. Its text is read **on the
   phone**; the photo is not sent anywhere to be read.
 

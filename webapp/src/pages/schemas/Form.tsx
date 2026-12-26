@@ -17,7 +17,7 @@ import { InheritedAttributes, inheritedKeys } from "./InheritedAttributes";
 import { Tr, builtIn, tr, word } from "../../i18n";
 
 const BUILT_IN_FIELDS: Record<"objects" | "tickets" | "documents", string> = {
-  objects: tr("Every object already has: Name, Key, Type, and creation/update timestamps — no need to redefine them here."),
+  objects: tr("Every asset already has: Name, Key, Type, and creation/update timestamps — no need to redefine them here."),
   tickets: tr("Every ticket already has: Title, Description, State, Priority, Assignee, Due date, and creation timestamps — no need to redefine them here."),
   documents: tr("Every document already has: Code, Title, Owner, Responsible service, Authority level, Confidentiality, Source, and its full revision history — no need to redefine them here."),
 };
@@ -368,7 +368,7 @@ export function SchemaForm() {
             })}
             className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
           >
-            <option value="objects">{tr("Object type")}</option>
+            <option value="objects">{tr("Asset type")}</option>
             <option value="tickets">{tr("Ticket type")}</option>
             <option value="documents">{tr("Document type")}</option>
           </select>
@@ -402,7 +402,7 @@ export function SchemaForm() {
         <div className="flex items-center gap-2">
           <input type="checkbox" {...register("is_global")} id="is_global" />
           <label htmlFor="is_global" className="text-sm text-slate-700">
-            {tr("Global (visible, and its objects referenceable, from every workspace)")}
+            {tr("Global (visible, and its assets referenceable, from every workspace)")}
           </label>
         </div>
 

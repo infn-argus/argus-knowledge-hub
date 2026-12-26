@@ -96,7 +96,7 @@ function SavedConfigs({ workspaceId }: { workspaceId: string }) {
               <td className="px-4 py-2 text-slate-500">
                 {c.last_run_at ? new Date(c.last_run_at).toLocaleString(locale()) : tr("Never")}
                 {c.last_outcome && (
-                  <span className={`ml-2 rounded px-1.5 py-0.5 text-[11px] ${
+                  <span className={`ml-2 rounded px-1.5 py-0.5 text-xs ${
                     c.last_outcome === "succeeded" ? "bg-green-100 text-green-700"
                       : c.last_outcome === "failed" ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600"}`}
                         title={c.last_message ?? undefined}>
@@ -157,7 +157,7 @@ export function ImportList() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">{tr("Imports")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            {tr("Everything this workspace pulls in from elsewhere — objects, tickets and documentation — with one history of what ran.")}
+            {tr("Everything this workspace pulls in from elsewhere — assets, tickets and documentation — with one history of what ran.")}
           </p>
           <WorkspaceScopeBanner action={tr("These imports belong to")} />
         </div>

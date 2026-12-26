@@ -19,10 +19,10 @@ interface Item {
 
 const ACTIONS: Item[] = [
   { id: "a-ticket", kind: "action", title: msg("Report an issue"), subtitle: msg("Open a new ticket"), to: "/tickets/new" },
-  { id: "a-asset", kind: "action", title: msg("Register an asset"), subtitle: msg("Create a new object"), to: "/assets/new" },
+  { id: "a-asset", kind: "action", title: msg("Register an asset"), subtitle: msg("Create a new asset"), to: "/assets/new" },
   { id: "a-doc", kind: "action", title: msg("Write a document"), subtitle: msg("Procedure, manual, report…"), to: "/documents/new" },
   { id: "a-board", kind: "action", title: msg("Service board"), subtitle: msg("Tickets by state"), to: "/tickets/board" },
-  { id: "a-graph", kind: "action", title: msg("Knowledge graph"), subtitle: msg("Impact and root cause"), to: "/graph" },
+  { id: "a-graph", kind: "action", title: msg("Connections"), subtitle: msg("Impact and root cause"), to: "/graph" },
   { id: "a-ask", kind: "action", title: msg("Ask ARGUS"), subtitle: msg("Question the knowledge base"), to: "/ask" },
 ];
 
@@ -212,7 +212,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             aria-label={tr("Search")}
           />
           {results.isFetching && <span className="text-xs text-slate-400">{tr("searching…")}</span>}
-          <kbd className="rounded border border-slate-200 px-1.5 text-[10px] text-slate-400">Esc</kbd>
+          <kbd className="rounded border border-slate-200 px-1.5 text-xs text-slate-400">Esc</kbd>
         </div>
         <div className="max-h-[60vh] overflow-y-auto py-2">
           {debounced.length >= 2 && results.data && results.data.assets.length + results.data.tickets.length + results.data.documents.length === 0 && (
@@ -222,7 +222,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           )}
           {groups.map((g) => (
             <div key={g.label} className="px-2 pb-1">
-              <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <p className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
                 {g.label}
               </p>
               <ul>
@@ -259,7 +259,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             </div>
           ))}
         </div>
-        <div className="flex items-center gap-4 border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] text-slate-500">
+        <div className="flex items-center gap-4 border-t border-slate-100 bg-slate-50 px-4 py-2 text-xs text-slate-500">
           <span>
             <kbd className="rounded border border-slate-200 bg-white px-1">↑</kbd>{" "}
             <kbd className="rounded border border-slate-200 bg-white px-1">↓</kbd>{" "}{tr("to move")}

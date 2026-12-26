@@ -146,7 +146,7 @@ def test_a_unit_may_point_at_a_model_of_the_shared_catalogue_though_its_workspac
         db.flush()
         server = db.get(Schema, asset_types.type_uid(ws, "Server"))
         assert check_attributes(db, server, {"product_model": model.uid}, ws, Asset) == []
-        assert any("correct type" in v for v in check_attributes(db, server, {"product_model": vendor.uid}, ws, Asset))
+        assert any("right type" in v for v in check_attributes(db, server, {"product_model": vendor.uid}, ws, Asset))
     finally:
         db.rollback()
         from app.ledger.audit import allow_purge

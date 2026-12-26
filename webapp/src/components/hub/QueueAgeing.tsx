@@ -37,7 +37,7 @@ export function QueueAgeingCard() {
             <tr>
               <th className="py-1 font-normal">{tr("Queue")}</th>
               <th className="font-normal" title={tr("due / to backup / to governance")}>{tr("Targets")}</th>
-              <th className="text-right font-normal">{tr("Open")}</th>
+              <th className="text-right font-normal">{tr("Waiting")}</th>
               {buckets.map((b) => (
                 <th key={b} className="text-right font-normal">{b} d</th>
               ))}

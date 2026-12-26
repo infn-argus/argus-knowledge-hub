@@ -14,7 +14,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("a record's “⋯” menu", () => {
   it("opens the graph and the QR code of the record", () => {
     renderWith(<AssetMenu asset={asset} mine />);
-    more(); fireEvent.click(screen.getByRole("menuitem", { name: "Object graph" }));
+    more(); fireEvent.click(screen.getByRole("menuitem", { name: "See its connections drawn" }));
     expect(screen.getByText("Graph: camera-uid")).toBeInTheDocument();
     more(); fireEvent.click(screen.getByRole("menuitem", { name: "QR code" }));
     expect(screen.getByTestId("qr-value")).toHaveTextContent(`${window.location.origin}/assets/camera-uid`);
@@ -25,7 +25,7 @@ describe("a record's “⋯” menu", () => {
     renderWith(<><DialogHost /><AssetMenu asset={asset} mine /></>);
     expect(screen.queryByText("Delete")).toBeNull();
     more(); fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
-    expect(await screen.findByText(/2 tickets \(1 open\) will lose their object/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 tickets \(1 open\) will lose their asset/)).toBeInTheDocument();
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Yes, go ahead" }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith("camera-uid"));

@@ -116,7 +116,7 @@ function RetirementCard() {
               <li key={c.id} className="flex gap-2">
                 <span className={c.ok ? "text-emerald-600" : "text-red-600"}>{c.ok ? "✓" : "✗"}</span>
                 <span className="text-slate-700">{c.text}</span>
-                <span className="ml-auto text-[11px] text-slate-400">§19 {c.item}</span>
+                <span className="ml-auto text-xs text-slate-400">§19 {c.item}</span>
               </li>
             ))}
             {Object.entries(s.attestations).map(([k, text]) => (
@@ -214,7 +214,7 @@ function StageBadge({ d }: { d: DomainView }) {
       ? "bg-amber-50 text-amber-800 ring-amber-200"
       : "bg-slate-100 text-slate-600 ring-slate-200";
   return (
-    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${tone}`}>
+    <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${tone}`}>
       {d.authoritative ? tr("{stage} · in ARGUS", { stage: d.stage }) : d.stage}
     </span>
   );
@@ -267,7 +267,7 @@ function NewDomainForm({ onCreated }: { onCreated: (id: string) => void }) {
         <fieldset>
           <legend>{tr("Source streams")}</legend>
           {sources.map((s) => (
-            <label key={s.id} className="flex items-center gap-2 font-mono text-[11px]">
+            <label key={s.id} className="flex items-center gap-2 font-mono text-xs">
               <input
                 type="checkbox"
                 checked={streams.includes(s.id)}
@@ -317,7 +317,7 @@ function DomainPanel({ id }: { id: string }) {
             <li
               key={s}
               title={STAGE_HELP[s]}
-              className={`rounded px-2 py-1.5 text-center text-[11px] ${
+              className={`rounded px-2 py-1.5 text-center text-xs ${
                 i < index || (s === "T3" && d.authoritative)
                   ? "bg-emerald-50 text-emerald-800"
                   : i === index
@@ -378,7 +378,7 @@ function DomainPanel({ id }: { id: string }) {
                 )}
                 <span className={c.ok || attested[c.id] || d.authoritative ? "text-slate-800" : "text-slate-600"}>
                   {c.text}
-                  {c.attested && <span className="ml-1 text-[11px] text-slate-400">{tr("(attested by the signer)")}</span>}
+                  {c.attested && <span className="ml-1 text-xs text-slate-400">{tr("(attested by the signer)")}</span>}
                 </span>
               </li>
             ))}
@@ -473,7 +473,7 @@ function FreezeForm({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
                 </span>
               )}
             </span>
-            <span className="text-[11px] text-slate-400">§17.4 ({c.criterion})</span>
+            <span className="text-xs text-slate-400">§17.4 ({c.criterion})</span>
             {!c.met && !c.attested && c.waivable && (
               <input
                 value={waivers[c.id] ?? ""}
@@ -530,7 +530,7 @@ function ReconcileCard({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
         <>
           <table className="mt-1 w-full text-sm">
             <thead>
-              <tr className="text-left text-[11px] uppercase tracking-wide text-slate-400">
+              <tr className="text-left text-xs uppercase tracking-wide text-slate-400">
                 <th className="py-1 font-medium">{tr("Record type")}</th>
                 <th className="py-1 font-medium">{tr("Source")}</th>
                 <th className="py-1 font-medium">{tr("ARGUS")}</th>
@@ -551,9 +551,9 @@ function ReconcileCard({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
               {report.differences.map((x) => (
                 <li key={x.id} className="py-2 text-sm">
                   <p>
-                    <span className="mr-2 rounded bg-slate-100 px-1.5 text-[11px]">{x.section}</span>
+                    <span className="mr-2 rounded bg-slate-100 px-1.5 text-xs">{x.section}</span>
                     <span className="font-mono text-xs">{x.item}</span> — {x.message}
-                    {x.sha256 && <span className="ml-1 font-mono text-[11px] text-slate-500">{tr("sha256 {sha256}…", { sha256: x.sha256.slice(0, 16) })}</span>}
+                    {x.sha256 && <span className="ml-1 font-mono text-xs text-slate-500">{tr("sha256 {sha256}…", { sha256: x.sha256.slice(0, 16) })}</span>}
                   </p>
                   {x.explained_by ? (
                     <p className="text-xs text-emerald-700">{tr("explained by decision {explained_by}", { explained_by: x.explained_by.slice(0, 8) })}</p>
@@ -578,7 +578,7 @@ function ReconcileCard({ d, onDone }: { d: DomainDetail; onDone: () => void }) {
               ))}
             </ul>
           )}
-          <p className="mt-2 text-[11px] text-slate-400">
+          <p className="mt-2 text-xs text-slate-400">
             {tr("Manifest {manifest_hash}…", { manifest_hash: report.manifest_hash.slice(0, 16) })}{" · "}{new Date(report.at).toLocaleString(locale())}{" · "}{tr("stored immutably")}
           </p>
         </>

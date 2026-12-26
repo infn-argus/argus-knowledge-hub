@@ -54,7 +54,7 @@ the map; otherwise it says which plan each is on.
 ## Ask who has access
 
 "Who can access this workspace, and how?", "Who can approve documents here?", "Why can riccardo.gargana edit?":
-it answers with each person and the route that gives them access (a role, a group, site-wide, area permissions,
+it answers with each person and the route that gives them access (a role, a group, site-wide, permissions by area,
 administering the site or the installation), as **Who has access** on **Access** shows it. The whole list is
 given only to those who manage access to the workspace; anyone else is told only about their own access.
 
@@ -223,5 +223,5 @@ The **+** beside the question box offers:
 
 ## When it is unavailable
 
-Ask needs the workspace's AI endpoint to be set up and checked; searching what is written by meaning also needs
+Ask needs the workspace's AI service to be set up and checked; searching what is written by meaning also needs
 the knowledge index. Writing a document by voice needs a speech model. See *AI settings*.

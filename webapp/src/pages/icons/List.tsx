@@ -51,9 +51,9 @@ export function IconLibrary() {
     <div className="max-w-4xl">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{tr("Icon library")}</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Icons")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {tr("Pictures any object, ticket or document type can use — uploaded once, reused everywhere. Removing one here only works once no type is using it anymore.")}
+            {tr("Pictures any asset, ticket or document type can use — uploaded once, reused everywhere. Removing one here only works once no type is using it anymore.")}
           </p>
         </div>
       </div>
@@ -126,12 +126,12 @@ export function IconLibrary() {
               )}
               <div className="mt-1 flex items-center justify-center gap-1">
                 {icon.is_global && (
-                  <span className="rounded bg-amber-50 px-1 py-0.5 text-[10px] font-medium text-amber-700">
+                  <span className="rounded bg-amber-50 px-1 py-0.5 text-xs font-medium text-amber-700">
                     {tr("global")}
                   </span>
                 )}
                 {!owned && (
-                  <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] text-slate-500">
+                  <span className="rounded bg-slate-100 px-1 py-0.5 text-xs text-slate-500">
                     {tr("ws {workspace_id}", { workspace_id: icon.workspace_id.slice(0, 8) })}
                   </span>
                 )}

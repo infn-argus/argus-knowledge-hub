@@ -105,7 +105,7 @@ export function RackFace({ view, face, selected, onSelect, onDrop, problems = []
            role="img" aria-label={`${view.rack.name}, ${word(face)}: ${said.join("; ") || tr("empty")}`}>
         {Array.from({ length: units }, (_, i) => units - i).map((u) => (
           <div key={u}
-               className={`flex items-center border-b border-slate-100 text-[10px] text-slate-400 ${
+               className={`flex items-center border-b border-slate-100 text-xs text-slate-400 ${
                  land && land.face === face && u >= land.u && u < land.u + land.height ? "bg-emerald-100" : ""}`}
                style={{ height: ROW }}>
             <span className="w-7 shrink-0 border-r border-slate-200 text-center font-mono">{u}</span>
@@ -119,7 +119,7 @@ export function RackFace({ view, face, selected, onSelect, onDrop, problems = []
                     onPointerDown={(e) => startDrag(m, e)}
                     onClick={() => { if (!suppressClick) onSelect?.(m); }}
                     title={`${nameOf(m)} · ${spanOf(m)} · ${m.face}${m.asset?.key ? ` · ${m.asset.key}` : ""}`}
-                    className={`absolute left-8 overflow-hidden rounded border px-1.5 text-left text-[11px] leading-tight
+                    className={`absolute left-8 overflow-hidden rounded border px-1.5 text-left text-xs leading-tight
                       ${TONE[m.kind] ?? TONE.device} ${m.face === "both" ? "border-l-4" : ""}
                       ${wrong.has(m.uid) ? "!border-red-500 !bg-red-100 !text-red-900" : ""}
                       ${pending ? "ring-2 ring-emerald-400" : ""} ${selected === m.uid ? "outline outline-2 outline-slate-900" : ""}
@@ -130,7 +130,7 @@ export function RackFace({ view, face, selected, onSelect, onDrop, problems = []
                 // A shelf shows what stands on it side by side, left to right, each in its own slot (as a rack
                 // drawing does: two half-width controllers on one shelf), each opening on its own.
                 <span className="flex h-full flex-col py-px">
-                  {m.height_u > 1 && <span className="block shrink-0 truncate text-[10px] font-medium opacity-80">{nameOf(m)}</span>}
+                  {m.height_u > 1 && <span className="block shrink-0 truncate text-xs font-medium opacity-80">{nameOf(m)}</span>}
                   <span className="flex min-h-0 flex-1 gap-px" data-shelf-slots={m.uid}>
                     {on.map((u) => (
                       <span key={u.uid} role="button" tabIndex={0} data-on-shelf={u.uid}
@@ -141,7 +141,7 @@ export function RackFace({ view, face, selected, onSelect, onDrop, problems = []
                             className={`flex min-w-0 flex-1 flex-col justify-center overflow-hidden rounded-sm border px-1
                               ${TONE.device} ${selected === u.uid ? "outline outline-2 outline-slate-900" : ""}`}>
                         <span className="block truncate font-medium">{nameOf(u)}</span>
-                        {m.height_u > 2 && u.asset?.key && <span className="block truncate text-[10px] opacity-70">{u.asset.key}</span>}
+                        {m.height_u > 2 && u.asset?.key && <span className="block truncate text-xs opacity-70">{u.asset.key}</span>}
                       </span>
                     ))}
                   </span>
@@ -149,7 +149,7 @@ export function RackFace({ view, face, selected, onSelect, onDrop, problems = []
               ) : (<>
                 <span className="block truncate font-medium">{nameOf(m)}</span>
                 {m.height_u > 1 && (
-                  <span className="block truncate text-[10px] opacity-70">
+                  <span className="block truncate text-xs opacity-70">
                     {m.asset ? `${builtIn(m.asset.type ?? "")}${m.asset.key ? ` · ${m.asset.key}` : ""}` : spanOf(m)}
                   </span>
                 )}
@@ -161,7 +161,7 @@ export function RackFace({ view, face, selected, onSelect, onDrop, problems = []
           <button key={m.uid} type="button" data-zero-u={m.uid}
                   onClick={() => onSelect?.(m)}
                   title={`${nameOf(m)} · 0U · ${m.face}${m.note ? ` · ${m.note}` : ""}${m.asset?.key ? ` · ${m.asset.key}` : ""}`}
-                  className={`absolute bottom-1 top-1 overflow-hidden rounded border border-violet-400 bg-violet-100 py-1 text-[10px] leading-tight text-violet-950
+                  className={`absolute bottom-1 top-1 overflow-hidden rounded border border-violet-400 bg-violet-100 py-1 text-xs leading-tight text-violet-950
                     ${staged?.has(m.uid) || m.since == null ? "ring-2 ring-emerald-400" : ""}
                     ${selected === m.uid ? "outline outline-2 outline-slate-900" : ""} cursor-pointer`}
                   style={{ right: 2 + (sides.length - 1 - i) * SIDE, width: SIDE - 3, writingMode: "vertical-rl" }}>

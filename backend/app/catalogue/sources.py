@@ -30,7 +30,7 @@ The result is written once per lock (its checksum names the folder) as ordinary 
 `load_tree` reads and the validator checks over both sources together.
 
 The lock file shipped in the image is the floor. A catalogue maintainer can move a source pinned by a release tag
-to a newer release of the same repository from *Administration › Catalogue* (app/catalogue/pins.py): that pin is
+to a newer release of the same repository from *Settings › Catalogue* (app/catalogue/pins.py): that pin is
 kept in the database (`catalogue_pins`) and read here, so a catalogue release needs no ARGUS release. It applies
 only while it is newer than the lock's: an ARGUS release that ships a newer pin wins on its own.
 """

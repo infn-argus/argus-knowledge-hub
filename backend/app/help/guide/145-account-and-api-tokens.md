@@ -1,7 +1,7 @@
 ---
 title: My account, API tokens and the mobile app
-summary: Seeing who you are to ARGUS and what you may do; personal access tokens for your scripts; robot tokens for machines such as a facility's daily-logbook uploader; and where the mobile app is described.
-keywords: [olog, phoebus, epik8s, elog, electronic logbook, logbook entry, account, profile, me, who am i, permissions, roles, groups, token, api token, personal access token, pat, robot, robot token, service account, bot, logbook, daily logbook, upload, script, curl, api, automation, scope, expiry, revoke, mobile, app, android, ios, flutter, field, pkce, argus-mobile, mcp, librechat, assistant, ai assistant, claude, chatgpt, proposal, propose, review, list_workspaces]
+summary: Seeing who you are to ARGUS and what you may do; personal access tokens for your scripts; program tokens for machines such as a facility's daily-logbook uploader; and where the mobile app is described.
+keywords: [olog, phoebus, epik8s, elog, electronic logbook, logbook entry, account, profile, me, who am i, permissions, roles, groups, token, api token, personal access token, pat, robot, robot token, service account, bot, logbook, daily logbook, upload, script, curl, api, automation, scope, expiry, revoke, mobile, app, android, ios, flutter, field, pkce, argus-mobile, mcp, librechat, assistant, ai assistant, claude, chatgpt, proposal, propose, review, list_workspaces, program token, access for programs]
 order: 145
 ---
 
@@ -51,22 +51,22 @@ A **401** means authentication was not accepted: check the token value, expiry/r
 API installation. A **403** normally means the identity was accepted but lacks a required permission,
 scope or resource access. An API health check can succeed without proving that the token is valid.
 
-## Robot tokens
+## Tokens for programs
 
-A robot token is for a **machine** that works for a workspace: a control room's daily-logbook uploader,
+A program token is for a **machine** that works for a workspace: a control room's daily-logbook uploader,
 a data feed, an instrument, the Accelerator Model Toolbox. It belongs to the workspace, not to a person,
 so it keeps working when people change. The history names it as `robot:<name>`.
 
 A workspace owner (or an administrator) makes them:
 
-1. Open the workspace's administration → **Robot tokens**.
+1. Open **Settings → Access for programs**.
 2. Choose a preset (**Daily logbook upload**, *Read only*, *Data feed (read and write)*) or tick the
    scopes and kinds of record yourself.
 3. Choose its lifetime (up to 2 years; *Never* is possible, but a token that never expires is one
-   nobody remembers to rotate). Press **Generate robot token** and copy it into the machine's secret
+   nobody remembers to rotate). Press **Generate program token** and copy it into the machine's secret
    store.
 
-Give each machine its own token, so one can be revoked without stopping the others. A robot token needs
+Give each machine its own token, so one can be revoked without stopping the others. A program token needs
 no `X-Workspace-Id` header.
 
 ## Use ARGUS from an AI assistant (MCP)
@@ -77,7 +77,7 @@ with the read scope** — the assistant then sees exactly what you may see, and 
 workspace to ask in as `X-Workspace-Id` (not needed if the token is fixed to one workspace).
 
 The assistant may also **propose** changes: a new record, a change to one, a relation, a ticket, a draft
-document. A proposal changes nothing: it waits in the **Review queue**, under *Proposed by assistants*, where a
+document. A proposal changes nothing: it waits under **To check**, under *Proposed by assistants*, where a
 person chooses what to **Apply** — with their own permissions, in their name — or **Discard**. A token may
 propose only what it could do by hand: give it the *Create* scope (and *Modify* for changes) for that, or leave
 it read-only and it can only look. Records proposed the same day are referred to as `new:1`, `new:2`… by the
@@ -85,7 +85,7 @@ next proposals, so "create the two cameras and relate each to its rack" works in
 
 A token that is not fixed to a workspace can ask in **every workspace where you hold a role**: the
 `list_workspaces` tool lists them, and every tool takes an optional `workspace` to ask in another one for
-that call. A workspace where you hold no role is refused; a robot token, or a personal token fixed to one
+that call. A workspace where you hold no role is refused; a program token, or a personal token fixed to one
 workspace, stays in its own. Such a token may also leave `X-Workspace-Id` out and name the `workspace` on
 every call instead.
 
@@ -119,7 +119,7 @@ With a **Daily logbook upload** token (read, create and modify documents), a nig
 2. attaches the full logbook file: `POST /v1/documents/<uid>/revisions/<uid>-r1/attachments` (multipart,
    field `file`).
 
-The **Robot tokens** page shows the exact commands, with this workspace's logbook type filled in.
+The **Access for programs** page shows the exact commands, with this workspace's logbook type filled in.
 Re-running the same day's creation answers 409 (already there). If a run stopped half way, check the two steps
 apart: the first run may have created the document without attaching the file. Attach it to the day's draft
 revision (`<uid>-r1`); attaching the same file twice adds a second copy, and a revision already published takes no
@@ -138,7 +138,7 @@ it names. An entry edited in Olog becomes a new revision; one unchanged is left 
 
 To set it up for a facility:
 
-1. In ARGUS, on the workspace's **Robot tokens** page, generate a **Daily logbook upload** token.
+1. In ARGUS, on the workspace's **Access for programs** page, generate a **Daily logbook upload** token.
 2. On the facility's cluster, store it once:
    `kubectl -n <facility> create secret generic argus-olog-upload --from-literal=token=argus_bot_…`
 3. In the facility's EPIK8s `deploy/values.yaml`, under the `olog` service, set `argusUpload` (`enabled`,
@@ -150,7 +150,7 @@ The job is `tools/olog-to-argus` in the ARGUS repository, run by the Phoebus ser
 
 ## API tokens (administrators)
 
-**Administration → API tokens** lists every personal and robot token in the installation: who made it,
+**Settings → All tokens** lists every personal and program token in the installation: who made it,
 what it may do, when it expires, and when it was last used. An administrator can revoke any of them.
 
 ## The mobile app (ARGUS Field)

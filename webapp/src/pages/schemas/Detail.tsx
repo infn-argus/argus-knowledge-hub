@@ -433,7 +433,7 @@ export function SchemaDetail() {
           <TransferItemAction kind="type" uid={schema.uid} hasChildren={children.length > 0} />
           <button
             onClick={async () => {
-              const noun = isTicketType ? tr("ticket") : isDocumentType ? tr("document") : tr("object");
+              const noun = isTicketType ? tr("ticket") : isDocumentType ? tr("document") : tr("asset");
               const warning = children.length > 0
                 ? tr("Delete \"{name}\"? This also permanently deletes its {n} child type(s) and every {noun} of this type or any child type — including ones in other workspaces if it's global. This cannot be undone.", { name: schema.name, n: children.length, noun })
                 : tr("Delete \"{name}\"? This also permanently deletes every {noun} of this type — including ones in other workspaces if it's global. This cannot be undone.", { name: schema.name, noun });
@@ -486,7 +486,7 @@ export function SchemaDetail() {
                 ? tr("Tickets")
                 : isDocumentType
                   ? tr("Documents")
-                  : tr("Objects")
+                  : tr("Assets")
               : tr("Attributes")}
           </button>
         ))}
@@ -648,7 +648,7 @@ export function SchemaDetail() {
                   to={`/assets/new?schema_uid=${schema.uid}`}
                   className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
                 >
-                  {tr("New object")}
+                  {tr("New asset")}
                 </Link>
               </div>
             </div>
@@ -687,7 +687,7 @@ export function SchemaDetail() {
                     {sortedAssets.length === 0 && (
                       <tr>
                         <td colSpan={assetTable.orderedColumns.length} className="px-4 py-6 text-center text-slate-400">
-                          {tr("No objects found.")}
+                          {tr("No assets found.")}
                         </td>
                       </tr>
                     )}

@@ -41,7 +41,7 @@ export function EquipmentClassesPage() {
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">{tr("Equipment classes")}</h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          <Tr text="Equipment no type of its own describes is <i>Other Equipment</i>, with a class. A class that grows is promoted to a type: its objects are retyped in place and the class is no longer assignable." tags={{ i: (c) => <em>{c}</em> }} />
+          <Tr text={"Equipment no type of its own describes is <i>Other Equipment</i>, with a class. A class that grows is promoted to a type: its assets are retyped in place and the class is no longer assignable."} tags={{ i: (c) => <em>{c}</em> }} />
         </p>
       </div>
       {error && <p className="text-sm text-red-600">{errorText(error)}</p>}
@@ -135,7 +135,7 @@ function ExtensionsCard({ canAdmit }: { canAdmit: boolean }) {
                   <div>{tr("owner {owner}", { owner: e.owner || "—" })}{" · "}{tr("source {source}", { source: e.source || "—" })}</div>
                   {e.query && <div>{tr("asks: {question}", { question: e.query.question })}</div>}
                   {e.types.length > 0 && <div>{tr("types: {value}", { value: e.types.map((x) => `${x.name} (under ${x.parent})`).join(", ") })}</div>}
-                  {e.relations.length > 0 && <div>{tr("relations: {value}", { value: e.relations.map((r) => `${r.name} (${r.layer}, ${r.flows})`).join(", ") })}</div>}
+                  {e.relations.length > 0 && <div>{tr("connections: {value}", { value: e.relations.map((r) => `${r.name} (${r.layer}, ${r.flows})`).join(", ") })}</div>}
                   {e.problems.map((p) => <div key={p} className="text-red-700">{p}</div>)}
                   {e.fixture && !e.fixture.ok && <div className="text-red-700">{tr("its query does not give the expected answer on its fixture")}{e.fixture.error ? `: ${e.fixture.error}` : ""}</div>}
                   {e.admitted && <div className="text-slate-500">{tr("admitted by {by}: {reason}", { by: e.admitted.by, reason: e.admitted.reason })}</div>}
@@ -162,7 +162,7 @@ function ReportCard({ r }: { r: EquipmentClassReport }) {
           <thead className="text-left text-xs text-slate-400">
             <tr>
               <th className="py-1 font-normal">{tr("Class")}</th>
-              <th className="text-right font-normal">{tr("Objects")}</th>
+              <th className="text-right font-normal">{tr("Assets")}</th>
               <th className="text-right font-normal">{tr("Workspaces")}</th>
               <th className="font-normal">{tr("Sources")}</th>
               <th className="text-right font-normal">{tr("In tickets")}</th>
@@ -222,7 +222,7 @@ function ReviewRow({ r, canDecide, onDone }: { r: ClassReview; canDecide: boolea
         </div>
       )}
       {(promote.isError || decline.isError) && <p className="text-xs text-red-600">{errorText(promote.error ?? decline.error)}</p>}
-      {promote.data && <p className="text-xs text-emerald-700">{tr("{retyped} object(s) are now {type}.", { retyped: promote.data.retyped, type: promote.data.type })}</p>}
+      {promote.data && <p className="text-xs text-emerald-700">{tr("{retyped} asset(s) are now {type}.", { retyped: promote.data.retyped, type: promote.data.type })}</p>}
     </li>
   );
 }

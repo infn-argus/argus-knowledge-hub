@@ -48,7 +48,7 @@ const PROJECTIONS: Record<string, { what: string; why: string[] }> = {
   p_conflicts: {
     what: tr("Open conflicts: two confirmed decisions or two sources disagreeing on a fact, and identity candidates (two records holding the same MAC, serial…)."),
     why: [tr("This release detects conflicts the source's release did not (identity candidates by MAC, confirmed against confirmed)."),
-      tr("They are not lost: after finalization they wait in the review queue.")],
+      tr("They are not lost: after finalization they wait under To check.")],
   },
   p_fact_state: {
     what: tr("For each fact of each record, which claim or decision is in effect and which are outranked or superseded."),

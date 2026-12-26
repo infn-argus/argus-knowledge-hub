@@ -47,15 +47,15 @@ def test_the_guide_names_only_pages_that_exist():
     """A guide that sends people to a page the app does not have is worse than none: the side bar and
     administration labels it cites must be the app's."""
     body = "\n".join(t.body for t in guide.topics())
-    for label in ("Workspace settings", "Columns", "Type catalogue", "Labels & QR codes", "Bulk changes", "Channels ↔ hardware",
-                  "Map imported records", "Review queue", "Knowledge graph", "Ask ARGUS", "AI endpoint",
-                  "Administration → Portability", "Download checkpoint (.tar)", "Fetch into quarantine",
+    for label in ("Find a setting", "Columns", "Ready-made sets of types", "Labels & QR codes", "Change many at once", "Channels ↔ hardware",
+                  "Map imported records", "To check", "Connections", "Map and plans", "Ask ARGUS", "AI service",
+                  "Settings → Portability", "Download checkpoint (.tar)", "Fetch into quarantine",
                   "Output-token limit", "Check endpoint", "Build the index", "Add a repository",
                   "Make a signing key", "Trust it", "Confirm the fingerprints", "Read and write",
                   "In the repository, with the archive", "Change address or provider", "Artifact stores",
                   "Re-ranker model", "Give this workspace settings of its own", "Use the installation's settings instead",
-                  "My account", "Robot tokens", "Generate token", "Generate robot token", "Daily logbook upload",
-                  "Read and write", "Administration → API tokens", "Services & Support", "Help centre destinations",
+                  "My account", "Access for programs", "Generate token", "Generate program token", "Daily logbook upload",
+                  "Read and write", "Settings → All tokens", "Help centre", "Help centre destinations",
                   "Open the help centre to requesters", "Public reply", "Internal note", "Share with requester"):
         assert label in body, label
 

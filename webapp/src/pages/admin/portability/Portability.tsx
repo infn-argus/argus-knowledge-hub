@@ -103,7 +103,7 @@ function Exports({ c }: { c: PortabilityConfig }) {
                   <div className="text-xs text-slate-500">{word(e.mode ?? "")}{e.risk === "high" ? " · " + tr("high risk") : ""}</div>
                 </td>
                 <td className="px-3 py-2 text-xs">{e.mode === "full" ? tr("every workspace") : e.workspaces.join(", ")}
-                  {e.git.tag && <div className="font-mono text-[11px] text-slate-500">{e.git.tag}</div>}</td>
+                  {e.git.tag && <div className="font-mono text-xs text-slate-500">{e.git.tag}</div>}</td>
                 <td className="px-3 py-2"><StateBadge state={e.state} /></td>
                 <td className="px-3 py-2"><Labels labels={e.labels} compact /></td>
                 <td className="px-3 py-2 text-xs text-slate-500">{e.requested_by}<div>{when(e.created_at)}</div></td>
@@ -341,7 +341,7 @@ function Imports({ c }: { c: PortabilityConfig }) {
                   <div className="text-xs text-slate-500">{word(i.mode ?? "")}</div>
                 </td>
                 <td className="px-3 py-2 text-xs">{i.source.repository ? `${i.source.repository}` : tr("uploaded")}
-                  {i.source.ref && <div className="font-mono text-[11px] text-slate-500">{i.source.ref}</div>}
+                  {i.source.ref && <div className="font-mono text-xs text-slate-500">{i.source.ref}</div>}
                   {i.manifest && <div className="text-slate-500">{tr("export {export_id}", { export_id: i.manifest.export_id })}</div>}</td>
                 <td className="px-3 py-2"><StateBadge state={i.state} /></td>
                 <td className="px-3 py-2">{i.manifest ? <Labels labels={i.labels} compact /> : <span className="text-xs text-slate-400">{tr("not verified")}</span>}</td>

@@ -34,7 +34,7 @@ export function EvalTable({ rows }: { rows: AskEvalRow[] }) {
             </tr>
           ) : (
             <tr key={r.model} className="border-b border-slate-100">
-              <td className="px-2 py-1 font-medium">{r.model}{r.served_models?.length ? <span className="block text-[10px] text-slate-400">{r.served_models.join(", ")}</span> : null}</td>
+              <td className="px-2 py-1 font-medium">{r.model}{r.served_models?.length ? <span className="block text-xs text-slate-400">{r.served_models.join(", ")}</span> : null}</td>
               <td className="px-2 py-1">{r.runs}{r.skipped ? " " + tr("(+{skipped} skipped)", { skipped: r.skipped }) : ""}</td>
               <td className="px-2 py-1">{pct(r.pass_rate)}</td>
               <td className="px-2 py-1">{pct(r.factual_pass_rate)}</td>
@@ -75,7 +75,7 @@ export function VisionTable({ rows }: { rows: AskEvalRow[] }) {
           ) : (
             <tr key={r.model} className="border-b border-slate-100">
               <td className="px-2 py-1 font-medium">{r.model}
-                {r.by_task && <span className="block text-[10px] text-slate-400">
+                {r.by_task && <span className="block text-xs text-slate-400">
                   {Object.entries(r.by_task).map(([t, v]) => `${t} ${pct(v)}`).join(" · ")}</span>}</td>
               <td className="px-2 py-1">{r.runs}</td>
               <td className="px-2 py-1">{pct(r.pass_rate)}</td>
@@ -239,7 +239,7 @@ function RunDetail({ id }: { id: string }) {
                     <ol className="ml-4 list-decimal">
                       {x.steps.map((s: { tool: string; arguments?: unknown; result?: string }, i: number) => (
                         <li key={i}><code>{s.tool}</code> {JSON.stringify(s.arguments ?? {})}
-                          <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-[11px] text-slate-500">{s.result}</pre></li>
+                          <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-xs text-slate-500">{s.result}</pre></li>
                       ))}
                     </ol>
                   </details>}
@@ -330,7 +330,7 @@ function EndpointCard({ ep, listing, onChange, onRemove }: {
         </table>
       )}
       {other.length > 0 && (
-        <p className="text-[11px] text-slate-400">{tr("Also listed (search index, not compared): {value}", { value: other.map((m) => m.id).join(", ") })}</p>
+        <p className="text-xs text-slate-400">{tr("Also listed (search index, not compared): {value}", { value: other.map((m) => m.id).join(", ") })}</p>
       )}
       {listing && listing.not_listed.length > 0 && (
         <p className="text-xs text-amber-700">{tr("Saved but not served by this server, removed when you save:")}{" "}

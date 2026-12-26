@@ -134,10 +134,10 @@ function AIEndpointSettings({ scope }: { scope: "workspace" | "installation" }) 
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-2xl font-semibold text-slate-900">{workspace ? tr("AI endpoint") : tr("AI settings for the installation")}</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">{workspace ? tr("AI service") : tr("AI settings for the installation")}</h1>
       <p className="mt-1 text-sm text-slate-500">
         {workspace ? <>{tr("Any OpenAI-compatible endpoint. AI features stay unavailable until a check against this endpoint passes, so a gateway whose key has since been rotated reads as unavailable rather than quietly failing.")}</>
-          : <><Tr text="The endpoint and models every workspace uses unless it sets its own on its <i>AI endpoint</i> page. Checked like a workspace's; until the check passes, workspaces have no shared AI. Confidential documents are never sent on these settings: each workspace decides that for itself." tags={{ i: (c) => <i>{c}</i> }} /></>}
+          : <><Tr text={"The endpoint and models every workspace uses unless it sets its own on its <i>AI service</i> page. Checked like a workspace's; until the check passes, workspaces have no shared AI. Confidential documents are never sent on these settings: each workspace decides that for itself."} tags={{ i: (c) => <i>{c}</i> }} /></>}
       </p>
 
       {!workspace && saved && !(saved.enabled && saved.last_check_ok) && (
@@ -160,7 +160,7 @@ function AIEndpointSettings({ scope }: { scope: "workspace" | "installation" }) 
               {status.data.has_rerank ? tr(", with a re-ranker. Confidential documents are never sent on shared settings.") : tr(". Confidential documents are never sent on shared settings.")}
             </p>
           ) : (
-            <p>{status.data?.reason ?? tr("This workspace has no AI settings of its own, and the installation has none to share (Administration → AI).")}</p>
+            <p>{status.data?.reason ?? tr("This workspace has no AI settings of its own, and the installation has none to share (Settings → AI).")}</p>
           )}
           {!ownForm && (
             <button type="button" onClick={() => setOwnForm(true)}

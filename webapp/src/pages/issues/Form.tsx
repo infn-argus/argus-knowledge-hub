@@ -240,7 +240,7 @@ export function IssueForm() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700">{tr("Objects")}<AiMark on={wroteIt(written, "asset_uid", assetUids[0])} /></label>
+          <label className="block text-sm font-medium text-slate-700">{tr("Assets")}<AiMark on={wroteIt(written, "asset_uid", assetUids[0])} /></label>
           <div className="mt-1">
             <AssetMultiPicker
               options={(assets.data ?? []).filter((a) => isLive(a) || assetUids.includes(a.uid))}
@@ -250,7 +250,7 @@ export function IssueForm() {
           </div>
           {assetUids.length > 0 && !isEdit && (
             <p className="mt-1 text-xs text-slate-500">
-              {tr("The ticket will appear on these objects, and they on the ticket.")}
+              {tr("The ticket will appear on these assets, and they on the ticket.")}
             </p>
           )}
         </div>

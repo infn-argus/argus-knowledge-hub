@@ -4,7 +4,7 @@ import { packagesApi, workspacesApi, type PackageInfo } from "../api/client";
 import { builtIn, msg, tr, Tr } from "../i18n";
 
 const CONTENT_LABELS: Record<string, string> = {
-  object_types: msg("object types"),
+  object_types: msg("asset types"),
   enumerations: msg("enumerations"),
   ticket_types: msg("ticket types"),
   document_types: msg("document types"),
@@ -12,7 +12,7 @@ const CONTENT_LABELS: Record<string, string> = {
   equipment_classes: msg("equipment classes"),
   map_layers: msg("map layers"),
   extensions: msg("extensions"),
-  relation_types: msg("relation types"),
+  relation_types: msg("kinds of connection"),
   roles: msg("role templates"),
   restricted_classes: msg("restricted classes"),
   queries: msg("example queries"),

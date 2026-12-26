@@ -14,7 +14,7 @@ and the documents that help.
 2. **Title**: one line saying what is wrong ("Ion pump GUNSIP01 current rising").
 3. **Type**: an operational incident, a request, a task… The type decides the ticket's workflow.
 4. **Description**: what you saw, when, what you already tried. For an incident, say when it happened.
-5. **Objects**: *Link an object…* to the equipment affected (the checklist suggests the ones your text names).
+5. **Assets**: *Link an asset…* to the equipment affected (the checklist suggests the ones your text names).
    *Link a document…* for a procedure that applies.
 6. **Priority** and, if you know it, the **Assignee**. Create the ticket.
 
@@ -37,9 +37,9 @@ On the phone you can attach a **photo**, a **video**, a **recorded note** or **w
 
 - **Tickets** lists them, filtered by type, state, assignee, text and the type's fields; **Board** shows the same
   tickets in columns by state (drag one to move it on).
-- Open a ticket to comment, attach files, link more objects or tickets, and **move it on**: the buttons show
+- Open a ticket to comment, attach files, link more assets or tickets, and **move it on**: the buttons show
   the moves its workflow allows from where it is, and what each needs (an assignee, a resolution, a comment).
-- **Related by meaning** lists other tickets, documents and equipment whose written knowledge is about the same
+- **Similar** lists other tickets, documents and equipment whose written knowledge is about the same
   thing: an earlier fault fixed the same way, a procedure that applies. Each is a lead to check.
 - A state with a time limit (SLA) escalates a ticket that stays in it too long.
 - A request from a site's **help centre** has a **Service request** panel, **Service** and **Team** filters, and
@@ -47,7 +47,7 @@ On the phone you can attach a **photo**, a **video**, a **recorded note** or **w
 
 ## Workflows
 
-**Tickets → Tools → Workflows** (or **⚙ Workspace settings → Ticket workflows**) shows each ticket type's states (open, active, waiting, done), the moves between
+**Tickets → Tools → Workflows** (or **Settings → Steps of a ticket**) shows each ticket type's states (open, active, waiting, done), the moves between
 them and what a move needs. Tickets of a type with no workflow use the built-in one: *New → In Progress →
 Pending → Resolved → Closed*.
 

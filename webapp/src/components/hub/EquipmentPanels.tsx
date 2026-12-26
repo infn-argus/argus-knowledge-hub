@@ -31,7 +31,7 @@ function show(v: unknown): string {
 function History({ title, data }: { title: string; data: ValueHistory }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{title}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</p>
       {data.history.length === 0 ? (
         <p className="text-sm text-slate-500">{show(data.current)}</p>
       ) : (
@@ -39,7 +39,7 @@ function History({ title, data }: { title: string; data: ValueHistory }) {
           {[...data.history].reverse().map((h, i) => (
             <li key={i} className="text-sm">
               <span className={i === 0 ? "font-medium text-slate-900" : "text-slate-600"}>{show(h.value)}</span>
-              <span className="ml-2 text-[11px] text-slate-500">
+              <span className="ml-2 text-xs text-slate-500">
                 {when(h.at)} → {h.until ? when(h.until) : tr("now")} · {h.via === "decision" ? h.by : `${h.via} (${h.by})`}
                 {h.reason ? ` · ${h.reason}` : ""}
               </span>
@@ -120,7 +120,7 @@ export function EquipmentPanel({ uid }: { uid: string }) {
         <History title={tr("Lifecycle history")} data={e.lifecycle_history} />
       </div>
       <div className="space-y-4">
-        <History title={tr("Custody")} data={e.custody} />
+        <History title={tr("Who has it")} data={e.custody} />
         <History title={tr("Location")} data={e.location} />
       </div>
     </div>
@@ -176,7 +176,7 @@ export function AuditTrail({ uid }: { uid: string }) {
   const shown = all ? rows : rows.slice(0, 15);
   return (
     <div className="mt-4 border-t border-slate-100 pt-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
         {tr("Audit trail — append-only, newest first")}
       </p>
       <ul className="mt-1 space-y-0.5">

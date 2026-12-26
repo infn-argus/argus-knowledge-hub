@@ -49,7 +49,7 @@ export function WorkspaceIntegrity() {
     <div className="max-w-4xl">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{tr("Data integrity")}</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{tr("Data check")}</h1>
           <p className="mt-1 text-sm text-slate-500">
             <Tr text="Workspace <s/> — <a>back to workspaces</a>" tags={{ s: () => <span className="font-mono text-xs">{workspaceId}</span>, a: (c) => <Link to="/admin/workspaces" className="text-indigo-600 hover:underline">{c}</Link> }} />
           </p>
@@ -63,17 +63,17 @@ export function WorkspaceIntegrity() {
         </button>
       </div>
       <p className="mt-1 text-xs text-slate-400">
-        {tr("Relink re-resolves reference/user attribute values that don't currently point at a real target — by matching key/name (references) or email/name (users) — and rebuilds every object's inbound/outbound relation cache. It never deletes anything.")}
+        {tr("Relink re-resolves reference/user attribute values that don't currently point at a real target — by matching key/name (references) or email/name (users) — and rebuilds every asset's list of connections. It never deletes anything.")}
       </p>
 
       {relinkMutation.data && (
         <p className="mt-3 rounded border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-          {tr("Scanned {assets_scanned} object(s), updated {assets_updated} with {values_relinked} relinked value(s).", { assets_scanned: relinkMutation.data.relink.assets_scanned, assets_updated: relinkMutation.data.relink.assets_updated, values_relinked: relinkMutation.data.relink.values_relinked })}
+          {tr("Scanned {assets_scanned} asset(s), updated {assets_updated} with {values_relinked} relinked value(s).", { assets_scanned: relinkMutation.data.relink.assets_scanned, assets_updated: relinkMutation.data.relink.assets_updated, values_relinked: relinkMutation.data.relink.values_relinked })}
         </p>
       )}
       {cleanupMutation.data && (
         <p className="mt-3 rounded border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-          {tr("Cleared {cleared_references} reference(s), deleted {deleted_orphaned_objects} orphaned object(s), removed {removed_dangling_relations} dangling relation(s).", { cleared_references: cleanupMutation.data.cleanup.cleared_references, deleted_orphaned_objects: cleanupMutation.data.cleanup.deleted_orphaned_objects, removed_dangling_relations: cleanupMutation.data.cleanup.removed_dangling_relations })}
+          {tr("Cleared {cleared_references} reference(s), deleted {deleted_orphaned_objects} asset(s) connected to nothing, removed {removed_dangling_relations} connection(s) to what is no longer visible.", { cleared_references: cleanupMutation.data.cleanup.cleared_references, deleted_orphaned_objects: cleanupMutation.data.cleanup.deleted_orphaned_objects, removed_dangling_relations: cleanupMutation.data.cleanup.removed_dangling_relations })}
         </p>
       )}
 
@@ -89,7 +89,7 @@ export function WorkspaceIntegrity() {
               {data.counts.missing_references > 0 && (
                 <button
                   onClick={async () => {
-                    if (await ask(tr("Clear {missing_references} broken reference value(s)? Each is set to empty; the object itself is not touched otherwise.", { missing_references: data.counts.missing_references }))) {
+                    if (await ask(tr("Clear {missing_references} broken reference value(s)? Each is set to empty; the asset itself is not touched otherwise.", { missing_references: data.counts.missing_references }))) {
                       cleanupMutation.mutate({ clear_missing_references: true });
                     }
                   }}
@@ -110,7 +110,7 @@ export function WorkspaceIntegrity() {
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
                     <tr>
-                      <th className="px-4 py-2">{tr("Object")}</th>
+                      <th className="px-4 py-2">{tr("Asset")}</th>
                       <th className="px-4 py-2">{tr("Attribute")}</th>
                       <th className="px-4 py-2">{tr("Value")}</th>
                     </tr>
@@ -137,12 +137,12 @@ export function WorkspaceIntegrity() {
           <section>
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                {tr("Dangling objects ({dangling_objects})", { dangling_objects: data.counts.dangling_objects })}
+                {tr("Connected to what is no longer visible ({dangling_objects})", { dangling_objects: data.counts.dangling_objects })}
               </h2>
               {data.counts.dangling_objects > 0 && (
                 <button
                   onClick={async () => {
-                    if (await ask(tr("Remove {dangling_objects} relation(s) pointing at objects that are no longer visible? The target objects themselves are untouched.", { dangling_objects: data.counts.dangling_objects }), { danger: true })) {
+                    if (await ask(tr("Remove {dangling_objects} connection(s) to assets that are no longer visible? The assets themselves are untouched.", { dangling_objects: data.counts.dangling_objects }), { danger: true })) {
                       cleanupMutation.mutate({ remove_dangling_relations: true });
                     }
                   }}
@@ -154,7 +154,7 @@ export function WorkspaceIntegrity() {
               )}
             </div>
             <p className="mt-1 text-xs text-slate-400">
-              {tr("Relations pointing at an object that still exists but is no longer visible from this workspace — usually because a global flag was turned off.")}
+              {tr("Connections to an asset that still exists but is no longer visible from this workspace — usually because a global flag was turned off.")}
             </p>
             {data.dangling_objects.length === 0 ? (
               <p className="mt-2 text-sm text-slate-400">{tr("None found.")}</p>
@@ -164,7 +164,7 @@ export function WorkspaceIntegrity() {
                   <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
                     <tr>
                       <th className="px-4 py-2">{tr("From")}</th>
-                      <th className="px-4 py-2">{tr("Relation")}</th>
+                      <th className="px-4 py-2">{tr("Connection")}</th>
                       <th className="px-4 py-2">{tr("To (hidden)")}</th>
                     </tr>
                   </thead>
@@ -189,12 +189,12 @@ export function WorkspaceIntegrity() {
           <section>
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                {tr("Orphaned objects ({orphaned_objects})", { orphaned_objects: data.counts.orphaned_objects })}
+                {tr("Connected to nothing ({orphaned_objects})", { orphaned_objects: data.counts.orphaned_objects })}
               </h2>
               {data.counts.orphaned_objects > 0 && (
                 <button
                   onClick={async () => {
-                    if (await askTyped(tr("Permanently delete {orphaned_objects} orphaned object(s)? This cannot be undone.", { orphaned_objects: data.counts.orphaned_objects }),
+                    if (await askTyped(tr("Permanently delete {orphaned_objects} asset(s) connected to nothing? This cannot be undone.", { orphaned_objects: data.counts.orphaned_objects }),
                                        nameOf(workspaceId!))) {
                       cleanupMutation.mutate({ delete_orphaned_objects: true });
                     }
@@ -207,7 +207,7 @@ export function WorkspaceIntegrity() {
               )}
             </div>
             <p className="mt-1 text-xs text-slate-400">
-              {tr("Objects with no inbound or outbound relation at all — completely disconnected from the rest of the graph. Not necessarily wrong, just worth a look.")}
+              {tr("Assets with no connection at all, to or from anything else. Not necessarily wrong, just worth a look.")}
             </p>
             {data.orphaned_objects.length === 0 ? (
               <p className="mt-2 text-sm text-slate-400">{tr("None found.")}</p>

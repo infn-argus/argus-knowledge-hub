@@ -32,7 +32,7 @@ export function AccessReviews() {
   if (workspaceId && current && workspaceId !== current) {
     return (
       <p className="text-sm text-slate-600">
-        {tr("Access reviews cover the workspace you are working in ({current}). Switch to {workspaceId} to review it.", { current, workspaceId })}
+        {tr("The access check covers the workspace you are working in ({current}). Switch to {workspaceId} to review it.", { current, workspaceId })}
       </p>
     );
   }
@@ -43,7 +43,7 @@ export function AccessReviews() {
   return (
     <div className="max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{tr("Access reviews")}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Access check")}</h1>
         <p className="mt-1 text-sm text-slate-500">
           <Tr text="A review records every grant in this workspace: people (directly and through groups), groups, API tokens, open defaults and administrators, and what changed since the last one. It is complete once enough distinct owners have signed it; if access moves before then, take a new one. <a>Manage access</a>" tags={{ a: (c) => <Link to={`/workspaces/${current}/access`} className="text-indigo-600 hover:underline">{c}</Link> }} />
         </p>
@@ -156,7 +156,7 @@ function ReviewDetail({ id, onSigned }: { id: string; onSigned: () => void }) {
     <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 text-sm">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm font-semibold text-slate-900">{tr("Review of {value}", { value: new Date(r.created_at).toLocaleString(locale()) })}</h2>
-        <span className="font-mono text-[11px] text-slate-400" title={tr("SHA-256 of the snapshot")}>
+        <span className="font-mono text-xs text-slate-400" title={tr("SHA-256 of the snapshot")}>
           {r.snapshot_hash.slice(0, 16)}…
         </span>
       </div>

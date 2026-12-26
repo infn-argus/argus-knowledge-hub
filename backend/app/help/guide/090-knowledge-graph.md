@@ -1,25 +1,25 @@
 ---
-title: The knowledge graph
+title: Connections
 summary: Seeing how records are connected, what is about the same thing by meaning, what stops if something fails, and what could cause a fault.
-keywords: [graph, knowledge graph, connections, relations, impact, what depends, root cause, causes, failure, blast radius, single point of failure, depends on, delivered by, redundant, hosted on, it service, semantic, similar, related by meaning, meaning, rag]
+keywords: [graph, knowledge graph, connections, relations, impact, what depends, root cause, causes, failure, blast radius, single point of failure, depends on, delivered by, redundant, hosted on, it service, semantic, similar, related by meaning, meaning, rag, to this one, from this one, drawing]
 order: 90
 ---
 
-The **Knowledge graph** (side bar) shows records and their relations: what powers what, what is part of what,
+**Connections** (side bar, under *Explore*) shows records and their relations: what powers what, what is part of what,
 which IOC acts on which equipment, which documents apply. Beside it, the **semantic graph** shows what is
 *about the same thing*, from what is written, even where nobody linked it.
 
 ## Explore
 
-1. Open **Knowledge graph** and pick a record (or open it from a record's page).
-2. **Centre here** on any record to move around. *Inbound* and *Outbound* show the two directions of a
+1. Open **Connections** and pick a record (or open it from a record's page).
+2. **Centre here** on any record to move around. *To this one* and *From this one* are the two directions of a
    relation.
 3. Choose the **layers** (control, power, cooling, vacuum, timing…) to follow only those kinds of relation.
 
-## Related by meaning (the semantic graph)
+## Similar (the semantic graph)
 
 ARGUS indexes what is written: procedures, tickets and their comments, comments on equipment, and the text of
-attached files (see *AI settings*). For a piece of equipment, a ticket or a document, **Related by meaning**
+attached files (see *AI settings*). For a piece of equipment, a ticket or a document, **Similar**
 finds the other records whose written passages are closest in meaning to its own, in any language:
 
 - each with **how close** it is, from 0 to 1, and **why**: the two passages, its and yours, that are closest;
@@ -31,8 +31,8 @@ finds the other records whose written passages are closest in meaning to its own
 
 Where to see it:
 
-- on the web, the **Related by meaning** card on an asset's, a ticket's and a document's page, and the **related
-  by meaning** switch in an asset's relation graph, which adds them as a column joined by dashed lines;
+- on the web, the **Similar** card on an asset's, a ticket's and a document's page, and the **similar**
+  switch in the drawing of an asset's connections, which adds them as a column joined by dashed lines;
 - in the mobile app, the **Graph** tab (start from equipment, a ticket or a document: what it is *connected* to,
   and what is *related by meaning*; tap a neighbour to walk on), and the **Related by meaning** section of each
   record.

@@ -58,7 +58,7 @@ export function AssetSearch() {
   const schemas = useQuery({ queryKey: ["schemas"], queryFn: schemasApi.list, staleTime: 60_000 });
   const assets = useQuery({ queryKey: ["assets"], queryFn: () => assetsApi.list() });
   const equipment = has(features, "equipment");
-  const noun = equipment ? tr("objects") : tr("records");
+  const noun = equipment ? tr("assets") : tr("records");
 
   const objectSchemas = useMemo(() => (schemas.data ?? []).filter((s) => s.applies_to === "objects"), [schemas.data]);
   const family = useMemo(() => typeFamily(objectSchemas, schemaUid), [objectSchemas, schemaUid]);
@@ -112,7 +112,7 @@ export function AssetSearch() {
     ...(equipment && rights.can_create ? [{ to: "/racks/census", label: tr("Survey a rack from photos"),
                                             hint: tr("The units seen on a photo of its front, the rack too") }] : []),
     ...(equipment ? [{ to: "/labels", label: tr("Labels & QR codes") }] : []),
-    { to: "/bulk-changes", label: tr("Bulk changes"), hint: tr("Change a field on many records") },
+    { to: "/bulk-changes", label: tr("Change many at once"), hint: tr("Change a field on many records") },
     ...(equipment ? [{ to: "/migration/catalogue", label: tr("Map imported records") }] : []),
     ...(has(features, "control_system") ? [{ to: "/control-bindings", label: tr("Channels ↔ hardware") }] : []),
   ];
@@ -125,7 +125,7 @@ export function AssetSearch() {
       primary={rights.can_create && (
         <Link to={schemaUid ? `/assets/new?schema_uid=${encodeURIComponent(schemaUid)}` : "/assets/new"}
               className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">
-          {equipment ? tr("New object") : tr("New record")}
+          {equipment ? tr("New asset") : tr("New record")}
         </Link>
       )}
       actions={<MenuButton label={tr("Tools")} items={tools} />}
@@ -177,7 +177,7 @@ export function AssetSearch() {
                   className="text-sm text-slate-600 hover:text-slate-900">
             <span aria-hidden>{advancedOpen ? "▾" : "▸"}</span> {tr("Filter by {name} fields", { name: builtIn(schema.name) })}
             {activeFilterCount(filters) > 0 && (
-              <span className="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] text-white">{activeFilterCount(filters)}</span>
+              <span className="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-xs text-white">{activeFilterCount(filters)}</span>
             )}
           </button>
           {advancedOpen && (

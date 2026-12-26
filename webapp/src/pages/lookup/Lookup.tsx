@@ -41,7 +41,7 @@ export function LookupPage() {
         </div>
       )}
       <Link to="/" className="mt-6 inline-block text-sm text-indigo-700 hover:underline">
-        {tr("Back to the cockpit")}
+        {tr("Back to Home")}
       </Link>
     </div>
   );

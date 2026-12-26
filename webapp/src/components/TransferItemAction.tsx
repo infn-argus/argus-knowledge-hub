@@ -106,7 +106,7 @@ export function TransferItemAction({
                   checked={includeInstances}
                   onChange={(e) => setIncludeInstances(e.target.checked)}
                 />
-                {tr("Include its objects/documents/tickets")}
+                {tr("Include its assets/documents/tickets")}
               </label>
               {hasChildren && (
                 <label className="flex items-center gap-2 text-xs text-slate-600">

@@ -76,7 +76,7 @@ export function WorkspacePackages() {
   return (
     <div className="max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{tr("Packages")}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Ready-made sets of types")}</h1>
         <p className="mt-1 text-sm text-slate-500">
           {tr("The template packages this workspace's types come from, at their exact versions. A package holds definitions only — types, fields, enumerations, workflows — never records.")}
         </p>
@@ -237,7 +237,7 @@ export function PackageManager({ workspaceId, compact = false }: { workspaceId: 
                 <Upgrade key={s.package_id} changes={(s.result.changes as PackageChange[]) ?? []}
                          decisions={decisions} onDecide={(id, v) => setDecisions({ ...decisions, [id]: v })} />
               ))}
-              {plan.options?.scope && <p className="text-xs text-slate-500">{tr("The object catalogue goes in {options}.", { options: how(plan.options) })}</p>}
+              {plan.options?.scope && <p className="text-xs text-slate-500">{tr("The asset catalogue goes in {options}.", { options: how(plan.options) })}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" disabled={!plan.changes || apply.isPending || undecided}
                         onClick={() => apply.mutate(pending)}

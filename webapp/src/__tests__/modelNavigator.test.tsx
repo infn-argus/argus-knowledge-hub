@@ -58,6 +58,6 @@ describe("an installation with no catalogue yet", () => {
       new ApiError(404, { detail: { error: "this installation has no catalogue workspace" } }));
     renderWith(<ProductCataloguePage />);
     const note = await screen.findByTestId("no-catalogue");
-    expect(within(note).getByRole("link", { name: /Administration → Catalogue/ })).toHaveAttribute("href", "/admin/catalogue");
+    expect(within(note).getByRole("link", { name: /Settings → Catalogue/ })).toHaveAttribute("href", "/admin/catalogue");
   });
 });

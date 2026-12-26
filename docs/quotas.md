@@ -1,7 +1,7 @@
 # Quotas
 
-What a workspace may hold and use, set in **Administration → Quotas** (`backend/app/services/quotas.py`,
-`backend/app/routers/quotas.py`). The user guide is in the app's help (*Administration → Quotas*); this is how it
+What a workspace may hold and use, set in **Settings → Limits** (`backend/app/services/quotas.py`,
+`backend/app/routers/quotas.py`). The user guide is in the app's help (*Settings → Limits*); this is how it
 works.
 
 ## Settings

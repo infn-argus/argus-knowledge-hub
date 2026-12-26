@@ -11,7 +11,7 @@ strategy** (by default, the person's value is kept).
 
 ## Where
 
-The workspace's **Imports** page (**⚙ Workspace → Administration → Imports**) lists saved import configurations and past
+The workspace's **Imports** page (**Settings → Imports**) lists saved import configurations and past
 runs. **New** starts one. Choose the source:
 
 | Source | What it brings |
@@ -39,7 +39,7 @@ sources, the commit).
 An import writes records of the types the workspace already has; it never installs types. An **EPIK8s** or
 **PBS** import needs the **Accelerator catalogue** package; Jira, Confluence, Markdown and Olog imports need
 **Core facility** (every workspace made in the web app has it). If the workspace lacks it, the import stops
-before writing anything and says which package to install: install it on the workspace's **Packages** page
+before writing anything and says which package to install: install it on the workspace's **Ready-made sets of types** page
 (**⚙ Workspace** menu, top right), preview first, then import again. An import still creates the kinds its
 own data names (a Jira issue type the workspace lacks), never a whole catalogue, and leaves the fields of
 the workspace's ticket and document types as they are.
@@ -62,7 +62,7 @@ What the file no longer declares, such as a renamed IOC or a changed prefix, sta
 what this file no longer declares**. Those records are then retired, each one listed in the job's messages.
 Tickets and documents keep their links, and a record the file states again comes back as it was. Only records
 this file made are affected: never another file's, another source's, or one made by hand. A file that
-declares no IOC retires nothing. A ledger-only workspace retires records through a bulk change instead.
+declares no IOC retires nothing. A ledger-only workspace retires records through *Change many at once* instead.
 
 Keys join their parts with `-` (`BTF-ELM-BPSA31`, `BTF-DEV-libera12-BPSA11`), so they don't read as PV names.
 The PV itself is on the record, under `pv`.
@@ -118,7 +118,7 @@ which no longer makes a second record beside it.
 
 ## Import an EPIK8s configuration, step by step
 
-1. The workspace has the **Accelerator catalogue** (its **Packages** page). Hanging from a catalogue
+1. The workspace has the **Accelerator catalogue** (its **Ready-made sets of types** page). Hanging from a catalogue
    workspace, it shares that one's equipment, products and locations.
 2. **Imports → New → EPIK8s control**.
 3. **Configuration name**: for example `epik8s-btf`.
@@ -179,7 +179,7 @@ controlled operating instruction.
 
 ## What the native Confluence import preserves
 
-Use **Workspace → Administration → Imports → New → Confluence** to import Confluence pages and their
+Use **Settings → Imports → New → Confluence** to import Confluence pages and their
 attachments. The saved configuration reads the source pages directly and can be run again when they change.
 The following behaviour applies to this import. Use this saved native import for Confluence; the separate
 **Import from Confluence — ELI-NP** panel has been removed from **New document**. The normal document editor,
@@ -238,8 +238,8 @@ in the document's language, based on its complete converted text: paragraphs, li
 sections. It aims for two or three short sentences about purpose and scope. The Summary is separate from
 the original body and appears above it; read and check both. This does not rewrite the imported instructions.
 
-Before importing, configure the workspace's **AI endpoint**, or the installation's shared settings in
-**Administration → AI**. Enable AI features, save and press **Check endpoint**. The effective settings must
+Before importing, configure the workspace's **AI service**, or the installation's shared settings in
+**Settings → AI settings**. Enable AI features, save and press **Check endpoint**. The effective settings must
 pass the check. Use an endpoint approved for the content; confidential documents need the workspace's
 explicit permission and that permission is not inherited. See *AI settings* for model choices and checks.
 
@@ -388,7 +388,7 @@ revision only where a page changed.
 
 ## After an import
 
-- **Review queue**: inferred facts, AI proposals and conflicts wait there for a decision.
+- **To check**: inferred facts, AI proposals and conflicts wait there for a decision.
 - **Assets → Channels ↔ hardware**: proposed links between control channels and inventory units.
 - **Assets → Map imported records**: records imported as they were in Insight are mapped onto the
   workspace's types, with a plan per source type that a person reviews before it is applied.
@@ -402,8 +402,8 @@ person's value (default), take the source's, or take whichever is newer.
 
 1. Confirm the destination workspace and the saved configuration.
 2. Read the previous run's counts and warnings.
-3. Open a few representative records and their **Provenance**.
-4. Look at the inferred facts, conflicts and proposed hardware links waiting in the **Review queue**.
+3. Open a few representative records and read **Where the data comes from** on each.
+4. Look at the inferred facts, conflicts and proposed hardware links waiting under **To check**.
 5. Check the **merge strategy**, especially after people edited imported values.
 
 Re-run the saved configuration to update the same source. Something that disappeared from the source has not
@@ -435,7 +435,7 @@ name is ambiguous. A blank field preserves the full-schema import. A filtered ru
 from the selected concrete types; it does not automatically include descendants or fetch referenced
 objects in other types. It creates only the selected types and the types above them, so each keeps its
 place in the tree; the rest of the Jira schema is not copied into the workspace. To put the imported
-records on a standard type (for instance the package's Camera), use **Administration › Type migrations**
+records on a standard type (for instance the package's Camera), use **Settings › Type migrations**
 afterwards. Relations can resolve to existing visible objects; absent reference targets
 are not invented. Unknown, ambiguous or abstract types stop the run before any source objects are written.
 The selection is saved and used again for manual or scheduled runs. The frontend checks backend support

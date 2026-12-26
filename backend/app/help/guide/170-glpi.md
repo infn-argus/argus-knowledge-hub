@@ -64,5 +64,5 @@ record renamed on either side is still the same record; the GLPI fields ARGUS do
 ## Records GLPI no longer lists
 
 A record GLPI deleted, moved to its trash or stopped showing to the token is **never retired by the import**.
-It stays as it was, and appears under *Records GLPI no longer lists* (and in the review queue). **Retire** it —
+It stays as it was, and appears under *Records GLPI no longer lists* (and in *To check*). **Retire** it —
 its history stays — or **Keep** it as an ARGUS record that GLPI no longer states.

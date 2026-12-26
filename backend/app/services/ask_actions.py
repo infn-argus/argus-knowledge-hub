@@ -146,7 +146,7 @@ def tool_specs() -> list[dict]:
                            "choices — so call it straight away with the names as the person gave them, without "
                            "searching records or tickets to check them first, and correct from what it answers. "
                            "Changes nothing until the person confirms; then the service is created as a "
-                           "draft, which is published from Administration → Help centre once the destination "
+                           "draft, which is published from Settings → Help centre once the destination "
                            "workspace has authorised it.",
             "parameters": {"type": "object", "properties": {
                 "site": {"type": "string", "description": "The site, by its id or name."},
@@ -622,7 +622,7 @@ class Proposer:
         if existing is not None:
             # Not a name to vary: the person may mean the existing one. Asking is theirs to answer.
             raise Refused(f"{site_name} already has a service called {existing!r}. Do not propose it under another "
-                          "name: tell the person it exists (to change it, Administration → Help centre) and ask "
+                          "name: tell the person it exists (to change it, Settings → Help centre) and ask "
                           "whether they want a different service")
         types = self.db.scalars(select(Schema).where(Schema.applies_to == "tickets", Schema.is_concrete.is_(True),
                                                      (Schema.workspace_id == dest_id) | Schema.is_global.is_(True))

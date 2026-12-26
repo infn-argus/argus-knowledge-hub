@@ -34,7 +34,7 @@ describe("who has access", () => {
     expect(within(section).getByText(/4 people can open SATC/)).toBeInTheDocument();
     expect(within(section).getByText("Workspace administrator via IT-LNF")).toBeInTheDocument();
     expect(within(section).getByText("Site administrator of lnf")).toBeInTheDocument();
-    expect(within(section).getByText("Objects: read · Tickets: read · Documents: read")).toBeInTheDocument();
+    expect(within(section).getByText("Assets: read · Tickets: read · Documents: read")).toBeInTheDocument();
     // Administrator with a route of its own here stays listed; one with none is folded away.
     expect(within(section).getByText("Area permissions")).toBeInTheDocument();
     expect(within(section).queryByText("root@gmail.com")).not.toBeInTheDocument();
@@ -47,7 +47,7 @@ describe("who has access", () => {
     vi.spyOn(rolesApi, "whoHasAccess").mockResolvedValue({ ...satc, anyone_signed_in: { objects: ["read"] },
       counts: { ...satc.counts, anyone_signed_in: true } });
     renderWith(<WhoHasAccess workspaceId="satc" />);
-    expect(await screen.findByText("Objects: read")).toBeInTheDocument();
+    expect(await screen.findByText("Assets: read")).toBeInTheDocument();
     expect(screen.getByText(/Anyone signed in to ARGUS/)).toBeInTheDocument();
   });
 });

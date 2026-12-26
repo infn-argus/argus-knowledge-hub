@@ -321,7 +321,7 @@ export function CatalogueCollectionsPage({ embedded = false }: { embedded?: bool
             {tr("Versioned Vendor and Product Model records, reviewed in Git and shipped with ARGUS. Installing a release adds what is new, updates the values the collection manages, and never overwrites a value kept here.")}
           </p>
         </div>
-        <Link to="/catalogue/models" className="text-sm font-medium text-sky-800 underline">{tr("Product catalogue")}</Link>
+        <Link to="/catalogue/models" className="text-sm font-medium text-sky-800 underline">{tr("Product models and makers")}</Link>
       </div>}
       {list.isError && <p className="whitespace-pre-line text-sm text-red-600">{problem(list.error)}</p>}
 

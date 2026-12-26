@@ -57,7 +57,7 @@ function Copy({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return (
     <div className="flex items-start gap-2">
-      <code className="block min-w-0 flex-1 break-all rounded bg-slate-50 px-2 py-1 text-[11px] text-slate-700">{text}</code>
+      <code className="block min-w-0 flex-1 break-all rounded bg-slate-50 px-2 py-1 text-xs text-slate-700">{text}</code>
       <button type="button" className="shrink-0 rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50"
               onClick={() => { void navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
         {done ? tr("Copied") : tr("Copy")}

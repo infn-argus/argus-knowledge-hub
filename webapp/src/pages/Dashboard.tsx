@@ -17,9 +17,9 @@ import { builtIn, locale, tr, trn, word } from "../i18n";
 export function Dashboard() {
   const overview = useQuery({ queryKey: ["hub-overview"], queryFn: hubApi.overview, refetchInterval: 60_000 });
 
-  if (overview.isLoading) return <p className="text-sm text-slate-500">{tr("Loading the cockpit…")}</p>;
+  if (overview.isLoading) return <p className="text-sm text-slate-500">{tr("Loading the page…")}</p>;
   if (overview.isError || !overview.data)
-    return <p className="text-sm text-red-600">{tr("The cockpit could not be loaded. Choose a workspace, or try again.")}</p>;
+    return <p className="text-sm text-red-600">{tr("Home could not be loaded. Choose a workspace, or try again.")}</p>;
 
   const o = overview.data;
   return (
@@ -27,7 +27,7 @@ export function Dashboard() {
       <DemoTour />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{tr("Operations cockpit")}</h1>
+          <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{tr("Home")}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
             {tr("Equipment, service and knowledge in one view — start from whatever needs attention.")}
           </p>
@@ -150,7 +150,7 @@ function Hotspots({ o }: { o: HubOverview }) {
                   to={`/assets/${a.uid}#service`}
                   className="rounded border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
                 >
-                  {tr("Open 360°")}
+                  {tr("Open its page")}
                 </Link>
               </div>
             </li>

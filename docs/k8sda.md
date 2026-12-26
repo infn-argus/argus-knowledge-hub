@@ -100,7 +100,7 @@ With both running and INFN Cloud reachable: stop writes on INFN Cloud (scale its
 (`pg_dump -Fc` in its PostgreSQL pod), restore it into `argus-postgres` here (`pg_restore --clean --if-exists`),
 copy the attachments volume (`/data/attachments`), start the API (its migrations bring the schema up to date),
 check, then point the users (and the mobile app's server address) here. Or an export and import
-(Administration → Portability) when moving a workspace at a time.
+(Settings → Portability) when moving a workspace at a time.
 
 ## Getting out: LNF's proxy
 

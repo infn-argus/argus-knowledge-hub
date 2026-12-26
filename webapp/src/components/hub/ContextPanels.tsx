@@ -16,6 +16,7 @@ import { Card, DocumentRow, Empty, Tabs, TicketRow, VIA_META } from "./ui";
 
 import { AssetDocumentLinker } from "../assets/AssetDocumentLinker";
 import { Tr, builtIn, tr, trn, word } from "../../i18n";
+import { Connection } from "../../i18n/connections";
 
 type AssetTab = "service" | "knowledge" | "connections" | "installations" | "equipment" | "provenance";
 const ASSET_TABS: AssetTab[] = ["service", "knowledge", "connections", "installations", "equipment", "provenance"];
@@ -46,7 +47,7 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
     .filter((g) => g.docs.length);
 
   return (
-    <section className="mt-6" aria-label={tr("Asset 360°")}>
+    <section className="mt-6" aria-label={tr("About this asset")}>
       {c.merged && <MergedBanner merged={c.merged} assetUid={assetUid} />}
       {(c.processing || c.restricted) && (
         <div className="mb-2 flex flex-wrap gap-2">
@@ -94,12 +95,12 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
                       ? tr("Port")
                       : INSTALLABLE.has(c.asset.type)
                         ? tr("Installed units")
-                        : tr("Installations"),
+                        : tr("Where it has been fitted"),
               },
               ...(NOT_EQUIPMENT.has(c.asset.type)
                 ? []
-                : [{ key: "equipment" as AssetTab, label: tr("Lifecycle & custody") }]),
-              { key: "provenance", label: tr("Provenance") },
+                : [{ key: "equipment" as AssetTab, label: tr("State and who has it") }]),
+              { key: "provenance", label: tr("Where the data comes from") },
             ]}
           />}
           <div className="flex gap-2 pb-2">
@@ -133,7 +134,7 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
                 </ul>
                 {c.external_tickets.length > 0 && (
                   <div className="mt-3 border-t border-slate-100 pt-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                       {tr("Jira archive (read-only)")}
                     </p>
                     <ul className="mt-1 divide-y divide-slate-50">
@@ -171,7 +172,7 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
               <div className="space-y-3 pt-1">
                 {byVia.map((g) => (
                   <div key={g.via}>
-                    <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
                       {tr(VIA_META[g.via].explain)}
                     </p>
                     <ul className="divide-y divide-slate-100">
@@ -212,18 +213,14 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
 
           {tab === "connections" &&
             (c.relations.items.length === 0 ? (
-              <Empty>{tr("No relations to other assets.")}</Empty>
+              <Empty>{tr("No connections to other assets.")}</Empty>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {c.relations.items.map((n) => (
                   <li key={`${n.direction}-${n.relation}-${n.uid}`} className="flex items-center justify-between gap-3 py-2 text-sm">
                     <span className="min-w-0">
-                      <span className="mr-2 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
-                        {n.direction === "out" ? builtIn(n.relation) : `← ${builtIn(n.relation)}`}
-                      </span>
-                      <Link to={`/assets/${n.uid}`} className="font-medium text-slate-900 hover:text-indigo-700">
-                        {n.name}
-                      </Link>
+                      <Connection relation={n.relation} outbound={n.direction === "out"}
+                                  other={<Link to={`/assets/${n.uid}`} className="font-medium text-indigo-700 hover:underline">{n.name}</Link>} />
                       <span className="ml-2 text-xs text-slate-500">{builtIn(n.type)}</span>
                     </span>
                     <span className="shrink-0 font-mono text-xs text-slate-400">{n.key}</span>
@@ -233,7 +230,7 @@ export function AssetContextPanel({ assetUid, initialTab }: { assetUid: string; 
                   <li className="py-2 text-xs text-slate-500">
                     {tr("{n} more —", { n: c.relations.total - c.relations.items.length })}{" "}
                     <Link to="/graph" className="underline">
-                      {tr("open in the knowledge graph")}
+                      {tr("open in Connections")}
                     </Link>
                   </li>
                 )}
@@ -309,8 +306,8 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
       <Card title={tr("Applies to")}>
         {named.length > 0 && (
           <div className="mb-2 rounded border border-indigo-100 bg-indigo-50/60 p-2" data-testid="named-in-text">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">{tr("Named in the text")}</p>
-            <p className="text-[11px] text-slate-500">{tr("Found in the inventory by key, tag or name. Nothing is linked until you say so.")}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{tr("Named in the text")}</p>
+            <p className="text-xs text-slate-500">{tr("Found in the inventory by key, tag or name. Nothing is linked until you say so.")}</p>
             <ul className="mt-1 space-y-1 text-sm">
               {named.map((a) => (
                 <li key={a.uid} className="flex items-center justify-between gap-2">
@@ -329,14 +326,14 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
         )}
         {nothing ? (
           <Empty>
-            {tr("Not linked to any asset or type yet. Link it to an object type or a product model and it appears on every matching asset.")}
+            {tr("Not linked to any asset or type yet. Link it to an asset type or a product model and it appears on every matching asset.")}
           </Empty>
         ) : (
           <div className="space-y-2 py-1 text-sm">
             {c.types.map((t) => (
               <p key={t.uid} className="flex items-center justify-between">
                 <span>
-                  <span className="mr-2 rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700">{tr("Type")}</span>
+                  <span className="mr-2 rounded bg-cyan-50 px-1.5 py-0.5 text-xs font-medium text-cyan-700">{tr("Type")}</span>
                   <Link to={`/schemas/${t.uid}`} className="font-medium text-slate-900 hover:underline">
                     {builtIn(t.name)}
                   </Link>
@@ -346,7 +343,7 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
             ))}
             {c.assets.map((a) => (
               <p key={a.uid}>
-                <span className="mr-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">{tr("Asset")}</span>
+                <span className="mr-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">{tr("Asset")}</span>
                 <Link to={`/assets/${a.uid}`} className="font-medium text-slate-900 hover:underline">
                   {a.name}
                 </Link>
@@ -355,7 +352,7 @@ export function DocumentContextPanel({ documentUid, canLink = false }: { documen
             ))}
             {c.instances.length > 0 && (
               <div className="pt-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                   {tr("Units of that product ({n})", { n: c.instances.length })}
                 </p>
                 <p className="mt-1 flex flex-wrap gap-1.5">

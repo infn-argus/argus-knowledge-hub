@@ -27,7 +27,7 @@ be saved as `.xlsx` or `.csv` first. At most 20,000 rows at once.
   manufacturer, model, serial number, location, inventory number, warranty — besides the columns the sheet
   adds.
 
-With **Use the AI** ticked and an AI endpoint configured, the AI may propose an existing type or a new one and
+With **Use the AI** ticked and an AI service configured, the AI may propose an existing type or a new one and
 where it goes. What it proposes is checked: a type or a property it names must exist.
 
 ## 3. Where each column goes

@@ -772,10 +772,10 @@ export default function Plan3DPage() {
                   onClick={() => { if (!restrictedOn) setOn(new Set([...on, "places", "zones"])); setRestrictedOn(!restrictedOn); }}>{tr("Restricted areas {n}", { n: states.restricted.size })}</button>
         )}
         <button type="button" aria-pressed={relationsOn} onClick={() => setRelationsOn(!relationsOn)}
-                className={`${chip(relationsOn)} font-medium`}>{tr("Relations {n}", { n: model.relations.length })}</button>
+                className={`${chip(relationsOn)} font-medium`}>{tr("Connections {n}", { n: model.relations.length })}</button>
       </div>
       {relationsOn && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tr("Relation types")}>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tr("Kinds of connection")}>
           <label className="mr-2 flex items-center gap-1 text-xs text-slate-700">
             <input type="checkbox" checked={onlySelected} onChange={(e) => setOnlySelected(e.target.checked)} />
             {tr("only those of the record selected")}
@@ -785,7 +785,7 @@ export default function Plan3DPage() {
               <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: model.relations.find((r) => r.type === t)?.colour  }} />{builtIn(t)}
             </button>
           ))}
-          {allTypes.length === 0 && <span className="text-xs text-slate-500">{tr("No relations between what this plan shows.")}</span>}
+          {allTypes.length === 0 && <span className="text-xs text-slate-500">{tr("No connections between what this plan shows.")}</span>}
         </div>
       )}
       <div className="grid gap-3 lg:grid-cols-[1fr_18rem]">

@@ -50,7 +50,7 @@ export function DemoTour() {
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
             {tr("Start exploring: {title}", { title: tour.title })}
-            <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 align-middle text-[11px] font-medium text-amber-900">{tr("synthetic")}</span>
+            <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 align-middle text-xs font-medium text-amber-900">{tr("synthetic")}</span>
           </h2>
           {tour.description && <p className="mt-1 max-w-4xl text-sm text-slate-600">{tour.description}</p>}
         </div>

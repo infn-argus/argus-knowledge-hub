@@ -4,6 +4,9 @@ import { Link } from "react-router-dom";
 import { globalValuesApi } from "../../api/client";
 import { Tr, tr, word } from "../../i18n";
 
+/** What a list is for: "objects" is the server's own word for the assets. */
+const AREA: Record<string, () => string> = { objects: () => tr("Assets"), tickets: () => tr("Tickets"), documents: () => tr("Documents") };
+
 export function GlobalValueList() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
@@ -18,12 +21,12 @@ export function GlobalValueList() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-slate-900">{tr("Global Values")}</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tr("Shared lists")}</h1>
         <Link
           to="/global-values/new"
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
         >
-          {tr("New value")}
+          {tr("New list")}
         </Link>
       </div>
 
@@ -51,13 +54,13 @@ export function GlobalValueList() {
                         board and the list take them from. */}
                     {gv.applies_to === "tickets" && gv.key === "status" && (
                       <span className="block text-xs font-normal text-slate-500" data-testid="ticket-status-note">
-                        <Tr text="The states of tickets that follow the default workflow: the board's columns and the list's filter. A type with its own workflow uses that one (<a>Ticket workflows</a>)." tags={{ a: (c) => <Link to="/tickets/workflows"
+                        <Tr text={"The states of tickets that follow the default workflow: the board's columns and the list's filter. A type with its own workflow uses that one (<a>Steps of a ticket</a>)."} tags={{ a: (c) => <Link to="/tickets/workflows"
                         className="text-indigo-600 hover:underline">{c}</Link> }} />
                       </span>
                     )}
                   </td>
                   <td className="px-4 py-2 text-slate-500">{gv.key}</td>
-                  <td className="px-4 py-2 text-slate-500 capitalize">{gv.applies_to}</td>
+                  <td className="px-4 py-2 text-slate-500">{AREA[gv.applies_to]?.() ?? gv.applies_to}</td>
                   <td className="px-4 py-2 text-slate-500">{word(gv.type)}</td>
                   <td className="px-4 py-2 text-slate-500">
                     {gv.options?.map((o) => o.value).join(", ") ?? "—"}
@@ -83,7 +86,7 @@ export function GlobalValueList() {
               {data.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
-                    {tr("No global values yet.")}
+                    {tr("No shared list yet.")}
                   </td>
                 </tr>
               )}

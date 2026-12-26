@@ -167,27 +167,34 @@ function ViewIcon({ label }: { label: string }) {
     List: <><path d="M8 5h12M8 12h12M8 19h12" /><path d="M3 5h.01M3 12h.01M3 19h.01" /></>,
     Tree: <><rect x="3" y="3" width="6" height="5" rx="1" /><path d="M6 8v10h7M6 12h7" /><rect x="13" y="10" width="8" height="5" rx="1" /><rect x="13" y="17" width="8" height="5" rx="1" /></>,
     Board: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18M5.5 7h1M11.5 7h1M17.5 7h1" /></>,
+    "Floor plans": <><path d="M3 3h18v18H3z" /><path d="M3 12h7V3M14 21v-7h7" /></>,
     Map: <><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" /><path d="M9 3v15M15 6v15" /></>,
   };
-  if (!Object.prototype.hasOwnProperty.call(paths, label)) return null;
+  // The label is in the reader's language; the pictures are named in English.
+  const which = Object.keys(paths).find((k) => tr(k) === label);
+  if (!which) return null;
   return <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16"
               fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
-              className="shrink-0">{paths[label]}</svg>;
+              className="shrink-0">{paths[which]}</svg>;
 }
 
 /** List, tree, board, map: the same records seen differently. Each link keeps the filters in the address. */
-export function ViewSwitch({ views }: { views: { label: string; to: string; current: boolean; clearParams?: readonly string[] }[] }) {
+export function ViewSwitch({ views, narrow }: {
+  views: { label: string; to: string; current: boolean; clearParams?: readonly string[] }[];
+  /** In a side panel: the names alone, without "View" and the pictures. */
+  narrow?: boolean;
+}) {
   const { search } = useLocation();
   return (
     <div className="inline-flex shrink-0 items-center gap-2">
-      <span className="text-xs font-medium text-slate-600">{tr("View")}</span>
+      {!narrow && <span className="text-xs font-medium text-slate-600">{tr("View")}</span>}
       <nav aria-label={tr("View")} className="inline-flex overflow-hidden rounded-md border border-slate-300 bg-white text-sm">
       {views.map((v) => {
         return (
           <Link key={v.label} to={viewHref(v.to, search, v.clearParams)} aria-current={v.current ? "page" : undefined}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 ${
+                className={`inline-flex items-center gap-1.5 ${narrow ? "px-2.5" : "px-3"} py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 ${
                   v.current ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>
-            <ViewIcon label={v.label} />
+            {!narrow && <ViewIcon label={v.label} />}
             {v.label}
           </Link>
         );

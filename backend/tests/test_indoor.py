@@ -166,6 +166,9 @@ def test_floors_plans_and_equipment_placed_on_them(world):
     view = client.get("/v1/map/plans", headers=h, params={"bbox": "12.67,41.82,12.68,41.83"}).json()
     assert [p["uid"] for p in view] == [plan["uid"]]
     assert client.get("/v1/map/plans", headers=h, params={"bbox": "12.0,41.0,12.1,41.1"}).json() == []
+    listed = client.get("/v1/plans", headers=h).json()                       # all of them, to choose one from a list
+    assert [(p["uid"], p["place"]["uid"], p["level"]["name"], p["on_map"]) for p in listed] == \
+        [(plan["uid"], building, "Ground floor", True)]
     assert client.delete(f"/v1/levels/{first['uid']}", headers=h).status_code == 204
 
 

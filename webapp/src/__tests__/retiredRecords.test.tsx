@@ -47,6 +47,6 @@ describe("records no longer in use", () => {
     renderWith(<ImportReports reports={[{ ...report, state: "held" }]} />);
     expect(screen.getByText(/not applied yet/)).toBeInTheDocument();
     expect(screen.queryByText(/59 elements/)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /review queue/ })).toHaveAttribute("href", "/review");
+    expect(screen.getByRole("link", { name: /To check/ })).toHaveAttribute("href", "/review");
   });
 });

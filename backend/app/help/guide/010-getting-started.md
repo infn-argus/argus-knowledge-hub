@@ -1,7 +1,7 @@
 ---
 title: Getting started
 summary: What ARGUS is, signing in, choosing a workspace and finding your way around, on the web and on the phone.
-keywords: [start, sign in, login, keycloak, google, workspace, navigation, search, cockpit, first steps, phone, mobile, app, argus field, privacy]
+keywords: [start, sign in, login, keycloak, google, workspace, navigation, search, cockpit, first steps, phone, mobile, app, argus field, privacy, home page, menu, floor plans]
 order: 10
 ---
 
@@ -21,8 +21,8 @@ An ion pump shows an unexpected current rise:
 5. Record the investigation, the work performed and the result in the ticket.
 
 The asset identifies the equipment, the ticket records what happened, and the document gives the
-instructions or the background. **Related by meaning** on each of them also shows what is written about the
-same thing elsewhere, even where nobody linked it (see *The knowledge graph*).
+instructions or the background. **Similar** on each of them also shows what is written about the
+same thing elsewhere, even where nobody linked it (see *Connections*).
 
 ## Signing in
 
@@ -56,7 +56,7 @@ workspaces.
 
 ## Start here: filling a new workspace
 
-A new workspace holds types and no records. Its cockpit shows **Start here**, the order that works best — each
+A new workspace holds types and no records. Its home page shows **Start here**, the order that works best — each
 step gives the next something to link to:
 
 1. **Add the places**: buildings, halls, rooms and racks (**Add a building**). Equipment is then placed in them and
@@ -74,7 +74,7 @@ Each step is ticked once the workspace has one. The panel goes away when every s
 step is its first record. Other sources — Jira, Confluence, a wiki, Git, an EPIK8s configuration — come in through
 **Imports** (*Importing data*).
 
-After **Create workspace**, an administrator lands on the new workspace's cockpit, with *Start here*.
+After **Create workspace**, an administrator lands on the new workspace's home page, with *Start here*.
 
 ## If you cannot find your workspace
 
@@ -87,20 +87,32 @@ name. Signing in identifies you; it does not by itself give access to a workspac
 ## Finding your way around
 
 The side bar holds the main areas, always in the same order (on a phone or a tablet, **☰** at the top left opens
-it):
+it). At the top, what you use every day:
 
 | Area | What it is for |
 |---|---|
-| **Cockpit** | what needs attention now: open and unassigned tickets, overdue activities, reviews and approvals |
-| **Assets** | the equipment: browse by type, search, filter by fields; the **Map** view; **Tools**: advanced query, spreadsheet import, labels and QR codes, bulk changes, imports' mapping |
-| **Tickets** | the service desk: the list and the **Board** view, by type, state and assignee; **Tools**: advanced query, workflows |
-| **Documents** | the knowledge base: the **List**, the **Tree** (folders and parent pages, previews) and the review **Board**; **Tools**: templates, rework from raw text, advanced query, type suggestions |
-| **Activities** | planned and recurring work |
-| **Map** | records with a location, on the map |
-| **Knowledge graph** | how records are connected; what depends on what; what is about the same thing |
-| **Beam model** | the machine's beam-transport model, linked to its equipment |
 | **Ask ARGUS** | ask questions in your own words; it can also propose changes for you to apply |
-| **Review queue** | facts that wait for a person: inferred values, proposals, conflicts, installations |
+| **Home** | what needs attention now: open and unassigned tickets, overdue activities, reviews and approvals |
+| **Assets** | the equipment: browse by type, search, filter by fields; the **Map** view; **Tools**: advanced query, spreadsheet import, labels and QR codes, change many at once, imports' mapping |
+| **Tickets** | the service desk: the list and the **Board** view, by type, state and assignee; **Tools**: advanced query, workflows |
+| **Activities** | planned and recurring work |
+| **Documents** | the knowledge base: the **List**, the **Tree** (folders and parent pages, previews) and the review **Board**; **Tools**: templates, rework from raw text, advanced query, type suggestions |
+
+Under **Explore**, the ways of looking at all of it together:
+
+| Area | What it is for |
+|---|---|
+| **Map and plans** | records with a location, on the map; **Floor plans** lists every floor, as a drawing or in 3D |
+| **Connections** | how records are connected; what depends on what; what is about the same thing |
+| **Beam model** | the machine's beam-transport model, linked to its equipment |
+
+At the bottom:
+
+| Area | What it is for |
+|---|---|
+| **To check** | facts that wait for a person: inferred values, proposals, conflicts, installations. Shown only while something waits |
+| **Help centre** | ask a site's services for help, and follow your requests |
+| **Settings** | everything that is set up: people, types, imports, AI (see *Administration and the production installation*) |
 
 On the Assets, Tickets and Documents lists and boards, the **type panel** beside the results lists
 types and their record counts; choose one to see its records (and those of the types below it), **Clear** to see
@@ -113,11 +125,8 @@ subsystems, root pages such as WP01 and WP02 appear directly at the top level, w
 **Unfiled documents** holds ordinary pages still without a usable location. Use the **List** view for the table's
 filters and bulk operations. See *Document hierarchy and subsystem pages* for moves, counts and revisions.
 
-At the top right: **Help** (this guide); **⚙ Workspace settings**: **Access** (who has which role), **Area permissions**,
-**Packages**, the **Type catalogue**, **Global values**, **Ticket workflows**, **Equipment classes**, **Keys** (how
-record keys are made) and **Administration** (imports, GLPI, icon library, transfer, migration from Jira, AI
-endpoint, robot tokens; and workspaces, users, settings, portability and type migrations for administrators); your name, for **My
-account**, **About ARGUS** and **Sign out**.
+At the top right: the notifications; **Help** (this guide); your name, for **My account**, the **Language**, **About
+ARGUS** and **Sign out**.
 
 **+ New** (top right) creates a ticket, an asset, a document or a beam model.
 

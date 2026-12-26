@@ -14,7 +14,7 @@ export function AdminTokensPage() {
     <div className="max-w-5xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">{tr("API tokens")}</h1>
-        <p className="mt-1 text-sm text-slate-500"><Tr text="Every personal and robot token in the installation. People make their own on <i>My account</i>; workspace owners make robot tokens on the workspace's <i>Robot tokens</i>page. Revoking one here stops it at once." tags={{ i: (c) => <i>{c}</i> }} /></p>
+        <p className="mt-1 text-sm text-slate-500"><Tr text={"Every personal and program token in the installation. People make their own on <i>My account</i>; workspace owners make program tokens on the workspace's <i>Access for programs</i> page. Revoking one here stops it at once."} tags={{ i: (c) => <i>{c}</i> }} /></p>
       </div>
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-slate-900">{tr("Active ({n})", { n: active.length })}</h2>

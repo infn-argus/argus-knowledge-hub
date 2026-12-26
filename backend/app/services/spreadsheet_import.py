@@ -679,7 +679,7 @@ def target_schema(db: Session, workspace_id: str, target: dict) -> tuple[Optiona
     if target.get("mode") == "existing":
         s = db.get(Schema, target.get("schema_uid") or "")
         if s is None or s.applies_to != "objects" or (s.workspace_id != workspace_id and not s.is_global):
-            raise SpreadsheetError(tr("That type is not one of this workspace's object types."))
+            raise SpreadsheetError(tr("That type is not one of this workspace's asset types."))
         if s.is_concrete is False:
             raise SpreadsheetError(f"{s.name} is a branch of the type tree, not a type records can have; "
                                    "choose a type under it or create one.")
@@ -687,7 +687,7 @@ def target_schema(db: Session, workspace_id: str, target: dict) -> tuple[Optiona
     parent = db.get(Schema, target["parent_uid"]) if target.get("parent_uid") else default_parent(db, workspace_id)
     if parent is not None and (parent.applies_to != "objects" or
                                (parent.workspace_id != workspace_id and not parent.is_global)):
-        raise SpreadsheetError(tr("A new type can only go under one of this workspace's object types."))
+        raise SpreadsheetError(tr("A new type can only go under one of this workspace's asset types."))
     return None, parent
 
 

@@ -6,7 +6,7 @@ import { Card } from "../../components/hub/ui";
 import { tr } from "../../i18n";
 
 const KIND: Record<string, string> = {
-  create: tr("New record"), update: tr("Change"), relate: tr("Relation"), unrelate: tr("Remove relation"), ticket: tr("Ticket"),
+  create: tr("New record"), update: tr("Change"), relate: tr("Connection"), unrelate: tr("Remove connection"), ticket: tr("Ticket"),
   document: tr("Draft document"),
 };
 
@@ -69,7 +69,7 @@ export function AssistantProposals() {
                 <input type="checkbox" className="mt-1" checked={chosen.has(p.id)} onChange={() => toggle(p.id)}
                        aria-label={tr("Choose {summary}", { summary: p.summary })} />
                 <div className="min-w-0">
-                  <span className="mr-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{KIND[p.kind] ?? p.kind}</span>
+                  <span className="mr-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{KIND[p.kind] ?? p.kind}</span>
                   <span className="text-slate-900">{p.summary}</span>
                   <span className="ml-1 text-xs text-slate-400">A{p.number}</span>
                   {p.reason && <p className="text-xs text-slate-500">{tr("Why: {reason}", { reason: p.reason })}</p>}
@@ -88,7 +88,7 @@ export function AssistantProposals() {
           <button type="button" disabled={!chosen.size || busy} onClick={() => discard.mutate([...chosen])}
                   className="rounded border border-slate-300 px-3 py-1.5 text-xs disabled:opacity-40">{tr("Discard")}</button>
           <span className="self-center text-xs text-slate-500">
-            {tr("A relation to a record proposed in the same batch needs that record applied first, or with it.")}
+            {tr("A connection to a record proposed in the same batch needs that record applied first, or with it.")}
           </span>
         </div>
       )}

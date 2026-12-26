@@ -14,13 +14,13 @@ import { locale, tr, word } from "../../i18n";
  * whether the pages arrived. */
 const COUNTS: [string, string][] = [
   ["schemas", tr("Types")],
-  ["assets", tr("Objects")],
-  ["relations", tr("Relations")],
+  ["assets", tr("Assets")],
+  ["relations", tr("Connections")],
   ["documents", tr("Documents")],
   ["documents_updated", tr("Documents updated")],
   ["documents_unchanged", tr("Documents unchanged (already current)")],
   ["tickets", tr("Tickets")],
-  ["asset_links", tr("Links to objects")],
+  ["asset_links", tr("Links to assets")],
   ["page_tree_links", tr("Page hierarchy links")],
   ["attachments", tr("Attachments")],
   ["comments", tr("Comments")],
@@ -133,7 +133,7 @@ export function ImportStatus() {
                 ? tr("Imported pages are now under Documentation, typed from their labels.")
                 : data.source === "jira-issues"
                   ? tr("Imported tickets are now under Tickets, on the list and the board.")
-                  : tr("Imported types now appear in the Object types tree.")}
+                  : tr("Imported types now appear in the Asset types tree.")}
             </p>
           )}
         </div>

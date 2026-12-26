@@ -1,7 +1,7 @@
 ---
 title: Primi passi
 summary: Che cos'è ARGUS, come si entra, come si sceglie un'area di lavoro e come ci si orienta, sul web e sul telefono.
-keywords: [iniziare, accesso, entrare, login, keycloak, google, area di lavoro, menu, ricerca, pannello iniziale, primi passi, telefono, app, argus field, riservatezza]
+keywords: [iniziare, accesso, entrare, login, keycloak, google, area di lavoro, menu, ricerca, pannello iniziale, primi passi, telefono, app, argus field, riservatezza, pagina iniziale, impostazioni, planimetrie, collegamenti]
 order: 10
 ---
 
@@ -22,8 +22,8 @@ Una pompa ionica mostra un aumento inatteso della corrente:
 5. Scrivi nella segnalazione l'indagine, il lavoro svolto e il risultato.
 
 L'apparato dice di che cosa si tratta, la segnalazione racconta che cosa è successo, il documento dà le istruzioni o
-il contesto. In ognuno di essi, le schede affini per significato mostrano anche ciò che altrove è scritto sullo stesso
-argomento, persino se nessuno li ha collegati (vedi *Il grafo della conoscenza*).
+il contesto. In ognuno di essi, **Simili** mostra anche ciò che altrove è scritto sullo stesso argomento, persino se
+nessuno li ha collegati (vedi *Collegamenti*).
 
 ## Entrare
 
@@ -57,7 +57,7 @@ condiviso.
 
 ## Inizia da qui: riempire una nuova area di lavoro
 
-Una nuova area contiene i tipi e nessuna scheda. Il suo pannello iniziale mostra **Inizia da qui**, l'ordine che
+Una nuova area contiene i tipi e nessuna scheda. La sua pagina iniziale mostra **Inizia da qui**, l'ordine che
 funziona meglio: ogni passo dà al successivo qualcosa a cui collegarsi.
 
 1. **I luoghi**: edifici, sale, stanze e armadi. Gli apparati si collocano poi al loro interno e compaiono sulla
@@ -76,7 +76,7 @@ quando lo nascondi (la scelta è ricordata in quel browser). Un'area di sole sch
 passo dei luoghi, e il suo secondo passo è la prima scheda. Le altre fonti (Jira, Confluence, un wiki, Git, una
 configurazione EPIK8s) entrano da **Importazioni** (*Importare dati*).
 
-Dopo **Crea area di lavoro**, un amministratore arriva al pannello iniziale della nuova area, con *Inizia da qui*.
+Dopo **Crea area di lavoro**, un amministratore arriva alla pagina iniziale della nuova area, con *Inizia da qui*.
 
 ## Se non trovi la tua area di lavoro
 
@@ -89,28 +89,38 @@ dell'area. Entrare serve a riconoscerti; da solo non dà accesso a un'area di la
 ## Orientarsi
 
 La barra a sinistra contiene le sezioni principali, sempre nello stesso ordine (su un telefono o un tablet si apre con
-**☰**, in alto a sinistra):
+**☰**, in alto a sinistra). In alto, ciò che si usa ogni giorno:
 
 | Sezione | A che cosa serve |
 |---|---|
-| **Pannello iniziale** | che cosa richiede attenzione adesso: segnalazioni aperte e non assegnate, attività in ritardo, revisioni e approvazioni |
-| **Apparati** | gli apparati: sfogliarli per tipo, cercarli, filtrarli; la vista sulla **Mappa**; gli **Strumenti**: ricerca avanzata, fogli di calcolo, etichette e codici QR, modifiche in blocco |
-| **Segnalazioni** | il lavoro: l'elenco e la **Bacheca**, per tipo, stato e persona assegnata |
-| **Documenti** | la base di conoscenza: l'elenco, l'albero e la bacheca delle revisioni; modelli, rielaborazione di testi, ricerca avanzata |
-| **Attività** | il lavoro pianificato e periodico |
-| **Mappa** | le schede che hanno una posizione, sulla mappa |
-| **Grafo della conoscenza** | come sono collegate le schede, che cosa dipende da che cosa, che cosa parla dello stesso argomento |
-| **Modello del fascio** | il modello del trasporto del fascio della macchina, collegato ai suoi apparati |
 | **Chiedi ad ARGUS** | domande con parole tue; può anche proporre modifiche, che applichi tu |
-| **Coda di revisione** | ciò che aspetta la decisione di una persona: valori dedotti, proposte, conflitti, installazioni |
+| **Inizio** | che cosa richiede attenzione adesso: segnalazioni aperte e non assegnate, attività in ritardo, revisioni e approvazioni |
+| **Apparati** | gli apparati: sfogliarli per tipo, cercarli, filtrarli; la vista sulla **Mappa**; gli **Strumenti**: ricerca avanzata, fogli di calcolo, etichette e codici QR, modifica molti insieme |
+| **Segnalazioni** | il lavoro: l'elenco e la **Bacheca**, per tipo, stato e persona assegnata |
+| **Attività** | il lavoro pianificato e periodico |
+| **Documenti** | la base di conoscenza: l'elenco, l'albero e la bacheca delle revisioni; modelli, rielaborazione di testi, ricerca avanzata |
+
+Sotto **Esplora**, i modi di guardare tutto insieme:
+
+| Sezione | A che cosa serve |
+|---|---|
+| **Mappa e planimetrie** | le schede che hanno una posizione, sulla mappa; **Planimetrie** elenca ogni piano, disegnato o in 3D |
+| **Collegamenti** | come sono collegate le schede, che cosa dipende da che cosa, che cosa parla dello stesso argomento |
+| **Modello del fascio** | il modello del trasporto del fascio della macchina, collegato ai suoi apparati |
+
+In fondo:
+
+| Sezione | A che cosa serve |
+|---|---|
+| **Da controllare** | ciò che aspetta la decisione di una persona: valori dedotti, proposte, conflitti, installazioni. Compare solo quando c'è qualcosa in attesa |
+| **Centro assistenza** | chiedere aiuto ai servizi di un sito e seguire le proprie richieste |
+| **Impostazioni** | tutto ciò che si configura: persone, tipi, importazioni, IA. **Trova un'impostazione** porta subito a quella che cerchi |
 
 Negli elenchi di apparati, segnalazioni e documenti, il **riquadro dei tipi** accanto ai risultati elenca i tipi e
 quante schede hanno. Scegline uno per vedere solo le sue schede (e quelle dei tipi al di sotto); **Cancella** li mostra
-di nuovo tutti. Selezionando le righe compaiono le azioni in blocco; **Colonne** sceglie che cosa mostra la tabella.
+di nuovo tutti. Selezionando le righe compaiono le azioni su molte schede insieme; **Colonne** sceglie che cosa mostra la tabella.
 
-In alto a destra: la **Guida** (questa); le **impostazioni dell'area di lavoro**, con gli accessi, i pacchetti, il
-catalogo dei tipi, i flussi di lavoro, le chiavi e l'**Amministrazione**; il tuo nome, per **Il mio account** e per
-uscire.
+In alto a destra: le notifiche; la **Guida** (questa); il tuo nome, per **Il mio account**, la **Lingua** e per uscire.
 
 **+ Nuovo** (in alto a destra) crea una segnalazione, un apparato, un documento o un modello del fascio.
 

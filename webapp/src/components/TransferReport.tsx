@@ -62,7 +62,7 @@ export function TransferReport({ report }: { report: TransferPreview }) {
       )}
       {relations.length > 0 && (
         <p className={report.mode === "move" ? "text-amber-800" : ""}>
-          {report.mode === "move" ? trn(relations.length, "{n} relation with records staying behind would be dropped (a move does not keep a relation across workspaces): {value}.", "{n} relations with records staying behind would be dropped (a move does not keep a relation across workspaces): {value}.", { value: relations.map((r) => `${r.relation_type} ${r.from?.name}`).join(", ") }) : trn(relations.length, "{n} relation with records staying behind stay with the originals: {value}.", "{n} relations with records staying behind stay with the originals: {value}.", { value: relations.map((r) => `${r.relation_type} ${r.from?.name}`).join(", ") })}
+          {report.mode === "move" ? trn(relations.length, "{n} connection with records staying behind would be dropped (a move does not keep a connection across workspaces): {value}.", "{n} connections with records staying behind would be dropped (a move does not keep a connection across workspaces): {value}.", { value: relations.map((r) => `${r.relation_type} ${r.from?.name}`).join(", ") }) : trn(relations.length, "{n} relation with records staying behind stay with the originals: {value}.", "{n} connections with records staying behind stay with the originals: {value}.", { value: relations.map((r) => `${r.relation_type} ${r.from?.name}`).join(", ") })}
         </p>
       )}
       {global.length > 0 && report.mode === "move" && (

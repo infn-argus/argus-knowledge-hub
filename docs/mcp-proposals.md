@@ -30,7 +30,7 @@ A day's proposals of one token or one person in one workspace are kept together 
 "mcp"`, `services/mcp_proposals.py`): a record proposed earlier that day is `new:N` for the next proposals. They are
 not Ask ARGUS conversations and do not appear in anybody's Ask history.
 
-They wait in the **Review queue**, under *Proposed by assistants*, and count in its badge. `GET /v1/proposals`
+They wait under **To check**, under *Proposed by assistants*, and count in its badge. `GET /v1/proposals`
 lists them; `POST /v1/proposals/apply` and `/discard` with `{"ids": [...]}` decide — **only a person signed in**,
 never a token. Applying runs each change through the same code as the forms, with the permissions of the person
 applying and in their name in the ledger and the history; a document becomes a draft that goes through review

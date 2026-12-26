@@ -31,5 +31,5 @@ describe("asset results and preview", () => {
     render(view()); fireEvent.click(screen.getByRole("button", {name:"Documents"}));
     expect(screen.getByText("a:knowledge")).toBeInTheDocument();
   });
-  it("handles an empty filtered category", () => { render(view("empty", [])); expect(screen.getByText("No objects match.")).toBeInTheDocument(); });
+  it("handles an empty filtered category", () => { render(view("empty", [])); expect(screen.getByText("No assets match.")).toBeInTheDocument(); });
 });

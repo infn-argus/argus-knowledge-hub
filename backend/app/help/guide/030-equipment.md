@@ -1,11 +1,11 @@
 ---
 title: Equipment (assets)
 summary: Registering equipment and positions, types and attributes, relations, labels and QR codes, attachments, history and provenance, bulk changes.
-keywords: [new type, new schema, subtype, inherit, inherited attributes, parent type, asset preview, display name, IP name, link assets, link existing document, asset, assets, equipment, object, record, type, schema, attribute, relation, label, labels, qr code, serial, barcode, scan, history, provenance, bulk change, catalogue, position, installation, spare, lifecycle, custody, attachment, photo, video, related by meaning, duplicate]
+keywords: [new type, new schema, subtype, inherit, inherited attributes, parent type, asset preview, display name, IP name, link assets, link existing document, asset, assets, equipment, object, record, type, schema, attribute, relation, label, labels, qr code, serial, barcode, scan, history, provenance, bulk change, catalogue, position, installation, spare, lifecycle, custody, attachment, photo, video, related by meaning, duplicate, see its connections drawn, where it has been fitted, who has it, other name]
 order: 30
 ---
 
-An **asset** (also *object* or *record*) is a piece of equipment, a place in the machine where equipment goes
+An **asset** (also called a *record*) is a piece of equipment, a place in the machine where equipment goes
 (a **position**), or anything else worth tracking: a rack, a cable run, a software service. Every asset has
 a **type**, which decides its attributes.
 
@@ -20,55 +20,55 @@ a **type**, which decides its attributes.
 
 ## Browse an asset and its documents
 
-The **Details** presentation keeps the type tree, a result list with pictures, and the selected object's
-preview together. The first result opens automatically. Choose another object to see its details,
+The **Details** presentation keeps the type tree, a result list with pictures, and the selected asset's
+preview together. The first result opens automatically. Choose another asset to see its details,
 documents, connections or history; **Full record** opens the complete editing and administration page.
 On narrower screens the results and preview stack. **Table** retains the sortable list and bulk selection.
 Search and type filters apply to both presentations; the preview follows the current result page.
 
 The browser, pickers and record heading show the stored **Name** exactly as supplied by Jira on import,
-including address-only labels. A **Local alias** stays searchable but does not replace a non-empty original
+including address-only labels. An **Other name** stays searchable but does not replace a non-empty original
 name. It is a fallback when the original name is empty. Existing aliases are not deleted. Jira re-imports
-retain this local alias; other importers and catalogue migrations are not covered by that preservation rule.
+retain this other name; other importers and catalogue migrations are not covered by that preservation rule.
 This changes presentation only: it does not refresh stale names from Jira or rename document titles.
 
 The **Documents** section (previously labelled Knowledge) shows documents applicable directly or through
 the product, type or service. **Link existing document** lets a document editor choose an active document
 owned by the current workspace. From a document's **Link assets** control, select one or several live
-objects and link them together. These are explicit document-to-object links; titles and network address
+assets and link them together. These are explicit document-to-asset links; titles and network address
 changes do not break them. Successful links appear on both records; a partly failed batch keeps only the
 failed selection for retry. Use the document's existing **Links** list to remove a direct association.
 Access to documents and permission to modify them remain required. These changes do not assign documents
 automatically from filenames, IP addresses or similar names, and do not rewrite the Markdown body.
 
-## Use the browser with existing imported objects
+## Use the browser with existing imported assets
 
 The detail browser uses records already saved in the selected workspace. Switching from Table to Details
 requires no Jira re-import. A deployment of the browser changes the presentation; it does not rename the
-saved objects, replace their keys, or automatically create document associations.
+saved assets, replace their keys, or automatically create document associations.
 
 1. Open **Assets** and choose a type in the left tree.
-2. Choose **Details**. The first object on the visible result page opens automatically.
-3. Select an object in the thumbnail list. **Details** shows its available attributes and picture;
+2. Choose **Details**. The first asset on the visible result page opens automatically.
+3. Select an asset in the thumbnail list. **Details** shows its available attributes and picture;
    **Documents** shows applicable documentation; **Connections** shows recorded relations.
-4. Open **Comments & history** for comments and retained imported/local history. Use **Provenance** for
+4. Open **Comments & history** for comments and retained imported/local history. Use **Where the data comes from** for
    the separate ledger. What was not imported is not reconstructed by this view.
 5. Choose **Full record** for the complete record, or **Edit** when your permissions allow changes.
 
-Beside the details, the preview shows what best pictures the object: its own picture (set from one of its
+Beside the details, the preview shows what best pictures the asset: its own picture (set from one of its
 attachments); for a place, its floor plan; for a rack, what is mounted in it; otherwise the first picture among its
-attachments. With none of these there is no picture box. In the result list an object without a picture of its own
+attachments. With none of these there is no picture box. In the result list an asset without a picture of its own
 shows its type's icon.
 
 Names and pictures come from stored data. If Jira originally labels an object with an IP address, the
 browser keeps that label. A small imported icon can look blurred at preview size; changing the browser
-layout does not obtain a higher-resolution source photograph. Searching a local alias still finds the
-object while the list and heading show its original name.
+layout does not obtain a higher-resolution source photograph. Searching the other name still finds the
+asset while the list and heading show its original name.
 
-A document and an asset can have different names. A procedure can describe several objects, and an
-object can have several procedures or manuals. Link the existing records after checking the document's
+A document and an asset can have different names. A procedure can describe several assets, and an
+asset can have several procedures or manuals. Link the existing records after checking the document's
 scope; a similar title or a mention in the text is only evidence to review, not an automatic association.
-A procedure restricted to one device should be linked to that device, rather than every object of its type.
+A procedure restricted to one device should be linked to that device, rather than every asset of its type.
 
 Local and cloud installations can contain different records, UIDs and versions of this interface.
 Verify which installation and workspace you are using. Links made in a local test stay local. When
@@ -83,11 +83,11 @@ script must use the same permission checks and existing-relation checks as the a
 2. **Type**: start typing what it is (*ion pump*, *power supply*…) and pick the type. The type decides which
    attributes the form asks for.
 3. **Name**, and the **Attributes** you know: manufacturer, model, serial number, inventory number… The
-   **key** is made for you from the workspace's pattern (**Keys**), unless you type one.
+   **key** is made for you from the workspace's pattern (**Settings → Numbering**), unless you type one.
 4. **Save**.
 
 The side panel helps while you type: the **Checklist** says what is missing or wrong (a key already taken, a
-serial number another record holds, a likely duplicate) and what to answer next. With an AI endpoint
+serial number another record holds, a likely duplicate) and what to answer next. With an AI service
 configured, **Describe it** fills the form from a sentence, a nameplate photo or a datasheet (see *Guided and
 AI-assisted entry*). On the phone, **Register equipment** does the same from a nameplate photo, and can start
 from a similar unit you scan.
@@ -143,20 +143,20 @@ know.
 | Attachments | files: datasheets, photos, drawings, videos, recorded notes, recorded locations |
 | History | every change, who made it and when (see below) |
 | Labels | its QR code, serial, barcode, inventory number and other labels: what a scan finds it by |
-| Provenance | for each value, the source and the decisions behind it |
-| Lifecycle & custody | state (in use, spare, under repair…), custodian, location, with their history |
-| Related by meaning | records whose written knowledge is about the same thing (see *The knowledge graph*) |
+| Where the data comes from | for each value, the source and the decisions behind it |
+| State and who has it | state (in use, spare, under repair…), custodian, location, with their history |
+| Similar | records whose written knowledge is about the same thing (see *Connections*) |
 
 It also lists the asset's tickets and the documents that apply to it (its own, its model's and its type's).
 
 **History** shows what was imported or written there, and also, as a line each: every edit a person makes
 (which fields, from what to what, for example *Manufacturer: Agilent → Pfeiffer*), every label put on or taken
-off, and every file attached. Each of these also moves the asset's *last changed* time, so it shows in the
-cockpit's recent activity and in lists sorted by change.
+off, and every file attached. Each of these also moves the asset's *last changed* time, so it shows in
+the home page's recent activity and in lists sorted by change.
 
 ## Relate two assets
 
-On the asset's **Relations**, add a relation, choose its kind (for example *powers*, *part of*, *composed of*,
+On the asset's **Connections**, add a connection, choose its kind (for example *powers*, *part of*, *composed of*,
 *acts on*) and the other record (*Target asset…*). ARGUS refuses a relation its rules forbid (wrong kinds of
 record at either end, too many of one kind, a loop) and says why.
 
@@ -164,12 +164,12 @@ A relation that a source or an installation maintains is marked as such: change 
 
 ## Types and the catalogue
 
-**Assets → Type catalogue** shows every type you can use: where it sits in the tree, what it means, its
+**Settings → Types** shows every type you can use: where it sits in the tree, what it means, its
 attributes (own and inherited), the names imports know it by, and how many records it has.
 
 The type tree beside every list (assets, tickets, documents) is **one tree** of every type the workspace can
 use, wherever ARGUS keeps it. Most types come from a **package**: hover a type, or select it, to see which and at
-which version (*Core objects 2.1.0*); packages are upgraded on the Packages page. A type **imported** (from Jira,
+which version (*Core objects 2.1.0*); packages are upgraded under *Settings → Ready-made sets of types*. A type **imported** (from Jira,
 for example) is marked with its source, and one made in another workspace and shared is marked *shared*. A type
 held both by the workspace and by the shared catalogue — the same package type, kept in two places — is one
 entry, its records counted and filtered together.
@@ -184,11 +184,11 @@ only what is particular to it. For a kind of switch with a field of its own:
    selected, **+** opens an empty form: choose the parent there.)
 2. Under **Parent type**, **Inherited from Switch** lists every attribute the new type gets, grouped by the type
    that gives it (*from Switch*: Number of ports…, *from Network Device*: IP address…), with its kind and whether
-   it is required. Name, Key, Type and the dates every object has are not listed.
+   it is required. Name, Key, Type and the dates every asset has are not listed.
 3. Give it a **Name** and, if useful, a **Description**. Leave **Concrete** ticked to create records of it
    (untick it for a grouping type only); tick **Global** to offer it to every workspace.
 4. Under **Attributes**, **+ Add attribute** for each field of its own: a name, its kind (text, number, date,
-   choice from a list, reference to another object…), and whether it is required or unique. An attribute named like
+   choice from a list, reference to another asset…), and whether it is required or unique. An attribute named like
    an inherited one replaces it for this type — the form says so; remove it to keep the inherited one.
 5. **Save schema**. The new type appears in the tree under Switch; records of it are found under Switch too.
 
@@ -246,7 +246,7 @@ equipment by the same names: key, name, former key, alias, any label, serial and
 
 ## Change many at once
 
-**Assets → Bulk changes** sets an attribute on, or retires, many records at once. It always shows a
+**Assets → Tools → Change many at once** sets an attribute on, or retires, many records at once. It always shows a
 **preview** first; above 100 records a second person approves it; it is applied, and can be undone, as one
 batch.
 
@@ -273,19 +273,19 @@ connect them with the appropriate relation.
 Equipment flagged as **shared** (global) is visible in every workspace, with its attachments; only its own
 workspace changes it.
 
-## Global values and equipment classes
+## Shared lists and equipment classes
 
-- **Assets → Global values**: shared lists (statuses, priorities…) used by many types.
+- **Settings → Shared lists**: shared lists (statuses, priorities…) used by many types.
 - **Assets → Equipment classes**: the classes of equipment with no type of its own (*Other Equipment*), and
   when one deserves a type.
 
 ## Asset preview actions and machine placement
 
-The asset preview offers **Add comment**, **Object graph**, **QR code**, **Follow** (for a signed-in person),
+The asset preview offers **Add comment**, **See its connections drawn**, **QR code**, **Follow** (for a signed-in person),
 print/export through the existing export menu, and **Place / show on plan**. Comments are written to
 ARGUS, not posted back to Jira. **Comments & history** displays retained imported/local history details;
-**Provenance** remains a separate ledger view. Imported descriptions use the document sanitizer rather
-than displaying source HTML tags as text. The object graph shows recorded relations, not physical geometry.
+**Where the data comes from** remains a separate ledger view. Imported descriptions use the document sanitizer rather
+than displaying source HTML tags as text. The drawing shows recorded connections, not physical geometry.
 A limited Jira import may lack relation targets, so importing only cameras does not recreate a rack graph.
 
 An asset's **Indoor** controls place it in a room/on a plan. The place's full record can receive a plan

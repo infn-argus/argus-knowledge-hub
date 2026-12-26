@@ -21,19 +21,19 @@ Neither ever holds site data: no serial numbers, installed units, locations, sel
 
 ## Where to find it
 
-- **Settings › Product catalogue** — everyone: browse and search the models, from a collection (with their
+- **Settings › Product models and makers** — everyone: browse and search the models, from a collection (with their
   catalogue id), local (made here), or retired, and how many units are of each. The **Domains** navigator beside
   the list browses them by domain (IT, accelerator, vacuum…, and the models made here) › device class › vendor,
   with how many at each step; choosing one filters the list (the *Domain* filter does the same).
-- **Administration › Catalogue** — administrators: which workspace is the catalogue and what depends on it, the
+- **Settings › Catalogue** — administrators: which workspace is the catalogue and what depends on it, the
   pinned sources, the collections and the version installed, preview and install, the entries waiting for
   review, the corrections for Git, the history, and matching GLPI's devices (for the workspace you choose).
   The old *Catalogue collections* address leads there.
 
 The catalogue is not a workspace to work in: it is not in the workspace switcher. Everyone reads its models from
 their own workspace, and a maintainer edits a model from there too (*Open the record › Edit*: the edit is made,
-and its permission checked, in the catalogue). Its shared types are upgraded on *Administration › Packages (all workspaces)*. An
-administrator renames it on *Administration › Catalogue* (its id and record keys stay, being printed on labels),
+and its permission checked, in the catalogue). Its shared types are upgraded on *Settings › Packages (all workspaces)*. An
+administrator renames it on *Settings › Catalogue* (its id and record keys stay, being printed on labels),
 and, rarely, opens it as a workspace from there — to clean up a record that does not belong in it, which the page
 names.
 
@@ -71,7 +71,7 @@ its management port and its consoles. A MAC typed in the network section goes on
 ## Linking a model made by hand to NetBox
 
 A model created before the catalogue had it (by hand, from GLPI or a spreadsheet) gets NetBox's information by
-being **linked** to the same NetBox model. On its catalogue page (*Product catalogue › the model*), a catalogue
+being **linked** to the same NetBox model. On its catalogue page (*Product models and makers › the model*), a catalogue
 maintainer uses **Find it in the catalogue's sources**: the model code is searched in the library, the record's
 look-alikes included, and **Link to this one** adopts the record in place. Its empty fields are filled —
 part number, hardware, components, datasheet — the values it has are kept as local overrides, and every unit
@@ -88,10 +88,10 @@ a unit keeps the model it points at. Collections installed before domains were k
 ## Who maintains it
 
 Everyone can read the catalogue. It is **maintained** by the administrators and by the people and groups given
-*Curator* or *Owner* on the catalogue workspace — added and removed under **Maintainers** on *Administration ›
+*Curator* or *Owner* on the catalogue workspace — added and removed under **Maintainers** on *Settings ›
 Catalogue*. A maintainer edits Vendors and Product Models, installs and upgrades collections, decides the
-catalogue's review queue and downloads the corrections for Git; an Owner also grants access to the catalogue.
-Maintainers who are not administrators find *Catalogue* in Administration, and nothing else there.
+catalogue's *To check* page and downloads the corrections for Git; an Owner also grants access to the catalogue.
+Maintainers who are not administrators find *Catalogue* in Settings, and nothing else there.
 
 ## The catalogue workspace
 
@@ -117,7 +117,7 @@ ARGUS reads each repository at exactly one commit. The lock file it ships, `back
 pins each source at a release tag and its commit; the collections page shows the pins. A release tag must still
 point at its commit: if someone moved it, ARGUS refuses to read it.
 
-A newer release is taken **from the top of Administration › Catalogue**, without an ARGUS release:
+A newer release is taken **from the top of Settings › Catalogue**, without an ARGUS release:
 
 1. In the repository, the release is a tag (`v0.3.0`), with its changes in `CHANGELOG.md`. The catalogue
    repository makes one by itself after each merge that changes its collections, once the ARGUS validator passes.
@@ -181,7 +181,7 @@ the one the lock pins.
 
 An install is refused when a collection does not validate, when the same version arrives with other content,
 when the version is older than the one installed, or when the catalogue workspace lacks a package a collection
-requires (the message names it: upgrade it on the workspace's **Packages** page first).
+requires (the message names it: upgrade it on the workspace's **Ready-made sets of types** page first).
 
 ## Adopting the records you already have
 
@@ -247,7 +247,7 @@ is managed again.
 
 ## Matching GLPI's devices to models
 
-In a workspace synced from GLPI, **Product catalogue › GLPI devices in this workspace › Propose models**. For
+In a workspace synced from GLPI, **Product models and makers › GLPI devices in this workspace › Propose models**. For
 each device with no product model, the catalogue model its GLPI manufacturer and model name is proposed —
 *exact* (the vendor's name or alias, and the model code or part number) or *near* (scored). Each proposal waits
 in the **review queue** under *Facts to confirm*: **Accept** sets the device's model; **Reject** keeps it from

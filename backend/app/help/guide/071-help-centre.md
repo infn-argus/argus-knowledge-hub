@@ -11,7 +11,7 @@ its team's queue; the team works on it from **Tickets** like any other.
 
 ## Ask for help
 
-1. Open **Services & Support** in the side bar (or go to `/support`). With one site you land on its help centre;
+1. Open **Help centre** in the side bar (or go to `/support`). With one site you land on its help centre;
    with several, choose one.
 2. Type what you need in **What do you need help with?**, or pick a category and a service card, then the
    request type that fits (for example "Wi-Fi or network problem").
@@ -50,7 +50,7 @@ its members work under their roles in the workspace.
 
 ## Set up a site's help centre
 
-For a site administrator (or an installation administrator), in **Administration**, section of the site, **Help
+For a site administrator (or an installation administrator), in **Settings**, section of the site, **Help
 centre**:
 
 1. **New service**: its name, category (IT, Facilities…), what it handles, hours and contact; **Tickets go to**
@@ -79,7 +79,7 @@ walks you through any of these steps, from this guide.
 
 A site administrator cannot send tickets into a workspace on their own: someone who manages that workspace's
 access (by a role there, such as **Workspace administrator** or **Owner**), or an installation administrator,
-authorises each service. They find the services waiting in **Administration → Help centre destinations** and press
+authorises each service. They find the services waiting in **Settings → Help centre destinations** and press
 **Authorise**; **Revoke** stops a service at once. Someone with both rights authorises it simply by publishing.
 
 If the destination stops being valid — the facility left the site, the team was deactivated or lost its role, the

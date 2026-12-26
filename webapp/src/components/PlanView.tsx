@@ -144,14 +144,14 @@ export function PlanView({ planUid, width, height, pins = [], lines = [], shapes
             <CircleMarker key={`${sh.id}-tag`} center={toLL(height, sh.tag!.x, sh.tag!.y)} radius={0} interactive={false}
                           pathOptions={{ opacity: 0, fillOpacity: 0 }}>
               <Tooltip permanent direction={sh.tag!.direction} offset={[0, 0]}
-                       className="!rounded !border-0 !bg-white/85 !px-1 !py-0 !text-[10px] !shadow-none"
+                       className="!rounded !border-0 !bg-white/85 !px-1 !py-0 !text-xs !shadow-none"
                        ><span style={{ color: sh.colour }}>{sh.tag!.text}</span></Tooltip>
             </CircleMarker>
           ))}
           {lines.map((l) => (
             <Polyline key={l.id} positions={[toLL(height, l.from.x, l.from.y), toLL(height, l.to.x, l.to.y)]}
                       pathOptions={{ color: "#475569", weight: 2, dashArray: "6 6" }}>
-              {l.label && <Tooltip permanent direction="center" className="!text-[11px]">{l.label}</Tooltip>}
+              {l.label && <Tooltip permanent direction="center" className="!text-xs">{l.label}</Tooltip>}
             </Polyline>
           ))}
           {pins.filter((p) => p.highlight).map((p) => (

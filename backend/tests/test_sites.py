@@ -277,6 +277,9 @@ def test_sparc_and_btf_share_one_lnf_plan_without_seeing_each_others_equipment(p
     assert [x["uid"] for x in sparc.get(f"/v1/map/plans?bbox={box}", headers={"X-Workspace-Id": ids["sparc"]}).json()] == [p.uid]
     outsider = _as(people["other"])
     assert outsider.get(f"/v1/map/plans?bbox={box}", headers={"X-Workspace-Id": ids["other"]}).json() == []
+    # In the list of plans the same: the site's from the facility, none from an outsider.
+    assert [x["uid"] for x in sparc.get("/v1/plans", headers={"X-Workspace-Id": ids["sparc"]}).json()] == [p.uid]
+    assert outsider.get("/v1/plans", headers={"X-Workspace-Id": ids["other"]}).json() == []
 
 
 def lab_admin(plan):

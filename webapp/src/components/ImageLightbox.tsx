@@ -107,7 +107,7 @@ export function ImageLightbox({ uid, alt, onClose }: { uid: string; alt: string;
         }}
       >
         {failed && <p className="p-4 text-sm text-red-200">{tr("The image could not be loaded.")}</p>}
-        {!src && !failed && <p className="p-4 text-sm text-slate-300">{tr("Loading…")}</p>}
+        {!src && !failed && <p className="p-4 text-sm text-on-dark">{tr("Loading…")}</p>}
         {src && (
           <img
             src={src}
@@ -122,7 +122,7 @@ export function ImageLightbox({ uid, alt, onClose }: { uid: string; alt: string;
         )}
       </div>
       {size && (
-        <p className="px-3 pb-2 text-xs text-slate-300">
+        <p className="px-3 pb-2 text-xs text-on-dark">
           {tr("{w} × {h} px, the original", { w: size.w, h: size.h })}{" · "}{tr("drag to move")}{" · "}{tr("wheel or + − to zoom")}{" · "}{tr("0 fits, 1 is 100%")}
         </p>
       )}
@@ -153,7 +153,7 @@ function GalleryItem({ uid, filename }: { uid: string; filename: string }) {
         className="group overflow-hidden rounded border border-slate-200 bg-slate-50 hover:border-indigo-300"
       >
         <AuthenticatedImage uid={uid} alt={filename} className="h-28 w-full object-cover transition group-hover:opacity-90" />
-        <span className="block truncate px-1 py-0.5 text-left text-[11px] text-slate-500">{filename}</span>
+        <span className="block truncate px-1 py-0.5 text-left text-xs text-slate-500">{filename}</span>
       </button>
       {open && <ImageLightbox uid={uid} alt={filename} onClose={() => setOpen(false)} />}
     </>

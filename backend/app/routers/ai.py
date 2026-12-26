@@ -263,7 +263,7 @@ def status(
             validated=False,
             reason=installation_problem(db) or (
                 "No AI endpoint is configured for this workspace, and none is set for the installation "
-                "(Administration → AI)."),
+                "(Settings → AI settings)."),
         )
 
     shape = dict(
@@ -274,7 +274,7 @@ def status(
         has_asr=bool(config.asr_model),
         has_tts=bool(config.tts_model),
         # Shown as "using the shared default from …": the installation's own settings read as such.
-        inherited_from=("the installation (Administration → AI)" if inherited_from == "__installation__"
+        inherited_from=("the installation (Settings → AI settings)" if inherited_from == "__installation__"
                         else inherited_from),
     )
     if not config.enabled:
@@ -465,7 +465,7 @@ async def transcribe_recording(
     config = _usable_config(db, workspace_id)
     if not config.asr_model:
         raise HTTPException(status_code=409, detail="No speech-to-text model is configured for this workspace's "
-                                                    "AI endpoint (Administration → AI).")
+                                                    "AI endpoint (Settings → AI settings).")
     content = await file.read()
     if not content:
         raise HTTPException(status_code=422, detail="The recording was empty.")
@@ -957,7 +957,7 @@ def _administrator(identity=Depends(get_identity)):
 
 @admin_router.get("/config", response_model=Optional[LLMConfigOut])
 def get_installation_config(_admin=Depends(_administrator), db: Session = Depends(get_db)):
-    """The AI settings every workspace without its own uses (Administration → AI)."""
+    """The AI settings every workspace without its own uses (Settings → AI settings)."""
     from app.services.ai_config import INSTALLATION
     config = _get(db, INSTALLATION)
     return _out(config) if config else None

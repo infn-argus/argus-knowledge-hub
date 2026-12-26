@@ -18,7 +18,7 @@ export function KindBadge({ kind, className = "" }: { kind: Kind; className?: st
   const m = KIND_META[kind];
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${m.badge} ${className}`}
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ring-1 ring-inset ${m.badge} ${className}`}
     >
       <span aria-hidden>{m.icon}</span>
       {tr(m.label)}
@@ -40,7 +40,7 @@ export function TicketState({ ticket }: { ticket: Pick<HubTicket, "state" | "ope
   const style = STATE_STYLE[ticket.state?.toLowerCase()] ??
     (ticket.open ? "bg-sky-50 text-sky-700 ring-sky-200" : "bg-slate-100 text-slate-500 ring-slate-200");
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${style}`}>
+    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${style}`}>
       {word(ticket.state || "new")}
     </span>
   );
@@ -58,7 +58,7 @@ const PRIORITY_DOT: Record<string, string> = {
 export function Priority({ value }: { value?: string | null }) {
   if (!value) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500" title={tr("Priority: {value}", { value: word(value) })}>
+    <span className="inline-flex items-center gap-1 text-xs text-slate-500" title={tr("Priority: {value}", { value: word(value) })}>
       <span className={`h-2 w-2 rounded-full ${PRIORITY_DOT[value.toLowerCase()] ?? "bg-slate-300"}`} />
       {word(value)}
     </span>
@@ -66,17 +66,17 @@ export function Priority({ value }: { value?: string | null }) {
 }
 
 export const VIA_META: Record<KnowledgeVia, { label: string; style: string; explain: string }> = {
-  asset: { label: msg("This asset"), style: "bg-emerald-50 text-emerald-700", explain: msg("Written about this object") },
+  asset: { label: msg("This asset"), style: "bg-emerald-50 text-emerald-700", explain: msg("Written about this asset") },
   product: { label: msg("Product model"), style: "bg-teal-50 text-teal-700", explain: msg("Applies to every unit of the product") },
-  type: { label: msg("Type"), style: "bg-cyan-50 text-cyan-700", explain: msg("Applies to every object of this type") },
-  service: { label: msg("Responsible service"), style: "bg-slate-100 text-slate-600", explain: msg("Names this object as responsible service") },
+  type: { label: msg("Type"), style: "bg-cyan-50 text-cyan-700", explain: msg("Applies to every asset of this type") },
+  service: { label: msg("Responsible service"), style: "bg-slate-100 text-slate-600", explain: msg("Names this asset as responsible service") },
 };
 
 export function ViaBadge({ doc }: { doc: Pick<HubDocument, "via" | "via_label"> }) {
   if (!doc.via) return null;
   const m = VIA_META[doc.via];
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${m.style}`} title={tr(m.explain)}>
+    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${m.style}`} title={tr(m.explain)}>
       {tr(m.label)}
       {doc.via === "type" || doc.via === "product" ? (doc.via_label ? `: ${doc.via_label}` : "") : ""}
     </span>
@@ -91,7 +91,7 @@ export function DocumentRow({ doc, extra }: { doc: HubDocument; extra?: React.Re
         <Link to={`/documents/${doc.uid}`} className="block truncate text-sm font-medium text-slate-900 group-hover:text-emerald-700">
           {doc.title}
         </Link>
-        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
           {showKeys && <span className="font-mono">{doc.code}</span>}
           <ViaBadge doc={doc} />
           {doc.state && <span className="rounded bg-slate-100 px-1.5 py-0.5">{word(doc.state)}</span>}
@@ -114,7 +114,7 @@ export function TicketRow({ ticket, extra }: { ticket: HubTicket; extra?: React.
         <Link to={`/tickets/${ticket.uid}`} className="block truncate text-sm font-medium text-slate-900 group-hover:text-amber-700">
           {ticket.title}
         </Link>
-        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <TicketState ticket={ticket} />
           <Priority value={ticket.priority} />
           {ticket.source_key && <span className="font-mono">{ticket.source_key}</span>}
@@ -148,9 +148,9 @@ export function StatTile({
   };
   const body = (
     <>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
       <p className={`mt-1 text-2xl font-semibold tabular-nums ${tones[tone]}`}>{value}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-slate-400">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
     </>
   );
   const cls = "block rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm";
@@ -215,7 +215,7 @@ export function Tabs<T extends string>({
           {t.label}
           {t.count !== undefined && (
             <span
-              className={`rounded-full px-1.5 text-[11px] tabular-nums ${
+              className={`rounded-full px-1.5 text-xs tabular-nums ${
                 t.alert ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600"
               }`}
             >

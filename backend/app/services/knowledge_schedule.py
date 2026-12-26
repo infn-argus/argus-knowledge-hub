@@ -1,6 +1,6 @@
 """Keeping the written knowledge indexed for Ask ARGUS without anyone pressing the button.
 
-Two triggers, each a workspace's AI setting (Administration → AI, beside the endpoint):
+Two triggers, each a workspace's AI setting (Settings → AI settings, beside the endpoint):
 
 - after a document is published or retired (`index_on_publish`): the procedure people just approved is
   what they will ask about next, so the index catches up within moments rather than at the next timer;

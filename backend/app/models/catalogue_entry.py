@@ -68,7 +68,7 @@ class CatalogueInstallation(Base):
 
 
 class CataloguePin(Base):
-    """A catalogue source moved to a newer release from Administration › Catalogue (app/catalogue/pins.py). The
+    """A catalogue source moved to a newer release from Settings › Catalogue (app/catalogue/pins.py). The
     lock file shipped with ARGUS is the floor: this pin is read only while it is newer than the lock's."""
     __tablename__ = "catalogue_pins"
 

@@ -36,20 +36,20 @@ export function AssetMenu({ asset, mine }: { asset: Asset; /** Whether this work
     try {
       const d = await assetsApi.dependents(asset.uid);
       const parts = [
-        d.tickets ? trn(d.tickets, "{n} ticket ({open} open) will lose their object", "{n} tickets ({open} open) will lose their object", { open: d.open_tickets }) : "",
+        d.tickets ? trn(d.tickets, "{n} ticket ({open} open) will lose their asset", "{n} tickets ({open} open) will lose their asset", { open: d.open_tickets }) : "",
         d.documents ? trn(d.documents, "{n} document link will be removed", "{n} document links will be removed") : "",
-        d.relations ? trn(d.relations, "{n} relation will go with it", "{n} relations will go with it") : "",
+        d.relations ? trn(d.relations, "{n} connection will go with it", "{n} connections will go with it") : "",
       ].filter(Boolean);
       if (parts.length) hangs = `\n\n${parts.join("; ")}.`;
     } catch { /* the question is still asked, without the counts */ }
-    if (await ask(tr("Delete object \"{name}\"? This cannot be undone.", { name: asset.name }) + hangs, { danger: true })) remove.mutate();
+    if (await ask(tr("Delete asset \"{name}\"? This cannot be undone.", { name: asset.name }) + hangs, { danger: true })) remove.mutate();
   };
   return (
     <>
       <MoreMenu>
         {(close) => (
           <>
-            <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { close(); setGraph(true); }}>{tr("Object graph")}</button>
+            <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { close(); setGraph(true); }}>{tr("See its connections drawn")}</button>
             <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { close(); setQr(true); }}>{tr("QR code")}</button>
             <ExportMenu kind="asset" uid={asset.uid} inMenu />
             {(mine || asset.is_global) && <TransferItemAction kind="asset" uid={asset.uid} buttonClassName={MENU_ITEM} />}

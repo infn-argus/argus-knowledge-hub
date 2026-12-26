@@ -80,7 +80,7 @@ opens from its link, marked **Retired**, but search, lists, the map and Ask no l
 **Show retired** on the Assets page, or search for `status = Retired`.
 
 A save that would remove more than a tenth of the model (at least 10 records), or a record with tickets, documents
-or a confirmed installation, is not applied at once. The editor says so: approve it in the review queue, then save
+or a confirmed installation, is not applied at once. The editor says so: approve it in *To check*, then save
 again.
 
 ## Remove a model

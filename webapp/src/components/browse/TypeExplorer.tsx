@@ -188,7 +188,7 @@ function TypeTree({ roots, label, counts, selected, onSelect, searching, ws, nam
             )}
             <span className="min-w-0 flex-1 truncate">{builtIn(row.node.schema.name)}</span>
             {marker(row.node.schema, ws) && (
-              <span className={`shrink-0 text-[10px] ${isSelected ? "text-slate-300" : "text-slate-400"}`}>
+              <span className={`shrink-0 text-xs ${isSelected ? "text-slate-300" : "text-slate-400"}`}>
                 {marker(row.node.schema, ws)}
               </span>
             )}
@@ -204,7 +204,7 @@ function TypeTree({ roots, label, counts, selected, onSelect, searching, ws, nam
 }
 
 const WORDS: Record<AppliesTo, { title: string; all: string; newType: string; search: string }> = {
-  objects: { title: msg("Object types"), all: msg("All objects"), newType: "/schemas/new", search: msg("Filter types") },
+  objects: { title: msg("Asset types"), all: msg("All assets"), newType: "/schemas/new", search: msg("Filter types") },
   tickets: { title: msg("Ticket types"), all: msg("All tickets"), newType: "/schemas/new?applies_to=tickets", search: msg("Filter types") },
   documents: { title: msg("Document types"), all: msg("All documents"), newType: "/schemas/new?applies_to=documents", search: msg("Filter types") },
 };
@@ -262,7 +262,7 @@ export function TypeExplorer({ appliesTo, counts, total, selected, onSelect, tit
   return (
     <section aria-label={title ?? tr(words.title)} className="flex min-h-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title ?? tr(words.title)}</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title ?? tr(words.title)}</h2>
         <span className="flex items-center gap-2 text-xs">
           <Link to="/catalogue/types" className="text-slate-500 hover:text-slate-900 hover:underline">{tr("Catalogue")}</Link>
           {/* With a type chosen, the new type goes under it (and shows what it inherits from it). */}
@@ -291,7 +291,7 @@ export function TypeExplorer({ appliesTo, counts, total, selected, onSelect, tit
         <Link to={`/schemas/${encodeURIComponent(selected)}`} className="truncate px-2 text-xs text-sky-700 hover:underline"
               title={tr("Fields, icon and permissions of {selectedName}", { selectedName })}>
           {tr("{selectedName}: type settings ›", { selectedName })}
-          <span className="block truncate text-[11px] text-slate-400">{originText(selectedSchema!, ws, nameOf)}</span>
+          <span className="block truncate text-xs text-slate-400">{originText(selectedSchema!, ws, nameOf)}</span>
         </Link>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">

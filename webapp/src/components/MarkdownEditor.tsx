@@ -311,7 +311,7 @@ export function MarkdownEditor({
       )}
 
       {onUpload && !failure && (
-        <p className="border-t border-slate-100 px-3 py-1 text-[11px] text-slate-400">
+        <p className="border-t border-slate-100 px-3 py-1 text-xs text-slate-400">
           {tr("Drop a file here, or paste a screenshot, to attach it.")}
         </p>
       )}

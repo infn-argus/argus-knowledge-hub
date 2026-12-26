@@ -8,7 +8,7 @@ groups. Everything a person may do is held in ARGUS and granted there.
 
 | | What it is | Where it is set |
 |---|---|---|
-| **Instance administrator** | A flag on a person: everything, in every workspace, plus creating workspaces and managing people | `ARGUS_BOOTSTRAP_ADMINS` for the first ones; then *Administration → Users*, or `argus_admin.py user admin <email> on` |
+| **Instance administrator** | A flag on a person: everything, in every workspace, plus creating workspaces and managing people | `ARGUS_BOOTSTRAP_ADMINS` for the first ones; then *Settings → Users*, or `argus_admin.py user admin <email> on` |
 | **Site administrator** | A person who manages access to one site and its current facility workspaces | the site's *Access* page |
 | **Group administrator** | A person who manages the membership of one local group | *Groups* or *My groups* in Administration |
 | **Role** | A named set of permissions | built in (below), or a template installed in the workspace |

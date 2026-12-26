@@ -145,7 +145,7 @@ def test_a_file_too_big_or_past_the_room_is_refused_before_it_is_sent(world):
     db.commit()
     r = client.post("/v1/uploads", json={**body, "size": 5000}, headers={"X-Workspace-Id": world["ws"]})
     assert r.status_code == 429 and r.json()["detail"]["quota"] == "storage_bytes"
-    assert "Administration → Quotas" in r.json()["detail"]["error"]
+    assert "Settings → Limits" in r.json()["detail"]["error"]
     quotas.set_workspace(db, world["ws"], {}, reset=("file_bytes", "storage_bytes"))
     db.commit()
     r = client.post("/v1/uploads", json={**body, "size": 5000}, headers={"X-Workspace-Id": world["ws"]})

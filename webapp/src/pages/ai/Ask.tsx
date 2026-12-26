@@ -20,7 +20,7 @@ import { tr, trn } from "../../i18n";
 
 // For any workspace, whatever it holds: an accelerator, an IT service, a building.
 const STARTERS = [
-  tr("How many objects, tickets and documents are in this workspace?"),
+  tr("How many assets, tickets and documents are in this workspace?"),
   tr("Which tickets are still open, and on what equipment?"),
   tr("What has gone wrong most often, and how was it fixed?"),
   tr("Which procedures do we have, and what do they cover?"),
@@ -196,7 +196,7 @@ function StepRow({ step }: { step: Turn["steps"][number] }) {
         {!step.running && <span className="shrink-0 text-slate-400">{open ? "▾" : "▸"}</span>}
       </button>
       {open && (
-        <pre className="mx-2 mb-1 max-h-72 overflow-auto rounded bg-slate-50 px-2 py-1 text-[11px] leading-relaxed text-slate-700">
+        <pre className="mx-2 mb-1 max-h-72 overflow-auto rounded bg-slate-50 px-2 py-1 text-xs leading-relaxed text-slate-700">
           {argsText(step.arguments)}{"\n\n"}{step.result}
         </pre>
       )}
@@ -253,7 +253,7 @@ function RateAnswer({ conversationId, answerIndex, initial }: {
           <button type="button" disabled={send.isPending} onClick={() => send.mutate({ rating: "down", comment })}
                   className="rounded bg-slate-900 px-2 py-1 text-white disabled:opacity-50">{tr("Send")}</button>
           <button type="button" onClick={() => setAsking(false)} className="underline">{tr("Cancel")}</button>
-          <span className="w-full text-[11px] text-slate-400">
+          <span className="w-full text-xs text-slate-400">
             {tr("Sent without your name: the question, the answer and how it was found (workspace, model, lookups).")}
           </span>
         </span>
@@ -290,7 +290,7 @@ function AssistantTurn({ turn, actions, conversationId, answerIndex, onRetry }: 
             </button>
           )}
           {showThinking && (
-            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-[11px] text-slate-500">
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-xs text-slate-500">
               {turn.thinking.slice(-4000)}
             </pre>
           )}
@@ -325,7 +325,7 @@ function AssistantTurn({ turn, actions, conversationId, answerIndex, onRetry }: 
         </p>
       )}
       {!turn.live && (
-        <div className="flex flex-wrap gap-x-3 border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-400">
+        <div className="flex flex-wrap gap-x-3 border-t border-slate-100 px-3 py-1.5 text-xs text-slate-400">
           {turn.seconds != null && <span>{turn.seconds}s</span>}
           <span>{trn(turn.steps.length, "1 lookup", "{n} lookups")}</span>
           {turn.steps.length === 0 && turn.content && (
@@ -558,13 +558,13 @@ export function Ask() {
               <header>
                 <h1 className="text-lg font-semibold text-slate-900">{tr("Ask ARGUS")}</h1>
                 <p className="mt-1 text-sm text-slate-600">
-                  {tr("Answers come only from this workspace's records — objects, tickets and documentation — and every lookup is shown as it runs. Ask a follow-up to continue the conversation.")}
+                  {tr("Answers come only from this workspace's records — assets, tickets and documentation — and every lookup is shown as it runs. Ask a follow-up to continue the conversation.")}
                 </p>
                 {status.isSuccess && !usable && (
                   <div className="mt-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     {status.data?.reason ?? tr("AI features are not available in this workspace.")}{" "}
                     <Link className="underline" to={workspaceId ? `/workspaces/${workspaceId}/ai` : "/"}>
-                      {tr("Configure the AI endpoint")}
+                      {tr("Configure the AI service")}
                     </Link>
                   </div>
                 )}
@@ -607,7 +607,7 @@ export function Ask() {
                             setDraft(t.content);
                             input.current?.focus();
                           }}
-                          className="mt-0.5 rounded px-1.5 text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                          className="mt-0.5 rounded px-1.5 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-700">
                     {tr("Edit")}
                   </button>
                 )}
@@ -692,7 +692,7 @@ export function Ask() {
             )}
           </div>
           {error && <p className="mx-auto mt-2 max-w-3xl text-sm text-rose-700">{error}</p>}
-          <p className="mx-auto mt-1 max-w-3xl text-[11px] text-slate-400">
+          <p className="mx-auto mt-1 max-w-3xl text-xs text-slate-400">
             {tr("Enter to send")}{" · "}{tr("Shift+Enter for a new line")}{" · "}{tr("📎 adds a photo, a screenshot or a file")}{" · "}{tr("keys in answers open their records")}
           </p>
         </form>

@@ -1,4 +1,4 @@
-"""Moving a catalogue source to a newer release, from Administration › Catalogue (docs/catalogue-collections.md §A).
+"""Moving a catalogue source to a newer release, from Settings › Catalogue (docs/catalogue-collections.md §A).
 
 The lock file shipped with ARGUS (`backend/catalogue/sources.lock.yaml`) pins each source at a release tag and its
 commit. A catalogue maintainer may pin a newer release of the same repository here, without an ARGUS release:

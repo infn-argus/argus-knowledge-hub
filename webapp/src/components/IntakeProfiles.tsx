@@ -72,9 +72,9 @@ export function IntakeProfiles() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{p.model}</span>
                 <span className="text-xs text-slate-500">{word(p.kind ?? "")}{p.vision_model ? " · " + tr("vision {vision_model}", { vision_model: p.vision_model }) : ""}</span>
-                <span className={`rounded px-1.5 text-[11px] ${p.status === "active" ? "bg-emerald-50 text-emerald-700" : p.status === "retired" ? "bg-slate-100 text-slate-500" : "bg-sky-50 text-sky-800"}`}>{p.status}</span>
+                <span className={`rounded px-1.5 text-xs ${p.status === "active" ? "bg-emerald-50 text-emerald-700" : p.status === "retired" ? "bg-slate-100 text-slate-500" : "bg-sky-50 text-sky-800"}`}>{p.status}</span>
                 {ev && (
-                  <span className={`rounded px-1.5 text-[11px] ${ev.passed && !stale ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+                  <span className={`rounded px-1.5 text-xs ${ev.passed && !stale ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
                     {stale ? tr("evaluated on an older dataset") : ev.passed ? tr("passed · {Math}%", { Math: Math.round((ev.overall ?? 0) * 100) }) : tr("did not pass · {Math}%", { Math: Math.round((ev.overall ?? 0) * 100) })}
                   </span>
                 )}

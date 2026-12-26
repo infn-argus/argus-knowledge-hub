@@ -5,7 +5,7 @@ import type { AccessRoute, PersonAccess, WhoHasAccess as Listing } from "../../a
 import { msg, roleName, Tr, tr, trn, word } from "../../i18n";
 
 const RESOURCES: [keyof PersonAccess["rights"], string, number][] = [
-  ["objects", msg("Objects"), 4],
+  ["objects", msg("Assets"), 4],
   ["tickets", msg("Tickets"), 4],
   ["documents", msg("Documents"), 5],
 ];

@@ -13,18 +13,18 @@ export function WorkspaceQuotas() {
                        enabled: !!workspaceId, retry: false });
   if (q.isError) {
     const forbidden = q.error instanceof ApiError && q.error.status === 403;
-    return <p className="text-sm text-red-600">{forbidden ? tr("The workspace's administrators only.") : tr("Could not load its quotas.")}</p>;
+    return <p className="text-sm text-red-600">{forbidden ? tr("The workspace's administrators only.") : tr("Could not load its limits.")}</p>;
   }
   if (!q.data) return <p className="text-sm text-slate-500">{tr("Loading…")}</p>;
   return (
     <div className="max-w-4xl space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">{tr("Quotas")}</h1>
-        <p className="text-sm text-slate-600">{me.data?.is_admin ? <Tr text="What this workspace may hold and use. Past a quota ARGUS refuses what would add to it and says when it frees up; reading, editing and deleting always work, so deleting makes room. <a>Change them in Administration → Quotas.</a>" tags={{ a: (c) => <Link to="/admin/quotas" className="underline">{c}</Link> }} /> : tr("What this workspace may hold and use. Past a quota ARGUS refuses what would add to it and says when it frees up; reading, editing and deleting always work, so deleting makes room. The instance's administrators set them.")}</p>
+        <h1 className="text-lg font-semibold text-slate-900">{tr("Limits")}</h1>
+        <p className="text-sm text-slate-600">{me.data?.is_admin ? <Tr text={"What this workspace may hold and use. Past a limit ARGUS refuses what would add to it and says when it frees up; reading, editing and deleting always work, so deleting makes room. <a>Change them in Settings → Limits.</a>"} tags={{ a: (c) => <Link to="/admin/quotas" className="underline">{c}</Link> }} /> : tr("What this workspace may hold and use. Past a limit ARGUS refuses what would add to it and says when it frees up; reading, editing and deleting always work, so deleting makes room. The instance's administrators set them.")}</p>
       </div>
-      <Card title={tr("Its quotas")}>
+      <Card title={tr("Its limits")}>
         <table className="w-full text-sm">
-          <thead className="text-left text-xs text-slate-500"><tr><th className="py-1">{tr("Quota")}</th><th>{tr("What it counts")}</th><th className="w-56">{tr("Used")}</th><th>{tr("From")}</th></tr></thead>
+          <thead className="text-left text-xs text-slate-500"><tr><th className="py-1">{tr("Limit")}</th><th>{tr("What it counts")}</th><th className="w-56">{tr("Used")}</th><th>{tr("From")}</th></tr></thead>
           <tbody>
             {q.data.quotas.map((r) => (
               <tr key={r.key} className="border-t border-slate-100">
@@ -50,7 +50,7 @@ export function QuotaBanner({ workspaceId }: { workspaceId: string }) {
   const over = near.some((r) => r.level === "over");
   return (
     <div role="status" className={`rounded border px-3 py-2 text-sm ${over ? "border-rose-200 bg-rose-50 text-rose-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
-      {over ? <Tr text={"A quota of this workspace is reached: {value}. <a>See its quotas</a>"} values={{ value: near.map((r) => `${r.label} ${shown(r.unit, r.used)} of ${shown(r.unit, r.limit)}`).join(" · ") }} tags={{ a: (c) => <Link to={`/workspaces/${workspaceId}/quotas`} className="underline">{c}</Link> }} /> : <Tr text={"A quota of this workspace is near: {value}. <a>See its quotas</a>"} values={{ value: near.map((r) => `${r.label} ${shown(r.unit, r.used)} of ${shown(r.unit, r.limit)}`).join(" · ") }} tags={{ a: (c) => <Link to={`/workspaces/${workspaceId}/quotas`} className="underline">{c}</Link> }} />}
+      {over ? <Tr text={"A limit of this workspace is reached: {value}. <a>See its limits</a>"} values={{ value: near.map((r) => `${r.label} ${shown(r.unit, r.used)} of ${shown(r.unit, r.limit)}`).join(" · ") }} tags={{ a: (c) => <Link to={`/workspaces/${workspaceId}/quotas`} className="underline">{c}</Link> }} /> : <Tr text={"A limit of this workspace is near: {value}. <a>See its limits</a>"} values={{ value: near.map((r) => `${r.label} ${shown(r.unit, r.used)} of ${shown(r.unit, r.limit)}`).join(" · ") }} tags={{ a: (c) => <Link to={`/workspaces/${workspaceId}/quotas`} className="underline">{c}</Link> }} />}
     </div>
   );
 }

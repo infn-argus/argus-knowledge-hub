@@ -78,7 +78,7 @@ export function DocumentSuggestions() {
       <div className="max-w-2xl">
         <h1 className="text-2xl font-semibold text-slate-900">{tr("Type suggestions")}</h1>
         <p className="mt-3 rounded border border-slate-200 bg-white p-4 text-sm text-slate-600">
-          {workspaceId ? <Tr text={"{reason} <a>Set up the AI endpoint</a>."} values={{ reason: ai.reason }} tags={{ a: (c) => <Link
+          {workspaceId ? <Tr text={"{reason} <a>Set up the AI service</a>."} values={{ reason: ai.reason }} tags={{ a: (c) => <Link
                 to={`/workspaces/${workspaceId}/ai`}
                 className="text-indigo-600 hover:underline"
               >{c}</Link> }} /> : `${ai.reason}`}

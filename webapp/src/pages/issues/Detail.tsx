@@ -464,7 +464,7 @@ export function IssueDetail() {
               )}
               {otherAttrs.map((a) => renderAttr(a.key ?? a.name))}
               {parentType && (
-                <p className="pt-1 text-[10px] uppercase tracking-wide text-slate-400">
+                <p className="pt-1 text-xs uppercase tracking-wide text-slate-400">
                   {tr("Fields inherited from {name}", { name: parentType.name })}
                 </p>
               )}
@@ -472,7 +472,7 @@ export function IssueDetail() {
           </Panel>
 
           <Panel
-            title={tr("Affected objects and documents")}
+            title={tr("Affected assets and documents")}
             action={
               (links.data?.assets.length ||
                 links.data?.documents.length ||
@@ -481,7 +481,7 @@ export function IssueDetail() {
                   onClick={() => setShowGraph(true)}
                   className="text-xs text-indigo-600 hover:text-indigo-800"
                 >
-                  {tr("View graph")}
+                  {tr("See them drawn")}
                 </button>
               ) : undefined
             }
@@ -555,11 +555,11 @@ export function IssueDetail() {
 
             {!linking && (
               <button type="button" onClick={() => setLinking(true)} className="mt-3 text-xs text-indigo-600 hover:text-indigo-800">
-                {tr("+ Link an object, a document or a ticket")}</button>
+                {tr("+ Link an asset, a document or a ticket")}</button>
             )}
             {linking && <><div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
               <PickFromList
-                id="link-object" placeholder={tr("Link an object: type its name or key…")}
+                id="link-object" placeholder={tr("Link an asset: type its name or key…")}
                 options={(allAssets.data ?? []).map((a) => ({ id: a.uid, label: a.key ? `${a.name} (${a.key})` : a.name }))}
                 onPick={(id) => linkAssetMutation.mutate(id)} />
               <PickFromList
@@ -659,7 +659,7 @@ export function IssueDetail() {
                         className="h-10 w-10 shrink-0 rounded border border-slate-200 bg-white object-contain"
                       />
                     ) : (
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-[10px] uppercase text-slate-400">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-xs uppercase text-slate-400">
                         {isPdfFile({ filename: att.filename, mimeType: att.mime_type })
                         ? <PdfFileIcon className="h-7 w-6" />
                         : (att.filename.split(".").pop() ?? "file").slice(0, 4)}
@@ -671,7 +671,7 @@ export function IssueDetail() {
                         {att.file_size ? tr("({Math} KB)", { Math: Math.round(att.file_size / 1024) }) : `(?)`}
                       </span>
                       {portalRequest && att.audience === "requester" && (
-                        <span className="ml-1 rounded bg-indigo-100 px-1 text-[10px] font-semibold uppercase text-indigo-800">
+                        <span className="ml-1 rounded bg-indigo-100 px-1 text-xs font-semibold uppercase text-indigo-800">
                           {tr("Shared with requester")}
                         </span>
                       )}
@@ -713,7 +713,7 @@ export function IssueDetail() {
                 <li key={c.uid} className={`border-l-2 pl-3 ${c.audience === "requester" ? "border-indigo-300" : "border-slate-100"}`}>
                   <p className="whitespace-pre-wrap break-words text-sm text-slate-800">{c.body}</p>
                   <p className="mt-1 text-xs text-slate-400">
-                    {who(c.author)}{" · "}{portalRequest ? c.audience === "requester" ? <Tr text={"{value}<s>Public reply</s>"} values={{ value: new Date(c.created_at).toLocaleString(locale()) }} tags={{ s: (c) => <span className="ml-2 rounded bg-indigo-100 px-1 text-[10px] font-semibold uppercase text-indigo-800">{c}</span> }} /> : <Tr text={"{value}<s>Internal note</s>"} values={{ value: new Date(c.created_at).toLocaleString(locale()) }} tags={{ s: (c) => <span className="ml-2 rounded bg-amber-100 px-1 text-[10px] font-semibold uppercase text-amber-900">{c}</span> }} /> : `${new Date(c.created_at).toLocaleString(locale())}`}
+                    {who(c.author)}{" · "}{portalRequest ? c.audience === "requester" ? <Tr text={"{value}<s>Public reply</s>"} values={{ value: new Date(c.created_at).toLocaleString(locale()) }} tags={{ s: (c) => <span className="ml-2 rounded bg-indigo-100 px-1 text-xs font-semibold uppercase text-indigo-800">{c}</span> }} /> : <Tr text={"{value}<s>Internal note</s>"} values={{ value: new Date(c.created_at).toLocaleString(locale()) }} tags={{ s: (c) => <span className="ml-2 rounded bg-amber-100 px-1 text-xs font-semibold uppercase text-amber-900">{c}</span> }} /> : `${new Date(c.created_at).toLocaleString(locale())}`}
                   </p>
                 </li>
               ))}
@@ -825,7 +825,7 @@ export function IssueDetail() {
             </dl>
           </Panel>
 
-          {!!related.data?.edges.length && <Panel title={tr("Related by meaning")}>
+          {!!related.data?.edges.length && <Panel title={tr("Similar")}>
             <SemanticRelated kind="ticket" uid={i.uid} />
           </Panel>}
 

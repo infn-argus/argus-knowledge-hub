@@ -48,17 +48,17 @@ export function Labels({ labels, compact }: { labels: ArchiveLabels; compact?: b
         if (key === "complete" && !on && labels.selective) return null;   // "selective" says it, once
         const good = on && key !== "evidence_only" && key !== "incremental";
         return (
-          <span key={key} className={`rounded border px-1.5 py-0.5 text-[11px] ${on ? good
+          <span key={key} className={`rounded border px-1.5 py-0.5 text-xs ${on ? good
             ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-sky-300 bg-sky-50 text-sky-800"
             : "border-slate-200 bg-white text-slate-400"}`}>
             {on ? yes : no}
           </span>
         );
       })}
-      {labels.full && <span className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-800">{tr("full")}</span>}
-      {labels.selective && <span className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-800">{tr("selective")}</span>}
+      {labels.full && <span className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-xs text-sky-800">{tr("full")}</span>}
+      {labels.selective && <span className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-xs text-sky-800">{tr("selective")}</span>}
       {labels.uninspected_content && (
-        <span className="rounded border border-amber-400 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-900"
+        <span className="rounded border border-amber-400 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-900"
               title={tr("Some files travelled without content inspection (opaque or unreadable)")}>{tr("uninspected content")}</span>
       )}
     </span>
@@ -69,7 +69,7 @@ export function Labels({ labels, compact }: { labels: ArchiveLabels; compact?: b
 export function Steps({ steps, state }: { steps: string[]; state: string }) {
   const at = steps.indexOf(state);
   return (
-    <ol className="flex flex-wrap items-center gap-1 text-[11px]">
+    <ol className="flex flex-wrap items-center gap-1 text-xs">
       {steps.map((s, i) => (
         <li key={s} className="flex items-center gap-1">
           <span className={`rounded-full px-2 py-0.5 ${i < at || (i === at && (s === "published" || s === "finalized"))
@@ -396,7 +396,7 @@ export function PolicySummary({ policy }: { policy: PortabilityPolicy }) {
           {tr("Relaxed compared with the strict policy:")}
           <ul className="mt-1 flex flex-wrap gap-1">
             {policy.relaxations.map((r) => (
-              <li key={r} className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] text-amber-900">{r}</li>
+              <li key={r} className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-xs text-amber-900">{r}</li>
             ))}
           </ul>
         </div>

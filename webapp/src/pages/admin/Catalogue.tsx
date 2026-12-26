@@ -35,7 +35,7 @@ function Status({ admin }: { admin: boolean }) {
       <section aria-label={tr("Catalogue workspace")} className="rounded border border-amber-300 bg-amber-50 p-4 text-sm">
         <h2 className="font-semibold text-amber-950">{tr("No catalogue workspace")}</h2>
         <p className="mt-1 text-amber-900">
-          {tr("This installation has no catalogue yet. Designate the workspace that holds the shared Vendors and Product Models — it must hold nothing else. A new installation gets one by itself when a workspace is given the object catalogue as the one others hang from.")}
+          {tr("This installation has no catalogue yet. Designate the workspace that holds the shared Vendors and Product Models — it must hold nothing else. A new installation gets one by itself when a workspace is given the asset catalogue as the one others hang from.")}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <select aria-label={tr("Workspace to designate")} value={chosen} onChange={(e) => setChosen(e.target.value)}
@@ -126,7 +126,7 @@ function Designated({ s, admin }: { s: SystemCatalogueStatus; admin: boolean }) 
         </p>
       )}
       <p className="mt-2 text-xs text-slate-500">
-        {tr("Protected: it holds Vendors and Product Models only, and cannot be deleted, transferred, exported as a workspace bundle or made to hang from another workspace. Its models are edited from any workspace (the edit is made here, by its maintainers); its shared types are upgraded on Administration › Packages.")}
+        {tr("Protected: it holds Vendors and Product Models only, and cannot be deleted, transferred, exported as a workspace bundle or made to hang from another workspace. Its models are edited from any workspace (the edit is made here, by its maintainers); its shared types are upgraded on Settings › Packages.")}
       </p>
       {admin && (
         <p className="mt-1 text-xs text-slate-500">

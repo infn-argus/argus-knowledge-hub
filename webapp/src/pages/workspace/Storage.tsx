@@ -29,9 +29,9 @@ export function WorkspaceStorage() {
   return (
     <div className="max-w-5xl space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">{tr("Storage")}</h1>
+        <h1 className="text-lg font-semibold text-slate-900">{tr("Space used")}</h1>
         <p className="text-sm text-slate-600">
-          {instanceAdmin ? <Tr text="This workspace's files. The whole installation, the planned room and freeing space are in <a>Administration → Storage</a>." tags={{ a: (c) => <Link to="/admin/storage" className="underline">{c}</Link> }} /> : tr("This workspace's files. The whole installation's storage is for its administrators.")}
+          {instanceAdmin ? <Tr text={"This workspace's files. The whole installation, the planned room and freeing space are in <a>Settings → Space used</a>."} tags={{ a: (c) => <Link to="/admin/storage" className="underline">{c}</Link> }} /> : tr("This workspace's files. The whole installation's storage is for its administrators.")}
         </p>
       </div>
       <Card title={tr("Attachment files")} hint={tr("Files attached to this workspace's records, tickets and documents.")}>

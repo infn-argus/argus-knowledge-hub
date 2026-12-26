@@ -59,7 +59,7 @@ export function GlobalValueForm() {
   return (
     <div className="max-w-lg">
       <h1 className="text-2xl font-semibold text-slate-900">
-        {isEditing ? tr("Edit global value") : tr("New global value")}
+        {isEditing ? tr("Edit shared list") : tr("New shared list")}
       </h1>
       <form
         onSubmit={(e) => {

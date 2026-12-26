@@ -46,7 +46,7 @@ export function LabelList() {
     <div>
       {scanning && (
         <LabelScanner
-          title={tr("Scan to find an object")}
+          title={tr("Scan to find an asset")}
           onClose={() => setScanning(false)}
           onScan={resolveScan}
         />

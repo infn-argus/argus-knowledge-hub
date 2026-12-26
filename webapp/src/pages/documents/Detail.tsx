@@ -323,7 +323,7 @@ export function DocumentDetail() {
       .map((d) => ({ uid: d.uid, label: d.title, sub: d.code })),
   };
   const LINK_KINDS = [
-    { kind: "asset" as const, label: tr("Object"), href: "/assets" },
+    { kind: "asset" as const, label: tr("Asset"), href: "/assets" },
     { kind: "issue" as const, label: tr("Ticket"), href: "/tickets" },
     { kind: "document" as const, label: tr("Document"), href: "/documents" },
   ];
@@ -652,7 +652,7 @@ export function DocumentDetail() {
                       {s.testo}
                     </span>
                     {s.checklist && (
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">
                         {tr("checklist")}
                       </span>
                     )}
@@ -682,7 +682,7 @@ export function DocumentDetail() {
                     className="flex items-center justify-between rounded border border-slate-100 px-2 py-1 text-sm"
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-500">
+                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs uppercase tracking-wide text-slate-500">
                         {target.kindLabel}
                       </span>
                       <span className="shrink-0 text-xs text-slate-400">{builtIn(r.relation_type)}</span>
@@ -828,7 +828,7 @@ export function DocumentDetail() {
                         {builtIn(attr.name)}
                         {attr.required && <span className="text-red-500"> *</span>}
                         {inherited.has(attr.key ?? attr.name) && (
-                          <span className="ml-1 text-[10px] uppercase tracking-wide text-slate-400">
+                          <span className="ml-1 text-xs uppercase tracking-wide text-slate-400">
                             {tr("inherited")}
                           </span>
                         )}
@@ -854,7 +854,7 @@ export function DocumentDetail() {
                       <dt className="text-slate-500">
                         {builtIn(attr.name)}
                         {inherited.has(attr.key ?? attr.name) && (
-                          <span className="ml-1 text-[10px] uppercase tracking-wide text-slate-400">
+                          <span className="ml-1 text-xs uppercase tracking-wide text-slate-400">
                             {tr("inherited")}
                           </span>
                         )}
@@ -902,7 +902,7 @@ export function DocumentDetail() {
 
       {/* After the document: what is near it in meaning is read once the document has been. */}
       <section className="mt-6 rounded-lg border border-slate-200 bg-white">
-        <h2 className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900">{tr("Related by meaning")}</h2>
+        <h2 className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900">{tr("Similar")}</h2>
         <div className="px-4 py-3"><SemanticRelated kind="document" uid={doc.uid} /></div>
       </section>
 
