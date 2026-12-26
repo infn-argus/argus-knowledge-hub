@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/backends.dart';
 import '../../core/problem.dart';
+import '../../i18n/i18n.dart';
 
 /// Choose the ARGUS server this phone talks to: another address, one used lately, or the build's default.
 /// Signed in, the new server must accept the person before it is used; signed out, it is where the next
@@ -49,13 +50,13 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
       if (problem != null) throw Problem(ProblemCode.invalid, problem);
       final target = base ?? normalizeBackend(config.apiBase);
       if (!await backendAnswers(ref.read(httpClientProvider), target)) {
-        throw Problem(ProblemCode.offline, '$target does not answer as an ARGUS server.');
+        throw Problem(ProblemCode.offline, tr('{target} does not answer as an ARGUS server.', {'target': target}));
       }
       await ref.read(sessionProvider.notifier).switchBackend(base);
       if (mounted) Navigator.pop(context, true);
     } on Problem catch (p) {
       setState(() => _error = p.code == ProblemCode.unauthenticated
-          ? 'That server does not accept your sign-in. Sign out and sign in there.'
+          ? tr('That server does not accept your sign-in. Sign out and sign in there.')
           : p.message);
     } catch (e) {
       setState(() => _error = '$e');
@@ -71,7 +72,7 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
     final current = ref.watch(activeConfigProvider).apiBase;
     final home = normalizeBackend(config.apiBase);
     return AlertDialog(
-      title: const Text('ARGUS server'),
+      title: Text(tr('ARGUS server')),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(
@@ -80,12 +81,12 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
             enabled: !_busy,
             keyboardType: TextInputType.url,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Server address', hintText: 'https://argus.example.org',
-                border: OutlineInputBorder()),
+            decoration: InputDecoration(labelText: tr('Server address'), hintText: 'https://argus.example.org',
+                border: const OutlineInputBorder()),
             onSubmitted: _busy ? null : _use,
           ),
           const SizedBox(height: 8),
-          Text('Your sign-in is sent to this server: use only one your organisation runs.',
+          Text(tr('Your sign-in is sent to this server: use only one your organisation runs.'),
               style: Theme.of(context).textTheme.bodySmall),
           for (final r in {home, ...recent}.where((r) => r != current))
             ListTile(
@@ -94,7 +95,7 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
               contentPadding: EdgeInsets.zero,
               leading: Icon(r == home ? Icons.home_outlined : Icons.history),
               title: Text(r),
-              subtitle: r == home ? const Text("This app's default") : null,
+              subtitle: r == home ? Text(tr("This app's default")) : null,
               onTap: _busy ? null : () => _use(r == home ? null : r),
             ),
           if (_busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
@@ -107,11 +108,11 @@ class _ServerDialogState extends ConsumerState<_ServerDialog> {
         ]),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: Text(tr('Cancel'))),
         FilledButton(
           key: const Key('server-use'),
           onPressed: _busy ? null : () => _use(_url.text),
-          child: const Text('Use this server'),
+          child: Text(tr('Use this server')),
         ),
       ],
     );

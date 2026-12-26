@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 
 /// Where to work. Only workspaces the person can read are offered; the choice is sent with every
@@ -18,11 +19,11 @@ class WorkspaceScreen extends ConsumerWidget {
     final session = ref.watch(sessionProvider).value;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Choose a workspace'),
+        title: Text(tr('Choose a workspace')),
         actions: [
           TextButton(
             onPressed: () => ref.read(sessionProvider.notifier).signOut(),
-            child: const Text('Sign out'),
+            child: Text(tr('Sign out')),
           ),
         ],
       ),
@@ -30,19 +31,19 @@ class WorkspaceScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(myWorkspacesProvider)),
         data: (list) => list.isEmpty
-            ? const ProblemView('You cannot read any workspace. Ask an administrator for access.')
+            ? ProblemView(tr('You cannot read any workspace. Ask an administrator for access.'))
             : ListView(children: [
                 if (session?.userLabel != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Text('Signed in as ${session!.userLabel}'),
+                    child: Text(tr('Signed in as {userLabel}', {'userLabel': session!.userLabel})),
                   ),
                 for (final w in list)
                   ListTile(
                     key: Key('workspace-${w.id}'),
                     leading: const Icon(Icons.workspaces_outline),
                     title: Text(w.name),
-                    subtitle: Text(w.canCreate ? 'Read and write' : 'Read only'),
+                    subtitle: Text(w.canCreate ? tr('Read and write') : tr('Read only')),
                     selected: session?.workspaceId == w.id,
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () async {

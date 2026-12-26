@@ -68,6 +68,25 @@ def test_a_text_and_a_type_name_follow_the_language():
     assert tr("The key {key} is already taken.", key="B12") == "The key B12 is already taken."
 
 
+def test_how_an_activity_repeats_is_said_in_the_language():
+    from datetime import datetime
+
+    from app.services.recurrence import describe, parse
+    first = datetime(2026, 12, 15, 9, 0)
+    said = {"FREQ=WEEKLY;BYDAY=TU": ("every Tuesday at 09:00", "ogni martedì alle 09:00"),
+            "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH;COUNT=5": ("every 2 weeks on Monday, Thursday at 09:00, 5 times",
+                                                             "ogni 2 settimane, lunedì, giovedì alle 09:00, 5 volte"),
+            "FREQ=DAILY": ("every day at 09:00", "ogni giorno alle 09:00"),
+            "FREQ=MONTHLY;BYMONTHDAY=7": ("monthly on day 7 at 09:00", "ogni mese, il giorno 7 alle 09:00")}
+    for rule, (en, it) in said.items():
+        assert describe(parse(rule), first) == en
+        token = _language.set("it")
+        try:
+            assert describe(parse(rule), first) == it
+        finally:
+            _language.reset(token)
+
+
 def test_a_notification_is_read_in_the_language_of_who_reads_it():
     leak = "Vacuum: gauge VG-01 reads high"
     said = {("assigned", f"Assigned to you: {leak}"): f"Assegnata a te: {leak}",

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show MediaType;
 
 import '../domain/capture.dart' show PickedPhoto;
+import '../i18n/i18n.dart';
 
 import 'api_service.dart';
 
@@ -164,7 +165,7 @@ class AskRepository {
     final usable = s.configured && s.enabled && s.validated;
     return AskAvailability(
         usable: usable,
-        reason: usable ? null : (s.reason ?? 'The assistant is not set up for this workspace (Administration → AI).'));
+        reason: usable ? null : (s.reason ?? tr('The assistant is not set up for this workspace (Administration → AI).')));
   }
 
   /// [voice]: the answer will be read aloud (hands-free) — the server asks for the essential first, briefly, and

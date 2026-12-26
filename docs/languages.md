@@ -3,7 +3,8 @@
 The web app is in English, Italian, French, German, Spanish (of Spain) and Simplified Chinese. This is a trial. Italian
 has every page of the web app, what the server answers, the notifications, the names and descriptions of the built-in types
 and packages, and the document templates; the assistant is told the reader's language. The other languages have the menu, the home page (cockpit) and the
-asset pages; the rest is still in English. The phone app, the emails and most of the guide are in English for everyone.
+asset pages; the rest is still in English. The phone app is in English and
+Italian (see *The phone app* below). The emails and most of the guide are in English for everyone.
 
 A person chooses the language on the sign-in page, or under **My account → Language**. It is kept with the account (`users.language`,
 `PUT /v1/me/language`) and in the browser, so the first page is already in it. Changing it loads the page again.
@@ -42,6 +43,23 @@ English. `names.it.json` is the same file as the web app's (a test compares them
 
 A translated page of the guide is a file of the same name in `backend/app/help/guide/<language>/`. A page without one is
 read in English, under its translated title, and says so.
+
+## The phone app
+
+The app does the same in Dart: `mobile/app/lib/i18n/i18n.dart` has `tr`, `trn`, `msg`, `word` and `builtIn`, and
+`shownDay`, `shownMonth` and `shownTime` for dates. The translations are `mobile/app/assets/i18n/<language>.json`;
+`names.it.json` is a copy of the web app's (copy it again when that one changes). Texts that are only reached through a
+variable are listed in `lib/i18n/words.dart`.
+
+A person chooses under **Settings → Language**; until then the app is in the phone's language, or in English when it
+has no texts for it. The choice is kept on the phone, not with the account. What stands on the screen is written again
+at once (`rewriteAll`), so a widget reads its texts in `build`, and a constant holds `msg("…")`, not `tr("…")`.
+
+A text that is both shown and stored (the note of a change waiting to be sent) is stored in the language it was written
+in. A code compares what ARGUS answers by its code, never by its message, which is translated.
+
+`flutter test test/i18n_test.dart test/italian_test.dart` checks that no text lacks its Italian, none is left over, no
+value is lost, no plain text goes on the screen, and that the main pages open in Italian with no English left.
 
 ## Adding texts, pages and languages
 

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../domain/models.dart';
 import '../../data/browse_repository.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sort_menu.dart';
 import '../../widgets/type_tree.dart';
@@ -68,17 +69,17 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
       appBar: fieldSectionAppBar(
         context,
         leading: const ShellMenuButton(),
-        title: const Text('Documents'),
+        title: Text(tr('Documents')),
         actions: [
           IconButton(
             key: const Key('documents-dictate'),
-            tooltip: 'Dictate a document',
+            tooltip: tr('Dictate a document'),
             icon: const Icon(Icons.mic_none),
             onPressed: () => context.push('/documents/reshape?dictate=1'),
           ),
           IconButton(
             key: const Key('documents-reshape'),
-            tooltip: 'Rework from raw text',
+            tooltip: tr('Rework from raw text'),
             icon: const Icon(Icons.auto_fix_high),
             onPressed: () => context.push('/documents/reshape'),
           ),
@@ -90,7 +91,7 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
         heroTag: 'documents-new', // the tabs stay mounted together: each its own hero
         onPressed: () => context.push('/documents/new'),
         icon: const Icon(Icons.add),
-        label: const Text('New document'),
+        label: Text(tr('New document')),
       ),
       body: Column(children: [
         Padding(
@@ -99,7 +100,7 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
             key: const Key('documents-search'),
             decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search title, code or text',
+                hintText: tr('Search title, code or text'),
                 suffixIcon: inText != null && inText.isLoading
                     ? const Padding(padding: EdgeInsets.all(14), child: SizedBox.square(dimension: 16,
                         child: CircularProgressIndicator(strokeWidth: 2)))
@@ -123,7 +124,7 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
                 padding: const EdgeInsets.only(right: 6),
                 child: ChoiceChip(
                   key: Key('documents-status-${value ?? 'any'}'),
-                  label: Text(label),
+                  label: Text(tr(label)),
                   selected: _status == value,
                   onSelected: (_) => setState(() => _status = value),
                 ),
@@ -157,7 +158,7 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
                   .toList()
                 ..sort((a, b) => _order.compare(a, b,
                     name: (d) => d.title, created: (d) => d.createdAt, updated: (d) => d.updatedAt));
-              if (shown.isEmpty) return const Center(child: Text('No documents match.'));
+              if (shown.isEmpty) return Center(child: Text(tr('No documents match.')));
               return RefreshIndicator(
                 onRefresh: () async => ref.invalidate(documentListProvider),
                 child: ListView.separated(
@@ -187,8 +188,6 @@ const _statuses = <(String?, String)>[
   ('overdue', 'Review overdue'),
 ];
 
-const _stateLabel = {'draft': 'draft', 'in_review': 'in review', 'approved': 'approved', 'published': 'published'};
-
 class _DocumentTile extends ConsumerWidget {
   const _DocumentTile(this.d, {this.inText = false});
 
@@ -199,19 +198,19 @@ class _DocumentTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final here = ref.watch(workspaceIdProvider);
-    final shared = !d.shared ? null : (d.workspaceId == null || d.workspaceId == here ? 'shared' : 'shared from ${d.workspaceId}');
+    final shared = !d.shared ? null : (d.workspaceId == null || d.workspaceId == here ? tr('shared') : tr('shared from {workspace}', {'workspace': d.workspaceId}));
     return ListTile(
       key: Key('document-${d.uid}'),
       leading: Icon(d.published ? Icons.description_outlined : Icons.edit_note,
           color: d.published ? theme.colorScheme.primary : theme.colorScheme.outline),
       title: Text(d.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(keyed(ref.watch(showKeysProvider), d.code, [
-        d.published ? 'published' : 'not published yet',
-        if (d.state != null && d.state != 'published' && d.published) 'new revision ${_stateLabel[d.state] ?? d.state}',
-        if (!d.published && d.state == 'in_review') 'in review',
-        if (!d.published && d.state == 'approved') 'approved',
-        if (d.reviewOverdue) 'review overdue',
-        if (inText) 'found in its text',
+        d.published ? tr('published') : tr('not published yet'),
+        if (d.state != null && d.state != 'published' && d.published) tr('new revision {state}', {'state': word(d.state!)}),
+        if (!d.published && d.state == 'in_review') tr('in review'),
+        if (!d.published && d.state == 'approved') tr('approved'),
+        if (d.reviewOverdue) tr('review overdue'),
+        if (inText) tr('found in its text'),
         shared,
       ])),
       onTap: () => context.push('/document/${d.uid}'),

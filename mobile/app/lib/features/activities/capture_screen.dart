@@ -10,6 +10,7 @@ import '../../app/queue.dart';
 import '../../core/problem.dart';
 import '../../data/activity_repository.dart';
 import '../../data/command_queue.dart' show PendingCommand;
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../ask/voice.dart';
 import 'activities_screen.dart';
@@ -95,7 +96,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
       return;
     }
     if (!await _voice.canListen()) {
-      setState(() => _error = 'The microphone is not available or not allowed for ARGUS Field.');
+      setState(() => _error = tr('The microphone is not available or not allowed for ARGUS Field.'));
       return;
     }
     final before = _text.text.trim();
@@ -115,8 +116,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
       setState(() {
         _listening = false;
         _error = e == VoiceError.microphone
-            ? 'The microphone is not available or not allowed for ARGUS Field.'
-            : 'Speech recognition did not work: type what you wanted to say, or try again.';
+            ? tr('The microphone is not available or not allowed for ARGUS Field.')
+            : tr('Speech recognition did not work: type what you wanted to say, or try again.');
       });
     });
   }
@@ -151,7 +152,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         setState(() {
           _manual = true;
           _proposal = null;
-          _error = '${p.message} You can choose and fill it in yourself.';
+          _error = tr('{message} You can choose and fill it in yourself.', {'message': p.message});
           _title.text = text.split(RegExp(r'[.\n]')).first;
           _description.text = text;
         });
@@ -202,8 +203,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     }));
     await _loadDrafts();
     if (mounted) {
-      setState(() => _notice = 'Offline: kept as a draft on this phone. Open it when you are back online — nothing '
-          'is created until you confirm.');
+      setState(() => _notice = tr('Offline: kept as a draft on this phone. Open it when you are back online — nothing '
+          'is created until you confirm.'));
     }
   }
 
@@ -223,7 +224,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     final queue = ref.read(queueProvider.notifier);
     final title = _title.text.trim();
     if (_addTo == null && title.isEmpty) {
-      setState(() => _error = 'Give it a title.');
+      setState(() => _error = tr('Give it a title.'));
       return;
     }
     setState(() {
@@ -233,11 +234,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     final uid = const Uuid().v4();
     try {
       if (_kind == 'ticket' && _addTo != null) {
-        final c = await queue.enqueue(kind: 'ticket.comment', key: 'comment:$uid', target: _addTo, label: 'Added to a ticket',
+        final c = await queue.enqueue(kind: 'ticket.comment', key: 'comment:$uid', target: _addTo, label: tr('Added to a ticket'),
             payload: {'ticket_uid': _addTo, 'comment_uid': uid, 'body': _text.text.trim()});
         await _send(c, 'ticket', _addTo!);
       } else if (_kind == 'ticket') {
-        final c = await queue.enqueue(kind: 'ticket.create', key: 'ticket:$uid', target: uid, label: 'Report: $title', payload: {
+        final c = await queue.enqueue(kind: 'ticket.create', key: 'ticket:$uid', target: uid, label: tr('Report: {title}', {'title': title}), payload: {
           'uid': uid,
           'title': title,
           'description': _description.text.trim(),
@@ -255,7 +256,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
       } else {
         final tz = await ref.read(deviceTimezoneProvider.future);
         final when = _when == null ? null : withOffset(_when!);
-        final c = await queue.enqueue(kind: 'activity.create', key: 'activity:$uid', target: uid, label: 'Activity: $title', payload: {
+        final c = await queue.enqueue(kind: 'activity.create', key: 'activity:$uid', target: uid, label: tr('Activity: {title}', {'title': title}), payload: {
           'uid': uid,
           'title': title,
           'description': _description.text.trim(),
@@ -308,16 +309,16 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     final theme = Theme.of(context);
     final p = _proposal;
     return Scaffold(
-      appBar: AppBar(title: const Text('Dictate')),
+      appBar: AppBar(title: Text(tr('Dictate'))),
       body: ListView(key: const Key('capture-list'), padding: const EdgeInsets.all(16), children: [
         if (_created != null) ..._createdView(context) else ...[
           NoticeBar(
             icon: Icons.privacy_tip_outlined,
-            text: 'The phone turns your speech into text; only the text is sent to ARGUS, to propose a record. '
-                'No audio is kept. Nothing is created until you confirm.',
+            text: tr('The phone turns your speech into text; only the text is sent to ARGUS, to propose a record. '
+                'No audio is kept. Nothing is created until you confirm.'),
           ),
           if (widget.assetLabel != null)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text('About ${widget.assetLabel}')),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr('About {assetLabel}', {'assetLabel': widget.assetLabel}))),
           const SizedBox(height: 12),
           for (final d in _drafts)
             Card(
@@ -325,7 +326,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
               child: ListTile(
                 leading: const Icon(Icons.drafts_outlined),
                 title: Text('${d.value['text']}', maxLines: 2, overflow: TextOverflow.ellipsis),
-                subtitle: const Text('Draft kept offline: tap to propose it now'),
+                subtitle: Text(tr('Draft kept offline: tap to propose it now')),
                 onTap: _working ? null : () => _openDraft(d),
               ),
             ),
@@ -340,8 +341,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   border: const OutlineInputBorder(),
-                  labelText: _listening ? 'Listening…' : 'What happened, or what you will do',
-                  hintText: '“The vacuum pump failed last night” · “I replaced the filter yesterday”',
+                  labelText: _listening ? tr('Listening…') : tr('What happened, or what you will do'),
+                  hintText: tr('“The vacuum pump failed last night” · “I replaced the filter yesterday”'),
                   suffixIcon: PhotoTextButton(
                       key: const Key('photo-text-capture'), controller: _text, onInserted: () => setState(() {})),
                 ),
@@ -351,7 +352,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             IconButton.filled(
               key: const Key('capture-mic'),
               iconSize: 32,
-              tooltip: _listening ? 'Stop listening' : 'Speak',
+              tooltip: _listening ? tr('Stop listening') : tr('Speak'),
               style: _listening ? IconButton.styleFrom(backgroundColor: theme.colorScheme.error) : null,
               icon: Icon(_listening ? Icons.stop : Icons.mic),
               onPressed: _working ? null : _mic,
@@ -369,7 +370,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                 icon: _working && p == null
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.auto_awesome),
-                label: Text(p == null ? 'Propose' : 'Propose again'),
+                label: Text(p == null ? tr('Propose') : tr('Propose again')),
               ),
             ),
             if (p == null && !_manual) ...[
@@ -381,7 +382,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                   _description.text = _text.text.trim();
                   _title.text = _text.text.trim().split(RegExp(r'[.\n]')).first;
                 }),
-                child: const Text('Fill in myself'),
+                child: Text(tr('Fill in myself')),
               ),
             ],
           ]),
@@ -397,7 +398,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     return [
       const Divider(height: 32),
       if (p != null) ...[
-        Text(p.kind == 'uncertain' ? 'Ticket or activity? Choose below.' : 'Proposed: ${p.kind}',
+        Text(p.kind == 'uncertain' ? tr('Ticket or activity? Choose below.') : tr('Proposed: {kind}', {'kind': word(p.kind)}),
             key: const Key('capture-kind-proposed'), style: theme.textTheme.titleMedium),
         if (p.explanation.isNotEmpty) Text(p.explanation),
         for (final e in p.evidence)
@@ -408,9 +409,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
       SegmentedButton<String>(
         key: const Key('capture-kind'),
         emptySelectionAllowed: true,
-        segments: const [
-          ButtonSegment(value: 'ticket', icon: Icon(Icons.confirmation_number_outlined), label: Text('Ticket')),
-          ButtonSegment(value: 'activity', icon: Icon(Icons.event_note_outlined), label: Text('Activity')),
+        segments: [
+          ButtonSegment(value: 'ticket', icon: const Icon(Icons.confirmation_number_outlined), label: Text(tr('Ticket'))),
+          ButtonSegment(value: 'activity', icon: const Icon(Icons.event_note_outlined), label: Text(tr('Activity'))),
         ],
         selected: {?_kind},
         onSelectionChanged: (s) => setState(() {
@@ -422,20 +423,20 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Wrap(spacing: 6, children: [
-            const Text('To check:'),
+            Text(tr('To check:')),
             for (final u in uncertain) Chip(visualDensity: VisualDensity.compact, label: Text(u)),
           ]),
         ),
       if (_kind != null) ...[
         const SizedBox(height: 8),
-        TextField(key: const Key('capture-title'), controller: _title, decoration: const InputDecoration(labelText: 'Title *')),
+        TextField(key: const Key('capture-title'), controller: _title, decoration: InputDecoration(labelText: tr('Title *'))),
         TextField(
             key: const Key('capture-description'),
             controller: _description,
             minLines: 2,
             maxLines: 6,
             decoration: InputDecoration(
-                labelText: 'Description',
+                labelText: tr('Description'),
                 suffixIcon: PhotoTextButton(key: const Key('photo-text-capture-description'), controller: _description))),
         if (_kind == 'ticket') ..._ticketFields(context, p) else ..._activityFields(context, p),
         const SizedBox(height: 16),
@@ -443,8 +444,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           key: const Key('capture-confirm'),
           onPressed: _working ? null : _confirm,
           child: Text(_kind == 'ticket'
-              ? (_addTo != null ? 'Add to the ticket' : 'Create the ticket')
-              : 'Create the activity'),
+              ? (_addTo != null ? tr('Add to the ticket') : tr('Create the ticket'))
+              : tr('Create the activity')),
         ),
       ],
     ];
@@ -463,7 +464,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                       key: const Key('capture-clarify-answer'),
                       controller: _answer,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(hintText: 'Your answer'))),
+                      decoration: InputDecoration(hintText: tr('Your answer')))),
               IconButton(
                 key: const Key('capture-clarify-send'),
                 icon: const Icon(Icons.send),
@@ -481,7 +482,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           key: const Key('capture-type'),
           isExpanded: true,
           initialValue: _typeUid,
-          decoration: const InputDecoration(labelText: 'Type'),
+          decoration: InputDecoration(labelText: tr('Type')),
           items: [
             const DropdownMenuItem(value: null, child: Text('—')),
             for (final t in p?.ticketTypes ?? const <Map<String, dynamic>>[])
@@ -493,7 +494,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           key: const Key('capture-category'),
           isExpanded: true,
           initialValue: _category,
-          decoration: const InputDecoration(labelText: 'Category'),
+          decoration: InputDecoration(labelText: tr('Category')),
           items: [
             const DropdownMenuItem(value: null, child: Text('—')),
             for (final o in p?.categories ?? const <Map<String, dynamic>>[])
@@ -505,7 +506,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           key: const Key('capture-impact'),
           isExpanded: true,
           initialValue: _impact,
-          decoration: const InputDecoration(labelText: 'Operational impact'),
+          decoration: InputDecoration(labelText: tr('Operational impact')),
           items: [
             const DropdownMenuItem(value: null, child: Text('—')),
             for (final o in p?.impacts ?? const <Map<String, dynamic>>[])
@@ -513,22 +514,22 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           ],
           onChanged: (v) => setState(() => _impact = v),
         ),
-        TextField(controller: _system, decoration: const InputDecoration(labelText: 'System')),
-        _dateRow(context, 'Happened', _occurredAt, (d) => setState(() => _occurredAt = d), timeKnown: true),
+        TextField(controller: _system, decoration: InputDecoration(labelText: tr('System'))),
+        _dateRow(context, tr('Happened'), _occurredAt, (d) => setState(() => _occurredAt = d), timeKnown: true),
         if ((p?.similar ?? const []).isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text('Open tickets that look the same', style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Open tickets that look the same'), style: Theme.of(context).textTheme.titleSmall),
           RadioGroup<String?>(
             groupValue: _addTo,
             onChanged: (v) => setState(() => _addTo = v),
             child: Column(children: [
-              const RadioListTile<String?>(key: Key('capture-new-ticket'), value: null, title: Text('Create a new ticket')),
+              RadioListTile<String?>(key: const Key('capture-new-ticket'), value: null, title: Text(tr('Create a new ticket'))),
               for (final s in p!.similar)
                 RadioListTile<String?>(
                   key: Key('capture-similar-${s['uid']}'),
                   value: '${s['uid']}',
                   title: Text('${s['title']}'),
-                  subtitle: Text('Add what you said to it (${s['state']})'),
+                  subtitle: Text(tr('Add what you said to it ({state})', {'state': word('${s['state']}')})),
                 ),
             ]),
           ),
@@ -540,10 +541,10 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         if (_rrule == null)
           SegmentedButton<String>(
             key: const Key('capture-status'),
-            segments: const [
-              ButtonSegment(value: 'planned', label: Text('Planned')),
-              ButtonSegment(value: 'in_progress', label: Text('Under way')),
-              ButtonSegment(value: 'completed', label: Text('Done')),
+            segments: [
+              ButtonSegment(value: 'planned', label: Text(tr('Planned'))),
+              ButtonSegment(value: 'in_progress', label: Text(tr('Under way'))),
+              ButtonSegment(value: 'completed', label: Text(tr('Done'))),
             ],
             selected: {_status},
             onSelectionChanged: (s) => setState(() => _status = s.first),
@@ -551,8 +552,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         _dateRow(
             context,
             _rrule != null
-                ? 'First on'
-                : switch (_status) { 'completed' => 'Done on', 'in_progress' => 'Started', _ => 'Planned for' },
+                ? tr('First on')
+                : switch (_status) { 'completed' => tr('Done on'), 'in_progress' => tr('Started'), _ => tr('Planned for') },
             _when,
             (d) => setState(() => _when = d),
             timeKnown: !_allDay,
@@ -563,14 +564,14 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.repeat),
             title: Text(_rruleText ?? _rrule!),
-            trailing: TextButton(onPressed: () => setState(() => _rrule = null), child: const Text('Only once')),
+            trailing: TextButton(onPressed: () => setState(() => _rrule = null), child: Text(tr('Only once'))),
           ),
         if ((p?.similar ?? const []).isNotEmpty)
           DropdownButtonFormField<String?>(
             key: const Key('capture-link-ticket'),
             isExpanded: true,
             initialValue: _linkTicket,
-            decoration: const InputDecoration(labelText: 'About the ticket (it is not changed)'),
+            decoration: InputDecoration(labelText: tr('About the ticket (it is not changed)')),
             items: [
               const DropdownMenuItem(value: null, child: Text('—')),
               for (final s in p!.similar)
@@ -583,8 +584,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           contentPadding: EdgeInsets.zero,
           value: _visibility == 'private',
           onChanged: (v) => setState(() => _visibility = v ? 'private' : 'workspace'),
-          title: const Text('Only for me'),
-          subtitle: const Text('Otherwise the workspace sees it'),
+          title: Text(tr('Only for me')),
+          subtitle: Text(tr('Otherwise the workspace sees it')),
         ),
       ];
 
@@ -593,17 +594,17 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     String show(DateTime d) {
       final l = MaterialLocalizations.of(context);
       final day = l.formatFullDate(d);
-      return timeKnown ? '$day, ${l.formatTimeOfDay(TimeOfDay.fromDateTime(d))}' : '$day (no time)';
+      return timeKnown ? '$day, ${l.formatTimeOfDay(TimeOfDay.fromDateTime(d))}' : tr('{day} (no time)', {'day': day});
     }
 
     return ListTile(
       key: Key('capture-when-$label'),
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.event_outlined),
-      title: Text(value == null ? '$label: not said' : '$label: ${show(value)}'),
+      title: Text(value == null ? tr('{label}: not said', {'label': label}) : '$label: ${show(value)}'),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         if (onAllDay != null && value != null)
-          TextButton(onPressed: () => onAllDay(!_allDay), child: Text(_allDay ? 'Add a time' : 'No time')),
+          TextButton(onPressed: () => onAllDay(!_allDay), child: Text(_allDay ? tr('Add a time') : tr('No time'))),
         IconButton(
           icon: const Icon(Icons.edit_calendar_outlined),
           onPressed: () async {
@@ -631,16 +632,16 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         key: const Key('capture-created'),
         icon: Icons.check_circle_outline,
         text: c.queued
-            ? 'Saved on the phone: it is sent as soon as ARGUS can be reached (Unsent changes).'
-            : (c.kind == 'ticket' && _addTo != null ? 'Added to the ticket.' : 'Created.'),
+            ? tr('Saved on the phone: it is sent as soon as ARGUS can be reached (Unsent changes).')
+            : (c.kind == 'ticket' && _addTo != null ? tr('Added to the ticket.') : tr('Created.')),
       ),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.tonal(key: const Key('capture-open'), onPressed: () => context.push(path), child: const Text('Open')),
+        FilledButton.tonal(key: const Key('capture-open'), onPressed: () => context.push(path), child: Text(tr('Open'))),
         OutlinedButton(
           key: const Key('capture-correct'),
           onPressed: () => context.push(c.kind == 'ticket' ? '/ticket/${c.uid}/edit' : path),
-          child: const Text('Correct it'),
+          child: Text(tr('Correct it')),
         ),
         TextButton(
           key: const Key('capture-again'),
@@ -651,7 +652,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             _kind = null;
             _text.clear();
           }),
-          child: const Text('Capture another'),
+          child: Text(tr('Capture another')),
         ),
       ]),
     ];

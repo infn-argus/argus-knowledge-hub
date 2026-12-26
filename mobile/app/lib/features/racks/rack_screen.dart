@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../data/api_service.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 
 // ------------------------------------------------------------------------------------------------ the data
@@ -27,7 +28,7 @@ class RackMount {
   bool get takesUnits => kind != 'zero_u' && shelfUid == null && startU != null;
   int get topU => (startU ?? 0) + heightU - 1;
   bool on(String side) => face == side || face == 'both';
-  String get title => assetName ?? label ?? switch (kind) { 'shelf' => 'Shelf', 'reserved' => 'Reserved', _ => kind };
+  String get title => assetName ?? label ?? switch (kind) { 'shelf' => tr('Shelf'), 'reserved' => tr('Reserved'), _ => kind };
 
   static RackMount fromJson(Map<String, Object?> m) {
     final a = m['asset'] is Map ? (m['asset'] as Map).cast<String, Object?>() : const <String, Object?>{};
@@ -186,11 +187,11 @@ class _RackScreenState extends ConsumerState<RackScreen> {
       });
     }
     return Scaffold(
-      appBar: AppBar(title: Text(v?.name ?? 'Rack'), actions: [
+      appBar: AppBar(title: Text(v?.name ?? tr('Rack')), actions: [
         if (v != null)
           IconButton(
             key: const Key('rack-record'),
-            tooltip: 'The rack\'s record',
+            tooltip: tr('The rack\'s record'),
             icon: const Icon(Icons.info_outline),
             onPressed: () => context.push('/asset/${widget.uid}'),
           ),
@@ -202,7 +203,7 @@ class _RackScreenState extends ConsumerState<RackScreen> {
           onRefresh: () async => ref.invalidate(rackProvider(widget.uid)),
           child: ListView(key: const Key('rack-body'), padding: const EdgeInsets.only(bottom: 32), children: [
             ListTile(
-              title: Text('${v.units}U · ${v.usedFront}U used at the front · ${v.usedRear}U at the rear'),
+              title: Text(tr('{units}U · {usedFront}U used at the front · {usedRear}U at the rear', {'units': v.units, 'usedFront': v.usedFront, 'usedRear': v.usedRear})),
               subtitle: v.key == null || v.key == v.name ? null : Text(v.key!),
             ),
             for (final p in v.problems.where((p) => p.isNotEmpty))
@@ -215,21 +216,21 @@ class _RackScreenState extends ConsumerState<RackScreen> {
                     key: const Key('rack-plan'),
                     onPressed: () => context.push('/plan/${v.planUid}?asset=${v.uid}'),
                     icon: const Icon(Icons.layers_outlined),
-                    label: const Text('On the plan'),
+                    label: Text(tr('On the plan')),
                   ),
                   OutlinedButton.icon(
                     key: const Key('rack-3d'),
                     onPressed: () => context.push(Uri(path: '/plan/${v.planUid}/3d',
                         queryParameters: {'focus': widget.unit ?? v.uid, 'in': v.uid}).toString()),
                     icon: const Icon(Icons.view_in_ar_outlined),
-                    label: const Text('In 3D'),
+                    label: Text(tr('In 3D')),
                   ),
                 ],
                 OutlinedButton.icon(
                   key: const Key('rack-survey'),
                   onPressed: _survey,
                   icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Survey this rack'),
+                  label: Text(tr('Survey this rack')),
                 ),
               ]),
             ),
@@ -237,9 +238,9 @@ class _RackScreenState extends ConsumerState<RackScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: SegmentedButton<String>(
                 key: const Key('rack-face'),
-                segments: const [
-                  ButtonSegment(value: 'front', label: Text('Front')),
-                  ButtonSegment(value: 'rear', label: Text('Rear')),
+                segments: [
+                  ButtonSegment(value: 'front', label: Text(tr('Front'))),
+                  ButtonSegment(value: 'rear', label: Text(tr('Rear'))),
                 ],
                 selected: {_face ?? 'front'},
                 onSelectionChanged: (s) => setState(() => _face = s.first),
@@ -258,7 +259,7 @@ class _RackScreenState extends ConsumerState<RackScreen> {
     final strips = v.mounts.where((m) => m.kind == 'zero_u').toList();
     if (strips.isEmpty) return const [];
     return [
-      SectionHeader('Without units (0U)', trailing: '${strips.length}'),
+      SectionHeader(tr('Without units (0U)'), trailing: '${strips.length}'),
       for (final m in strips) _MountTile(m, highlighted: m.assetUid == widget.unit),
     ];
   }
@@ -266,13 +267,13 @@ class _RackScreenState extends ConsumerState<RackScreen> {
   List<Widget> _unplaced(RackView v) {
     if (v.unplaced.isEmpty) return const [];
     return [
-      SectionHeader('Said to be in it, not placed yet', trailing: '${v.unplaced.length}'),
+      SectionHeader(tr('Said to be in it, not placed yet'), trailing: '${v.unplaced.length}'),
       for (final u in v.unplaced)
         ListTile(
           key: Key('rack-unplaced-${u.uid}'),
           leading: Icon(typeIcon(u.type)),
           title: Text(u.name),
-          subtitle: Text(u.type),
+          subtitle: Text(builtIn(u.type)),
           onTap: () => context.push('/asset/${u.uid}'),
         ),
     ];
@@ -337,7 +338,7 @@ class _Elevation extends StatelessWidget {
             ]),
           );
       if (run >= 3) {
-        rows.add(freeRow(u, 'U$low–U$u · ${run}U free'));
+        rows.add(freeRow(u, tr('U{low}–U{u} · {run}U free', {'low': low, 'u': u, 'run': run})));
       } else {
         for (var k = u; k >= low; k--) {
           rows.add(freeRow(k, ''));
@@ -419,9 +420,9 @@ class _Block extends StatelessWidget {
                         if (height >= 56 || onShelf.isNotEmpty)
                           Text(
                             onShelf.isEmpty
-                                ? [unitsText(m.startU, m.heightU), if (m.face == 'both') 'both faces', ?m.assetType]
+                                ? [unitsText(m.startU, m.heightU), if (m.face == 'both') tr('both faces'), if (m.assetType != null) builtIn(m.assetType!)]
                                     .where((x) => x.isNotEmpty).join(' · ')
-                                : 'On it: ${onShelf.map((s) => s.title).join(', ')}',
+                                : tr('On it: {things}', {'things': onShelf.map((s) => s.title).join(', ')}),
                             maxLines: (height / 18).floor().clamp(1, 4),
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(color: onColour),
@@ -471,8 +472,8 @@ class RackOfTile extends ConsumerWidget {
       return ListTile(
         key: const Key('asset-open-rack'),
         leading: const Icon(Icons.dns_outlined),
-        title: const Text('Open the rack'),
-        subtitle: const Text('Its units, front and rear, and what is mounted in each'),
+        title: Text(tr('Open the rack')),
+        subtitle: Text(tr('Its units, front and rear, and what is mounted in each')),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => context.push('/rack/$uid'),
       );
@@ -482,7 +483,7 @@ class RackOfTile extends ConsumerWidget {
     return ListTile(
       key: const Key('asset-in-rack'),
       leading: const Icon(Icons.dns_outlined),
-      title: Text('In rack ${at.rackName}'),
+      title: Text(tr('In rack {rackName}', {'rackName': at.rackName})),
       subtitle: Text([
         if (at.kind == 'zero_u') '0U' else unitsText(at.startU, at.heightU),
         if (at.startU != null || at.kind == 'zero_u') at.face,

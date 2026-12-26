@@ -11,6 +11,7 @@ import '../../app/queue.dart';
 import '../../data/command_queue.dart';
 import '../../core/problem.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/auth_image.dart';
 import '../../widgets/attach_menu.dart';
 import '../../widgets/attachment_open.dart';
@@ -115,25 +116,25 @@ class _AssetScreenState extends ConsumerState<AssetScreen> with TickerProviderSt
     final r = ref.watch(assetDetailProvider(uid));
     return Scaffold(
       appBar: AppBar(
-        title: Text(r.value?.name ?? 'Record'),
+        title: Text(r.value?.name ?? tr('Record')),
         actions: [
           if (r.value != null) FollowButton(subject: 'asset', uid: uid),
           if (r.value != null) ExportMenu(kind: ExportKind.asset, uid: uid, name: r.value!.key),
           if (r.value != null && r.value!.recordStatus != 'Merged')
             IconButton(
               key: const Key('asset-edit'),
-              tooltip: 'Edit',
+              tooltip: tr('Edit'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => context.push('/asset/$uid/edit'),
             ),
         ],
         bottom: r.value == null
             ? null
-            : TabBar(controller: _tabs, isScrollable: true, tabAlignment: TabAlignment.start, tabs: const [
-                Tab(key: Key('asset-tab-overview'), text: 'Overview'),
-                Tab(key: Key('asset-tab-technical'), text: 'Technical'),
-                Tab(key: Key('asset-tab-relations'), text: 'Relations'),
-                Tab(key: Key('asset-tab-history'), text: 'History'),
+            : TabBar(controller: _tabs, isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+                Tab(key: const Key('asset-tab-overview'), text: tr('Overview')),
+                Tab(key: const Key('asset-tab-technical'), text: tr('Technical')),
+                Tab(key: const Key('asset-tab-relations'), text: tr('Relations')),
+                Tab(key: const Key('asset-tab-history'), text: tr('History')),
               ]),
       ),
       // In a bar of their own, not floating over the text: what is done about a record, always under the thumb.
@@ -170,13 +171,13 @@ class _RecordActions extends ConsumerWidget {
                   key: const Key('asset-report'),
                   onPressed: () => context.push('/report/${a.uid}'),
                   icon: const Icon(Icons.report_problem_outlined),
-                  label: const Text('Report a problem'),
+                  label: Text(tr('Report a problem')),
                 ),
               ),
               const SizedBox(width: 8),
               IconButton.filledTonal(
                 key: const Key('asset-capture'),
-                tooltip: 'Dictate a fault, or work done',
+                tooltip: tr('Dictate a fault, or work done'),
                 onPressed: () => context.push(Uri(path: '/capture', queryParameters: {
                   'asset': a.uid,
                   'label': [a.key, a.name].where((x) => x.isNotEmpty).join(' — '),
@@ -186,7 +187,7 @@ class _RecordActions extends ConsumerWidget {
               const SizedBox(width: 4),
               IconButton.filledTonal(
                 key: const Key('asset-ask'),
-                tooltip: 'Ask ARGUS about it',
+                tooltip: tr('Ask ARGUS about it'),
                 onPressed: () => askAbout(context, ref, a.uid),
                 icon: const Icon(Icons.smart_toy_outlined),
               ),
@@ -284,11 +285,11 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
     return TabBarView(controller: widget.tabs, children: [
       tab('overview', [
       if (a.recordStatus == 'Merged')
-        const NoticeBar(icon: Icons.merge_type, text: 'This record was merged into another. Use the surviving record.', severe: true),
+        NoticeBar(icon: Icons.merge_type, text: tr('This record was merged into another. Use the surviving record.'), severe: true),
       if (a.restricted != null)
-        NoticeBar(icon: Icons.lock_outline, text: 'Restricted: ${a.restricted}. Do not share its details.'),
+        NoticeBar(icon: Icons.lock_outline, text: tr('Restricted: {restricted}. Do not share its details.', {'restricted': a.restricted})),
       if (a.processing)
-        const NoticeBar(icon: Icons.sync, text: 'ARGUS is still processing recent changes. Relations may be incomplete.'),
+        NoticeBar(icon: Icons.sync, text: tr('ARGUS is still processing recent changes. Relations may be incomplete.')),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -305,22 +306,22 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
               const SizedBox(height: 6),
               Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 // A rack, a room, a building is a place things are in, not equipment.
-                StatusChip(a.isPosition ? 'Position' : a.typePath.contains('Location') ? 'Place' : 'Equipment',
+                StatusChip(tr(a.isPosition ? msg('Position') : a.typePath.contains('Location') ? msg('Place') : msg('Equipment')),
                     tone: theme.colorScheme.primary),
-                StatusChip(a.type),
-                if (a.recordStatus != 'Active') StatusChip(a.recordStatus, tone: theme.colorScheme.error),
+                StatusChip(builtIn(a.type)),
+                if (a.recordStatus != 'Active') StatusChip(word(a.recordStatus), tone: theme.colorScheme.error),
                 if (ref.watch(showKeysProvider)) SelectableText(a.key, style: theme.textTheme.bodySmall),
               ]),
               if (a.typePath.length > 1) ...[
                 const SizedBox(height: 6),
-                Text(a.typePath.join(' › '), style: theme.textTheme.bodySmall),
+                Text(a.typePath.map(builtIn).join(' › '), style: theme.textTheme.bodySmall),
               ],
             ]),
           ),
         ]),
       ),
-      SectionHeader('Open tickets', trailing: '${openTickets.length} of ${a.tickets.length}'),
-      if (openTickets.isEmpty) const ListTile(title: Text('No open tickets.')),
+      SectionHeader(tr('Open tickets'), trailing: tr('{n} of {total}', {'n': openTickets.length, 'total': a.tickets.length})),
+      if (openTickets.isEmpty) ListTile(title: Text(tr('No open tickets.'))),
       for (final t in openTickets)
         ListTile(
           leading: const Icon(Icons.confirmation_number_outlined),
@@ -328,14 +329,14 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
           subtitle: Text([t.state, if (t.priority != null) t.priority].join(' · ')),
           onTap: () => context.push('/ticket/${t.uid}'),
         ),
-      SectionHeader('Documents', trailing: '${a.documents.length}'),
-      if (a.documents.isEmpty) const ListTile(title: Text('No documents apply.')),
+      SectionHeader(tr('Documents'), trailing: '${a.documents.length}'),
+      if (a.documents.isEmpty) ListTile(title: Text(tr('No documents apply.'))),
       for (final d in a.documents)
         ListTile(
           leading: Icon(d.reviewOverdue ? Icons.warning_amber : Icons.description_outlined,
               color: d.reviewOverdue ? theme.colorScheme.error : null),
           title: Text(keyed(ref.watch(showKeysProvider), d.code, [d.title]), maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text([d.state ?? 'no revision', if (d.reviewOverdue) 'review overdue'].join(' · ')),
+          subtitle: Text([d.state ?? tr('no revision'), if (d.reviewOverdue) tr('review overdue')].join(' · ')),
           onTap: () => context.push('/document/${d.uid}'),
         ),
       Padding(
@@ -346,15 +347,15 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
             key: const Key('asset-write-document'),
             onPressed: () => context.push('/documents/new?asset=${a.uid}'),
             icon: const Icon(Icons.note_add_outlined),
-            label: const Text('Write a document about it'),
+            label: Text(tr('Write a document about it')),
           ),
         ),
       ),
-      SectionHeader(a.isPosition ? 'Installed here now' : 'Installed at now'),
+      SectionHeader(a.isPosition ? tr('Installed here now') : tr('Installed at now')),
       if (current.isEmpty)
         ListTile(
           leading: const Icon(Icons.remove_circle_outline),
-          title: Text(a.isPosition ? 'Nothing is recorded as installed here.' : 'Not recorded as installed anywhere.'),
+          title: Text(a.isPosition ? tr('Nothing is recorded as installed here.') : tr('Not recorded as installed anywhere.')),
         )
       else
         for (final i in current) _installation(context, i),
@@ -367,7 +368,7 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
               key: const Key('asset-replace'),
               onPressed: () => context.push('/replace/${a.uid}'),
               icon: const Icon(Icons.swap_horiz),
-              label: Text(current.isEmpty ? 'Install a unit' : 'Replace the unit'),
+              label: Text(current.isEmpty ? tr('Install a unit') : tr('Replace the unit')),
             ),
           ),
         ),
@@ -378,12 +379,12 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
       tab('technical', [
       _Labels(asset: a),
       if (attrs.isNotEmpty) ...[
-        const SectionHeader('Attributes'),
+        SectionHeader(tr('Attributes')),
         for (final e in attrs)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(defsByKey[e.key]?.name ?? e.key, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.outline)),
+              Text(builtIn(defsByKey[e.key]?.name ?? e.key), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.outline)),
               const SizedBox(height: 2),
               defsByKey[e.key]?.type == 'reference' && e.value is String
                   ? _ReferenceValue(e.value as String)
@@ -393,8 +394,8 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
             ]),
           ),
       ],
-      SectionHeader('Files', trailing: '${attachments.length}'),
-      if (attachments.isEmpty) const ListTile(title: Text('No files yet.')),
+      SectionHeader(tr('Files'), trailing: '${attachments.length}'),
+      if (attachments.isEmpty) ListTile(title: Text(tr('No files yet.'))),
       if (attachments.isNotEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -417,22 +418,22 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
               }
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                   content: Text(sent.status == CommandStatus.accepted
-                      ? '${sent.label.split(' for ').first} added.'
+                      ? tr('Added.')
                       : describe(sent))));
             },
             icon: const Icon(Icons.attach_file),
-            label: const Text('Attach photo, video, note or place'),
+            label: Text(tr('Attach photo, video, note or place')),
           ),
         ),
       ),
       ]),
       tab('relations', [
-      SectionHeader('Connections', trailing: '${a.relations.length}'),
+      SectionHeader(tr('Connections'), trailing: '${a.relations.length}'),
       if (a.relations.isEmpty)
-        const ListTile(title: Text('Nothing else is connected to this record.'))
+        ListTile(title: Text(tr('Nothing else is connected to this record.')))
       else ...[
-        if (a.outbound.isNotEmpty) _RelationGroup(title: 'Outbound', items: a.outbound, icon: Icons.call_made),
-        if (a.inbound.isNotEmpty) _RelationGroup(title: 'Inbound', items: a.inbound, icon: Icons.call_received),
+        if (a.outbound.isNotEmpty) _RelationGroup(title: tr('Outbound'), items: a.outbound, icon: Icons.call_made),
+        if (a.inbound.isNotEmpty) _RelationGroup(title: tr('Inbound'), items: a.inbound, icon: Icons.call_received),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Align(
@@ -442,7 +443,7 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => RelationGraphScreen(rootUid: a.uid, rootName: a.name))),
               icon: const Icon(Icons.hub_outlined),
-              label: const Text('View as a graph'),
+              label: Text(tr('View as a graph')),
             ),
           ),
         ),
@@ -450,10 +451,10 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
       RelatedByMeaning(kind: RecordKind.asset, uid: a.uid),
       ]),
       tab('history', [
-      SectionHeader('Previous installations', trailing: '${a.installations.length - current.length}'),
-      if (a.installations.length == current.length) const ListTile(title: Text('No earlier installation is recorded.')),
+      SectionHeader(tr('Previous installations'), trailing: '${a.installations.length - current.length}'),
+      if (a.installations.length == current.length) ListTile(title: Text(tr('No earlier installation is recorded.'))),
       for (final i in a.installations.where((i) => !current.contains(i))) _installation(context, i),
-      const SectionHeader('Activity'),
+      SectionHeader(tr('Activity')),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(children: [
@@ -461,7 +462,7 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
             child: TextField(
               key: const Key('asset-comment-field'),
               controller: _comment,
-              decoration: const InputDecoration(hintText: 'Add a comment…', isDense: true),
+              decoration: InputDecoration(hintText: tr('Add a comment…'), isDense: true),
               onSubmitted: (_) => _sendComment(),
             ),
           ),
@@ -474,7 +475,7 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
           ),
         ]),
       ),
-      if (activity.isEmpty) const ListTile(title: Text('Nothing recorded yet.')),
+      if (activity.isEmpty) ListTile(title: Text(tr('Nothing recorded yet.'))),
       for (final e in activity)
         ListTile(
           leading: Icon(e.icon),
@@ -513,16 +514,16 @@ class _AssetBodyState extends ConsumerState<_AssetBody> {
   Widget _installation(BuildContext context, InstallationInfo i) {
     final other = a.isPosition ? i.asset : i.position;
     final when = [
-      if (i.from?.nominal != null) 'since ${formatWhenDate(i.from!.nominal)}',
-      if (i.until?.nominal != null) 'until ${formatWhenDate(i.until!.nominal)}',
+      if (i.from?.nominal != null) tr('since {date}', {'date': formatWhenDate(i.from!.nominal)}),
+      if (i.until?.nominal != null) tr('until {date}', {'date': formatWhenDate(i.until!.nominal)}),
     ].join(' ');
     return ListTile(
       leading: Icon(a.isPosition ? Icons.memory : Icons.place_outlined),
-      title: Text(other?.label ?? 'Unknown'),
+      title: Text(other?.label ?? tr('Unknown')),
       subtitle: Text([
-        i.temporalState,
-        if (i.status != 'Confirmed') i.status,
-        if (i.certainty == 'possible') 'uncertain dates',
+        word(i.temporalState),
+        if (i.status != 'Confirmed') word(i.status),
+        if (i.certainty == 'possible') tr('uncertain dates'),
         if (when.isNotEmpty) when,
       ].join(' · ')),
       onTap: other?.uid == null ? null : () => context.push('/asset/${other!.uid}'),
@@ -583,7 +584,7 @@ class _RelationGroup extends StatelessWidget {
         for (final entry in byRelation.entries) ...[
           Padding(
             padding: const EdgeInsets.only(top: 4, bottom: 2),
-            child: Text(entry.key.replaceAll('_', ' '), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.outline)),
+            child: Text(builtInKey(entry.key), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.outline)),
           ),
           for (final r in entry.value)
             ListTile(
@@ -591,7 +592,7 @@ class _RelationGroup extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: Icon(icon, size: 18),
               title: Text(r.name),
-              subtitle: Text(r.type),
+              subtitle: Text(builtIn(r.type)),
               onTap: () => context.push('/asset/${r.uid}'),
             ),
         ],
@@ -617,7 +618,7 @@ class _Labels extends ConsumerWidget {
         return rank(x.type).compareTo(rank(y.type));
       });
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHeader('Labels', trailing: '${labels.length}'),
+      SectionHeader(tr('Labels'), trailing: '${labels.length}'),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Wrap(spacing: 8, runSpacing: 4, children: [
@@ -631,7 +632,7 @@ class _Labels extends ConsumerWidget {
           ActionChip(
             key: const Key('label-add'),
             avatar: const Icon(Icons.add, size: 18),
-            label: const Text('Add label'),
+            label: Text(tr('Add label')),
             onPressed: () => _add(context, ref),
           ),
         ]),
@@ -643,12 +644,12 @@ class _Labels extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Remove this label?'),
-        content: Text('${l.kindLabel} ${l.value} will no longer find ${asset.name}.'),
+        title: Text(tr('Remove this label?')),
+        content: Text(tr('{kindLabel} {l} will no longer find {name}.', {'kindLabel': l.kindLabel, 'l': l.value, 'name': asset.name})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep')),
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(tr('Keep'))),
           FilledButton(key: const Key('label-remove-confirm'), onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Remove')),
+              child: Text(tr('Remove'))),
         ],
       ),
     );
@@ -722,14 +723,14 @@ class _AddLabelSheetState extends ConsumerState<_AddLabelSheet> {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Add a label', style: Theme.of(context).textTheme.titleLarge),
+          Text(tr('Add a label'), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             key: const Key('label-type'),
             initialValue: _type,
-            decoration: const InputDecoration(labelText: 'Kind', border: OutlineInputBorder()),
+            decoration: InputDecoration(labelText: tr('Kind'), border: const OutlineInputBorder()),
             items: [
-              for (final e in AssetLabelInfo.kinds.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+              for (final e in AssetLabelInfo.kinds.entries) DropdownMenuItem(value: e.key, child: Text(tr(e.value))),
             ],
             onChanged: (v) => setState(() => _type = v ?? _type),
           ),
@@ -738,7 +739,7 @@ class _AddLabelSheetState extends ConsumerState<_AddLabelSheet> {
             key: const Key('label-value'),
             controller: _value,
             decoration: InputDecoration(
-              labelText: 'Value',
+              labelText: tr('Value'),
               border: const OutlineInputBorder(),
               errorText: _error,
               suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -746,7 +747,7 @@ class _AddLabelSheetState extends ConsumerState<_AddLabelSheet> {
                 PhotoTextButton(key: const Key('label-ocr'), controller: _value, onInserted: () => setState(() {})),
                 IconButton(
                   key: const Key('label-scan'),
-                  tooltip: 'Read it from the label',
+                  tooltip: tr('Read it from the label'),
                   icon: const Icon(Icons.qr_code_scanner),
                   onPressed: _scan,
                 ),
@@ -758,7 +759,7 @@ class _AddLabelSheetState extends ConsumerState<_AddLabelSheet> {
           FilledButton(
             key: const Key('label-save'),
             onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Saving…' : 'Add label'),
+            child: Text(_saving ? tr('Saving…') : tr('Add label')),
           ),
         ]),
       );

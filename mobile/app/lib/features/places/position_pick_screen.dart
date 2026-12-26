@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../app/providers.dart';
 import '../../core/problem.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/place_map.dart';
 import '../capture/media_source.dart' show readPlace;
 
@@ -50,7 +51,7 @@ class _PositionPickScreenState extends ConsumerState<PositionPickScreen> {
       await ref.read(locationRepositoryProvider).setPosition(widget.uid, point.latitude, point.longitude, fromHere: false);
       ref.invalidate(assetLocationProvider(widget.uid));
       refreshAsset(ref, widget.uid);
-      messenger.showSnackBar(const SnackBar(content: Text('Position set.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Position set.'))));
       if (mounted) context.pop();
     } on Problem catch (p) {
       messenger.showSnackBar(SnackBar(content: Text(p.message)));
@@ -62,10 +63,10 @@ class _PositionPickScreenState extends ConsumerState<PositionPickScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose its position')),
+      appBar: AppBar(title: Text(tr('Choose its position'))),
       floatingActionButton: FloatingActionButton(
         key: const Key('pick-locate'),
-        tooltip: 'Where am I',
+        tooltip: tr('Where am I'),
         onPressed: _locating ? null : _toPhone,
         child: const Icon(Icons.my_location),
       ),
@@ -95,12 +96,12 @@ class _PositionPickScreenState extends ConsumerState<PositionPickScreen> {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
-              const Expanded(child: Text('Move the map, or tap, to bring the place under the cross.')),
+              Expanded(child: Text(tr('Move the map, or tap, to bring the place under the cross.'))),
               const SizedBox(width: 8),
               FilledButton(
                 key: const Key('pick-use'),
                 onPressed: !_ready || _saving ? null : _use,
-                child: Text(_saving ? 'Saving…' : 'Use this point'),
+                child: Text(_saving ? tr('Saving…') : tr('Use this point')),
               ),
               // Room for the button above it.
               const SizedBox(width: 72),

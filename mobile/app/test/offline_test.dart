@@ -150,7 +150,7 @@ void main() {
     await containerOf(app).read(queueProvider.notifier).sync(force: true);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('signin-token')), findsOneWidget);
-    expect(find.textContaining('1 change(s) not yet sent were removed'), findsOneWidget);
+    expect(find.textContaining('1 change not yet sent was removed'), findsOneWidget);
     expect(find.textContaining('Report: Gauge reads zero'), findsOneWidget);
     final left = await const FlutterSecureStorage().readAll();
     expect(left.keys.where((k) => k.startsWith('argus.cache.') || k.startsWith('argus.queue.') ||

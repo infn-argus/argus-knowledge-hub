@@ -14,6 +14,7 @@ import 'package:vector_math/vector_math.dart' as vm show Matrix4;
 import '../../app/providers.dart';
 import '../../app/tour_keeping.dart';
 import '../../core/problem.dart';
+import '../../i18n/i18n.dart';
 import '../../scene/camera.dart';
 import '../../scene/document.dart';
 import '../../scene/footing.dart';
@@ -583,14 +584,14 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
       await places.placeOnPlan(m.uid, planUid: widget.planUid, x: m.to.savedX, y: m.to.savedY,
           placeUid: placeUid, levelUid: levelUid, rotation: m.to.rotation);
     } catch (p) {
-      if (!_gone) setState(() => _moving = Moving(m.uid, m.from, m.to, problem: p is Problem ? p.message : 'ARGUS did not answer.'));
+      if (!_gone) setState(() => _moving = Moving(m.uid, m.from, m.to, problem: p is Problem ? p.message : tr('ARGUS did not answer.')));
       return;
     }
     if (_gone) return;
     ref.invalidate(planInfoProvider(widget.planUid));
     ref.invalidate(indoorProvider(m.uid));
     ref.invalidate(assetLocationProvider(m.uid));
-    messenger.showSnackBar(SnackBar(content: Text('${_shapes!.document.record(m.uid)?.title ?? 'It'} was moved.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('{name} was moved.', {'name': _shapes!.document.record(m.uid)?.title ?? tr('It')}))));
     // The plan is read again, so that the copy kept on the phone has it too; the server may stand it a little
     // differently (in line with a beam, against a wall), and what it says is what is drawn.
     final here = _settled(m.uid, (t: m.to.on(_shapes!.document, e), yaw: m.to.yaw(e),
@@ -633,7 +634,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
   }
 
   Future<void> _find() async {
-    final uid = await FindRecordSheet.show(context, title: 'Find on this plan', document: _shapes!.document);
+    final uid = await FindRecordSheet.show(context, title: tr('Find on this plan'), document: _shapes!.document);
     if (uid != null && !_gone) _choose(uid);
   }
 
@@ -650,7 +651,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
 
   /// Asks where from, then for the way to [to].
   Future<void> _wayTo(String to) async {
-    final from = await FindRecordSheet.show(context, title: 'From where?', document: _shapes!.document, everywhere: true);
+    final from = await FindRecordSheet.show(context, title: tr('From where?'), document: _shapes!.document, everywhere: true);
     if (from == null || _gone) return;
     _from = from;
     _to = to;
@@ -726,8 +727,8 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
                 if (doc.relations.isNotEmpty)
                   SwitchListTile(
                     key: const Key('plan3d-all-relations'),
-                    title: const Text('Relations as lines'),
-                    subtitle: const Text('Of what is selected; all of them when nothing is'),
+                    title: Text(tr('Relations as lines')),
+                    subtitle: Text(tr('Of what is selected; all of them when nothing is')),
                     value: _lines,
                     onChanged: (on) {
                       setState(() => _lines = on);
@@ -737,7 +738,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
                 for (final l in doc.layers)
                   SwitchListTile(
                     key: Key('plan3d-layer-${l.id}'),
-                    title: Text(l.label),
+                    title: Text(tr(l.label)),
                     value: _layers!.contains(l.id),
                     onChanged: (on) {
                       setState(() => _layers = on ? {..._layers!, l.id} : ({..._layers!}..remove(l.id)));
@@ -775,19 +776,19 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
           if (tours.isNotEmpty && tour == null && _moving == null)
             IconButton(
               key: const Key('plan3d-tours'),
-              tooltip: 'Tours',
+              tooltip: tr('Tours'),
               icon: const Icon(Icons.tour_outlined),
               onPressed: () => _tours(tours),
             ),
           if (_moving == null) IconButton(
             key: const Key('plan3d-find'),
-            tooltip: 'Find on this plan',
+            tooltip: tr('Find on this plan'),
             icon: const Icon(Icons.search),
             onPressed: _find,
           ),
           IconButton(
             key: const Key('plan3d-whole'),
-            tooltip: 'The whole plan',
+            tooltip: tr('The whole plan'),
             icon: const Icon(Icons.zoom_out_map),
             onPressed: () {
               _halt();
@@ -798,7 +799,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
           ),
           IconButton(
             key: const Key('plan3d-layers'),
-            tooltip: 'What is shown',
+            tooltip: tr('What is shown'),
             icon: const Icon(Icons.layers_outlined),
             onPressed: () => _chooseLayers(shapes.document),
           ),
@@ -817,8 +818,8 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
                   if (_tour != null && tour == null && !asked.isLoading)
                     MaterialBanner(
                       key: const Key('plan3d-tour-missing'),
-                      content: Text(asked.hasError ? 'The tour could not be opened.' : 'This tour is not there, or is not for you to see.'),
-                      actions: [TextButton(onPressed: _leaveTour, child: const Text('Close'))],
+                      content: Text(asked.hasError ? tr('The tour could not be opened.') : tr('This tour is not there, or is not for you to see.')),
+                      actions: [TextButton(onPressed: _leaveTour, child: Text(tr('Close')))],
                     ),
                   if (_moving case final m?)
                     _movePanel(shapes.document, m)
@@ -933,7 +934,7 @@ class _NativePlan3DState extends ConsumerState<NativePlan3D> with TickerProvider
                 top: 8,
                 child: IgnorePointer(
                   child: Center(
-                    child: _Note('Sizes are approximate: the scale of this plan is not measured.', key: const Key('plan3d-scale')),
+                    child: _Note(tr('Sizes are approximate: the scale of this plan is not measured.'), key: const Key('plan3d-scale')),
                   ),
                 ),
               ),
@@ -962,7 +963,7 @@ class _ModeButton extends StatelessWidget {
         color: Colors.white.withValues(alpha: 0.9),
         child: PopupMenuButton<ViewMode>(
           key: const Key('plan3d-mode'),
-          tooltip: 'How to go about',
+          tooltip: tr('How to go about'),
           initialValue: mode,
           icon: Icon(_names[mode]!.$1, color: Theme.of(context).colorScheme.primary),
           onSelected: go,
@@ -971,7 +972,7 @@ class _ModeButton extends StatelessWidget {
               PopupMenuItem(
                 key: Key('plan3d-mode-${m.name}'),
                 value: m,
-                child: ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon), title: Text(name), subtitle: Text(how)),
+                child: ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon), title: Text(tr(name)), subtitle: Text(tr(how))),
               ),
           ],
         ),
@@ -1051,10 +1052,10 @@ class _About extends StatelessWidget {
     final rack = entity?.kind == 'rack' ? uid : document.rackOf(uid), tickets = document.ticketsOf(uid).length, related = document.relationsOf(uid).length;
     final unsure = entity != null && !entity.area && entity.role == 'equipment' && entity.uncertaintyM >= 0.55 ? entity.uncertaintyM : null;
     final more = [
-      if (entity?.onPlan != null) 'Placed on the plan ${entity!.onPlan}.',
-      if (unsure != null) 'Its place may be off by ${unsure.toStringAsFixed(1)} m.',
-      if (entity?.restricted != null) 'Restricted: ${entity!.restricted}.',
-      if (tickets > 0) tickets == 1 ? '1 open ticket.' : '$tickets open tickets.',
+      if (entity?.onPlan != null) tr('Placed on the plan {onPlan}.', {'onPlan': entity!.onPlan}),
+      if (unsure != null) tr('Its place may be off by {toStringAsFixed} m.', {'toStringAsFixed': unsure.toStringAsFixed(1)}),
+      if (entity?.restricted != null) tr('Restricted: {restricted}.', {'restricted': entity!.restricted}),
+      if (tickets > 0) trn(tickets, '{n} open ticket.', '{n} open tickets.'),
     ];
     return Material(
       key: const Key('plan3d-about'),
@@ -1068,24 +1069,24 @@ class _About extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(record.title, style: Theme.of(context).textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  Text([record.type, if (record.key != record.title) record.key].whereType<String>().where((t) => t.isNotEmpty).join(' · '),
+                  Text([if (record.type != null) builtIn(record.type!), if (record.key != record.title) record.key].whereType<String>().where((t) => t.isNotEmpty).join(' · '),
                       style: Theme.of(context).textTheme.bodySmall),
                 ]),
               ),
-              IconButton(key: const Key('plan3d-close'), tooltip: 'Close', icon: const Icon(Icons.close), onPressed: close),
+              IconButton(key: const Key('plan3d-close'), tooltip: tr('Close'), icon: const Icon(Icons.close), onPressed: close),
             ]),
             if (more.isNotEmpty) Text(more.join(' '), style: Theme.of(context).textTheme.bodySmall),
             Wrap(spacing: 8, children: [
-              FilledButton(key: const Key('plan3d-open'), onPressed: () => context.push('/asset/$uid'), child: const Text('Open')),
-              if (goTo != null) TextButton(key: const Key('plan3d-goto'), onPressed: goTo, child: const Text('Go to it')),
-              TextButton(key: const Key('plan3d-way'), onPressed: wayThere, child: const Text('How do I get there?')),
-              if (move != null) TextButton(key: const Key('plan3d-move'), onPressed: move, child: const Text('Move it')),
-              if (related > 0) TextButton(key: const Key('plan3d-relations'), onPressed: relations, child: Text('Relations ($related)')),
+              FilledButton(key: const Key('plan3d-open'), onPressed: () => context.push('/asset/$uid'), child: Text(tr('Open'))),
+              if (goTo != null) TextButton(key: const Key('plan3d-goto'), onPressed: goTo, child: Text(tr('Go to it'))),
+              TextButton(key: const Key('plan3d-way'), onPressed: wayThere, child: Text(tr('How do I get there?'))),
+              if (move != null) TextButton(key: const Key('plan3d-move'), onPressed: move, child: Text(tr('Move it'))),
+              if (related > 0) TextButton(key: const Key('plan3d-relations'), onPressed: relations, child: Text(tr('Relations ({related})', {'related': related}))),
               if (rack != null)
                 TextButton(
                   key: const Key('plan3d-rack'),
                   onPressed: () => context.push(Uri(path: '/rack/$rack', queryParameters: rack == uid ? null : {'unit': uid}).toString()),
-                  child: const Text('Open the rack'),
+                  child: Text(tr('Open the rack')),
                 ),
             ]),
           ]),

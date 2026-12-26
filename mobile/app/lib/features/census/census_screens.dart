@@ -7,6 +7,7 @@ import '../../core/problem.dart';
 import '../../domain/capture.dart' show EquipmentType;
 import '../../domain/census.dart';
 import '../../domain/models.dart' show LinkTarget;
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import 'rack_drawing.dart';
 import '../../widgets/pick_photo.dart';
@@ -32,41 +33,41 @@ class CensusListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final open = ref.watch(openCensusesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Rack survey')),
+      appBar: AppBar(title: Text(tr('Rack survey'))),
       body: ListView(children: [
-        const ListTile(
-          title: Text('Photograph a rack and its units'),
-          subtitle: Text('What is read on the photos is proposed, never filled in for you. Nothing changes in ARGUS '
-              'until you review the whole rack and save it; you can stop and come back.'),
+        ListTile(
+          title: Text(tr('Photograph a rack and its units')),
+          subtitle: Text(tr('What is read on the photos is proposed, never filled in for you. Nothing changes in ARGUS '
+              'until you review the whole rack and save it; you can stop and come back.')),
         ),
         ListTile(
           key: const Key('census-existing'),
           leading: const Icon(Icons.dns_outlined),
-          title: const Text('A rack already in ARGUS'),
-          subtitle: const Text('Find it by name or key'),
+          title: Text(tr('A rack already in ARGUS')),
+          subtitle: Text(tr('Find it by name or key')),
           onTap: () async {
-            final rack = await pickRecord(context, ref, title: 'Which rack?', types: const {'Rack'});
+            final rack = await pickRecord(context, ref, title: tr('Which rack?'), types: {tr('Rack')});
             if (rack != null && context.mounted) await _start(context, ref, rackUid: rack.uid);
           },
         ),
         ListTile(
           key: const Key('census-new'),
           leading: const Icon(Icons.add_box_outlined),
-          title: const Text('A rack not recorded yet'),
-          subtitle: const Text('Start from a photo of its front: the units seen on it are proposed, the rack too'),
+          title: Text(tr('A rack not recorded yet')),
+          subtitle: Text(tr('Start from a photo of its front: the units seen on it are proposed, the rack too')),
           onTap: () => _start(context, ref),
         ),
-        const SectionHeader('Left half-way'),
+        SectionHeader(tr('Left half-way')),
         ...open.when(
           data: (list) => list.isEmpty
-              ? [const ListTile(title: Text('None.'))]
+              ? [ListTile(title: Text(tr('None.')))]
               : [
                   for (final c in list)
                     ListTile(
                       key: Key('census-resume-${c.uid}'),
                       leading: const Icon(Icons.play_circle_outline),
-                      title: Text(c.rack ?? 'A rack not identified yet'),
-                      subtitle: Text('${c.items} unit${c.items == 1 ? '' : 's'} so far'),
+                      title: Text(c.rack ?? tr('A rack not identified yet')),
+                      subtitle: Text(trn(c.items, '{n} unit so far', '{n} units so far')),
                       onTap: () => context.push('/census/${c.uid}'),
                     ),
                 ],
@@ -125,7 +126,7 @@ class _RecordPickerState extends ConsumerState<_RecordPicker> {
               child: TextField(
                 key: const Key('record-picker-q'),
                 autofocus: true,
-                decoration: const InputDecoration(hintText: 'Name, key or serial', prefixIcon: Icon(Icons.search)),
+                decoration: InputDecoration(hintText: tr('Name, key or serial'), prefixIcon: const Icon(Icons.search)),
                 onSubmitted: _search,
                 onChanged: (v) => v.length >= 3 ? _search(v) : null,
               ),
@@ -146,7 +147,7 @@ class _RecordPickerState extends ConsumerState<_RecordPicker> {
       );
 }
 
-String _percent(double? c) => c == null ? '' : ' · ${(c * 100).round()}% sure';
+String _percent(double? c) => c == null ? '' : tr(' · {round}% sure', {'round': (c * 100).round()});
 
 /// One proposal: what was read, how sure, where — and "Use" to take it.
 class CensusProposalTile extends StatelessWidget {
@@ -156,10 +157,10 @@ class CensusProposalTile extends StatelessWidget {
   final bool taken;
 
   static String name(String f) => switch (f) {
-        'start_u' => 'Lowest unit (U)',
-        'height_u' => 'Height (U)',
-        'product_model' => 'Product model',
-        'type' => 'Type',
+        'start_u' => tr('Lowest unit (U)'),
+        'height_u' => tr('Height (U)'),
+        'product_model' => tr('Product model'),
+        'type' => tr('Type'),
         _ => f[0].toUpperCase() + f.substring(1),
       };
 
@@ -172,13 +173,13 @@ class CensusProposalTile extends StatelessWidget {
       leading: Icon(p.weak ? Icons.help_outline : Icons.auto_awesome, color: p.weak ? scheme.tertiary : scheme.primary),
       title: Text('${name(p.field)}: ${p.display}'),
       subtitle: Text([
-        p.source == 'catalogue' ? 'from the catalogue' : 'read on the ${p.source}',
+        p.source == 'catalogue' ? tr('from the catalogue') : tr('read on the {source}', {'source': word(p.source)}),
         if (p.evidence != null) '“${p.evidence}”',
-        if (!p.grounded) 'not seen in the photo: check it',
+        if (!p.grounded) tr('not seen in the photo: check it'),
       ].join(' · ') + _percent(p.confidence)),
       trailing: taken
           ? const Icon(Icons.check, key: Key('census-proposal-taken'))
-          : TextButton(key: Key('census-use-${p.field}'), onPressed: onUse, child: const Text('Use')),
+          : TextButton(key: Key('census-use-${p.field}'), onPressed: onUse, child: Text(tr('Use'))),
     );
   }
 }
@@ -212,7 +213,7 @@ class _CensusScreenState extends ConsumerState<CensusScreen> {
   }
 
   Future<void> _rackPhoto(String role) async {
-    final photo = await pickPhoto(context, ref, title: 'Photo of the rack');
+    final photo = await pickPhoto(context, ref, title: tr('Photo of the rack'));
     if (photo == null) return;
     final out = await _do(() => ref.read(censusRepositoryProvider).photo(widget.uid, role, photo));
     if (out?.note != null && mounted) {
@@ -221,7 +222,7 @@ class _CensusScreenState extends ConsumerState<CensusScreen> {
   }
 
   Future<void> _unitPhoto() async {
-    final photo = await pickPhoto(context, ref, title: 'Photo of the rack');
+    final photo = await pickPhoto(context, ref, title: tr('Photo of the rack'));
     if (photo == null) return;
     final out = await _do(() => ref.read(censusRepositoryProvider).photo(widget.uid, 'device', photo));
     if (out?.item != null && mounted) context.push('/census/${widget.uid}/unit/${out!.item}');
@@ -237,7 +238,7 @@ class _CensusScreenState extends ConsumerState<CensusScreen> {
     final out = await _do(() => ref.read(censusRepositoryProvider).apply(widget.uid));
     if (out == null || !mounted) return;
     ref.invalidate(openCensusesProvider);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${out.name} saved: ${out.changes.length} unit(s).')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trn(out.changes.length, '{name} saved: {n} unit.', '{name} saved: {n} units.', {'name': out.name}))));
     context.go('/asset/${out.uid}');
   }
 
@@ -245,9 +246,9 @@ class _CensusScreenState extends ConsumerState<CensusScreen> {
   Widget build(BuildContext context) {
     final survey = ref.watch(censusProvider(widget.uid));
     return Scaffold(
-      appBar: AppBar(title: const Text('Rack survey'), actions: [
+      appBar: AppBar(title: Text(tr('Rack survey')), actions: [
         IconButton(
-          tooltip: 'Leave it for later',
+          tooltip: tr('Leave it for later'),
           icon: const Icon(Icons.pause_circle_outline),
           onPressed: () => context.pop(),
         ),
@@ -257,25 +258,28 @@ class _CensusScreenState extends ConsumerState<CensusScreen> {
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(censusProvider(widget.uid))),
         data: (c) => ListView(key: const Key('census-body'), children: [
           if (_busy) const LinearProgressIndicator(),
-          if (c.state != 'open') NoticeBar(icon: Icons.info_outline, text: 'This survey is ${c.state}.'),
-          const SectionHeader('1 · The rack'),
+          if (c.state != 'open') NoticeBar(icon: Icons.info_outline, text: tr('This survey is {state}.', {'state': c.state})),
+          SectionHeader(tr('1 · The rack')),
           ListTile(
             title: Text(c.rack.name),
             subtitle: Text(c.rack.isNew
-                ? 'Not recorded yet${c.rack.values['place_uid'] == null ? '' : ' · room chosen'}'
-                    '${c.rack.values['position_confirmed'] == true ? ' · point on the plan confirmed' : ''}'
-                : 'In ARGUS · ${c.rack.height} U'),
+                ? [
+                    tr('Not recorded yet'),
+                    if (c.rack.values['place_uid'] != null) tr('room chosen'),
+                    if (c.rack.values['position_confirmed'] == true) tr('point on the plan confirmed'),
+                  ].join(' · ')
+                : tr('In ARGUS · {height} U', {'height': c.rack.height})),
             trailing: c.rack.isNew
-                ? TextButton(key: const Key('census-rack-edit'), onPressed: () => _newRack(c), child: const Text('Identify'))
+                ? TextButton(key: const Key('census-rack-edit'), onPressed: () => _newRack(c), child: Text(tr('Identify')))
                 : null,
           ),
           Wrap(spacing: 8, children: [
             OutlinedButton.icon(key: const Key('census-rack-front'), onPressed: _busy ? null : () => _rackPhoto('rack_front'),
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: Text('Front${c.rack.photos.any((p) => p.role == 'rack_front') ? ' ✓' : ''}')),
+                label: Text('${tr('Front')}${c.rack.photos.any((p) => p.role == 'rack_front') ? ' ✓' : ''}')),
             OutlinedButton.icon(key: const Key('census-rack-rear'), onPressed: _busy ? null : () => _rackPhoto('rack_rear'),
                 icon: const Icon(Icons.photo_camera_back_outlined),
-                label: Text('Rear${c.rack.photos.any((p) => p.role == 'rack_rear') ? ' ✓' : ''}')),
+                label: Text('${tr('Rear')}${c.rack.photos.any((p) => p.role == 'rack_rear') ? ' ✓' : ''}')),
           ]),
           if (c.rack.isNew)
             for (final p in c.rack.proposals.values.where((p) => const {'name', 'key', 'units'}.contains(p.field)))
@@ -287,7 +291,7 @@ class _CensusScreenState extends ConsumerState<CensusScreen> {
                 onTake: (units, topU, use, rack) => _do(() => ref.read(censusRepositoryProvider)
                     .takeSeen(widget.uid, units: units, topU: topU, use: use, rack: rack))),
           if (c.rack.isNew && c.rack.candidates.isNotEmpty) ...[
-            const ListTile(dense: true, title: Text('It may be one already recorded:')),
+            ListTile(dense: true, title: Text(tr('It may be one already recorded:'))),
             for (final r in c.rack.candidates)
               ListTile(
                 key: Key('census-rack-candidate-${r.uid}'),
@@ -296,10 +300,10 @@ class _CensusScreenState extends ConsumerState<CensusScreen> {
                 subtitle: Text([r.key, r.why].whereType<String>().join(' · ')),
                 trailing: TextButton(
                     onPressed: () => _do(() => ref.read(censusRepositoryProvider).setRack(widget.uid, existing: r.uid)),
-                    child: const Text('It is this one')),
+                    child: Text(tr('It is this one'))),
               ),
           ],
-          const SectionHeader('2 · Its units'),
+          SectionHeader(tr('2 · Its units')),
           RackDrawing(units: c.rack.height, items: c.items,
               onTap: (item) => context.push('/census/${widget.uid}/unit/${item.id}')),
           for (final i in c.items)
@@ -313,18 +317,18 @@ class _CensusScreenState extends ConsumerState<CensusScreen> {
               title: Text(i.title),
               subtitle: Text([
                 if (i.span != null) 'U${i.span!.from}${i.span!.to > i.span!.from ? '–U${i.span!.to}' : ''}',
-                switch (i.decision) { 'link' => 'existing record', 'create' => 'new record', 'skip' => 'left out', _ => 'to decide' },
+                switch (i.decision) { 'link' => tr('existing record'), 'create' => tr('new record'), 'skip' => tr('left out'), _ => tr('to decide') },
                 if (i.duplicates.any((d) => d.strength != 'weak') && !i.duplicateChecked && i.decision != 'link')
-                  'possible duplicate',
+                  tr('possible duplicate'),
               ].join(' · ')),
               onTap: () => context.push('/census/${widget.uid}/unit/${i.id}'),
             ),
           Padding(
             padding: const EdgeInsets.all(12),
             child: FilledButton.icon(key: const Key('census-unit-photo'), onPressed: _busy ? null : _unitPhoto,
-                icon: const Icon(Icons.add_a_photo_outlined), label: const Text('Photograph a unit')),
+                icon: const Icon(Icons.add_a_photo_outlined), label: Text(tr('Photograph a unit'))),
           ),
-          const SectionHeader('3 · Review and save'),
+          SectionHeader(tr('3 · Review and save')),
           _Review(uid: widget.uid, onSave: _busy ? null : _save,
               onOpen: (item) => context.push('/census/${widget.uid}/unit/$item')),
           const SizedBox(height: 24),
@@ -366,7 +370,7 @@ class _SeenUnitsState extends State<_SeenUnits> {
     final n = _chosen.where(free.contains).length;
     final muted = Theme.of(context).textTheme.bodySmall;
     return Column(key: const Key('census-seen'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHeader('Seen on the photo of the ${seen.face}', trailing: '${seen.units.length}'),
+      SectionHeader(tr('Seen on the photo of the {face}', {'face': word(seen.face)}), trailing: '${seen.units.length}'),
       if (seen.note != null) ListTile(dense: true, title: Text(seen.note!)),
       for (var i = 0; i < seen.units.length; i++)
         CheckboxListTile(
@@ -378,12 +382,12 @@ class _SeenUnitsState extends State<_SeenUnits> {
               : (v) => setState(() => v == true ? _chosen.add(i) : _chosen.remove(i)),
           title: Text('${i + 1}. ${seen.units[i].title}'),
           subtitle: Text([
-            seen.units[i].type ?? (seen.units[i].kind == null ? 'type not read' : '${seen.units[i].kind} (not a type here)'),
+            seen.units[i].type != null ? builtIn(seen.units[i].type!) : (seen.units[i].kind == null ? tr('type not read') : tr('{kind} (not a type here)', {'kind': seen.units[i].kind})),
             '${seen.units[i].heightU ?? '?'} U',
-            if (seen.units[i].gapAboveU > 0) '${seen.units[i].gapAboveU} U empty above',
-            if (seen.units[i].startU != null) 'at U${seen.units[i].startU}',
+            if (seen.units[i].gapAboveU > 0) tr('{gapAboveU} U empty above', {'gapAboveU': seen.units[i].gapAboveU}),
+            if (seen.units[i].startU != null) tr('at U{startU}', {'startU': seen.units[i].startU}),
             if (seen.units[i].confidence != null) '${(seen.units[i].confidence! * 100).round()}%',
-            if (seen.taken.contains(i)) 'in the survey',
+            if (seen.taken.contains(i)) tr('in the survey'),
           ].join(' · '), style: muted),
         ),
       if (free.isNotEmpty && widget.enabled)
@@ -395,7 +399,7 @@ class _SeenUnitsState extends State<_SeenUnits> {
               controller: _top,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                  labelText: 'Top unit of the first one (U), to count the others down',
+                  labelText: tr('Top unit of the first one (U), to count the others down'),
                   hintText: '${widget.census.rack.recordUid != null ? widget.census.rack.height : widget.census.rack.values['units'] ?? ''}'),
             ),
             SwitchListTile(
@@ -403,8 +407,8 @@ class _SeenUnitsState extends State<_SeenUnits> {
               contentPadding: EdgeInsets.zero,
               value: _use,
               onChanged: (v) => setState(() => _use = v),
-              title: const Text('Use what was read as the values'),
-              subtitle: const Text('Each still to check; a name not written on a unit is made up and says so'),
+              title: Text(tr('Use what was read as the values')),
+              subtitle: Text(tr('Each still to check; a name not written on a unit is made up and says so')),
             ),
             if (isNew)
               SwitchListTile(
@@ -412,7 +416,7 @@ class _SeenUnitsState extends State<_SeenUnits> {
                 contentPadding: EdgeInsets.zero,
                 value: _rack,
                 onChanged: (v) => setState(() => _rack = v),
-                title: const Text('Record the rack itself too, as a new record'),
+                title: Text(tr('Record the rack itself too, as a new record')),
               ),
             FilledButton.icon(
               key: const Key('census-seen-take'),
@@ -421,7 +425,7 @@ class _SeenUnitsState extends State<_SeenUnits> {
                   : () => widget.onTake(_chosen.where(free.contains).toList()..sort(), int.tryParse(_top.text.trim()),
                       _use, isNew && _rack),
               icon: const Icon(Icons.playlist_add),
-              label: Text('Add $n unit${n == 1 ? '' : 's'} to the survey'),
+              label: Text(trn(n, 'Add {n} unit to the survey', 'Add {n} units to the survey')),
             ),
           ]),
         ),
@@ -454,14 +458,14 @@ class _Review extends ConsumerWidget {
           ListTile(dense: true, leading: Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error), title: Text(p)),
         if (r.ok) ...[
           for (final ch in r.changes) ListTile(dense: true, leading: const Icon(Icons.arrow_right), title: Text(ch)),
-          if (r.newRecords > 0) ListTile(dense: true, title: Text('${r.newRecords} new record(s) will be made.')),
+          if (r.newRecords > 0) ListTile(dense: true, title: Text(trn(r.newRecords, '{n} new record will be made.', '{n} new records will be made.'))),
         ],
         Padding(
           padding: const EdgeInsets.all(12),
           child: FilledButton(
             key: const Key('census-save'),
             onPressed: r.ok ? onSave : null,
-            child: Text(r.ok ? 'Save the rack' : 'Resolve what is listed first'),
+            child: Text(r.ok ? tr('Save the rack') : tr('Resolve what is listed first')),
           ),
         ),
       ]),
@@ -501,7 +505,7 @@ class _NewRackSheetState extends ConsumerState<_NewRackSheet> {
     final plans = await ref.read(locationRepositoryProvider).plansFor([room]);
     if (!mounted) return;
     if (plans.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That room has no floor plan.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('That room has no floor plan.'))));
       return;
     }
     final plan = plans.first.plan;
@@ -513,29 +517,29 @@ class _NewRackSheetState extends ConsumerState<_NewRackSheet> {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 16, right: 16, top: 12),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('The new rack', style: Theme.of(context).textTheme.titleMedium),
-          TextField(key: const Key('census-rack-name'), controller: _name, decoration: const InputDecoration(labelText: 'Name')),
+          Text(tr('The new rack'), style: Theme.of(context).textTheme.titleMedium),
+          TextField(key: const Key('census-rack-name'), controller: _name, decoration: InputDecoration(labelText: tr('Name'))),
           TextField(key: const Key('census-rack-key'), controller: _key,
-              decoration: const InputDecoration(labelText: 'Identifier on its label (optional)')),
+              decoration: InputDecoration(labelText: tr('Identifier on its label (optional)'))),
           TextField(key: const Key('census-rack-units'), controller: _units, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Height in units (U)')),
+              decoration: InputDecoration(labelText: tr('Height in units (U)'))),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(_roomName ?? (_room == null ? 'Which room is it in?' : 'Room chosen')),
+            title: Text(_roomName ?? (_room == null ? tr('Which room is it in?') : tr('Room chosen'))),
             trailing: TextButton(
               key: const Key('census-rack-room'),
               onPressed: () async {
-                final r = await pickRecord(context, ref, title: 'Which room?');
+                final r = await pickRecord(context, ref, title: tr('Which room?'));
                 if (r != null) setState(() { _room = r.uid; _roomName = r.title; _point = null; });
               },
-              child: const Text('Choose'),
+              child: Text(tr('Choose')),
             ),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(_point == null ? 'Its point on the floor plan (optional)' : 'Point on the plan confirmed'),
+            title: Text(_point == null ? tr('Its point on the floor plan (optional)') : tr('Point on the plan confirmed')),
             trailing: TextButton(key: const Key('census-rack-point'), onPressed: _room == null ? null : _pickPoint,
-                child: Text(_point == null ? 'Choose on the plan' : 'Change')),
+                child: Text(_point == null ? tr('Choose on the plan') : tr('Change'))),
           ),
           FilledButton(
             key: const Key('census-rack-done'),
@@ -546,7 +550,7 @@ class _NewRackSheetState extends ConsumerState<_NewRackSheet> {
               'place_uid': _room,
               if (_point != null) ...{'plan_uid': _point!.plan, 'x': _point!.x, 'y': _point!.y, 'position_confirmed': true},
             }),
-            child: const Text('Done'),
+            child: Text(tr('Done')),
           ),
           const SizedBox(height: 16),
         ]),
@@ -581,7 +585,7 @@ class _CensusUnitScreenState extends ConsumerState<CensusUnitScreen> {
   }
 
   Future<void> _photo(String role) async {
-    final photo = await pickPhoto(context, ref, title: 'Photo of the rack');
+    final photo = await pickPhoto(context, ref, title: tr('Photo of the rack'));
     if (photo == null) return;
     setState(() => _busy = true);
     try {
@@ -604,7 +608,7 @@ class _CensusUnitScreenState extends ConsumerState<CensusUnitScreen> {
         content: TextField(key: Key('census-type-$field'), controller: c, autofocus: true,
             keyboardType: number ? TextInputType.number : TextInputType.text),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancel'))),
           FilledButton(key: const Key('census-type-ok'), onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('OK')),
         ],
       ),
@@ -627,39 +631,41 @@ class _CensusUnitScreenState extends ConsumerState<CensusUnitScreen> {
   Widget build(BuildContext context) {
     final survey = ref.watch(censusProvider(widget.uid));
     return Scaffold(
-      appBar: AppBar(title: const Text('Unit')),
+      appBar: AppBar(title: Text(tr('Unit'))),
       body: survey.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(censusProvider(widget.uid))),
         data: (c) {
           final i = c.item(widget.item);
-          if (i == null) return const Center(child: Text('This unit was removed from the survey.'));
+          if (i == null) return Center(child: Text(tr('This unit was removed from the survey.')));
           final fields = ['type', 'name', 'manufacturer', 'model', 'serial', 'height_u', 'start_u', 'face'];
           return ListView(key: const Key('census-unit-body'), children: [
             if (_busy) const LinearProgressIndicator(),
-            ListTile(title: Text(i.title), subtitle: Text('${i.photos.length} photo(s)${i.hasLabel ? ', label included' : ''}')),
+            ListTile(title: Text(i.title), subtitle: Text(i.hasLabel
+                ? trn(i.photos.length, '{n} photo, label included', '{n} photos, label included')
+                : trn(i.photos.length, '{n} photo', '{n} photos'))),
             Wrap(spacing: 8, children: [
               OutlinedButton.icon(onPressed: _busy ? null : () => _photo('device'), icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Another view')),
+                  label: Text(tr('Another view'))),
               OutlinedButton.icon(key: const Key('census-label-photo'), onPressed: _busy ? null : () => _photo('label'),
-                  icon: const Icon(Icons.qr_code_2), label: const Text('Its label')),
+                  icon: const Icon(Icons.qr_code_2), label: Text(tr('Its label'))),
             ]),
             if (i.note != null) NoticeBar(icon: Icons.info_outline, text: i.note!),
-            const SectionHeader('Read on the photos'),
-            if (i.proposals.isEmpty) const ListTile(dense: true, title: Text('Nothing was read: type what you see.')),
+            SectionHeader(tr('Read on the photos')),
+            if (i.proposals.isEmpty) ListTile(dense: true, title: Text(tr('Nothing was read: type what you see.'))),
             for (final p in i.proposals.values)
               CensusProposalTile(p, taken: i.values[p.field]?.value == p.value && i.values[p.field]?.source == p.source,
                   onUse: () => _set(values: {p.field: p.taken()})),
-            const SectionHeader('Its values'),
+            SectionHeader(tr('Its values')),
             for (final f in fields)
               ListTile(
                 key: Key('census-value-$f'),
                 dense: true,
                 title: Text(CensusProposalTile.name(f)),
                 subtitle: Text(i.value(f) == null
-                    ? (f == 'start_u' || f == 'height_u' || f == 'serial' || f == 'model' ? 'not read — type it' : '—')
+                    ? (f == 'start_u' || f == 'height_u' || f == 'serial' || f == 'model' ? tr('not read — type it') : '—')
                     : '${f == 'type' ? (i.proposals['type']?.label ?? i.value(f)) : i.value(f)}'
-                        ' · ${i.values[f]!.source == 'person' ? 'typed' : 'from the ${i.values[f]!.source}'}'),
+                        ' · ${i.values[f]!.source == 'person' ? tr('typed') : tr('from the {source}', {'source': word(i.values[f]!.source)})}'),
                 trailing: const Icon(Icons.edit, size: 18),
                 onTap: () => f == 'type'
                     ? _chooseType()
@@ -667,23 +673,23 @@ class _CensusUnitScreenState extends ConsumerState<CensusUnitScreen> {
                         ? _set(values: {'face': i.value('face') == 'rear' ? 'front' : 'rear'})
                         : _type(f, i, number: f.endsWith('_u')),
               ),
-            const SectionHeader('Where in the rack'),
+            SectionHeader(tr('Where in the rack')),
             RackDrawing(
               units: c.rack.height,
               items: c.items,
               current: i.id,
               onPickU: (u) => _set(values: {'start_u': u}),
             ),
-            const SectionHeader('Which record'),
+            SectionHeader(tr('Which record')),
             if (i.duplicates.isNotEmpty) ...[
               for (final d in i.duplicates)
                 ListTile(
                   key: Key('census-duplicate-${d.uid}'),
                   dense: true,
                   leading: Icon(Icons.content_copy, color: d.strength == 'strong' ? Theme.of(context).colorScheme.error : null),
-                  title: Text('May be ${d.key ?? d.name}'),
-                  subtitle: Text('${d.why}${d.mountedIn == null ? '' : ' · now in ${d.mountedIn}'}'),
-                  trailing: TextButton(onPressed: () => _set(assetUid: d.uid), child: const Text('It is this one')),
+                  title: Text(tr('May be {name}', {'name': d.key ?? d.name})),
+                  subtitle: Text('${d.why}${d.mountedIn == null ? '' : tr(' · now in {mountedIn}', {'mountedIn': d.mountedIn})}'),
+                  trailing: TextButton(onPressed: () => _set(assetUid: d.uid), child: Text(tr('It is this one'))),
                 ),
               if (i.decision == 'create')
                 CheckboxListTile(
@@ -691,23 +697,23 @@ class _CensusUnitScreenState extends ConsumerState<CensusUnitScreen> {
                   dense: true,
                   value: i.duplicateChecked,
                   onChanged: (v) => _set(duplicateChecked: v ?? false),
-                  title: const Text('I checked: it is another unit'),
+                  title: Text(tr('I checked: it is another unit')),
                 ),
             ],
             RadioGroup<String>(
               groupValue: i.decision,
               onChanged: (v) async {
                 if (v == 'link') {
-                  final r = await pickRecord(context, ref, title: 'Which record is it?');
+                  final r = await pickRecord(context, ref, title: tr('Which record is it?'));
                   if (r != null) await _set(assetUid: r.uid);
                 } else if (v != null) {
                   await _set(decision: v);
                 }
               },
-              child: const Column(children: [
-                RadioListTile<String>(key: Key('census-decision-link'), value: 'link', title: Text('A record already in ARGUS')),
-                RadioListTile<String>(key: Key('census-decision-create'), value: 'create', title: Text('A new record')),
-                RadioListTile<String>(key: Key('census-decision-skip'), value: 'skip', title: Text('Leave it out')),
+              child: Column(children: [
+                RadioListTile<String>(key: const Key('census-decision-link'), value: 'link', title: Text(tr('A record already in ARGUS'))),
+                RadioListTile<String>(key: const Key('census-decision-create'), value: 'create', title: Text(tr('A new record'))),
+                RadioListTile<String>(key: const Key('census-decision-skip'), value: 'skip', title: Text(tr('Leave it out'))),
               ]),
             ),
             TextButton(
@@ -717,7 +723,7 @@ class _CensusUnitScreenState extends ConsumerState<CensusUnitScreen> {
                 ref.invalidate(censusReviewProvider(widget.uid));
                 if (context.mounted) context.pop();
               },
-              child: const Text('Remove this unit from the survey'),
+              child: Text(tr('Remove this unit from the survey')),
             ),
           ]);
         },

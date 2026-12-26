@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../core/problem.dart';
 import '../data/command_queue.dart';
 import '../domain/capture.dart';
+import '../i18n/i18n.dart';
 import 'providers.dart';
 
 /// The pending-command queue (flutter-app-design §5.2, §5.3; revision §24.4).
@@ -40,7 +41,7 @@ class QueueController extends AsyncNotifier<List<PendingCommand>> {
     List<String> dependsOn = const [],
   }) async {
     final session = ref.read(sessionProvider).value;
-    if (session?.workspaceId == null) throw Problem(ProblemCode.unauthenticated, 'Sign in first.');
+    if (session?.workspaceId == null) throw Problem(ProblemCode.unauthenticated, tr('Sign in first.'));
     await future; // loaded
     final id = newCommandId();
     final c = PendingCommand(
@@ -110,8 +111,8 @@ class QueueController extends AsyncNotifier<List<PendingCommand>> {
           c
             ..status = CommandStatus.expired
             ..lastCode = 'expired'
-            ..lastError = 'Not sent within the ${config.offlineRetentionDays}-day offline retention. '
-                'Nothing was applied; do it again if it still holds.';
+            ..lastError = tr('Not sent within the {offlineRetentionDays}-day offline retention. '
+                'Nothing was applied; do it again if it still holds.', {'offlineRetentionDays': config.offlineRetentionDays});
           await _store.save(c);
           _publish();
           continue;
@@ -123,7 +124,7 @@ class QueueController extends AsyncNotifier<List<PendingCommand>> {
           c
             ..status = CommandStatus.rejected
             ..lastCode = 'dependency'
-            ..lastError = 'It depends on “${failed.first.label}”, which was not accepted.';
+            ..lastError = tr('It depends on “{label}”, which was not accepted.', {'label': failed.first.label});
           await _store.save(c);
           _publish();
           continue;
@@ -154,7 +155,7 @@ class QueueController extends AsyncNotifier<List<PendingCommand>> {
               if (c.attempts >= maxAttempts) {
                 c
                   ..status = CommandStatus.rejected
-                  ..lastError = 'Tried $maxAttempts times without an answer. ${p.message}';
+                  ..lastError = tr('Tried {maxAttempts} times without an answer. {message}', {'maxAttempts': maxAttempts, 'message': p.message});
               } else {
                 c
                   ..status = CommandStatus.queued
@@ -221,10 +222,10 @@ extension SendNow on QueueController {
 }
 
 String describe(PendingCommand c) => switch (c.status) {
-      CommandStatus.accepted => c.note ?? 'Sent.',
+      CommandStatus.accepted => c.note ?? tr('Sent.'),
       CommandStatus.queued || CommandStatus.sending =>
-        'Saved on this device. It is sent when ARGUS can be reached; see Unsent changes.',
-      CommandStatus.conflict => 'It changed meanwhile: sent to review instead (${c.lastError ?? ''}).',
-      CommandStatus.expired => c.lastError ?? 'Too old to send.',
-      CommandStatus.rejected => 'Not accepted: ${c.lastError ?? ''}',
+        tr('Saved on this device. It is sent when ARGUS can be reached; see Unsent changes.'),
+      CommandStatus.conflict => tr('It changed meanwhile: sent to review instead ({why}).', {'why': c.lastError}),
+      CommandStatus.expired => c.lastError ?? tr('Too old to send.'),
+      CommandStatus.rejected => tr('Not accepted: {why}', {'why': c.lastError}),
     };

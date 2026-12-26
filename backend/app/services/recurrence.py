@@ -22,6 +22,8 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Iterator, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from app.i18n import tr
+
 WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 FREQS = ("DAILY", "WEEKLY", "MONTHLY")
 MAX_EXPANSION = 2000            # occurrences looked at per series per request, at most
@@ -220,19 +222,21 @@ def remaining_after(rule: Rule, first_local: datetime, local: datetime) -> Optio
     return max(rule.count - before, 1)
 
 
-def describe(rule: Rule, first_local: datetime, language: str = "en") -> str:
-    """The rule in words, for a list: 'every Monday at 09:00', 'every 2 days', 'monthly on day 15'."""
-    names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-    at = "" if first_local.time() == time(0, 0) else f" at {first_local:%H:%M}"
-    if rule.freq == "DAILY":
-        base = "every day" if rule.interval == 1 else f"every {rule.interval} days"
-        if rule.byday:
-            base = "every " + ", ".join(names[d] for d in rule.byday)
-    elif rule.freq == "WEEKLY":
-        days = rule.byday or [first_local.weekday()]
-        base = ("every " if rule.interval == 1 else f"every {rule.interval} weeks on ") + ", ".join(names[d] for d in days)
+def describe(rule: Rule, first_local: datetime) -> str:
+    """The rule in words, in the reader's language: 'every Monday at 09:00', 'every 2 days', 'monthly on day 15'."""
+    names = [tr("Monday"), tr("Tuesday"), tr("Wednesday"), tr("Thursday"), tr("Friday"), tr("Saturday"), tr("Sunday")]
+    if rule.freq == "DAILY" and not rule.byday:
+        said = tr("every day") if rule.interval == 1 else tr("every {n} days", n=rule.interval)
+    elif rule.freq in ("DAILY", "WEEKLY"):
+        days = ", ".join(names[d] for d in rule.byday or [first_local.weekday()])
+        said = tr("every {days}", days=days) if rule.freq == "DAILY" or rule.interval == 1 else \
+            tr("every {n} weeks on {days}", n=rule.interval, days=days)
     else:
-        base = ("monthly" if rule.interval == 1 else f"every {rule.interval} months") + \
-            f" on day {rule.bymonthday or first_local.day}"
-    end = f", {rule.count} times" if rule.count else (f", until {rule.until:%Y-%m-%d}" if rule.until else "")
-    return base + at + end
+        day = rule.bymonthday or first_local.day
+        said = tr("monthly on day {day}", day=day) if rule.interval == 1 else \
+            tr("every {n} months on day {day}", n=rule.interval, day=day)
+    if first_local.time() != time(0, 0):
+        said = tr("{rule} at {time}", rule=said, time=f"{first_local:%H:%M}")
+    if rule.count:
+        return tr("{rule}, {n} times", rule=said, n=rule.count)
+    return tr("{rule}, until {date}", rule=said, date=f"{rule.until:%Y-%m-%d}") if rule.until else said

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/census.dart';
+import '../../i18n/i18n.dart';
 
 /// The rack as surveyed so far: its units numbered from the bottom, each unit of the survey where the person put
 /// it, two in the same unit in red. With [onPickU] a tap on a unit number puts the [current] unit there.
@@ -66,11 +67,11 @@ class RackDrawing extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(children: [
-        const Row(children: [
-          SizedBox(width: 34),
-          Expanded(child: Text('Front', style: TextStyle(fontSize: 12))),
-          SizedBox(width: 8),
-          Expanded(child: Text('Rear', style: TextStyle(fontSize: 12))),
+        Row(children: [
+          const SizedBox(width: 34),
+          Expanded(child: Text(tr('Front'), style: const TextStyle(fontSize: 12))),
+          const SizedBox(width: 8),
+          Expanded(child: Text(tr('Rear'), style: const TextStyle(fontSize: 12))),
         ]),
         Column(key: const Key('census-rack-drawing'), children: [
           for (var u = units; u >= 1; u--) // U1 at the bottom

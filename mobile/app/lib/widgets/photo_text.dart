@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
 import '../domain/capture.dart';
+import '../i18n/i18n.dart';
 
 /// Text into [controller] from a photo — taken now or chosen among the phone's photos — read on the device
 /// (features/scan/text_reader.dart: nothing is sent anywhere to be read). What is read goes where the cursor
@@ -33,7 +34,7 @@ class _PhotoTextButtonState extends ConsumerState<PhotoTextButton> {
   Future<void> _read() async {
     final reader = ref.read(textReaderProvider);
     if (!reader.available) {
-      _say('Reading text from a photo needs the app on a phone.');
+      _say(tr('Reading text from a photo needs the app on a phone.'));
       return;
     }
     final fromGallery = await showModalBottomSheet<bool>(
@@ -41,17 +42,17 @@ class _PhotoTextButtonState extends ConsumerState<PhotoTextButton> {
       showDragHandle: true,
       builder: (sheet) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(title: Text('Text from a photo'), subtitle: Text('Read on this phone; check it afterwards.')),
+          ListTile(title: Text(tr('Text from a photo')), subtitle: Text(tr('Read on this phone; check it afterwards.'))),
           ListTile(
             key: const Key('photo-text-camera'),
             leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Take a photo'),
+            title: Text(tr('Take a photo')),
             onTap: () => Navigator.pop(sheet, false),
           ),
           ListTile(
             key: const Key('photo-text-gallery'),
             leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Choose from photos'),
+            title: Text(tr('Choose from photos')),
             onTap: () => Navigator.pop(sheet, true),
           ),
         ]),
@@ -65,14 +66,14 @@ class _PhotoTextButtonState extends ConsumerState<PhotoTextButton> {
       final text = (await reader.read(photo)).trim();
       if (!mounted) return;
       if (text.isEmpty) {
-        _say('No text could be read in the photo.');
+        _say(tr('No text could be read in the photo.'));
         return;
       }
       insertText(widget.controller, text);
       widget.onPhoto?.call(photo);
       widget.onInserted?.call();
     } catch (_) {
-      _say('The text could not be read from that photo.');
+      _say(tr('The text could not be read from that photo.'));
     } finally {
       if (mounted) setState(() => _reading = false);
     }
@@ -86,7 +87,7 @@ class _PhotoTextButtonState extends ConsumerState<PhotoTextButton> {
     if (widget.label != null) {
       return TextButton.icon(onPressed: _reading ? null : _read, icon: icon, label: Text(widget.label!));
     }
-    return IconButton(tooltip: 'Text from a photo', onPressed: _reading ? null : _read, icon: icon);
+    return IconButton(tooltip: tr('Text from a photo'), onPressed: _reading ? null : _read, icon: icon);
   }
 }
 

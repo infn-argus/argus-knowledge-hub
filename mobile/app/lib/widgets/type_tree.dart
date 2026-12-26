@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../domain/capture.dart';
+import '../i18n/i18n.dart';
 
 /// The type a list is narrowed to, as a button that says where in the hierarchy it is ("Vacuum › Ion
 /// Pump"), opening the whole tree to choose another — the web's type tree, made for a phone. A type
@@ -27,7 +28,7 @@ class TypeFilterButton extends StatelessWidget {
     return ActionChip(
       key: const Key('type-filter'),
       avatar: const Icon(Icons.account_tree_outlined, size: 18),
-      label: Text(path.isEmpty ? label : path.map((t) => t.name).join(' › '),
+      label: Text(path.isEmpty ? tr(label) : path.map((t) => builtIn(t.name)).join(' › '),
           maxLines: 1, overflow: TextOverflow.ellipsis),
       onPressed: tree == null
           ? null
@@ -89,7 +90,7 @@ class _TypeSheetState extends State<_TypeSheet> {
                 icon: Icon(open ? Icons.expand_more : Icons.chevron_right),
                 onPressed: () => setState(() => open ? _open.remove(t.uid) : _open.add(t.uid)),
               ),
-        title: Text(t.name, style: t.concrete ? null : const TextStyle(fontStyle: FontStyle.italic)),
+        title: Text(builtIn(t.name), style: t.concrete ? null : const TextStyle(fontStyle: FontStyle.italic)),
         trailing: widget.counts.isEmpty ? null : Text('$n'),
         onTap: () => Navigator.pop(context, _Pick(t.uid)),
       ));
@@ -111,14 +112,14 @@ class _TypeSheetState extends State<_TypeSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
               key: const Key('type-search'),
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Find a type'),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('Find a type')),
               onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
             ),
           ),
           ListTile(
             key: const Key('type-all'),
             leading: const Icon(Icons.select_all),
-            title: Text(widget.label),
+            title: Text(tr(widget.label)),
             selected: widget.selected == null,
             onTap: () => Navigator.pop(context, const _Pick(null)),
           ),
@@ -147,7 +148,7 @@ class TypeBreadcrumb extends StatelessWidget {
       Icon(Icons.account_tree_outlined, size: 16, color: theme.colorScheme.outline),
       const SizedBox(width: 6),
       Expanded(
-        child: Text(path.map((t) => t.name).join(' › '),
+        child: Text(path.map((t) => builtIn(t.name)).join(' › '),
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
       ),
     ]);

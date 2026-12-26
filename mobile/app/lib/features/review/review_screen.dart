@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../domain/capture.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
+import '../places/location_reviews_screen.dart';
 
-/// The review items routed to this person, one at a time, with their evidence (flutter-app-design
+/// What waits for this person's check: the review items routed to them and the locations seen in the field, one at
+/// a time, with their evidence (flutter-app-design
 /// §4.2 `review`). Only the decisions the server allows from the field are offered; the rest say
 /// to decide on the web, where the full record and the graph are.
 class ReviewScreen extends ConsumerStatefulWidget {
@@ -37,11 +40,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     String? reason;
     Object? value;
     if (decision == 'reject' || decision == 'resolve' || decision == 'dismissed') {
-      reason = await _ask(decision == 'resolve' ? 'What was the difference?' : 'Why?', 'Reason');
+      reason = await _ask(decision == 'resolve' ? tr('What was the difference?') : tr('Why?'), tr('Reason'));
       if (reason == null) return;
     }
     if (decision == 'edit') {
-      value = await _ask('The correct value', ProposalLabel.of(item));
+      value = await _ask(tr('The correct value'), ProposalLabel.of(item));
       if (value == null) return;
     }
     setState(() => _busy = true);
@@ -49,7 +52,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       await ref.read(reviewRepositoryProvider).decide(item, decision, reason: reason, value: value);
       setState(() => _done.add(item.key));
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${item.title}: $decision.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${item.title}: ${lowerFirst(_label(decision))}.')));
       }
     } on Problem catch (p) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(p.message)));
@@ -60,31 +63,36 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final features = ref.watch(workspaceFeaturesProvider).value;
+    // Where locations cannot be asked for, the rest is still to check.
+    final places = features == null || features.contains('map')
+        ? ref.watch(locationReviewsProvider).value ?? const []
+        : const [];
     final r = ref.watch(myReviewItemsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Review')),
+      appBar: AppBar(title: Text(tr('To check'))),
       body: r.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(myReviewItemsProvider)),
         data: (all) {
           final items = all.where((i) => !_done.contains(i.key)).toList();
-          if (items.isEmpty) return const Center(child: Text('Nothing is waiting for you.'));
+          if (items.isEmpty && places.isEmpty) return Center(child: Text(tr('Nothing is waiting for you.')));
           return Column(children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
               child: Row(children: [
                 IconButton(
                   key: const Key('review-previous'),
-                  tooltip: 'Previous',
+                  tooltip: tr('Previous'),
                   onPressed: () => _pages.previousPage(duration: const Duration(milliseconds: 200), curve: Curves.easeOut),
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Expanded(
-                  child: Text('${items.length} waiting', key: const Key('review-count'), textAlign: TextAlign.center),
+                  child: Text(tr('{n} waiting', {'n': items.length + places.length}), key: const Key('review-count'), textAlign: TextAlign.center),
                 ),
                 IconButton(
                   key: const Key('review-next'),
-                  tooltip: 'Next',
+                  tooltip: tr('Next'),
                   onPressed: () => _pages.nextPage(duration: const Duration(milliseconds: 200), curve: Curves.easeOut),
                   icon: const Icon(Icons.chevron_right),
                 ),
@@ -93,7 +101,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             Expanded(
               child: PageView(
                 controller: _pages,
-                children: [for (final i in items) _card(i)],
+                children: [for (final i in items) _card(i), for (final o in places) LocationReviewCard(o)],
               ),
             ),
           ]);
@@ -111,29 +119,29 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         final incoming = BriefRecord.fromJson(d['incoming']);
         final current = d['current'] is Map ? BriefRecord.fromJson((d['current'] as Map)['unit']) : null;
         lines.addAll([
-          ('Installed now', current?.label ?? 'nothing'),
-          ('To install', incoming?.label ?? '?'),
-          ('Why it waits', ((d['reasons'] as List?) ?? const []).join('; ')),
-          ('Submitted by', '${d['submitted_by'] ?? ''}'),
+          (tr('Installed now'), current?.label ?? tr('nothing')),
+          (tr('To install'), incoming?.label ?? '?'),
+          (tr('Why it waits'), ((d['reasons'] as List?) ?? const []).join('; ')),
+          (tr('Submitted by'), '${d['submitted_by'] ?? ''}'),
         ]);
       case 'outgoing_discrepancy':
         lines.addAll([
-          ('Recorded', BriefRecord.fromJson(d['recorded'])?.label ?? 'nothing'),
-          ('Found in place', BriefRecord.fromJson(d['scanned'])?.label ?? 'not identified'),
-          ('Reported by', '${d['submitted_by'] ?? ''}'),
+          (tr('Recorded'), BriefRecord.fromJson(d['recorded'])?.label ?? tr('nothing')),
+          (tr('Found in place'), BriefRecord.fromJson(d['scanned'])?.label ?? tr('not identified')),
+          (tr('Reported by'), '${d['submitted_by'] ?? ''}'),
         ]);
       case 'stale_command':
         lines.addAll([
-          ('Submitted', '${(d['command'] as Map?)?['changes'] ?? d['command']}'),
-          ('Current', '${d['current']}'),
-          ('By', '${d['submitted_by'] ?? ''}'),
+          (tr('Submitted'), '${(d['command'] as Map?)?['changes'] ?? d['command']}'),
+          (tr('Current'), '${d['current']}'),
+          (tr('By'), '${d['submitted_by'] ?? ''}'),
         ]);
       case 'ai_proposal':
         lines.addAll([
-          ('Field', '${d['predicate']}'.replaceFirst('attr:', '')),
-          ('Proposed', '${d['value']}'),
-          if (d['confidence'] != null) ('Confidence', '${((d['confidence'] as num) * 100).round()}%'),
-          if (d['quote'] != null) ('Read in', '“${d['quote']}”'),
+          (tr('Field'), '${d['predicate']}'.replaceFirst('attr:', '')),
+          (tr('Proposed'), '${d['value']}'),
+          if (d['confidence'] != null) (tr('Confidence'), '${((d['confidence'] as num) * 100).round()}%'),
+          if (d['quote'] != null) (tr('Read in'), '“${d['quote']}”'),
         ]);
     }
     final evidence = d['evidence'];
@@ -141,15 +149,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       Text(item.title, style: theme.textTheme.titleLarge),
       const SizedBox(height: 4),
       Wrap(spacing: 8, children: [
-        StatusChip(item.queue.replaceAll('_', ' ')),
-        StatusChip('${item.age} working days', tone: item.overdue ? theme.colorScheme.error : null),
+        StatusChip(word(item.queue)),
+        StatusChip(trn(item.age, '{n} working day', '{n} working days'), tone: item.overdue ? theme.colorScheme.error : null),
       ]),
       if (item.record != null)
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.place_outlined),
           title: Text(item.record!.label),
-          subtitle: Text(item.record!.type ?? ''),
+          subtitle: Text(builtIn(item.record!.type ?? '')),
           onTap: item.record!.uid == null ? null : () => context.push('/asset/${item.record!.uid}'),
         ),
       for (final (k, v) in lines)
@@ -162,12 +170,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         ),
       if (evidence is Map && evidence.isNotEmpty) ...[
         const SizedBox(height: 8),
-        Text('Evidence', style: theme.textTheme.labelLarge),
+        Text(tr('Evidence'), style: theme.textTheme.labelLarge),
         for (final e in evidence.entries) Text('${e.key}: ${e.value}'),
       ],
       const SizedBox(height: 20),
       if (item.decisions.isEmpty)
-        const NoticeBar(icon: Icons.computer, text: 'Decide this on the web, with the full record and the graph.')
+        NoticeBar(icon: Icons.computer, text: tr('Decide this on the web, with the full record and the graph.'))
       else
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final dec in item.decisions)
@@ -181,18 +189,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   }
 
   static String _label(String decision) => switch (decision) {
-        'confirm' => 'Confirm',
-        'reject' => 'Reject',
-        'edit' => 'Correct',
-        'resolve' => 'Resolved',
-        'applied' => 'I redid it',
-        'dismissed' => 'Dismiss',
+        'confirm' => tr('Confirm'),
+        'reject' => tr('Reject'),
+        'edit' => tr('Correct'),
+        'resolve' => tr('Resolved'),
+        'applied' => tr('I redid it'),
+        'dismissed' => tr('Dismiss'),
         _ => decision,
       };
 }
 
 class ProposalLabel {
-  static String of(ReviewItem i) => '${i.detail['predicate'] ?? 'Value'}'.replaceFirst('attr:', '');
+  static String of(ReviewItem i) => '${i.detail['predicate'] ?? tr('Value')}'.replaceFirst('attr:', '');
 }
 
 class _TextDialog extends StatefulWidget {
@@ -225,7 +233,7 @@ class _TextDialogState extends State<_TextDialog> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(labelText: widget.label)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
           FilledButton(
             key: const Key('review-text-ok'),
             onPressed: widget.required && _c.text.trim().isEmpty ? null : () => Navigator.pop(context, _c.text.trim()),

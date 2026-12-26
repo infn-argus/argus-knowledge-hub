@@ -3,6 +3,7 @@ import 'package:argus_api/api.dart' as api;
 import '../core/problem.dart';
 import '../domain/capture.dart' show AssetLabelInfo, AttachmentInfo, Comment;
 import '../domain/models.dart';
+import '../i18n/i18n.dart';
 import 'api_service.dart';
 
 Map<String, Object?> _map(Object? o) => o is Map ? o.map((k, v) => MapEntry(k.toString(), v)) : const {};
@@ -139,8 +140,8 @@ class AssetRepository {
           : _api.installations(c).listInstallationsWithHttpInfo(assetUid: uid));
       installations = _list(rows).map(_map).map((i) => InstallationInfo(
             uid: i['uid'].toString(),
-            status: (i['status'] ?? 'Proposed').toString(),
-            temporalState: (i['temporal_state'] ?? 'Planned').toString(),
+            status: (i['status'] ?? tr('Proposed')).toString(),
+            temporalState: (i['temporal_state'] ?? tr('Planned')).toString(),
             certainty: i['temporal_certainty']?.toString(),
             position: _brief(i['position']),
             asset: _brief(i['asset']),
@@ -497,21 +498,21 @@ class CockpitRepository {
         kind: RecordKind.ticket,
         uid: t['uid'].toString(),
         label: (t['title'] ?? '').toString(),
-        sub: [t['state'], t['priority']].whereType<Object>().join(' · '),
+        sub: [t['state'], t['priority']].whereType<Object>().map((s) => word('$s')).join(' · '),
         at: _date(t['updated_at']));
     CockpitItem document(Map<String, Object?> d) => CockpitItem(
         kind: RecordKind.document,
         uid: d['uid'].toString(),
         label: (d['title'] ?? d['code'] ?? '').toString(),
         key: d['code']?.toString(),
-        sub: d['state']?.toString(),
+        sub: d['state'] == null ? null : word('${d['state']}'),
         at: _date(d['updated_at']));
     CockpitItem asset(Map<String, Object?> a) => CockpitItem(
         kind: RecordKind.asset,
         uid: a['uid'].toString(),
         label: (a['name'] ?? a['key'] ?? '').toString(),
         key: a['key']?.toString(),
-        sub: a['type']?.toString(),
+        sub: a['type'] == null ? null : builtIn('${a['type']}'),
         at: _date(a['updated_at']),
         count: (a['open_tickets'] as num?)?.toInt());
     final recent = [

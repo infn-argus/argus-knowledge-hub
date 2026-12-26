@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../core/config.dart';
 import '../core/problem.dart';
 import '../core/session.dart';
+import '../i18n/i18n.dart';
 
 /// The one door to the ARGUS API: the generated client, with the headers every request
 /// carries (authentication, workspace, client version, device) and every failure turned into a
@@ -44,6 +45,8 @@ class ApiService {
     final s = sessionOf();
     return {
       'X-ARGUS-Client': 'flutter/${config.appVersion}/$platform',
+      // What ARGUS answers in words (a refusal, a layer's name) is in the app's language.
+      'X-ARGUS-Language': language,
       if (s != null) 'Authorization': 'Bearer ${s.accessToken}',
       if (s?.workspaceId != null) 'X-Workspace-Id': s!.workspaceId!,
       if (s?.deviceId != null) 'X-ARGUS-Device': s!.deviceId!,
@@ -71,7 +74,7 @@ class ApiService {
     try {
       final result = await body(_client(idempotencyKey: idempotencyKey, ifMatch: ifMatch));
       if (result != null) return result;
-      problem = Problem(ProblemCode.notFound, 'Nothing was returned.');
+      problem = Problem(ProblemCode.notFound, tr('Nothing was returned.'));
     } on api.ApiException catch (e) {
       problem = _fromException(e);
     }
@@ -104,7 +107,7 @@ class ApiService {
     } on api.ApiException catch (e) {
       problem = _fromException(e);
     } on FormatException {
-      problem = Problem(ProblemCode.unknown, 'ARGUS sent a response this version cannot read.');
+      problem = Problem(ProblemCode.unknown, tr('ARGUS sent a response this version cannot read.'));
     }
     onProblem?.call(problem);
     throw problem;
@@ -121,7 +124,7 @@ class ApiService {
       if (r.statusCode < 400) return r.bodyBytes;
       problem = Problem.fromResponse(r.statusCode, utf8.decode(r.bodyBytes, allowMalformed: true));
     } on http.ClientException {
-      problem = Problem(ProblemCode.offline, 'ARGUS cannot be reached. Check the network and try again.');
+      problem = Problem(ProblemCode.offline, tr('ARGUS cannot be reached. Check the network and try again.'));
     } finally {
       if (httpClient == null) client.close();
     }
@@ -142,7 +145,7 @@ class ApiService {
       if (r.statusCode < 400) return text.isEmpty ? null : jsonDecode(text);
       problem = Problem.fromResponse(r.statusCode, text);
     } on http.ClientException {
-      problem = Problem(ProblemCode.offline, 'ARGUS cannot be reached. Check the network and try again.');
+      problem = Problem(ProblemCode.offline, tr('ARGUS cannot be reached. Check the network and try again.'));
     } finally {
       if (httpClient == null) client.close();
     }
@@ -171,7 +174,7 @@ class ApiService {
         }
       }
     } on http.ClientException {
-      problem = Problem(ProblemCode.offline, 'ARGUS cannot be reached. Check the network and try again.');
+      problem = Problem(ProblemCode.offline, tr('ARGUS cannot be reached. Check the network and try again.'));
     } finally {
       if (httpClient == null) client.close();
     }
@@ -182,7 +185,7 @@ class ApiService {
   }
 
   Problem _fromException(api.ApiException e) => (e.code == 400 && e.innerException != null)
-      ? Problem(ProblemCode.offline, 'ARGUS cannot be reached. Check the network and try again.')
+      ? Problem(ProblemCode.offline, tr('ARGUS cannot be reached. Check the network and try again.'))
       : Problem.fromResponse(e.code, e.message);
 
   api.WorkspacesApi workspaces(api.ApiClient c) => api.WorkspacesApi(c);

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/attribute_form.dart';
 import '../../widgets/common.dart';
 import '../../widgets/photo_text.dart';
@@ -49,7 +50,7 @@ class _TicketEditScreenState extends ConsumerState<TicketEditScreen> {
   Future<void> _save(TicketDetail t, List<AttributeDef> editable) async {
     final title = _title!.text.trim();
     if (title.isEmpty) {
-      setState(() => _error = 'The title is required.');
+      setState(() => _error = tr('The title is required.'));
       return;
     }
     final problem = _form.validate(editable);
@@ -83,7 +84,7 @@ class _TicketEditScreenState extends ConsumerState<TicketEditScreen> {
     } on Problem catch (p) {
       if (p.code == ProblemCode.stale) {
         ref.invalidate(ticketDetailProvider(t.uid));
-        setState(() => _error = 'Someone changed this ticket meanwhile. Reopen it and try again.');
+        setState(() => _error = tr('Someone changed this ticket meanwhile. Reopen it and try again.'));
       } else {
         setState(() => _error = p.message);
       }
@@ -96,7 +97,7 @@ class _TicketEditScreenState extends ConsumerState<TicketEditScreen> {
   Widget build(BuildContext context) {
     final r = ref.watch(ticketDetailProvider(widget.uid));
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit ticket')),
+      appBar: AppBar(title: Text(tr('Edit ticket'))),
       body: r.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(ticketDetailProvider(widget.uid))),
@@ -127,7 +128,7 @@ class _TicketEditScreenState extends ConsumerState<TicketEditScreen> {
                   TextField(
                     key: const Key('ticket-edit-title'),
                     controller: _title,
-                    decoration: const InputDecoration(labelText: 'Title *'),
+                    decoration: InputDecoration(labelText: tr('Title *')),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -136,15 +137,15 @@ class _TicketEditScreenState extends ConsumerState<TicketEditScreen> {
                     minLines: 3,
                     maxLines: 10,
                     decoration: InputDecoration(
-                        labelText: 'Description',
-                        helperText: 'Markdown is kept as written',
+                        labelText: tr('Description'),
+                        helperText: tr('Markdown is kept as written'),
                         suffixIcon: PhotoTextButton(key: const Key('photo-text-ticket-description'), controller: _description!)),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     key: const Key('ticket-edit-priority'),
                     initialValue: _priority,
-                    decoration: const InputDecoration(labelText: 'Priority'),
+                    decoration: InputDecoration(labelText: tr('Priority')),
                     items: [
                       const DropdownMenuItem(value: null, child: Text('—')),
                       for (final p in options) DropdownMenuItem(value: p, child: Text(p)),
@@ -153,7 +154,7 @@ class _TicketEditScreenState extends ConsumerState<TicketEditScreen> {
                   ),
                   const SizedBox(height: 12),
                   if (editable.isNotEmpty) ...[
-                    const SectionHeader('Details'),
+                    SectionHeader(tr('Details')),
                     AttributeFields(defs: editable, controller: _form),
                   ],
                   const SizedBox(height: 16),
@@ -162,7 +163,7 @@ class _TicketEditScreenState extends ConsumerState<TicketEditScreen> {
                     onPressed: _saving ? null : () => _save(t, editable),
                     child: _saving
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Save'),
+                        : Text(tr('Save')),
                   ),
                 ],
               );

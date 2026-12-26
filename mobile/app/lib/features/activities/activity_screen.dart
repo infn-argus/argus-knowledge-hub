@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../data/activity_repository.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import 'activities_screen.dart';
 import '../../widgets/photo_text.dart';
@@ -63,19 +64,21 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         builder: (sheet, set) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.viewInsetsOf(sheet).bottom + 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TextField(key: const Key('activity-edit-title'), controller: title, decoration: const InputDecoration(labelText: 'Title')),
+            TextField(key: const Key('activity-edit-title'), controller: title, decoration: InputDecoration(labelText: tr('Title'))),
             TextField(
                 controller: description,
                 minLines: 2,
                 maxLines: 5,
                 decoration: InputDecoration(
-                    labelText: 'Description',
+                    labelText: tr('Description'),
                     suffixIcon: PhotoTextButton(key: const Key('photo-text-activity-description'), controller: description))),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.event_outlined),
-              title: Text(when == null ? 'Planned: no date' : 'Planned: ${MaterialLocalizations.of(sheet).formatFullDate(when!)}'
-                  '${a.allDay || when == null ? '' : ', ${MaterialLocalizations.of(sheet).formatTimeOfDay(TimeOfDay.fromDateTime(when!))}'}'),
+              title: Text(when == null ? tr('Planned: no date') : tr('Planned: {when}', {
+                  'when': '${MaterialLocalizations.of(sheet).formatFullDate(when!)}'
+                      '${a.allDay ? '' : ', ${MaterialLocalizations.of(sheet).formatTimeOfDay(TimeOfDay.fromDateTime(when!))}'}'
+                })),
               onTap: () async {
                 final d = await showDatePicker(
                     context: sheet, initialDate: when ?? DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2100));
@@ -87,7 +90,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ),
             if (mine.length > 1) ...[
               const SizedBox(height: 8),
-              Text('In the workspaces', style: Theme.of(sheet).textTheme.labelLarge),
+              Text(tr('In the workspaces'), style: Theme.of(sheet).textTheme.labelLarge),
               Wrap(spacing: 8, children: [
                 for (final w in mine)
                   FilterChip(
@@ -98,16 +101,16 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   ),
               ]),
               if (a.recurring && workspacesChanged() && scope == 'this')
-                const Text('The workspaces belong to the series: choose “This and future” or “All”.'),
+                Text(tr('The workspaces belong to the series: choose “This and future” or “All”.')),
               const SizedBox(height: 8),
             ],
             if (a.recurring)
               SegmentedButton<String>(
                 key: const Key('activity-edit-scope'),
-                segments: const [
-                  ButtonSegment(value: 'this', label: Text('This one')),
-                  ButtonSegment(value: 'future', label: Text('This and future')),
-                  ButtonSegment(value: 'series', label: Text('All')),
+                segments: [
+                  ButtonSegment(value: 'this', label: Text(tr('This one'))),
+                  ButtonSegment(value: 'future', label: Text(tr('This and future'))),
+                  ButtonSegment(value: 'series', label: Text(tr('All'))),
                 ],
                 selected: {scope},
                 onSelectionChanged: (s) => set(() => scope = s.first),
@@ -118,7 +121,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 onPressed: (workspaces.isEmpty && a.workspaceIds.isNotEmpty) || (a.recurring && workspacesChanged() && scope == 'this')
                     ? null
                     : () => Navigator.pop(sheet, true),
-                child: const Text('Save')),
+                child: Text(tr('Save'))),
           ]),
         ),
       ),
@@ -139,10 +142,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final r = ref.watch(activityDetailProvider(widget.id));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Activity'),
+        title: Text(tr('Activity')),
         actions: [
           if (r.value?.mayChange == true)
-            IconButton(key: const Key('activity-edit'), tooltip: 'Change', icon: const Icon(Icons.edit), onPressed: _busy ? null : () => _edit(r.value!)),
+            IconButton(key: const Key('activity-edit'), tooltip: tr('Change'), icon: const Icon(Icons.edit), onPressed: _busy ? null : () => _edit(r.value!)),
         ],
       ),
       body: r.when(
@@ -160,50 +163,50 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             Text(a.title, key: const Key('activity-title'), style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 4),
             Text([
-              switch (a.status) { 'in_progress' => 'Under way', 'completed' => 'Done', 'cancelled' => 'Cancelled', 'skipped' => 'Skipped', _ => 'Planned' },
-              if (a.overdue) 'overdue',
-              a.visibility == 'private' ? 'only its owner and assignee see it' : 'the workspace sees it',
+              activityState(a.status),
+              if (a.overdue) tr('overdue'),
+              a.visibility == 'private' ? tr('only its owner and assignee see it') : tr('the workspace sees it'),
             ].join(' · ')),
             if ((a.description ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(a.description!)),
             const Divider(height: 24),
-            if (a.plannedStart != null) _row('Planned', at(a.plannedStart)),
-            if (a.dueAt != null) _row('Due', at(a.dueAt)),
-            if (a.actualStart != null) _row('Started', at(a.actualStart)),
-            if (a.actualEnd != null) _row('Done', at(a.actualEnd)),
-            if (a.createdAt != null) _row('Recorded', at(a.createdAt)),
-            if (a.recurring) _row('Repeats', a.recurrence ?? ''),
+            if (a.plannedStart != null) _row(tr('Planned'), at(a.plannedStart)),
+            if (a.dueAt != null) _row(tr('Due'), at(a.dueAt)),
+            if (a.actualStart != null) _row(tr('Started'), at(a.actualStart)),
+            if (a.actualEnd != null) _row(tr('Done'), at(a.actualEnd)),
+            if (a.createdAt != null) _row(tr('Recorded'), at(a.createdAt)),
+            if (a.recurring) _row(tr('Repeats'), a.recurrence ?? ''),
             if (a.workspaceIds.length > 1 || others > 0)
-              _row('Workspaces', [...named.whereType<String>(), if (others > 0) '$others other'].join(', ')),
-            if (a.note != null) _row('Note', a.note!),
+              _row(tr('Workspaces'), [...named.whereType<String>(), if (others > 0) trn(others, '{n} other', '{n} others')].join(', ')),
+            if (a.note != null) _row(tr('Note'), a.note!),
             if (a.assetUid != null)
-              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.memory_outlined), title: const Text('The asset'),
+              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.memory_outlined), title: Text(tr('The asset')),
                   onTap: () => context.push('/asset/${a.assetUid}')),
             if (a.ticketUid != null)
               ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.confirmation_number_outlined),
-                  title: const Text('The ticket (not changed by this activity)'), onTap: () => context.push('/ticket/${a.ticketUid}')),
+                  title: Text(tr('The ticket (not changed by this activity)')), onTap: () => context.push('/ticket/${a.ticketUid}')),
             if (transcript != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('Captured by voice: “$transcript”', style: Theme.of(context).textTheme.bodySmall),
+                child: Text(tr('Captured by voice: “{transcript}”', {'transcript': transcript}), style: Theme.of(context).textTheme.bodySmall),
               ),
             if (a.mayChange) ...[
               const SizedBox(height: 16),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 if (a.status == 'planned')
                   FilledButton.icon(key: const Key('activity-start'), onPressed: _busy ? null : () => _run(() => repo.act(a.id, 'start')),
-                      icon: const Icon(Icons.play_arrow), label: const Text('Start')),
+                      icon: const Icon(Icons.play_arrow), label: Text(tr('Start'))),
                 if (a.open)
                   FilledButton.icon(key: const Key('activity-complete'), onPressed: _busy ? null : () => _run(() => repo.act(a.id, 'complete')),
-                      icon: const Icon(Icons.check), label: const Text('Done')),
+                      icon: const Icon(Icons.check), label: Text(tr('Done'))),
                 if (a.status == 'planned' && a.recurring)
                   OutlinedButton(key: const Key('activity-skip'), onPressed: _busy ? null : () => _run(() => repo.act(a.id, 'skip')),
-                      child: const Text('Skip this one')),
+                      child: Text(tr('Skip this one'))),
                 if (a.open)
                   OutlinedButton(key: const Key('activity-cancel'), onPressed: _busy ? null : () => _run(() => repo.act(a.id, 'cancel')),
-                      child: const Text('Cancel')),
+                      child: Text(tr('Cancel'))),
                 if (!a.open)
                   OutlinedButton(key: const Key('activity-reopen'), onPressed: _busy ? null : () => _run(() => repo.act(a.id, 'reopen')),
-                      child: const Text('Reopen')),
+                      child: Text(tr('Reopen'))),
               ]),
             ],
           ]);

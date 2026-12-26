@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/providers.dart';
+import '../../i18n/i18n.dart';
 import '../activities/activities_screen.dart';
 import '../tickets/ticket_list_screen.dart';
 import '../shell/section_header.dart';
@@ -17,30 +17,25 @@ class WorkScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final features = ref.watch(workspaceFeaturesProvider).value;
-    final hasMap = features == null || features.contains('map');
     return FieldSessionBoundary(
       child: FieldSectionView(
-        title: 'Work',
+        title: tr('Work'),
         selected: mode == null ? null : 'work-$mode',
         link: link,
-        tabs: const [
-          FieldSectionTab(id: 'work-activities', label: 'Activities', child: ActivitiesScreen()),
-          FieldSectionTab(id: 'work-tickets', label: 'Tickets', child: TicketListScreen()),
+        tabs: [
+          FieldSectionTab(id: 'work-activities', label: tr('Activities'), child: const ActivitiesScreen()),
+          FieldSectionTab(id: 'work-tickets', label: tr('Tickets'), child: const TicketListScreen()),
         ],
         tools: [
           PopupMenuButton<String>(
             key: const Key('work-tools'),
-            tooltip: 'Capture and review',
+            tooltip: tr('Capture and review'),
             icon: const Icon(Icons.playlist_add_check),
             onSelected: (path) => context.push(path),
             itemBuilder: (_) => [
-              const PopupMenuItem(value: '/acquire', key: Key('work-acquire'), child: Text('Add something new')),
-              const PopupMenuItem(value: '/capture', key: Key('work-capture'), child: Text('Capture work by voice')),
-              const PopupMenuItem(value: '/reviews', key: Key('work-reviews'), child: Text('Review items')),
-              if (hasMap)
-                const PopupMenuItem(
-                    value: '/location-reviews', key: Key('work-location-reviews'), child: Text('Locations to review')),
+              PopupMenuItem(value: '/acquire', key: const Key('work-acquire'), child: Text(tr('Add something new'))),
+              PopupMenuItem(value: '/capture', key: const Key('work-capture'), child: Text(tr('Capture work by voice'))),
+              PopupMenuItem(value: '/reviews', key: const Key('work-reviews'), child: Text(tr('To check'))),
             ],
           ),
         ],

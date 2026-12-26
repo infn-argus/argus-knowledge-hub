@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import 'compass.dart';
 
@@ -61,12 +62,12 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (d) => AlertDialog(
-          title: const Text('Is it here?'),
-          content: Text('On ${plan.ref.name}, at ${at.dx.round()}, ${at.dy.round()}. Confirm only what you see on site.'),
+          title: Text(tr('Is it here?')),
+          content: Text(tr('On {name}, at {round}, {round2}. Confirm only what you see on site.', {'name': plan.ref.name, 'round': at.dx.round(), 'round2': at.dy.round()})),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancel'))),
             FilledButton(key: const Key('plan-pick-confirm'), onPressed: () => Navigator.pop(d, true),
-                child: const Text('Yes, here')),
+                child: Text(tr('Yes, here'))),
           ],
         ),
       );
@@ -78,14 +79,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Place it here?'),
+        title: Text(tr('Place it here?')),
         content: Text(plan.onMap
-            ? 'On ${plan.ref.name}, at ${at.dx.round()}, ${at.dy.round()}. The plan is placed on the map: this gives it its '
-                'position too.'
-            : 'On ${plan.ref.name}, at ${at.dx.round()}, ${at.dy.round()}.'),
+            ? tr('On {name}, at {round}, {round2}. The plan is placed on the map: this gives it its '
+                'position too.', {'name': plan.ref.name, 'round': at.dx.round(), 'round2': at.dy.round()})
+            : tr('On {name}, at {round}, {round2}.', {'name': plan.ref.name, 'round': at.dx.round(), 'round2': at.dy.round()})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-          FilledButton(key: const Key('plan-place-confirm'), onPressed: () => Navigator.pop(d, true), child: const Text('Place it')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancel'))),
+          FilledButton(key: const Key('plan-place-confirm'), onPressed: () => Navigator.pop(d, true), child: Text(tr('Place it'))),
         ],
       ),
     );
@@ -103,7 +104,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       ref.invalidate(planInfoProvider(widget.planUid));
       ref.invalidate(indoorProvider(asset));
       ref.invalidate(assetLocationProvider(asset));
-      messenger.showSnackBar(const SnackBar(content: Text('Placed on the plan.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Placed on the plan.'))));
     } on Problem catch (p) {
       messenger.showSnackBar(SnackBar(content: Text(p.message)));
     } finally {
@@ -120,7 +121,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final own = on(asset);
     if (own != null) return (pin: own, via: null);
     final rack = on(plan.rackOf[asset]);
-    if (rack != null) return (pin: rack, via: 'its rack ${rack.name}');
+    if (rack != null) return (pin: rack, via: tr('its rack {name}', {'name': rack.name}));
     final inside = ref.watch(indoorProvider(asset)).value;
     for (final uid in [?inside?.placeUid, ...?inside?.chainUids]) {
       final p = on(uid);
@@ -138,7 +139,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             key: Key('plan-pin-about-${p.uid}'),
             leading: Icon(p.rack ? Icons.dns_outlined : Icons.place_outlined),
             title: Text(p.name.isEmpty ? (p.key ?? '') : p.name),
-            subtitle: Text([p.type, if (p.onPlan != null) 'placed on the plan ${p.onPlan}'].where((t) => t.isNotEmpty)
+            subtitle: Text([builtIn(p.type), if (p.onPlan != null) tr('placed on the plan {onPlan}', {'onPlan': p.onPlan})].where((t) => t.isNotEmpty)
                 .join(' · ')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
@@ -150,8 +151,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             ListTile(
               key: Key('plan-pin-rack-${p.uid}'),
               leading: const Icon(Icons.view_agenda_outlined),
-              title: const Text('Open the rack'),
-              subtitle: const Text('Its units, front and rear'),
+              title: Text(tr('Open the rack')),
+              subtitle: Text(tr('Its units, front and rear')),
               onTap: () {
                 Navigator.pop(sheet);
                 context.push('/rack/${p.uid}');
@@ -167,11 +168,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final image = ref.watch(planImageProvider(widget.planUid));
     final plan = info.value;
     return Scaffold(
-      appBar: AppBar(title: Text(plan?.ref.name ?? 'Plan'), actions: [
+      appBar: AppBar(title: Text(plan?.ref.name ?? tr('Plan')), actions: [
         if (plan != null && !widget.pick)
           IconButton(
             key: const Key('plan-3d'),
-            tooltip: 'In 3D',
+            tooltip: tr('In 3D'),
             icon: const Icon(Icons.view_in_ar_outlined),
             onPressed: () {
               final t = _target(plan);
@@ -194,16 +195,16 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                     dense: true,
                     title: Text([plan.placeName, plan.levelName].whereType<String>().join(' · ')),
                     subtitle: Text((widget.pick
-                            ? 'Tap where it stands.'
+                            ? tr('Tap where it stands.')
                             : widget.assetUid == null
-                                ? '${plan.placed.length} on it. Tap a pin to see what it is.'
+                                ? tr('{n} on it. Tap a pin to see what it is.', {'n': plan.placed.length})
                                 : switch (_target(plan)) {
-                                    (via: null, pin: _) => 'It is the red pin. Tap elsewhere to move it there.',
+                                    (via: null, pin: _) => tr('It is the red pin. Tap elsewhere to move it there.'),
                                     (via: final String via, pin: _) =>
-                                      'Shown at $via, in red: it has no point of its own. Tap where it is to place it.',
-                                    null => 'It is not on this plan yet: tap where it is to place it there.',
+                                      tr('Shown at {via}, in red: it has no point of its own. Tap where it is to place it.', {'via': via}),
+                                    null => tr('It is not on this plan yet: tap where it is to place it there.'),
                                   }) +
-                        (plan.onMap ? '' : ' Not placed on the map: it has no north.')),
+                        (plan.onMap ? '' : ' ${tr('Not placed on the map: it has no north.')}')),
                   ),
                   if (_saving) const LinearProgressIndicator(),
                   Expanded(
@@ -234,14 +235,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                                   child: heading == null
                                       ? const SizedBox()
                                       : _Note(key: const Key('plan-compass-note'), heading.poor
-                                          ? 'The compass is unsure: wave the phone in a figure of eight. Near magnets, '
-                                              'power supplies and steel it can be off by a lot.'
-                                          : 'Compass ±${heading.accuracyDeg!.round()}°'),
+                                          ? tr('The compass is unsure: wave the phone in a figure of eight. Near magnets, '
+                                              'power supplies and steel it can be off by a lot.')
+                                          : tr('Compass ±{round}°', {'round': heading.accuracyDeg!.round()})),
                                 ),
                                 if (heading != null)
                                   FilterChip(
                                     key: const Key('plan-turn'),
-                                    label: const Text('Turn with me'),
+                                    label: Text(tr('Turn with me')),
                                     selected: _turn,
                                     onSelected: (v) => setState(() => _turn = v),
                                   ),

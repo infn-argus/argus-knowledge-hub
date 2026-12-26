@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../domain/capture.dart';
 import '../../domain/models.dart' show RecordKind;
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import 'proposal_tile.dart';
 import '../../widgets/pick_photo.dart';
@@ -102,7 +103,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     try {
       final target = await ref.read(lookupRepositoryProvider).resolveLink(path);
       if (target.kind != RecordKind.asset) {
-        throw Problem(ProblemCode.invalid, 'That label is not on equipment. Scan the label of a similar unit.');
+        throw Problem(ProblemCode.invalid, tr('That label is not on equipment. Scan the label of a similar unit.'));
       }
       final a = await ref.read(assetRepositoryProvider).detail(target.uid);
       setState(() {
@@ -141,7 +142,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       };
 
   Future<void> _capture() async {
-    final photo = await pickPhoto(context, ref, title: 'Photo of the nameplate or the unit');
+    final photo = await pickPhoto(context, ref, title: tr('Photo of the nameplate or the unit'));
     if (photo == null) return;
     setState(() {
       _photo = photo;
@@ -155,8 +156,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         _checks = r.checks;
       });
     } on Problem catch (p) {
-      setState(() => _error = 'The nameplate could not be read (${p.message}). Type the values from it; '
-          'the photo is kept as evidence.');
+      setState(() => _error = tr('The nameplate could not be read ({message}). Type the values from it; '
+          'the photo is kept as evidence.', {'message': p.message}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -193,8 +194,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _error = null;
     });
     try {
-      if (_type == null) throw Problem(ProblemCode.invalid, 'Choose what kind of equipment it is.');
-      if (_name.text.trim().isEmpty) throw Problem(ProblemCode.invalid, 'Give it a name.');
+      if (_type == null) throw Problem(ProblemCode.invalid, tr('Choose what kind of equipment it is.'));
+      if (_name.text.trim().isEmpty) throw Problem(ProblemCode.invalid, tr('Give it a name.'));
       final checks = await ref.read(intakeRepositoryProvider).guideAsset(_draft);
       setState(() => _checks = checks);
       if (checks.any((c) => c.blocking)) return;
@@ -227,8 +228,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (!photoSent || !labelled) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(!labelled
-                ? 'Registered, but its QR code was not added: add it from its page.'
-                : 'Registered, but the nameplate photo was not sent.')));
+                ? tr('Registered, but its QR code was not added: add it from its page.')
+                : tr('Registered, but the nameplate photo was not sent.'))));
       }
       widget.pick ? context.pop(uid) : context.pushReplacement('/asset/$uid');
     } on Problem catch (p) {
@@ -244,7 +245,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final theme = Theme.of(context);
     final open = (_assist?.proposals.values ?? const <Proposal>[]).where((p) => !_taken.contains(p.field)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Register equipment')),
+      appBar: AppBar(title: Text(tr('Register equipment'))),
       body: ListView(padding: const EdgeInsets.only(bottom: 120), children: [
         Padding(
           padding: const EdgeInsets.all(16),
@@ -263,7 +264,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 key: const Key('register-photo'),
                 onPressed: _busy ? null : _capture,
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(_photo == null ? 'Photograph the nameplate' : 'Take another photo'),
+                label: Text(_photo == null ? tr('Photograph the nameplate') : tr('Take another photo')),
               ),
             ),
           ]),
@@ -274,7 +275,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             key: const Key('register-copy'),
             onPressed: _busy ? null : _copyFrom,
             icon: const Icon(Icons.copy_all_outlined),
-            label: const Text('Copy from similar equipment (scan its label)'),
+            label: Text(tr('Copy from similar equipment (scan its label)')),
           ),
         ),
         if (_copiedFrom != null)
@@ -283,17 +284,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             child: NoticeBar(
               key: const Key('register-copied'),
               icon: Icons.copy_all_outlined,
-              text: 'Started from $_copiedFrom: its kind, manufacturer, model and other attributes. Its serial, '
-                  'inventory number and labels are not copied — this unit has its own.',
+              text: tr('Started from {copiedFrom}: its kind, manufacturer, model and other attributes. Its serial, '
+                  'inventory number and labels are not copied — this unit has its own.', {'copiedFrom': _copiedFrom}),
             ),
           ),
         if (_busy) const LinearProgressIndicator(),
         if (_assist != null) ...[
-          SectionHeader('Read from the photo', trailing: open.isEmpty ? null : 'not used until you take them'),
+          SectionHeader(tr('Read from the photo'), trailing: open.isEmpty ? null : tr('not used until you take them')),
           if (_assist!.redacted > 0)
-            const NoticeBar(
+            NoticeBar(
                 icon: Icons.password,
-                text: 'Something that looked like a password was on the plate. It was not kept, and it is not proposed.'),
+                text: tr('Something that looked like a password was on the plate. It was not kept, and it is not proposed.')),
           for (final p in open) ProposalTile(p, onTake: () => _take(p, types)),
           if (open.length > 1)
             Padding(
@@ -307,7 +308,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       _take(p, types);
                     }
                   },
-                  child: const Text('Use all'),
+                  child: Text(tr('Use all')),
                 ),
               ),
             ),
@@ -315,10 +316,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ListTile(
                 dense: true,
                 leading: const Icon(Icons.block),
-                title: Text('Not used: ${ProposalTile.fieldName(d.field)}'),
+                title: Text(tr('Not used: {fieldName}', {'fieldName': ProposalTile.fieldName(d.field)})),
                 subtitle: Text(d.reason)),
         ],
-        const SectionHeader('The unit'),
+        SectionHeader(tr('The unit')),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(children: [
@@ -327,7 +328,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               expandedInsets: EdgeInsets.zero,
               enableFilter: true,
               requestFocusOnTap: true,
-              label: const Text('Kind of equipment'),
+              label: Text(tr('Kind of equipment')),
               initialSelection: _type?.uid,
               dropdownMenuEntries: [
                 for (final t in [...types, if (_type != null && !types.any((t) => t.uid == _type!.uid)) _type!])
@@ -339,18 +340,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             TextField(
               key: const Key('register-name'),
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Name', border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: tr('Name'), border: const OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
             TextField(
               key: const Key('register-qr'),
               controller: _qr,
               decoration: InputDecoration(
-                labelText: 'QR code on its label (optional)',
+                labelText: tr('QR code on its label (optional)'),
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   key: const Key('register-qr-scan'),
-                  tooltip: 'Scan it',
+                  tooltip: tr('Scan it'),
                   icon: const Icon(Icons.qr_code_scanner),
                   onPressed: _busy ? null : _scanQr,
                 ),
@@ -368,7 +369,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ]),
         ),
         if (_checks.isNotEmpty) ...[
-          const SectionHeader('Checks'),
+          SectionHeader(tr('Checks')),
           for (final c in _checks)
             ListTile(
               key: Key('check-${c.id}'),
@@ -396,13 +397,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           child: Row(children: [
             Expanded(
               child: OutlinedButton(
-                  key: const Key('register-check'), onPressed: _busy ? null : _check, child: const Text('Check')),
+                  key: const Key('register-check'), onPressed: _busy ? null : _check, child: Text(tr('Check it'))),
             ),
             const SizedBox(width: 12),
             Expanded(
               flex: 2,
               child: FilledButton(
-                  key: const Key('register-save'), onPressed: _busy ? null : _save, child: const Text('Register')),
+                  key: const Key('register-save'), onPressed: _busy ? null : _save, child: Text(tr('Register'))),
             ),
           ]),
         ),

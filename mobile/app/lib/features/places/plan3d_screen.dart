@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../app/providers.dart';
+import '../../i18n/i18n.dart';
 import 'plan3d_native.dart';
 
 /// A plan in 3D, in the app: the web's own 3D view (its page /embed/plans/:uid/3d) in a web view, signed in with
@@ -48,8 +49,8 @@ class _Plan3DScreenState extends ConsumerState<Plan3DScreen> {
           tour: widget.tour, stop: widget.stop, playing: widget.playing, aloud: widget.aloud, cannot: () {
         if (!mounted || _cannot) return;
         setState(() => _cannot = true);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('This device cannot draw the new 3D view: this is the other one.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr('This device cannot draw the new 3D view: this is the other one.'))));
       });
     }
     final page = ref.read(activeConfigProvider).webLink('/embed/plans/${widget.planUid}/3d', {
@@ -116,7 +117,7 @@ class _EmbeddedPageState extends ConsumerState<_EmbeddedPage> {
       final s = ref.read(sessionProvider).value;
       final at = Uri.tryParse(await _web.currentUrl() ?? '');
       if (s == null || at?.host != widget.page.host) return;
-      final cfg = jsonEncode({'baseUrl': api.base, 'token': s.accessToken, 'workspaceId': s.workspaceId});
+      final cfg = jsonEncode({'baseUrl': api.base, 'token': s.accessToken, 'workspaceId': s.workspaceId, 'language': language});
       await _web.runJavaScript('window.argusEmbed && window.argusEmbed($cfg);');
     } else if (m['rack'] is String && mounted) {
       // "Open the rack" in the 3D view: the rack's elevation here, on the unit selected.
@@ -132,7 +133,7 @@ class _EmbeddedPageState extends ConsumerState<_EmbeddedPage> {
   Widget build(BuildContext context) {
     if (_error != null) {
       return Center(
-          child: Padding(padding: const EdgeInsets.all(24), child: Text('The 3D view could not be opened: $_error')));
+          child: Padding(padding: const EdgeInsets.all(24), child: Text(tr('The 3D view could not be opened: {error}', {'error': _error}))));
     }
     return Stack(children: [
       WebViewWidget(controller: _web),

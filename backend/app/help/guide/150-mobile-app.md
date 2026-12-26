@@ -1,7 +1,7 @@
 ---
 title: The mobile app (ARGUS Field)
 summary: Installing ARGUS Field, signing in, finding equipment by scanning its label, registering units, tickets and documents on the phone, attaching photos, video, notes and places, notifications, working offline, and withdrawing a phone's access.
-keywords: [text from a photo, photo to text, gallery, export, pdf, print, share, markdown, mobile, app, phone, android, ios, argus field, field, install, apk, google play, update, sign in, pkce, argus-mobile, scan, qr code, barcode, serial, ocr, read text, nameplate, register, copy from similar, label, attach, photo, video, recorded note, audio, location, where i am, notifications, news, subscribe, offline, outbox, saved copies, cache, settings, dark mode, graph, revoke device, wipe, privacy]
+keywords: [text from a photo, photo to text, gallery, export, pdf, print, share, markdown, mobile, app, phone, android, ios, argus field, field, install, apk, google play, update, sign in, pkce, argus-mobile, scan, qr code, barcode, serial, ocr, read text, nameplate, register, copy from similar, label, attach, photo, video, recorded note, audio, location, where i am, notifications, news, subscribe, offline, outbox, saved copies, cache, settings, language, italian, dark mode, connections, graph, revoke device, wipe, privacy]
 order: 150
 ---
 
@@ -47,26 +47,39 @@ the chips under its title; **Scan label** is in every destination's toolbar. On 
 
 | Destination | What it is for |
 |---|---|
-| **Home** | your own work: search (and **Advanced search**, the icon in the search box), **Scan label**, **your tickets in every workspace**, **Today**'s activities, and quick actions — **Capture by voice**, **Capture and acquire**, **Activities**, **Workspace overview** |
+| **Home** | your own work: search (and **Advanced search**, the icon in the search box), **Scan label**, **your tickets in every workspace**, **Today**'s activities, and quick actions — **Dictate**, **Add something new**, **Activities**, **Workspace overview** |
 | **Explore** | **Assets**: the workspace's own equipment, a page at a time (**Shared catalogue** adds what other workspaces share, such as vendors and product models; choosing a type shows all of it) — search by key or name (separators do not matter: R_ANX01 finds R_ANX_01; the cross clears it), sort, narrow to a type and the types under it, and to a place (**Anywhere** → a building, a room, a rack: what is in it, however deep). **Map** (opening on the workspace's records) and **Nearby**, where the workspace has locations |
-| **Work** | **Activities** (today, upcoming, done, the workspace's) and **Tickets** (open, yours or all; search; sort; narrow to a kind). The tools button: **Capture and acquire**, **Capture work by voice**, **Review items**, **Locations to review** |
-| **Knowledge** | **Documents** (search the title, code and text, sort, narrow to a type and to where they stand — draft, in review, approved, published, review overdue) and the **Graph** (what a record is connected to, and what is related by meaning); **Advanced query** in the toolbar |
+| **Work** | **Activities** (today, upcoming, done, the workspace's) and **Tickets** (open, yours or all; search; sort; narrow to a kind). The tools button: **Add something new**, **Dictate**, **To check** |
+| **Documents** | **Documents** (search the title, code and text, sort, narrow to a type and to where they stand — draft, in review, approved, published, review overdue) and the **Connections** (what a record is connected to, and what is related by meaning); **Advanced query** in the toolbar |
 | **Ask** | the assistant (see *Ask ARGUS*); from a record (**Ask ARGUS about it**) the record is the conversation's context, shown above the question box — remove it to ask about nothing in particular, which starts a new conversation |
 
-**Workspace overview** (from Home or the menu) is the workspace at a glance: the counts that need attention, the
+**Workspace overview** (from Home) is the workspace at a glance: the counts that need attention, the
 workspace's activities needing it, equipment with most open tickets, knowledge health, open tickets by state and
 recent activity. Its **Awaiting approval** and **Reviews overdue** open the documents so narrowed.
 
-**Capture and acquire** gathers the ways to capture: scan a label, register equipment from a photo, survey a rack,
+**Add something new** gathers the ways to add to ARGUS: scan a label, register equipment from a photo, survey a rack,
 capture by voice, dictate a document. Opening it turns on neither the camera nor the microphone; the scanner's
 **Other ways to capture** button stops the camera and opens it. A label typed in the scanner that is no record's
 key or label lists what is named like it. With the camera refused, **Try again** asks for it once more (after a
 refusal the phone remembers, only its settings can allow it).
 
-The **menu** (top left) has your account and workspace (**Switch workspace**, **Notifications**, **Unsent changes**,
-**Review items**, **Sign out**), the **Workspace overview**, **Settings**, **Help** (this guide, in the browser),
-**About and diagnostics** (the version, the server, who you are signed in as) and the **Privacy policy**. Switching
-workspace, server or account starts the destinations afresh.
+The **menu** (top left) has seven entries: **Switch workspace**; what waits for you, each with how many —
+**Notifications**, **Unsent** (changes still on the phone) and **To check**; then **Settings**, **Help** (this guide,
+in the browser) and **Sign out**. Switching workspace, server or account starts the destinations afresh.
+
+**To check** is one list of what needs a person's decision: the review items routed to you and, where the workspace
+has a map, the locations seen in the field that differ from the approved ones. One at a time, with **Previous** and
+**Next**; what the field may not decide says to do it on the web.
+
+## Settings and language
+
+**Settings → Language**: **As the phone** (what the app does until you choose), **English** or **Italiano**. Buttons,
+messages, dates and the calendar change at once, and ARGUS answers in that language too; the assistant answers in it
+unless you ask in another. What people wrote — names, descriptions, tickets, documents — stays as they wrote it.
+
+**Settings** also has the theme (system, light, dark), **Show keys** (off: equipment and documents by name and title
+only), the server, the notifications, **Remove saved copies** (unsent changes are kept), **About and diagnostics** (the
+version, the server, who you are signed in as) and the **Privacy policy**.
 
 A record opens over the destinations; **Back** returns to where you were. An equipment page has four tabs:
 **Overview** (what it is, where, what is installed, what to do, its tickets and documents), **Technical** (labels —
@@ -103,14 +116,14 @@ directly; another web address on a label is looked up as a label, never opened.
 
 ## Register equipment
 
-Menu → **Register equipment** (or **Explore → Assets → +**, **Capture and acquire**, or **Ask → + → Register equipment from a photo**):
+**Explore → Assets → +** (or **Add something new** on Home, or **Ask → + → Register equipment from a photo**):
 
 1. **Photograph the nameplate**: the values read from it are proposed, each to take or leave.
 2. Or **Copy from similar equipment**: scan (or read, or type) the label of a unit like this one; its kind, name,
    manufacturer, model and other attributes are filled in for you to edit. Its serial, inventory number and labels are
    never copied: this unit has its own.
 3. **QR code on its label**: scan the new unit's own QR code; it becomes its label.
-4. **Check** runs the checks (duplicates included), **Register** creates it, and the nameplate photo is attached.
+4. **Check it** runs the checks (duplicates included), **Register** creates it, and the nameplate photo is attached.
 
 A unit is never created from a scan alone: you check the values and register.
 
@@ -172,7 +185,7 @@ own apps. Location data embedded in photos is removed by the server.
 
 ## Write documents on the phone
 
-**Knowledge → Documents → New document**, or from a record (**Write a document about it**). **Ask → +** also starts one by voice or from
+**Documents → New document**, or from a record (**Write a document about it**). **Ask → +** also starts one by voice or from
 a photo of a page; **Tidy with AI** writes rough text up (see *Guided and AI-assisted entry*).
 
 **Rework from raw text** (the wand on **Documents**) turns notes, an e-mail, a dictation or a photographed page into a
@@ -211,12 +224,9 @@ about what you may not read. Until **Show news on this phone** is on, Home offer
   copy. A copy older than 7 days is no longer shown, and is removed.
 - What you just saw is shown again for 45 seconds without asking ARGUS (switching tabs, going back); a change you make
   is always followed by the fresh record. Pull a list down to refresh it.
-- Changes made offline (tickets, comments, attachments, registrations) wait in **Unsent changes** (menu), encrypted, and
+- Changes made offline (tickets, comments, attachments, registrations) wait in **Unsent** (menu), encrypted, and
   are sent in order when ARGUS is reachable again. A change is only a fact once ARGUS accepts it; the outbox says if
   one was refused, and why.
-
-**Settings** also has the theme (system, light, dark), **Show keys** (off: equipment and documents by name and title
-only) and **Remove saved copies** (unsent changes are kept).
 
 ## Signing out, and withdrawing a phone
 

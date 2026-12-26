@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app/providers.dart';
 import '../core/problem.dart';
+import '../i18n/i18n.dart';
 
 /// What can be exported, and the API path it is exported from.
 enum ExportKind {
@@ -46,36 +47,36 @@ class ExportMenu extends ConsumerWidget {
     if (kIsWeb) return const SizedBox.shrink();
     return PopupMenuButton<_Action>(
       key: const Key('export-menu'),
-      tooltip: 'Export',
+      tooltip: tr('Export'),
       icon: const Icon(Icons.ios_share),
       onSelected: (a) => _run(context, ref, a),
-      itemBuilder: (_) => const [
+      itemBuilder: (_) => [
         PopupMenuItem(
           value: _Action.open,
           child: ListTile(
-            leading: Icon(Icons.picture_as_pdf_outlined),
-            title: Text('Open as PDF'),
+            leading: const Icon(Icons.picture_as_pdf_outlined),
+            title: Text(tr('Open as PDF')),
           ),
         ),
         PopupMenuItem(
           value: _Action.print,
           child: ListTile(
-            leading: Icon(Icons.print_outlined),
-            title: Text('Print'),
+            leading: const Icon(Icons.print_outlined),
+            title: Text(tr('Print')),
           ),
         ),
         PopupMenuItem(
           value: _Action.sharePdf,
           child: ListTile(
-            leading: Icon(Icons.share_outlined),
-            title: Text('Send PDF'),
+            leading: const Icon(Icons.share_outlined),
+            title: Text(tr('Send PDF')),
           ),
         ),
         PopupMenuItem(
           value: _Action.shareMarkdown,
           child: ListTile(
-            leading: Icon(Icons.description_outlined),
-            title: Text('Send Markdown'),
+            leading: const Icon(Icons.description_outlined),
+            title: Text(tr('Send Markdown')),
           ),
         ),
       ],
@@ -93,9 +94,9 @@ class ExportMenu extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final api = ref.read(apiServiceProvider);
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Preparing…'),
-        duration: Duration(seconds: 20),
+      SnackBar(
+        content: Text(tr('Preparing…')),
+        duration: const Duration(seconds: 20),
       ),
     );
     try {
@@ -140,8 +141,8 @@ class ExportMenu extends ConsumerWidget {
           final r = await OpenFilex.open(file.path, type: 'application/pdf');
           if (r.type != ResultType.done) {
             messenger.showSnackBar(
-              const SnackBar(
-                content: Text('No app on this phone opens PDFs: use Send PDF.'),
+              SnackBar(
+                content: Text(tr('No app on this phone opens PDFs: use Send PDF.')),
               ),
             );
           }
@@ -154,7 +155,7 @@ class ExportMenu extends ConsumerWidget {
     } catch (_) {
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not export.')),
+        SnackBar(content: Text(tr('Could not export.'))),
       );
     }
   }

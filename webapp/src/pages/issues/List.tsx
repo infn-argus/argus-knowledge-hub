@@ -131,7 +131,7 @@ export function IssueList() {
         <>
           <SearchBox value={f.q} onChange={(v) => f.set({ q: v })} label={tr("Search tickets")} placeholder={tr("Search by title…")} />
           <ToolbarSelect label={tr("State")} value={f.state} onChange={(v) => f.set({ state: v === "open" ? null : v })}>
-            <option value="open">{tr("Open")}</option>
+            <option value="open">{tr("Open tickets")}</option>
             <option value="closed">{tr("Closed")}</option>
             <option value="all">{tr("Any state")}</option>
             {statusOptions.length > 0 && (

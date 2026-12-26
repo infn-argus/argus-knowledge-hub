@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 
 /// What happened to the person's tickets, and to the equipment and documents they follow, in every workspace
@@ -15,7 +16,7 @@ class InboxScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final r = ref.watch(notificationsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications'), actions: [
+      appBar: AppBar(title: Text(tr('Notifications')), actions: [
         if ((r.value ?? const []).any((n) => !n.read))
           TextButton(
             key: const Key('inbox-read-all'),
@@ -25,14 +26,14 @@ class InboxScreen extends ConsumerWidget {
               } catch (_) {}
               ref.invalidate(notificationsProvider);
             },
-            child: const Text('Mark all read'),
+            child: Text(tr('Mark all read')),
           ),
       ]),
       body: r.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(notificationsProvider)),
         data: (items) => items.isEmpty
-            ? const Center(child: Text('Nothing new.'))
+            ? Center(child: Text(tr('Nothing new.')))
             : RefreshIndicator(
                 onRefresh: () => ref.refresh(notificationsProvider.future),
                 child: ListView(children: [

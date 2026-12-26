@@ -7,6 +7,7 @@ import '../app/providers.dart';
 import '../core/problem.dart';
 import '../data/model_repository.dart';
 import '../domain/models.dart';
+import '../i18n/i18n.dart';
 
 /// The values being edited for a record's type-defined attributes, one slot per value: kept by the screen
 /// that owns the form (it reads them back on save), shown and changed by [AttributeFields].
@@ -54,13 +55,13 @@ class AttributeFormController {
     final t = raw.trim();
     if (t.isEmpty) return null; // required/min-cardinality is checked across all values, not per field
     if ((def.type == 'integer' && int.tryParse(t) == null) || (def.type == 'float' && double.tryParse(t) == null)) {
-      return 'Not a number';
+      return tr('Not a number');
     }
     if (def.regex != null && def.regex!.isNotEmpty && !RegExp(def.regex!).hasMatch(t)) {
-      return "Doesn't match the required pattern";
+      return tr("Doesn't match the required pattern");
     }
     if ((def.type == 'date' || def.type == 'datetime') && DateTime.tryParse(t) == null) {
-      return 'Not a date (YYYY-MM-DD)';
+      return tr('Not a date (YYYY-MM-DD)');
     }
     return null;
   }
@@ -74,16 +75,16 @@ class AttributeFormController {
           : choices[def.key] != null
               ? choices[def.key]!.where((v) => v != null).length
               : (text[def.key] ?? const []).where((c) => c.text.trim().isNotEmpty).length;
-      if (def.required && count == 0) problem ??= '${def.name} is required.';
+      if (def.required && count == 0) problem ??= tr('{name} is required.', {'name': def.name});
       if (def.minCardinality != null && count < def.minCardinality!) {
-        problem ??= '${def.name} needs at least ${def.minCardinality}.';
+        problem ??= tr('{name} needs at least {minCardinality}.', {'name': def.name, 'minCardinality': def.minCardinality});
       }
       if (def.maxCardinality != null && count > def.maxCardinality!) {
-        problem ??= '${def.name} allows at most ${def.maxCardinality}.';
+        problem ??= tr('{name} allows at most {maxCardinality}.', {'name': def.name, 'maxCardinality': def.maxCardinality});
       }
       for (final c in text[def.key] ?? const <TextEditingController>[]) {
         final e = validateValue(def, c.text);
-        if (e != null) problem ??= '${def.name}: $e';
+        if (e != null) problem ??= '${builtIn(def.name)}: $e';
       }
     }
     return problem;
@@ -152,7 +153,7 @@ class _AttributeFieldsState extends ConsumerState<AttributeFields> {
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final def in widget.defs) _field(def)]);
 
   Widget _field(AttributeDef def) {
-    final label = def.name + (def.required ? ' *' : '');
+    final label = builtIn(def.name) + (def.required ? ' *' : '');
     switch (def.type) {
       case 'boolean':
         final values = _c.flags[def.key]!;
@@ -176,7 +177,7 @@ class _AttributeFieldsState extends ConsumerState<AttributeFields> {
           if (labels.add(o.value)) options.add(DropdownMenuItem(value: o.value, child: Text(o.value)));
         }
         if (current != null && labels.add(current)) {
-          options.add(DropdownMenuItem(value: current, child: Text('$current (not in the current list)')));
+          options.add(DropdownMenuItem(value: current, child: Text(tr('{current} (not in the current list)', {'current': current}))));
         }
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -242,7 +243,7 @@ class _AttributeFieldsState extends ConsumerState<AttributeFields> {
                 child: candidatesAsync.when(
                   loading: () =>
                       const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: LinearProgressIndicator()),
-                  error: (e, _) => Text('Could not load choices: $e'),
+                  error: (e, _) => Text(tr('Could not load choices: {e}', {'e': e})),
                   data: (candidates) => ReferenceField(
                     key: Key('attr-${def.key}-$i'),
                     label: i == 0 ? label : null,
@@ -267,14 +268,14 @@ class _AttributeFieldsState extends ConsumerState<AttributeFields> {
             key: const Key('vendor-add'),
             onPressed: () => _addVendor(def, values),
             icon: const Icon(Icons.add_business_outlined),
-            label: const Text('Not listed? Add a vendor'),
+            label: Text(tr('Not listed? Add a vendor')),
           ),
         ],
         if (def.multiValue && (def.maxCardinality == null || values.length < def.maxCardinality!))
           TextButton.icon(
             onPressed: () => setState(() => values.add(null)),
             icon: const Icon(Icons.add),
-            label: Text('Add ${def.name.toLowerCase()}'),
+            label: Text(tr('Add {toLowerCase}', {'toLowerCase': def.name.toLowerCase()})),
           ),
       ]),
     );
@@ -301,7 +302,7 @@ class _AttributeFieldsState extends ConsumerState<AttributeFields> {
                   onTap: isDate ? () => _pickDate(def, c) : null,
                   decoration: InputDecoration(
                     labelText: i == 0 ? label : null,
-                    hintText: isDate ? 'Tap to choose' : null,
+                    hintText: isDate ? tr('Tap to choose') : null,
                     helperText: i == 0 ? def.description : null,
                   ),
                 ),
@@ -309,7 +310,7 @@ class _AttributeFieldsState extends ConsumerState<AttributeFields> {
               if (widget.onScan != null && (def.type == 'string' || def.type == 'text'))
                 IconButton(
                   key: Key('attr-${def.key}-$i-scan'),
-                  tooltip: 'Read from a photo',
+                  tooltip: tr('Read from a photo'),
                   // Not an animated spinner: the read is a single quick request, and a widget that animates
                   // forever never lets a test (or, just as real, a slow device) settle on it.
                   icon: Icon(_scanning == def.key ? Icons.hourglass_top : Icons.document_scanner_outlined),
@@ -328,7 +329,7 @@ class _AttributeFieldsState extends ConsumerState<AttributeFields> {
           TextButton.icon(
             onPressed: () => setState(() => controllers.add(TextEditingController())),
             icon: const Icon(Icons.add),
-            label: Text('Add ${def.name.toLowerCase()}'),
+            label: Text(tr('Add {toLowerCase}', {'toLowerCase': def.name.toLowerCase()})),
           ),
       ]),
     );
@@ -412,7 +413,9 @@ class _ReferenceFieldState extends State<ReferenceField> {
         focusNode: focusNode,
         decoration: InputDecoration(
           labelText: widget.label,
-          hintText: 'Search ${widget.candidates.isEmpty ? '' : widget.candidates.first.type ?? ''}…',
+          hintText: widget.candidates.firstOrNull?.type == null
+              ? tr('Search…')
+              : tr('Search {type}…', {'type': builtIn(widget.candidates.first.type!)}),
           suffixIcon: widget.value == null
               ? null
               : IconButton(
@@ -525,10 +528,10 @@ class _ModelSearchFieldState extends ConsumerState<ModelSearchField> {
       final candidates = ref.watch(referenceCandidatesProvider((widget.schemaUid, false)));
       return candidates.when(
         loading: () => const LinearProgressIndicator(),
-        error: (e, _) => Text('Could not load choices: $e'),
+        error: (e, _) => Text(tr('Could not load choices: {e}', {'e': e})),
         data: (list) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ReferenceField(label: widget.label, candidates: list, value: widget.value, onChanged: widget.onChanged),
-          const Text('Offline: only the models already in the catalogue.', style: TextStyle(fontSize: 12)),
+          Text(tr('Offline: only the models already in the catalogue.'), style: const TextStyle(fontSize: 12)),
         ]),
       );
     }
@@ -538,7 +541,7 @@ class _ModelSearchFieldState extends ConsumerState<ModelSearchField> {
       if (widget.value != null)
         Row(children: [
           Expanded(child: Text(current?.asData?.value?.label ?? widget.value!, key: const Key('model-current'))),
-          IconButton(icon: const Icon(Icons.clear), tooltip: 'Clear', onPressed: () => widget.onChanged(null)),
+          IconButton(icon: const Icon(Icons.clear), tooltip: tr('Clear'), onPressed: () => widget.onChanged(null)),
         ]),
       TextField(
         key: const Key('model-search'),
@@ -546,7 +549,7 @@ class _ModelSearchFieldState extends ConsumerState<ModelSearchField> {
         onChanged: _typed,
         decoration: InputDecoration(
           labelText: widget.value == null ? widget.label : null,
-          hintText: 'The model code, as on its label',
+          hintText: tr('The model code, as on its label'),
           prefixIcon: const Icon(Icons.search),
         ),
       ),
@@ -558,7 +561,7 @@ class _ModelSearchFieldState extends ConsumerState<ModelSearchField> {
             dense: true,
             title: Text(m.name),
             subtitle: m.code == null ? null : Text(m.code!),
-            trailing: const Text('in the catalogue', style: TextStyle(fontSize: 12)),
+            trailing: Text(tr('in the catalogue'), style: const TextStyle(fontSize: 12)),
             onTap: () => _pick(m.uid!),
           ),
         for (final m in r.library)
@@ -567,18 +570,18 @@ class _ModelSearchFieldState extends ConsumerState<ModelSearchField> {
             dense: true,
             title: Text(m.name),
             subtitle: m.code == null ? null : Text(m.code!),
-            trailing: Text(m.source == 'netbox' ? 'NetBox · add' : 'add', style: const TextStyle(fontSize: 12)),
+            trailing: Text(m.source == 'netbox' ? tr('NetBox · add') : tr('add'), style: const TextStyle(fontSize: 12)),
             onTap: _busy ? null : () => _install(m),
           ),
-        if (r.installed.isEmpty && r.library.isEmpty) const ListTile(dense: true, title: Text('No model matches.')),
-        if (r.more) const ListTile(dense: true, title: Text('More match: type more of the code.')),
+        if (r.installed.isEmpty && r.library.isEmpty) ListTile(dense: true, title: Text(tr('No model matches.'))),
+        if (r.more) ListTile(dense: true, title: Text(tr('More match: type more of the code.'))),
       ],
       CheckboxListTile(
         key: const Key('model-every'),
         dense: true,
         contentPadding: EdgeInsets.zero,
         value: _every,
-        title: const Text('Every model, not only this workspace\'s domains'),
+        title: Text(tr('Every model, not only this workspace\'s domains')),
         onChanged: (v) {
           setState(() => _every = v ?? false);
           _search(_controller.text.trim());
@@ -588,7 +591,7 @@ class _ModelSearchFieldState extends ConsumerState<ModelSearchField> {
         TextButton(
           key: const Key('model-look-alike'),
           onPressed: () => _pick(_lookAlike!['uid'].toString()),
-          child: Text('Use ${_lookAlike!['name']}'),
+          child: Text(tr('Use {name}', {'name': _lookAlike!['name']})),
         ),
       if (_message != null) Text(_message!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
     ]);
@@ -614,20 +617,20 @@ class _VendorNameDialogState extends State<_VendorNameDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Add a vendor'),
+        title: Text(tr('Add a vendor')),
         content: TextField(
           key: const Key('vendor-add-name'),
           controller: _name,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: "The company's name"),
+          decoration: InputDecoration(labelText: tr("The company's name")),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
           FilledButton(
             key: const Key('vendor-add-confirm'),
             onPressed: () => Navigator.pop(context, _name.text.trim()),
-            child: const Text('Add'),
+            child: Text(tr('Add')),
           ),
         ],
       );

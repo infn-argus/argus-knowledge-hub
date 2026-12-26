@@ -10,6 +10,7 @@ import '../../core/problem.dart';
 import '../../data/replacement_repositories.dart';
 import '../../domain/capture.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../../widgets/pick_photo.dart';
 
@@ -70,7 +71,9 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
     try {
       final t = await ref.read(lookupRepositoryProvider).resolveLink(path);
       if (t.kind == RecordKind.position) {
-        setState(() => _error = 'That label is a Position, not a unit. Scan the label on the $role unit itself.');
+        setState(() => _error = role == 'removed'
+            ? tr('That label is a Position, not a unit. Scan the label on the removed unit itself.')
+            : tr('That label is a Position, not a unit. Scan the label on the incoming unit itself.'));
         return null;
       }
       return t;
@@ -110,7 +113,7 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
     final uid = await context.push<String>('/register?pick=1&label=${Uri.encodeComponent(label)}');
     if (uid == null) return;
     setState(() {
-      _incoming = LinkTarget(kind: RecordKind.asset, uid: uid, title: 'Newly registered unit ($label)');
+      _incoming = LinkTarget(kind: RecordKind.asset, uid: uid, title: tr('Newly registered unit ({label})', {'label': label}));
       _incomingNotFound = null;
       d.incomingUid = uid;
       _preview = null;
@@ -131,7 +134,7 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
 
   Future<void> _check(ReplacementDraft d) async {
     if (d.incomingUid == null) {
-      setState(() => _error = 'Scan the incoming unit first.');
+      setState(() => _error = tr('Scan the incoming unit first.'));
       return;
     }
     setState(() {
@@ -148,8 +151,8 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
     } on Problem catch (p) {
       setState(() {
         _error = p.code == ProblemCode.offline
-            ? 'ARGUS cannot be reached to check it. You can save the replacement on this device; ARGUS checks it '
-                'when it arrives, and anything that changed meanwhile goes to review.'
+            ? tr('ARGUS cannot be reached to check it. You can save the replacement on this device; ARGUS checks it '
+                'when it arrives, and anything that changed meanwhile goes to review.')
             : p.message;
         _unchecked = p.code == ProblemCode.offline;
       });
@@ -174,7 +177,7 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
         key: 'replace:${d.commandUid}',
         target: widget.positionUid,
         seenVersion: d.seenInstallationUid,
-        label: 'Replace the unit at the Position',
+        label: tr('Replace the unit at the Position'),
         payload: {
           'command_uid': d.commandUid,
           'position_uid': d.positionUid,
@@ -195,7 +198,7 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
           kind: 'attachment.upload',
           key: 'replace:${d.commandUid}:photo:$i',
           target: d.incomingUid,
-          label: 'Photo of the installed unit',
+          label: tr('Photo of the installed unit'),
           payload: {'asset_uid': d.incomingUid},
           attachments: [QueueController.photo(photo)],
         );
@@ -207,7 +210,7 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
       ref.invalidate(assetDetailProvider(widget.positionUid));
       setState(() => _result = sent);
     } on Problem catch (p) {
-      setState(() => _error = p.reviewItem != null ? '${p.message} (review item ${p.reviewItem})' : p.message);
+      setState(() => _error = p.reviewItem != null ? tr('{message} (review item {reviewItem})', {'message': p.message, 'reviewItem': p.reviewItem}) : p.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -219,12 +222,12 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
     final loaded = r.value;
     if (loaded != null && loaded.isPosition) _ensureDraft(loaded);
     return Scaffold(
-      appBar: AppBar(title: const Text('Replace the unit')),
+      appBar: AppBar(title: Text(tr('Replace the unit'))),
       bottomNavigationBar: _actions(),
       body: r.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e),
-        data: (a) => a.isPosition ? _body(a, _ensureDraft(a)) : const ProblemView('Only a Position holds a unit.'),
+        data: (a) => a.isPosition ? _body(a, _ensureDraft(a)) : ProblemView(tr('Only a Position holds a unit.')),
       ),
     );
   }
@@ -238,17 +241,17 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
       ListTile(
         leading: const Icon(Icons.place_outlined),
         title: Text(a.name),
-        subtitle: Text('Position · ${a.key}'),
+        subtitle: Text(tr('Position · {key}', {'key': a.key})),
       ),
-      const SectionHeader('1 · Installed now'),
+      SectionHeader(tr('1 · Installed now')),
       ListTile(
         key: const Key('replace-current'),
         leading: const Icon(Icons.memory),
-        title: Text(current?.asset?.label ?? 'Nothing is recorded here'),
-        subtitle: current == null ? null : Text('since ${formatWhenDate(current.from?.nominal)}'),
+        title: Text(current?.asset?.label ?? tr('Nothing is recorded here')),
+        subtitle: current == null ? null : Text(tr('since {date}', {'date': formatWhenDate(current.from?.nominal)})),
       ),
       if (current != null) ...[
-        const SectionHeader('2 · The unit you remove'),
+        SectionHeader(tr('2 · The unit you remove')),
         RadioGroup<bool>(
           groupValue: _outgoingIsRecorded,
           onChanged: (v) => setState(() {
@@ -258,41 +261,41 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
           }),
           child: Column(children: [
             RadioListTile<bool>(
-                key: const Key('outgoing-recorded'), value: true, title: const Text('It is the recorded unit')),
+                key: const Key('outgoing-recorded'), value: true, title: Text(tr('It is the recorded unit'))),
             RadioListTile<bool>(
                 key: const Key('outgoing-other'),
                 value: false,
-                title: const Text('It is a different unit'),
-                subtitle: const Text('The difference goes to review; nothing is corrected silently')),
+                title: Text(tr('It is a different unit')),
+                subtitle: Text(tr('The difference goes to review; nothing is corrected silently'))),
           ]),
         ),
         if (!_outgoingIsRecorded)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(children: [
-              Expanded(child: Text(_outgoingScanned?.title ?? 'Scan the label on the unit you removed.')),
+              Expanded(child: Text(_outgoingScanned?.title ?? tr('Scan the label on the unit you removed.'))),
               OutlinedButton.icon(
                   key: const Key('scan-outgoing'),
                   onPressed: () => _scanOutgoing(d),
                   icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Scan')),
+                  label: Text(tr('Scan'))),
             ]),
           ),
       ],
-      const SectionHeader('3 · When and why'),
+      SectionHeader(tr('3 · When and why')),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('At ${formatWhenDate(d.at)} ${TimeOfDay.fromDateTime(d.at).format(context)}')),
-            TextButton(onPressed: () => _pickTime(d), child: const Text('Change')),
+            Expanded(child: Text(tr('On {date} at {time}', {'date': formatWhenDate(d.at), 'time': TimeOfDay.fromDateTime(d.at).format(context)}))),
+            TextButton(onPressed: () => _pickTime(d), child: Text(tr('Change'))),
           ]),
           DropdownButtonFormField<String>(
             key: const Key('replace-reason'),
             isExpanded: true,
             initialValue: d.reason,
-            decoration: const InputDecoration(labelText: 'Reason', border: OutlineInputBorder()),
-            items: [for (final r in removalReasons) DropdownMenuItem(value: r, child: Text(r))],
+            decoration: InputDecoration(labelText: tr('Reason'), border: const OutlineInputBorder()),
+            items: [for (final r in removalReasons) DropdownMenuItem(value: r, child: Text(word(r)))],
             onChanged: (v) {
               d.reason = v ?? d.reason;
               _changed();
@@ -302,16 +305,16 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
           TextField(
             key: const Key('replace-condition'),
             controller: _condition,
-            decoration: const InputDecoration(labelText: 'Condition of the removed unit', border: OutlineInputBorder()),
+            decoration: InputDecoration(labelText: tr('Condition of the removed unit'), border: const OutlineInputBorder()),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
             key: const Key('replace-work'),
             isExpanded: true,
             initialValue: d.workReference,
-            decoration: const InputDecoration(labelText: 'Work reference (ticket)', border: OutlineInputBorder()),
+            decoration: InputDecoration(labelText: tr('Work reference (ticket)'), border: const OutlineInputBorder()),
             items: [
-              const DropdownMenuItem<String?>(value: null, child: Text('None')),
+              DropdownMenuItem<String?>(value: null, child: Text(tr('None'))),
               for (final t in open) DropdownMenuItem<String?>(value: t.uid, child: Text(t.title, overflow: TextOverflow.ellipsis)),
             ],
             onChanged: (v) {
@@ -321,43 +324,43 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
           ),
         ]),
       ),
-      const SectionHeader('4 · The unit you install'),
+      SectionHeader(tr('4 · The unit you install')),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
-                child: Text(_incoming?.title ?? 'Scan the label on the new unit.',
+                child: Text(_incoming?.title ?? tr('Scan the label on the new unit.'),
                     key: const Key('replace-incoming'), style: theme.textTheme.bodyLarge)),
             OutlinedButton.icon(
                 key: const Key('scan-incoming'),
                 onPressed: () => _scanIncoming(d),
                 icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('Scan')),
+                label: Text(tr('Scan'))),
           ]),
           if (_incomingNotFound != null) ...[
             const SizedBox(height: 8),
-            Text('“$_incomingNotFound” is not known to ARGUS. Register the unit from its nameplate; it is never '
-                'made from the Position\'s name.'),
+            Text(tr('“{incomingNotFound}” is not known to ARGUS. Register the unit from its nameplate; it is never '
+                'made from the Position\'s name.', {'incomingNotFound': _incomingNotFound})),
             const SizedBox(height: 8),
             FilledButton.tonalIcon(
               key: const Key('replace-register'),
               onPressed: () => _register(d),
               icon: const Icon(Icons.add_box_outlined),
-              label: const Text('Register this unit'),
+              label: Text(tr('Register this unit')),
             ),
           ],
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
-            for (final (i, _) in _photos.indexed) Chip(label: Text('Photo ${i + 1}')),
+            for (final (i, _) in _photos.indexed) Chip(label: Text(tr('Photo {i}', {'i': i + 1}))),
             TextButton.icon(
               key: const Key('replace-photo'),
               onPressed: () async {
-                final p = await pickPhoto(context, ref, title: 'Photo of the new unit');
+                final p = await pickPhoto(context, ref, title: tr('Photo of the new unit'));
                 if (p != null) setState(() => _photos.add(p));
               },
               icon: const Icon(Icons.add_a_photo_outlined),
-              label: const Text('Photo of the installed unit'),
+              label: Text(tr('Photo of the installed unit')),
             ),
           ]),
         ]),
@@ -380,7 +383,7 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
         child: Row(children: [
           Expanded(
             child: OutlinedButton(
-                key: const Key('replace-check'), onPressed: _busy ? null : () => _check(d), child: const Text('Check')),
+                key: const Key('replace-check'), onPressed: _busy ? null : () => _check(d), child: Text(tr('Check it'))),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -389,8 +392,8 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
               key: const Key('replace-submit'),
               onPressed: _busy || ((_preview == null || _preview!.refused) && !_unchecked) ? null : () => _submit(d),
               child: Text(_unchecked && _preview == null
-                  ? 'Save for later'
-                  : (_preview?.outcome == 'propose' ? 'Submit for review' : 'Replace')),
+                  ? tr('Save for later')
+                  : (_preview?.outcome == 'propose' ? tr('Submit for review') : tr('Replace'))),
             ),
           ),
         ]),
@@ -401,15 +404,15 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
   List<Widget> _previewView(ReplacementPreview p) {
     final theme = Theme.of(context);
     return [
-      const SectionHeader('5 · What ARGUS checked'),
+      SectionHeader(tr('5 · What ARGUS checked')),
       NoticeBar(
         key: const Key('replace-outcome'),
         icon: p.refused ? Icons.block : (p.outcome == 'propose' ? Icons.rate_review_outlined : Icons.check_circle_outline),
         severe: p.refused,
         text: switch (p.outcome) {
-          'apply' => 'Ready: the old Installation ends and the new one starts, in one step.',
-          'propose' => 'This goes to review: ${p.reasons.join('; ')}.',
-          _ => 'This cannot be submitted. See below.',
+          'apply' => tr('Ready: the old Installation ends and the new one starts, in one step.'),
+          'propose' => tr('This goes to review: {why}.', {'why': p.reasons.join('; ')}),
+          _ => tr('This cannot be submitted. See below.'),
         },
       ),
       for (final c in p.checks)
@@ -419,11 +422,11 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
               color: c.blocking ? theme.colorScheme.error : theme.colorScheme.tertiary),
           title: Text(c.message),
         ),
-      SectionHeader('Behind this Position', trailing: 'confirmed graph'),
+      SectionHeader(tr('Behind this Position'), trailing: tr('confirmed graph')),
       if (p.accessPoints.isEmpty && p.segments.isEmpty && p.hiddenSegments == 0)
-        const ListTile(dense: true, title: Text('No Access Points or bus segments are recorded behind it.')),
+        ListTile(dense: true, title: Text(tr('No Access Points or bus segments are recorded behind it.'))),
       for (final ap in p.accessPoints)
-        ListTile(dense: true, leading: const Icon(Icons.lan_outlined), title: Text(ap.label), subtitle: const Text('Access Point')),
+        ListTile(dense: true, leading: const Icon(Icons.lan_outlined), title: Text(ap.label), subtitle: Text(tr('Access Point'))),
       for (final s in p.segments)
         ListTile(
           dense: true,
@@ -431,15 +434,16 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
               color: s.safetyClass != 'none' ? theme.colorScheme.error : null),
           title: Text(s.name),
           subtitle: Text([
-            if (s.safetyClass != 'none') 'safety class ${s.safetyClass}',
-            s.needsConfirmation ? 'port to be confirmed by a steward' : 'attaches to the new unit',
+            if (s.safetyClass != 'none') tr('safety class {safetyClass}', {'safetyClass': word(s.safetyClass)}),
+            s.needsConfirmation ? tr('port to be confirmed by a steward') : tr('attaches to the new unit'),
           ].join(' · ')),
         ),
       if (p.hiddenSegments > 0)
         ListTile(
             dense: true,
             leading: const Icon(Icons.lock_outline),
-            title: Text('${p.hiddenSegments} segment(s) you cannot see are behind it; they are checked too.')),
+            title: Text(trn(p.hiddenSegments, '{n} segment you cannot see is behind it; it is checked too.',
+                '{n} segments you cannot see are behind it; they are checked too.'))),
       for (final t in p.openTickets)
         ListTile(dense: true, leading: const Icon(Icons.confirmation_number_outlined), title: Text(t.title)),
       for (final doc in p.documents)
@@ -454,18 +458,18 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
   Widget _done(AssetDetail a, PendingCommand c) {
     final applied = c.status == CommandStatus.accepted && c.note == 'Replaced.';
     final title = switch (c.status) {
-      CommandStatus.accepted => applied ? 'Replaced' : 'Submitted for review',
-      CommandStatus.conflict => 'Sent to review',
-      _ => 'Saved on this device',
+      CommandStatus.accepted => applied ? tr('Replaced') : tr('Submitted for review'),
+      CommandStatus.conflict => tr('Sent to review'),
+      _ => tr('Saved on this device'),
     };
     final text = switch (c.status) {
       CommandStatus.accepted => applied
-          ? 'The new Installation is recorded. ARGUS is updating the relations behind the Position; ports that '
-              'need a steward will show in the review queue.'
-          : 'An approver confirms it. Nothing is changed until then. ${c.note ?? ''}',
-      CommandStatus.conflict => 'The Position changed since you looked. Nothing was applied; your replacement and '
-          'its evidence are waiting in the review queue.',
-      _ => 'ARGUS cannot be reached. The replacement is sent when it can, and checked against the Position then.',
+          ? tr('The new Installation is recorded. ARGUS is updating the relations behind the Position; ports that '
+              'need a steward will show in the review queue.')
+          : '${tr('An approver confirms it. Nothing is changed until then.')} ${c.note ?? ''}',
+      CommandStatus.conflict => tr('The Position changed since you looked. Nothing was applied; your replacement and '
+          'its evidence are waiting in the review queue.'),
+      _ => tr('ARGUS cannot be reached. The replacement is sent when it can, and checked against the Position then.'),
     };
     return ListView(padding: const EdgeInsets.all(16), children: [
       Icon(applied ? Icons.check_circle : (c.open ? Icons.cloud_upload_outlined : Icons.rate_review),
@@ -476,7 +480,7 @@ class _ReplaceScreenState extends ConsumerState<ReplaceScreen> {
       const SizedBox(height: 8),
       Text(text, textAlign: TextAlign.center),
       const SizedBox(height: 24),
-      FilledButton(onPressed: () => context.pushReplacement('/asset/${a.uid}'), child: const Text('Back to the Position')),
+      FilledButton(onPressed: () => context.pushReplacement('/asset/${a.uid}'), child: Text(tr('Back to the Position'))),
     ]);
   }
 }

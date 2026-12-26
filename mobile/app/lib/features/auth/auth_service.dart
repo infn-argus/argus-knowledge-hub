@@ -4,6 +4,7 @@ import 'package:flutter_appauth/flutter_appauth.dart';
 import '../../core/config.dart';
 import '../../core/problem.dart';
 import '../../core/session.dart';
+import '../../i18n/i18n.dart';
 
 /// Sign-in (flutter-app-design §6.1): OIDC authorization code with PKCE through the system
 /// browser, never an embedded web view and never a password typed into the app. A developer
@@ -56,7 +57,7 @@ class AppAuthAuthenticator implements Authenticator {
       );
       final token = p.sendsIdToken ? r.idToken : r.accessToken;
       if (token == null) {
-        throw Problem(ProblemCode.unauthenticated, 'Sign-in did not return a token.');
+        throw Problem(ProblemCode.unauthenticated, tr('Sign-in did not return a token.'));
       }
       return Session(
         accessToken: token,
@@ -66,11 +67,11 @@ class AppAuthAuthenticator implements Authenticator {
         provider: p.id,
       );
     } on FlutterAppAuthUserCancelledException {
-      throw Problem(ProblemCode.unauthenticated, 'Sign-in was cancelled.');
+      throw Problem(ProblemCode.unauthenticated, tr('Sign-in was cancelled.'));
     } on FlutterAppAuthPlatformException catch (e) {
       throw Problem(
         ProblemCode.unauthenticated,
-        'Sign-in failed: ${e.message ?? e.code}',
+        tr('Sign-in failed: {code}', {'code': e.message ?? e.code}),
       );
     }
   }
@@ -100,9 +101,9 @@ class AppAuthAuthenticator implements Authenticator {
       // The provider said no (the refresh token expired or was revoked): sign in again. Anything else — no
       // network, the provider down — is not a refusal: the session is kept and tried again later.
       if (refusedRefresh(e.platformErrorDetails.error)) return null;
-      throw Problem(ProblemCode.offline, 'The sign-in service cannot be reached.');
+      throw Problem(ProblemCode.offline, tr('The sign-in service cannot be reached.'));
     } catch (_) {
-      throw Problem(ProblemCode.offline, 'The sign-in service cannot be reached.');
+      throw Problem(ProblemCode.offline, tr('The sign-in service cannot be reached.'));
     }
   }
 

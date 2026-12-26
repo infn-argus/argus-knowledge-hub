@@ -6,6 +6,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../app/providers.dart';
 import '../../core/link_parser.dart';
 import '../../core/problem.dart';
+import '../../i18n/i18n.dart';
 import 'text_reader.dart';
 import '../../widgets/pick_photo.dart';
 
@@ -84,16 +85,16 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         await _controller.stop(); // one camera at a time
       } catch (_) {}
       if (!mounted) return;
-      final photo = await pickPhoto(context, ref, title: 'Photo of the label');
+      final photo = await pickPhoto(context, ref, title: tr('Photo of the label'));
       if (photo == null || !mounted) return;
       final candidates = labelCandidates(await reader.read(photo));
       if (!mounted) return;
       if (candidates.isEmpty) {
-        setState(() => _refusal = 'No serial, code or number could be read. Try closer, or type it below.');
+        setState(() => _refusal = tr('No serial, code or number could be read. Try closer, or type it below.'));
         return;
       }
       if (widget.pick) {
-        final chosen = await _choose(candidates, 'Which is the label?');
+        final chosen = await _choose(candidates, tr('Which is the label?'));
         if (chosen != null && mounted) context.pop('/lookup/${Uri.encodeComponent(chosen)}');
         return;
       }
@@ -114,7 +115,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           if (p.code != ProblemCode.notFound) rethrow;
         }
       }
-      final chosen = await _choose(candidates, 'No record carries these. Look one up anyway?');
+      final chosen = await _choose(candidates, tr('No record carries these. Look one up anyway?'));
       if (chosen != null && mounted) {
         _handling = true;
         context.pushReplacement('/lookup/${Uri.encodeComponent(chosen)}');
@@ -161,10 +162,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final canRead = ref.watch(textReaderProvider).available;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title ?? 'Scan label'),
+        title: Text(widget.title ?? tr('Scan label')),
         actions: [
           IconButton(
-            tooltip: 'Torch',
+            tooltip: tr('Torch'),
             icon: const Icon(Icons.flashlight_on_outlined),
             onPressed: () => _controller.toggleTorch(),
           ),
@@ -172,7 +173,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           if (!widget.pick)
             IconButton(
               key: const Key('scan-acquire'),
-              tooltip: 'Other ways to capture',
+              tooltip: tr('Other ways to capture'),
               icon: const Icon(Icons.add_a_photo_outlined),
               onPressed: _toAcquire,
             ),
@@ -195,9 +196,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(
                     error.errorCode == MobileScannerErrorCode.permissionDenied
-                        ? 'The camera is not allowed. Allow it for ARGUS Field (Try again, or the phone\'s '
-                            'settings), or type the label below.'
-                        : 'The camera is not available here. Type the label below.',
+                        ? tr('The camera is not allowed. Allow it for ARGUS Field (Try again, or the phone\'s '
+                            'settings), or type the label below.')
+                        : tr('The camera is not available here. Type the label below.'),
                     style: const TextStyle(color: Colors.white),
                     textAlign: TextAlign.center,
                   ),
@@ -211,7 +212,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                           await _controller.start();
                         } catch (_) {}
                       },
-                      child: const Text('Try again'),
+                      child: Text(tr('Try again')),
                     ),
                   ],
                 ]),
@@ -249,7 +250,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 icon: _reading
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.document_scanner_outlined),
-                label: Text(_reading ? 'Reading…' : 'Read printed text (serial, inventory number)'),
+                label: Text(_reading ? tr('Reading…') : tr('Read printed text (serial, inventory number)')),
               ),
             ),
           ),
@@ -270,7 +271,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               controller: _typed,
               textInputAction: TextInputAction.go,
               decoration: InputDecoration(
-                labelText: 'Or type the label',
+                labelText: tr('Or type the label'),
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: () => _handle(_typed.text)),
               ),

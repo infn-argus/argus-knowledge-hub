@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/tour_keeping.dart';
+import '../../i18n/i18n.dart';
 import '../../scene/tour.dart';
 import '../ask/voice.dart';
 
@@ -19,7 +20,7 @@ class ToursSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text('Tours', style: Theme.of(context).textTheme.titleMedium)),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text(tr('Tours'), style: Theme.of(context).textTheme.titleMedium)),
           for (final t in tours)
             ListTile(
               key: Key('plan3d-tour-${t.uid}'),
@@ -29,10 +30,10 @@ class ToursSheet extends ConsumerWidget {
               subtitle: Text([
                 if (t.description?.trim() case final d? when d.isNotEmpty) d,
                 [
-                  t.stops.length == 1 ? '1 stop' : '${t.stops.length} stops',
-                  if (!t.published) 'draft',
-                  if (t.leftOut > 0) '${t.leftOut} on plans you may not see',
-                  if (t.stops.isNotEmpty && ref.watch(plansOnPhoneProvider(plansOf(t).join(' '))).value == true) 'on this phone',
+                  trn(t.stops.length, '{n} stop', '{n} stops'),
+                  if (!t.published) tr('draft'),
+                  if (t.leftOut > 0) tr('{leftOut} on plans you may not see', {'leftOut': t.leftOut}),
+                  if (t.stops.isNotEmpty && ref.watch(plansOnPhoneProvider(plansOf(t).join(' '))).value == true) tr('on this phone'),
                 ].join(' · '),
               ].join('\n')),
               onTap: () => Navigator.of(context).pop(t),
@@ -154,11 +155,15 @@ class _TourPanelState extends ConsumerState<TourPanel> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               Expanded(
-                child: Text('${t.name} · ${widget.at + 1} of ${t.stops.length}${t.published ? '' : ' · draft'}',
+                child: Text([
+                  t.name,
+                  tr('{n} of {total}', {'n': widget.at + 1, 'total': t.stops.length}),
+                  if (!t.published) tr('draft'),
+                ].join(' · '),
                     style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
               if (ref.watch(tourKeeperProvider)[t.uid] case final kept?) _Kept(kept),
-              IconButton(key: const Key('plan3d-tour-leave'), tooltip: 'Leave the tour', icon: const Icon(Icons.close), onPressed: widget.leave),
+              IconButton(key: const Key('plan3d-tour-leave'), tooltip: tr('Leave the tour'), icon: const Icon(Icons.close), onPressed: widget.leave),
             ]),
             Semantics(
               liveRegion: !widget.aloud,
@@ -179,21 +184,21 @@ class _TourPanelState extends ConsumerState<TourPanel> {
               ]),
             ),
             if (s.unread)
-              Text('Written by Ask ARGUS, not read by anyone yet.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+              Text(tr('Written by Ask ARGUS, not read by anyone yet.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
             Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-              IconButton(key: const Key('plan3d-tour-back'), tooltip: 'The stop before', icon: const Icon(Icons.skip_previous),
+              IconButton(key: const Key('plan3d-tour-back'), tooltip: tr('The stop before'), icon: const Icon(Icons.skip_previous),
                   onPressed: widget.at == 0 ? null : () => widget.goTo(widget.at - 1)),
-              IconButton(key: const Key('plan3d-tour-play'), tooltip: widget.playing ? 'Pause' : 'Go on by itself',
+              IconButton(key: const Key('plan3d-tour-play'), tooltip: widget.playing ? tr('Pause') : tr('Go on by itself'),
                   icon: Icon(widget.playing ? Icons.pause : Icons.play_arrow), onPressed: last && !widget.playing ? null : () => widget.play(!widget.playing)),
-              IconButton(key: const Key('plan3d-tour-next'), tooltip: 'The next stop', icon: const Icon(Icons.skip_next),
+              IconButton(key: const Key('plan3d-tour-next'), tooltip: tr('The next stop'), icon: const Icon(Icons.skip_next),
                   onPressed: last ? null : () => widget.goTo(widget.at + 1)),
-              IconButton(key: const Key('plan3d-tour-aloud'), tooltip: widget.aloud ? 'Stop reading' : 'Read aloud', isSelected: widget.aloud,
+              IconButton(key: const Key('plan3d-tour-aloud'), tooltip: widget.aloud ? tr('Stop reading') : tr('Read aloud'), isSelected: widget.aloud,
                   icon: const Icon(Icons.volume_up_outlined), selectedIcon: const Icon(Icons.volume_up), onPressed: () => widget.readAloud(!widget.aloud)),
               // Always there: a row that came and went would move the stick under the thumb.
-              IconButton(key: const Key('plan3d-tour-return'), tooltip: 'Return to this stop', icon: const Icon(Icons.replay),
+              IconButton(key: const Key('plan3d-tour-return'), tooltip: tr('Return to this stop'), icon: const Icon(Icons.replay),
                   onPressed: widget.away ? widget.comeBack : null),
               if (s.recordUid case final uid?)
-                TextButton(key: const Key('plan3d-tour-open'), onPressed: () => context.push('/asset/$uid'), child: const Text('Open')),
+                TextButton(key: const Key('plan3d-tour-open'), onPressed: () => context.push('/asset/$uid'), child: Text(tr('Open'))),
             ]),
           ]),
         ),
@@ -216,10 +221,11 @@ class _Kept extends StatelessWidget {
       key: const Key('plan3d-tour-kept'),
       triggerMode: TooltipTriggerMode.tap,
       message: busy
-          ? 'Keeping its plans on this phone: $n of $plans'
+          ? tr('Keeping its plans on this phone: {n} of {plans}', {'n': n, 'plans': plans})
           : n == plans
-              ? 'On this phone: it can be followed without a network'
-              : '$n of its $plans plans ${n == 1 ? 'is' : 'are'} on this phone: the others need a network',
+              ? tr('On this phone: it can be followed without a network')
+              : trn(n, '{n} of its {total} plans is on this phone: the others need a network',
+                  '{n} of its {total} plans are on this phone: the others need a network', {'total': plans}),
       child: SizedBox.square(
         dimension: 40,
         child: Center(
@@ -262,7 +268,7 @@ class _WalkStickState extends State<WalkStick> {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Go: push it the way you want to go',
+        label: tr('Go: push it the way you want to go'),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onPanDown: (d) => _to(d.localPosition),
@@ -315,7 +321,7 @@ class LiftButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: up ? 'Up' : 'Down',
+        label: up ? tr('Up') : tr('Down'),
         // The finger itself, not a tap: a tap ends when it is held long.
         child: Listener(
           behavior: HitTestBehavior.opaque,

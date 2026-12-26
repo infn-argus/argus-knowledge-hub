@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../core/problem.dart';
+import '../../i18n/i18n.dart';
 import '../settings/server_dialog.dart';
 
 /// The blue of the ARGUS artwork: launch screens and the app's colour scheme start from it.
@@ -69,7 +70,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       });
     } on Problem catch (p) {
       setState(() => _error = p.code == ProblemCode.unauthenticated && p.status == 401
-          ? 'ARGUS did not accept these credentials.'
+          ? tr('ARGUS did not accept these credentials.')
           : p.message);
     } catch (e) {
       setState(() => _error = e.toString());
@@ -101,7 +102,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               const SizedBox(height: 12),
               Text('ARGUS Field', textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 4),
-              Text('Look up equipment, positions, tickets and procedures next to the machine.',
+              Text(tr('Look up equipment, positions, tickets and procedures next to the machine.'),
                   textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
               const SizedBox(height: 12),
               Center(
@@ -109,7 +110,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   key: const Key('signin-server'),
                   avatar: const Icon(Icons.dns_outlined, size: 18),
                   label: Text(config.environment == 'production' ? server : '${config.environment} · $server'),
-                  tooltip: 'Change the ARGUS server',
+                  tooltip: tr('Change the ARGUS server'),
                   onPressed: _busy ? null : () => showServerDialog(context, ref),
                 ),
               ),
@@ -129,13 +130,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           key: const Key('signin-oidc'),
                           onPressed: _busy ? null : () => _run(() => controller.signInWithOidc(p.id)),
                           icon: const Icon(Icons.login),
-                          label: Text(p.label),
+                          label: Text(tr(p.label)),
                         )
                       : OutlinedButton.icon(
                           key: Key('signin-oidc-${p.id}'),
                           onPressed: _busy ? null : () => _run(() => controller.signInWithOidc(p.id)),
                           icon: const Icon(Icons.account_circle_outlined),
-                          label: Text(p.label),
+                          label: Text(tr(p.label)),
                         ),
                 ],
               if (config.allowsDeveloperToken) ...[
@@ -145,9 +146,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   controller: _token,
                   obscureText: true,
                   enabled: !_busy,
-                  decoration: const InputDecoration(
-                    labelText: 'Access token (development only)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: tr('Access token (development only)'),
+                    border: const OutlineInputBorder(),
                   ),
                   onSubmitted: (_) => _run(() => controller.signInWithToken(_token.text)),
                 ),
@@ -155,7 +156,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 OutlinedButton(
                   key: const Key('signin-token-submit'),
                   onPressed: _busy ? null : () => _run(() => controller.signInWithToken(_token.text)),
-                  child: const Text('Sign in with token'),
+                  child: Text(tr('Sign in with token')),
                 ),
               ],
               if (_busy) const Padding(padding: EdgeInsets.only(top: 16), child: LinearProgressIndicator()),
@@ -170,12 +171,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   key: const Key('signin-continue-offline'),
                   onPressed: _busy ? null : () => _run(() => controller.continueOffline()),
                   icon: const Icon(Icons.cloud_off),
-                  label: const Text('Continue offline'),
+                  label: Text(tr('Continue offline')),
                 ),
                 TextButton(
                   key: const Key('signin-change-server'),
                   onPressed: _busy ? null : () => showServerDialog(context, ref),
-                  child: const Text('Choose another server'),
+                  child: Text(tr('Choose another server')),
                 ),
               ],
               const SizedBox(height: 24),
@@ -183,7 +184,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 child: TextButton(
                   key: const Key('signin-privacy'),
                   onPressed: () => launchUrl(config.privacyPolicy, mode: LaunchMode.externalApplication),
-                  child: const Text('Privacy policy'),
+                  child: Text(tr('Privacy policy')),
                 ),
               ),
             ]),

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/sync/sync_driver.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/notifications/phone_notifications.dart';
+import '../i18n/i18n.dart';
 import 'providers.dart';
 import 'router.dart';
 
@@ -35,6 +37,9 @@ class ArgusFieldApp extends ConsumerWidget {
       launchedFromNotification = null;
       WidgetsBinding.instance.addPostFrameCallback((_) => router.push(launched));
     }
+    ref.listen(languageProvider, (old, now) {
+      if (old?.shown != now.shown) rewriteAll(context);
+    });
     return _app(ref, router);
   }
 
@@ -45,6 +50,45 @@ class ArgusFieldApp extends ConsumerWidget {
         darkTheme: _theme(Brightness.dark),
         themeMode: ref.watch(themeModeProvider),
         routerConfig: router,
-        builder: (context, child) => SyncDriver(child: OfflineBanner(child: child ?? const SizedBox.shrink())),
+        // Dates, the calendar and the clock in the app's language; English as the phone writes it.
+        locale: _locale(ref.watch(languageProvider).shown),
+        supportedLocales: const [Locale('en'), Locale('en', 'GB'), Locale('it')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => _PhoneLanguage(child: SyncDriver(child: OfflineBanner(child: child ?? const SizedBox.shrink()))),
       );
+
+  static Locale _locale(String shown) {
+    final phone = WidgetsBinding.instance.platformDispatcher.locale;
+    return phone.languageCode == shown ? phone : Locale(shown);
+  }
+}
+
+/// The phone's language changed while the app is open: the app follows it, unless the person chose one.
+class _PhoneLanguage extends ConsumerStatefulWidget {
+  const _PhoneLanguage({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_PhoneLanguage> createState() => _PhoneLanguageState();
+}
+
+class _PhoneLanguageState extends ConsumerState<_PhoneLanguage> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => ref.read(languageProvider.notifier).phoneChanged();
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

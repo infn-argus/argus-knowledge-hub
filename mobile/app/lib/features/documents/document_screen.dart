@@ -9,6 +9,7 @@ import '../../app/queue.dart';
 import '../../data/command_queue.dart';
 import '../../domain/capture.dart';
 import '../../domain/models.dart' show RecordKind;
+import '../../i18n/i18n.dart';
 import '../../widgets/attach_menu.dart';
 import '../../widgets/attachment_open.dart';
 import '../../widgets/common.dart';
@@ -30,7 +31,7 @@ class DocumentScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-          title: Text((ref.watch(showKeysProvider) ? r.value?.code : r.value?.title) ?? r.value?.code ?? 'Document',
+          title: Text((ref.watch(showKeysProvider) ? r.value?.code : r.value?.title) ?? r.value?.code ?? tr('Document'),
               maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
             if (r.value != null) FollowButton(subject: 'document', uid: uid),
@@ -45,21 +46,21 @@ class DocumentScreen extends ConsumerWidget {
               key: const Key('doc-superseded'),
               icon: Icons.block,
               severe: true,
-              text: 'Superseded. Do not work from this document.',
+              text: tr('Superseded. Do not work from this document.'),
             )
           else if (d.revisionState == null)
-            const NoticeBar(icon: Icons.block, severe: true, text: 'No current revision. There is nothing to work from.')
+            NoticeBar(icon: Icons.block, severe: true, text: tr('No current revision. There is nothing to work from.'))
           else if (!d.approved)
             NoticeBar(
                 key: const Key('doc-not-approved'),
                 icon: Icons.edit_note,
                 severe: true,
-                text: 'Revision ${d.revisionNumber} is ${d.revisionState}, not approved. Do not work from it.')
+                text: tr('Revision {revisionNumber} is {revisionState}, not approved. Do not work from it.', {'revisionNumber': d.revisionNumber, 'revisionState': word(d.revisionState ?? '')}))
           else if (d.outdated)
             NoticeBar(
                 key: const Key('doc-overdue'),
                 icon: Icons.warning_amber,
-                text: 'Periodic review was due on ${formatWhenDate(d.nextReviewDue)}. Check with the owner before relying on it.'),
+                text: tr('Periodic review was due on {formatWhenDate}. Check with the owner before relying on it.', {'formatWhenDate': formatWhenDate(d.nextReviewDue)})),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -68,17 +69,17 @@ class DocumentScreen extends ConsumerWidget {
               TypeBreadcrumb(tree: ref.watch(typeTreeProvider('documents')).value, schemaUid: d.documentTypeUid),
               const SizedBox(height: 8),
               Wrap(spacing: 8, children: [
-                StatusChip(d.authorityLevel),
-                if (d.revisionNumber != null) StatusChip('rev. ${d.revisionNumber}'),
+                StatusChip(word(d.authorityLevel)),
+                if (d.revisionNumber != null) StatusChip(tr('rev. {number}', {'number': d.revisionNumber})),
                 if (d.revisionState != null)
-                  StatusChip(d.revisionState!, tone: d.approved ? theme.colorScheme.primary : theme.colorScheme.error),
+                  StatusChip(word(d.revisionState!), tone: d.approved ? theme.colorScheme.primary : theme.colorScheme.error),
               ]),
               if (d.supersededBy != null) ...[
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: () => context.push('/document/${d.supersededBy}'),
                   icon: const Icon(Icons.arrow_forward),
-                  label: const Text('Open the document that replaces it'),
+                  label: Text(tr('Open the document that replaces it')),
                 ),
               ],
             ]),
@@ -87,12 +88,12 @@ class DocumentScreen extends ConsumerWidget {
           _Files(uid: uid),
           RelatedByMeaning(kind: RecordKind.document, uid: uid),
           if (d.steps.isNotEmpty) ...[
-            const SectionHeader('Steps'),
+            SectionHeader(tr('Steps')),
             for (final (i, s) in d.steps.indexed)
               ListTile(leading: CircleAvatar(radius: 14, child: Text('${i + 1}')), title: Text(s)),
           ],
           if ((d.body ?? '').isNotEmpty) ...[
-            const SectionHeader('Content'),
+            SectionHeader(tr('Content')),
             Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: RichContent(d.body!)),
           ],
         ]),
@@ -146,9 +147,9 @@ class _WorkflowState extends ConsumerState<_Workflow> {
           child: Wrap(spacing: 8, runSpacing: 4, children: [
             OutlinedButton.icon(
               key: const Key('doc-new-revision'),
-              onPressed: _busy ? null : () => _run('A new draft revision was started.', () => repo.newRevision(widget.uid, published)),
+              onPressed: _busy ? null : () => _run(tr('A new draft revision was started.'), () => repo.newRevision(widget.uid, published)),
               icon: const Icon(Icons.edit_note),
-              label: const Text('Start a new revision'),
+              label: Text(tr('Start a new revision')),
             ),
             OutlinedButton.icon(
               key: const Key('doc-reshape-revision'),
@@ -162,16 +163,16 @@ class _WorkflowState extends ConsumerState<_Workflow> {
                       }).toString());
                     },
               icon: const Icon(Icons.auto_fix_high),
-              label: const Text('From raw text'),
+              label: Text(tr('From raw text')),
             ),
           ]),
         ),
       );
     }
     final (label, next) = switch (open.state) {
-      'draft' => ('Draft', 'Edit it, then send it for review.'),
-      'in_review' => ('In review', 'Waiting for someone other than its author to approve it.'),
-      _ => ('Approved', 'Publish it to make it the revision to work from.'),
+      'draft' => (tr('Draft'), tr('Edit it, then send it for review.')),
+      'in_review' => (tr('In review'), tr('Waiting for someone other than its author to approve it.')),
+      _ => (tr('Approved'), tr('Publish it to make it the revision to work from.')),
     };
     return Card(
       key: const Key('doc-workflow'),
@@ -179,17 +180,17 @@ class _WorkflowState extends ConsumerState<_Workflow> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Revision ${open.number} · $label', style: Theme.of(context).textTheme.titleMedium),
+          Text(tr('Revision {number} · {label}', {'number': open.number, 'label': label}), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
-          Text([if (open.authoredBy != null) 'by ${open.authoredBy}', next].join(' — ')),
+          Text([if (open.authoredBy != null) tr('by {who}', {'who': open.authoredBy}), next].join(' — ')),
           if ((open.reviewComment ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
-            NoticeBar(icon: Icons.feedback_outlined, text: 'Review: ${open.reviewComment}'),
+            NoticeBar(icon: Icons.feedback_outlined, text: tr('Review: {reviewComment}', {'reviewComment': open.reviewComment})),
           ],
           if ((open.body ?? '').isNotEmpty)
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: const Text('Its text'),
+              title: Text(tr('Its text')),
               children: [RichContent(open.body!)],
             ),
           const SizedBox(height: 8),
@@ -199,25 +200,25 @@ class _WorkflowState extends ConsumerState<_Workflow> {
                 key: const Key('doc-edit-draft'),
                 onPressed: _busy ? null : () => context.push('/document/${widget.uid}/revision/${open.uid}/edit'),
                 icon: const Icon(Icons.edit),
-                label: const Text('Edit draft'),
+                label: Text(tr('Edit draft')),
               ),
               FilledButton(
                 key: const Key('doc-submit'),
-                onPressed: _busy ? null : () => _run('Sent for review.', () => repo.submit(widget.uid, open.uid)),
-                child: const Text('Send for review'),
+                onPressed: _busy ? null : () => _run(tr('Sent for review.'), () => repo.submit(widget.uid, open.uid)),
+                child: Text(tr('Send for review')),
               ),
             ],
             if (open.state == 'in_review')
               FilledButton(
                 key: const Key('doc-approve'),
-                onPressed: _busy ? null : () => _run('Approved.', () => repo.approve(widget.uid, open.uid)),
-                child: const Text('Approve'),
+                onPressed: _busy ? null : () => _run(tr('Approved.'), () => repo.approve(widget.uid, open.uid)),
+                child: Text(tr('Approve')),
               ),
             if (open.state == 'approved')
               FilledButton(
                 key: const Key('doc-publish'),
-                onPressed: _busy ? null : () => _run('Published.', () => repo.publish(widget.uid, open.uid)),
-                child: const Text('Publish'),
+                onPressed: _busy ? null : () => _run(tr('Published.'), () => repo.publish(widget.uid, open.uid)),
+                child: Text(tr('Publish')),
               ),
           ]),
         ]),
@@ -248,13 +249,13 @@ class _Files extends ConsumerWidget {
         ? const <AttachmentInfo>[]
         : ref.watch(revisionAttachmentsProvider((uid, draft.uid))).value ?? const <AttachmentInfo>[];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHeader('Files', trailing: '${current.length + drafted.length}'),
+      SectionHeader(tr('Files'), trailing: '${current.length + drafted.length}'),
       for (final f in current) AttachmentTile(f),
       if (draft != null) ...[
         if (drafted.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text('In the draft (revision ${draft.number})', style: Theme.of(context).textTheme.labelMedium),
+            child: Text(tr('In the draft (revision {number})', {'number': draft.number}), style: Theme.of(context).textTheme.labelMedium),
           ),
         for (final f in drafted) AttachmentTile(f),
         Padding(
@@ -269,16 +270,16 @@ class _Files extends ConsumerWidget {
                 if (sent.status == CommandStatus.accepted) ref.invalidate(revisionAttachmentsProvider((uid, draft.uid)));
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                     content: Text(sent.status == CommandStatus.accepted
-                        ? '${sent.label.split(' for ').first} added to the draft.'
+                        ? tr('Added to the draft.')
                         : describe(sent))));
               },
               icon: const Icon(Icons.attach_file),
-              label: const Text('Attach to the draft'),
+              label: Text(tr('Attach to the draft')),
             ),
           ),
         ),
       ] else if (current.isEmpty)
-        const ListTile(title: Text('No files. Start a new revision to add some.')),
+        ListTile(title: Text(tr('No files. Start a new revision to add some.'))),
     ]);
   }
 }

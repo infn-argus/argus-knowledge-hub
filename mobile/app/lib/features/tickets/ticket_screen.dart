@@ -9,6 +9,7 @@ import '../../data/command_queue.dart';
 import '../../core/problem.dart';
 import '../../domain/capture.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/attach_menu.dart';
 import '../../widgets/attachment_open.dart';
 import '../../widgets/common.dart';
@@ -57,7 +58,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     } on Problem catch (p) {
       if (p.code == ProblemCode.stale) {
         _reload();
-        _say('Someone changed this ticket meanwhile. It was reloaded; check it and try again.');
+        _say(tr('Someone changed this ticket meanwhile. It was reloaded; check it and try again.'));
       } else {
         _say(p.message);
       }
@@ -74,7 +75,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
       // Refused while the person looks at it: reload and let them decide again, rather than keep it.
       await queue.discard(sent.id);
       _reload();
-      _say('Someone changed this ticket meanwhile. It was reloaded; check it and try again.');
+      _say(tr('Someone changed this ticket meanwhile. It was reloaded; check it and try again.'));
       return sent;
     }
     if (sent.status != CommandStatus.accepted || sent.note != null) _say(describe(sent));
@@ -91,7 +92,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
             kind: 'ticket.comment',
             key: 'comment:$uid',
             target: widget.uid,
-            label: 'Comment: $text',
+            label: tr('Comment: {text}', {'text': text}),
             payload: {'ticket_uid': widget.uid, 'comment_uid': uid, 'body': text},
             dependsOn: _createOf(q)));
         if (sent.status == CommandStatus.accepted) ref.invalidate(commentsProvider(widget.uid));
@@ -110,7 +111,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
         if (sent == null) return;
         if (sent.status == CommandStatus.accepted) {
           ref.invalidate(attachmentsProvider(widget.uid));
-          _say('${sent.label.split(' for ').first} added.');
+          _say(tr('Added.'));
         } else {
           _say(describe(sent));
         }
@@ -130,12 +131,12 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
           key: 'move:${widget.uid}:${t.version}:${o.to}',
           target: widget.uid,
           seenVersion: '${t.version}',
-          label: 'Move “${t.title}” to ${o.toName}',
+          label: tr('Move “{title}” to {toName}', {'title': t.title, 'toName': word(o.toName)}),
           payload: {'ticket_uid': widget.uid, 'to': o.to, 'version': t.version, 'comment': comment,
             'resolution': resolution}));
       if (sent.status == CommandStatus.accepted) {
         _reload();
-        if (sent.note == null) _say('Moved to ${o.toName}.');
+        if (sent.note == null) _say(tr('Moved to {toName}.', {'toName': word(o.toName)}));
       }
     });
   }
@@ -145,11 +146,11 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     final r = ref.watch(ticketDetailProvider(widget.uid));
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Ticket'), actions: [
+      appBar: AppBar(title: Text(tr('Ticket')), actions: [
         if (r.hasValue)
           IconButton(
             key: const Key('ticket-edit'),
-            tooltip: 'Edit',
+            tooltip: tr('Edit'),
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => context.push('/ticket/${widget.uid}/edit'),
           ),
@@ -175,8 +176,8 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
               NoticeBar(
                 key: const Key('ticket-proposed'),
                 icon: Icons.hourglass_top,
-                text: 'Closing was proposed from the field (to ${t.proposedTransition!['to']}). '
-                    'It takes effect when a person confirms it on the web.',
+                text: tr('Closing was proposed from the field (to {state}). It takes effect when a person confirms it on the web.',
+                    {'state': word('${t.proposedTransition!['to']}')}),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -186,25 +187,25 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                 TypeBreadcrumb(tree: ref.watch(typeTreeProvider('tickets')).value, schemaUid: t.schemaUid),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 6, children: [
-                  StatusChip(t.state, tone: theme.colorScheme.primary),
-                  if (t.priority != null) StatusChip(t.priority!),
+                  StatusChip(word(t.state), tone: theme.colorScheme.primary),
+                  if (t.priority != null) StatusChip(word(t.priority!)),
                   if (t.impact != null)
                     StatusChip(ref.watch(schemaAttributesProvider(t.schemaUid ?? '')).value
                             ?.where((d) => d.key == 'argus_impact').firstOrNull?.choiceValue(t.impact) ??
                         t.impact!),
                   if (t.occurredFrom?.nominal != null)
-                    StatusChip('occurred ${formatWhenDate(t.occurredFrom!.nominal)}'),
+                    StatusChip(tr('occurred {date}', {'date': formatWhenDate(t.occurredFrom!.nominal)})),
                 ]),
                 if (t.assetUid != null) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => context.push('/asset/${t.assetUid}'),
                     icon: const Icon(Icons.memory),
-                    label: const Text('Open the affected record'),
+                    label: Text(tr('Open the affected record')),
                   ),
                 ],
                 const SizedBox(height: 16),
-                (t.description ?? '').isEmpty ? const Text('No description.') : RichContent(t.description!),
+                (t.description ?? '').isEmpty ? Text(tr('No description.')) : RichContent(t.description!),
               ]),
             ),
             _Unsent(uid: widget.uid),
@@ -222,7 +223,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                     minLines: 1,
                     maxLines: 4,
                     decoration: InputDecoration(
-                        hintText: 'Add a comment',
+                        hintText: tr('Add a comment'),
                         border: const OutlineInputBorder(),
                         suffixIcon: PhotoTextButton(key: const Key('photo-text-comment'), controller: _comment)),
                   ),
@@ -253,7 +254,7 @@ class _Transitions extends ConsumerWidget {
     final moves = ref.watch(transitionsProvider(uid)).value ?? const [];
     if (moves.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SectionHeader('Move to'),
+      SectionHeader(tr('Move to')),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Wrap(spacing: 8, runSpacing: 8, children: [
@@ -261,7 +262,7 @@ class _Transitions extends ConsumerWidget {
             OutlinedButton(
               key: Key('move-${o.to}'),
               onPressed: busy ? null : () => onMove(o),
-              child: Text(o.name == 'Move' ? o.toName : '${o.name} → ${o.toName}'),
+              child: Text(o.name == 'Move' ? word(o.toName) : '${word(o.name)} → ${word(o.toName)}'),
             ),
         ]),
       ),
@@ -279,7 +280,7 @@ class _Attachments extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final files = ref.watch(attachmentsProvider(uid)).value ?? const <AttachmentInfo>[];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SectionHeader('Photos and files', trailing: '${files.length}'),
+      SectionHeader(tr('Photos and files'), trailing: '${files.length}'),
       for (final f in files) AttachmentTile(f),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -287,7 +288,7 @@ class _Attachments extends ConsumerWidget {
             key: const Key('ticket-add-photo'),
             onPressed: onAdd,
             icon: const Icon(Icons.attach_file),
-            label: const Text('Attach photo, video, note or place')),
+            label: Text(tr('Attach photo, video, note or place'))),
       ),
     ]);
   }
@@ -302,7 +303,7 @@ class _Comments extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final comments = ref.watch(commentsProvider(uid)).value ?? const <Comment>[];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SectionHeader('Comments', trailing: '${comments.length}'),
+      SectionHeader(tr('Comments'), trailing: '${comments.length}'),
       for (final c in comments)
         ListTile(
           dense: true,
@@ -339,14 +340,14 @@ class _MoveDialogState extends State<_MoveDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text('Move to ${widget.option.toName}'),
+        title: Text(tr('Move to {toName}', {'toName': word(widget.option.toName)})),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
             key: const Key('move-comment'),
             controller: _comment,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-                labelText: widget.option.requires.contains('comment') ? 'Comment (required)' : 'Comment'),
+                labelText: widget.option.requires.contains('comment') ? tr('Comment (required)') : tr('Comment')),
           ),
           if (widget.option.requires.contains('resolution') || widget.option.closes)
             TextField(
@@ -354,15 +355,15 @@ class _MoveDialogState extends State<_MoveDialog> {
               controller: _resolution,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                  labelText: widget.option.requires.contains('resolution') ? 'Resolution (required)' : 'Resolution'),
+                  labelText: widget.option.requires.contains('resolution') ? tr('Resolution (required)') : tr('Resolution')),
             ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
           FilledButton(
             key: const Key('move-confirm'),
             onPressed: _complete ? () => Navigator.pop(context, (_comment.text.trim(), _resolution.text.trim())) : null,
-            child: const Text('Move'),
+            child: Text(tr('Confirm')),
           ),
         ],
       );
@@ -384,8 +385,8 @@ class _PendingTicket extends StatelessWidget {
         icon: Icons.cloud_upload_outlined,
         severe: command.needsPerson,
         text: command.needsPerson
-            ? 'Not yet in ARGUS: ${describe(command)}'
-            : 'Not yet in ARGUS. It is on this device only, and is sent when ARGUS can be reached.',
+            ? tr('Not yet in ARGUS: {describe}', {'describe': describe(command)})
+            : tr('Not yet in ARGUS. It is on this device only, and is sent when ARGUS can be reached.'),
       ),
       const SizedBox(height: 16),
       Text('${p['title']}', style: Theme.of(context).textTheme.headlineSmall),
@@ -406,14 +407,14 @@ class _Unsent extends ConsumerWidget {
     final pending = ref.watch(pendingForProvider(uid)).where((c) => c.kind != 'ticket.create').toList();
     if (pending.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SectionHeader('Not yet sent', trailing: '${pending.length}'),
+      SectionHeader(tr('Not yet sent'), trailing: '${pending.length}'),
       for (final c in pending)
         ListTile(
           key: Key('unsent-${c.id}'),
           dense: true,
           leading: Icon(c.needsPerson ? Icons.error_outline : Icons.cloud_upload_outlined),
           title: Text(c.label),
-          subtitle: Text(c.needsPerson ? describe(c) : 'pending'),
+          subtitle: Text(c.needsPerson ? describe(c) : tr('pending')),
           onTap: () => context.push('/outbox'),
         ),
     ]);

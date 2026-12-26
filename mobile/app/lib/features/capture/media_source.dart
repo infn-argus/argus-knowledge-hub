@@ -10,6 +10,7 @@ import 'package:record/record.dart';
 
 import '../../core/problem.dart';
 import '../../domain/capture.dart';
+import '../../i18n/i18n.dart';
 
 /// Video, a recorded note and where the person is — what the field attaches besides photos (photo_source.dart).
 /// Each comes back as a file to send like a photo. Tests replace it.
@@ -49,12 +50,12 @@ class DeviceMediaSource implements MediaSource {
   @override
   Future<PickedPhoto?> place() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw Problem(ProblemCode.invalid, 'Location is turned off on this device.');
+      throw Problem(ProblemCode.invalid, tr('Location is turned off on this device.'));
     }
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-      throw Problem(ProblemCode.invalid, 'ARGUS Field may not use the location. Allow it in the system settings.');
+      throw Problem(ProblemCode.invalid, tr('ARGUS Field may not use the location. Allow it in the system settings.'));
     }
     final p = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.best, timeLimit: Duration(seconds: 30)));
@@ -102,7 +103,7 @@ class _DeviceRecorder implements NoteRecorder {
   @override
   Future<void> start() async {
     if (!await _rec.hasPermission()) {
-      throw Problem(ProblemCode.invalid, 'ARGUS Field may not use the microphone. Allow it in the system settings.');
+      throw Problem(ProblemCode.invalid, tr('ARGUS Field may not use the microphone. Allow it in the system settings.'));
     }
     final dir = await getTemporaryDirectory();
     _path = '${dir.path}/note-${DateTime.now().millisecondsSinceEpoch}.m4a';

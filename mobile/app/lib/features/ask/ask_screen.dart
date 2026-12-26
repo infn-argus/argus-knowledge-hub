@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../data/ask_repository.dart';
 import '../../domain/capture.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../../widgets/rich_content.dart';
 import '../shell/app_shell.dart';
@@ -72,8 +73,7 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
   void initState() {
     super.initState();
     _voice = ref.read(voiceProvider);
-    final locale = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    _hands = VoiceTurns(voice: _voice, ask: _askAloud, onShowSource: _showSources, language: locale == 'it' ? 'it' : 'en')
+    _hands = VoiceTurns(voice: _voice, ask: _askAloud, onShowSource: _showSources, language: language)
       ..addListener(_handsChanged);
     WidgetsBinding.instance.addObserver(this);
     if (widget.contextUid != null) _setContext(widget.contextUid);
@@ -104,9 +104,9 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
     final server = Uri.tryParse(ref.read(activeConfigProvider).apiBase)?.host;
     String? refused;
     if (widget.contextServer != null && widget.contextServer != server) {
-      refused = 'This record was opened on another ARGUS server.';
+      refused = tr('This record was opened on another ARGUS server.');
     } else if (widget.contextWorkspace != null && widget.contextWorkspace != session?.workspaceId) {
-      refused = 'This record was opened in another workspace: switch to it to ask about it.';
+      refused = tr('This record was opened in another workspace: switch to it to ask about it.');
     }
     if (refused != null) {
       setState(() => _contextError = refused);
@@ -118,7 +118,7 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
       setState(() => _context = (uid: a.uid, key: a.key, name: a.name));
     } on Problem catch (p) {
       if (mounted && epoch == _epoch && _contextUid == uid) {
-        setState(() => _contextError = p.code == ProblemCode.notFound ? 'This record cannot be found here.' : p.message);
+        setState(() => _contextError = p.code == ProblemCode.notFound ? tr('This record cannot be found here.') : p.message);
       }
     }
   }
@@ -135,7 +135,7 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
   /// The reference a question about the record carries, and shows.
   String? get _reference => _context == null
       ? null
-      : 'the record "${_context!.name}" (key ${_context!.key}, uid ${_context!.uid})';
+      : tr('the record "{name}" (key {key}, uid {uid})', {'name': _context!.name, 'key': _context!.key, 'uid': _context!.uid});
 
   void _handsChanged() {
     if (mounted) setState(() {});
@@ -198,9 +198,9 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
       showDragHandle: true,
       builder: (sheet) => SafeArea(
         child: ListView(key: const Key('ask-sources'), shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-          Text('Sources of the last answer', style: Theme.of(sheet).textTheme.titleMedium),
+          Text(tr('Sources of the last answer'), style: Theme.of(sheet).textTheme.titleMedium),
           const SizedBox(height: 8),
-          if (links.isEmpty && turn.lookups.isEmpty) const Text('This answer was not built from records.'),
+          if (links.isEmpty && turn.lookups.isEmpty) Text(tr('This answer was not built from records.')),
           for (final e in links.entries)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -237,18 +237,18 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
     // Spoken turns never carry the files waiting in the composer.
     final files = done == null ? List<AskFile>.of(_files) : const <AskFile>[];
     if ((question.isEmpty && files.isEmpty) || _busy) {
-      done?.completeError(const AskFailure(TurnError.answer, 'Another question is being answered.'));
+      done?.completeError(AskFailure(TurnError.answer, tr('Another question is being answered.')));
       return;
     }
     if (_contextUid != null && _context == null) {
       // About a record not loaded (yet, or at all): not asked as if about nothing.
-      done?.completeError(const AskFailure(TurnError.answer, 'The record is not available yet.'));
+      done?.completeError(AskFailure(TurnError.answer, tr('The record is not available yet.')));
       return;
     }
     _input.clear();
     final about = _reference;
     final turn = AskTurn(question: question, files: files, about: about);
-    final sent = about == null ? question : 'About $about: $question';
+    final sent = about == null ? question : tr('About {about}: {question}', {'about': about, 'question': question});
     final epoch = _epoch;
     setState(() {
       _turns.add(turn);
@@ -329,7 +329,7 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
     try {
       await _voice.speak(spoken(turn.answer));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The voice of this device does not answer.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('The voice of this device does not answer.'))));
     }
     if (mounted && _speaking == i) setState(() => _speaking = null);
   }
@@ -341,9 +341,9 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
     }
     if (!await _voice.canListen()) {
       if (mounted && _visible) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Speech recognition is not available. Allow the microphone for ARGUS Field in the '
-                "phone's settings.")));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr('Speech recognition is not available. Allow the microphone for ARGUS Field in the '
+                "phone's settings."))));
       }
       return;
     }
@@ -430,11 +430,11 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
     return Scaffold(
       appBar: AppBar(
         leading: const ShellMenuButton(),
-        title: const Text('Ask ARGUS'),
+        title: Text(tr('Ask')),
         actions: [
           IconButton(
             key: const Key('ask-handsfree'),
-            tooltip: _handsFree ? 'End hands-free' : 'Hands-free: talk with ARGUS',
+            tooltip: _handsFree ? tr('End hands-free') : tr('Hands-free: talk with ARGUS'),
             isSelected: _handsFree,
             icon: const Icon(Icons.headset_off_outlined),
             selectedIcon: const Icon(Icons.headset_mic),
@@ -442,13 +442,13 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
           ),
           IconButton(
               key: const Key('ask-history'),
-              tooltip: 'Earlier conversations',
+              tooltip: tr('Earlier conversations'),
               icon: const Icon(Icons.history),
               onPressed: _history),
           const ShellScanButton(),
           IconButton(
               key: const Key('ask-new'),
-              tooltip: 'New conversation',
+              tooltip: tr('New conversation'),
               icon: const Icon(Icons.add_comment_outlined),
               // A new conversation keeps the record asked about; removing the record starts one too.
               onPressed: _turns.isEmpty ? null : _newConversation),
@@ -464,7 +464,7 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.smart_toy_outlined, size: 48, color: Theme.of(context).colorScheme.outline),
                   const SizedBox(height: 12),
-                  Text('The assistant is not available', style: Theme.of(context).textTheme.titleMedium),
+                  Text(tr('The assistant is not available'), style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Text(a.reason ?? '', key: const Key('ask-unavailable'), textAlign: TextAlign.center),
                 ]),
@@ -500,18 +500,18 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
       isScrollControlled: true,
       builder: (sheet) => SafeArea(
         child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final (k, icon, title, sub) in const [
-            ('register-photo', Icons.add_a_photo_outlined, 'Register equipment from a photo',
-                'Its nameplate is read and the form filled in'),
-            ('scan', Icons.qr_code_scanner, 'Find or register by its label', 'QR code, barcode, serial or printed text'),
-            ('doc-voice', Icons.mic_none, 'Write a document by voice',
-                "Dictate it: transcribed, then written up with the type's template for you to review"),
-            ('doc-photo', Icons.document_scanner_outlined, 'Write a document from a photo',
-                'A page, a sign, a whiteboard: its text is read'),
-            ('ask-photo', Icons.photo_camera_outlined, 'Ask about a photo',
-                'A configuration page, a label, a screen: what it shows goes with your question'),
-            ('ask-image', Icons.image_search, 'Ask about a screenshot or a picture',
-                'Chosen from the phone: what it shows goes with your question'),
+          for (final (k, icon, title, sub) in [
+            ('register-photo', Icons.add_a_photo_outlined, tr('Register equipment from a photo'),
+                tr('Its nameplate is read and the form filled in')),
+            ('scan', Icons.qr_code_scanner, tr('Find or register by its label'), tr('QR code, barcode, serial or printed text')),
+            ('doc-voice', Icons.mic_none, tr('Write a document by voice'),
+                tr("Dictate it: transcribed, then written up with the type's template for you to review")),
+            ('doc-photo', Icons.document_scanner_outlined, tr('Write a document from a photo'),
+                tr('A page, a sign, a whiteboard: its text is read')),
+            ('ask-photo', Icons.photo_camera_outlined, tr('Ask about a photo'),
+                tr('A configuration page, a label, a screen: what it shows goes with your question')),
+            ('ask-image', Icons.image_search, tr('Ask about a screenshot or a picture'),
+                tr('Chosen from the phone: what it shows goes with your question')),
           ])
             ListTile(
               key: Key('ask-action-$k'),
@@ -535,21 +535,21 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
       case 'doc-photo':
         final reader = ref.read(textReaderProvider);
         if (!reader.available) {
-          _say('Reading text from a photo needs the app on a phone.');
+          _say(tr('Reading text from a photo needs the app on a phone.'));
           return;
         }
-        final photo = await pickPhoto(context, ref, title: 'Photo of the page');
+        final photo = await pickPhoto(context, ref, title: tr('Photo of the page'));
         if (photo == null || !mounted) return;
-        await _startDocument('Reading the text…', 'photo', photo, () => reader.read(photo));
+        await _startDocument(tr('Reading the text…'), 'photo', photo, () => reader.read(photo));
       case 'ask-photo' || 'ask-image':
         if (_files.length >= 3) {
-          _say('A question takes up to three files.');
+          _say(tr('A question takes up to three files.'));
           return;
         }
         final photo = await ref.read(photoSourceProvider).take(fromGallery: action == 'ask-image');
         if (photo == null || !mounted) return;
         final epoch = _epoch;
-        setState(() => _preparing = 'Reading what it shows…');
+        setState(() => _preparing = tr('Reading what it shows…'));
         try {
           final file = await ref.read(askRepositoryProvider).readFile(photo);
           // Read for the conversation it was chosen in: not one started since.
@@ -569,7 +569,7 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
       final text = (await read()).trim();
       if (!mounted) return;
       if (text.isEmpty) {
-        _say(from == 'recording' ? 'Nothing could be heard in the recording.' : 'No text could be read in the photo.');
+        _say(from == 'recording' ? tr('Nothing could be heard in the recording.') : tr('No text could be read in the photo.'));
         return;
       }
       context.push('/documents/new',
@@ -597,10 +597,10 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
       final reported = await ref.read(askRepositoryProvider).rate(conversationId, index, rating, comment: comment);
       if (!mounted) return;
       setState(() => turn.rating = rating);
-      _say(reported ? 'Thanks — sent, without your name, to the people who improve Ask ARGUS.' : 'Thanks!');
+      _say(reported ? tr('Thanks — sent, without your name, to the people who improve Ask ARGUS.') : tr('Thanks!'));
     } on Problem catch (p) {
       if (!mounted) return;
-      if (p.message.contains('rated already')) setState(() => turn.rating = rating);
+      if (p.code == ProblemCode.conflict) setState(() => turn.rating = rating);
       _say(p.message);
     }
   }
@@ -633,11 +633,11 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
                       : Icon(_contextError != null ? Icons.error_outline : Icons.memory, size: 16),
                   label: Text(
                     _context != null
-                        ? 'About ${[_context!.key, _context!.name].where((x) => x.isNotEmpty).join(' — ')}'
-                        : _contextError ?? 'Loading the record…',
+                        ? tr('About {about}', {'about': [_context!.key, _context!.name].where((x) => x.isNotEmpty).join(' — ')})
+                        : _contextError ?? tr('Loading the record…'),
                     overflow: TextOverflow.ellipsis,
                   ),
-                  deleteButtonTooltipMessage: 'Ask about nothing in particular',
+                  deleteButtonTooltipMessage: tr('Ask about nothing in particular'),
                   onDeleted: _clearContext,
                 ),
               ),
@@ -658,7 +658,7 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
           Row(children: [
           IconButton(
             key: const Key('ask-actions'),
-            tooltip: 'Register equipment, write a document…',
+            tooltip: tr('Register equipment, write a document…'),
             icon: const Icon(Icons.add_circle_outline),
             onPressed: _busy || _preparing != null ? null : _actions,
           ),
@@ -671,7 +671,7 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _blocked ? null : _send(),
               decoration: InputDecoration(
-                hintText: _listening ? 'Listening…' : 'Ask about equipment, tickets, procedures',
+                hintText: _listening ? tr('Listening…') : tr('Ask about equipment, tickets, procedures'),
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -679,16 +679,16 @@ class _AskScreenState extends ConsumerState<AskScreen> with WidgetsBindingObserv
           const SizedBox(width: 4),
           IconButton.filledTonal(
             key: const Key('ask-mic'),
-            tooltip: _listening ? 'Stop listening' : 'Speak',
+            tooltip: _listening ? tr('Stop listening') : tr('Speak'),
             style: _listening ? IconButton.styleFrom(backgroundColor: scheme.errorContainer) : null,
             icon: Icon(_listening ? Icons.mic : Icons.mic_none),
             onPressed: _busy || _blocked ? null : _listen,
           ),
           _busy
               ? IconButton.filled(
-                  key: const Key('ask-stop'), tooltip: 'Stop', icon: const Icon(Icons.stop), onPressed: _stop)
+                  key: const Key('ask-stop'), tooltip: tr('Stop'), icon: const Icon(Icons.stop), onPressed: _stop)
               : IconButton.filled(
-                  key: const Key('ask-send'), tooltip: 'Ask', icon: const Icon(Icons.send),
+                  key: const Key('ask-send'), tooltip: tr('Ask'), icon: const Icon(Icons.send),
                   onPressed: _blocked ? null : _send),
           ]),
         ]),
@@ -705,10 +705,10 @@ class _Hint extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Text(
-            'Ask a question, typed or spoken: “how is the vacuum pump on this line reset?”, '
+            tr('Ask a question, typed or spoken: “how is the vacuum pump on this line reset?”, '
             '“what failed on this position last month?”.\n\n'
             'Answers come from this workspace’s records, and name the ones they rest on. '
-            'Check them before acting.',
+            'Check them before acting.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
@@ -735,7 +735,7 @@ class _FeedbackDialogState extends State<_FeedbackDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Not useful'),
+        title: Text(tr('Not useful')),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           TextField(
             key: const Key('ask-feedback-comment'),
@@ -743,17 +743,17 @@ class _FeedbackDialogState extends State<_FeedbackDialog> {
             autofocus: true,
             maxLines: 4,
             maxLength: 5000,
-            decoration: const InputDecoration(hintText: 'What was wrong or missing? (optional)'),
+            decoration: InputDecoration(hintText: tr('What was wrong or missing? (optional)')),
           ),
-          Text('Sent without your name: the question, the answer and how it was found (workspace, model, lookups).',
+          Text(tr('Sent without your name: the question, the answer and how it was found (workspace, model, lookups).'),
               style: Theme.of(context).textTheme.bodySmall),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
           FilledButton(
               key: const Key('ask-feedback-send'),
               onPressed: () => Navigator.pop(context, _comment.text),
-              child: const Text('Send')),
+              child: Text(tr('Send'))),
         ],
       );
 }
@@ -772,9 +772,9 @@ class _TurnView extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final notice = switch (turn.stopped) {
-      'exhausted' => 'The search was cut short: this answer may be incomplete.',
-      'cancelled' => 'Stopped.',
-      'failed' => turn.error ?? 'The assistant could not answer.',
+      'exhausted' => tr('The search was cut short: this answer may be incomplete.'),
+      'cancelled' => tr('Stopped.'),
+      'failed' => turn.error ?? tr('The assistant could not answer.'),
       _ => null,
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -788,7 +788,7 @@ class _TurnView extends StatelessWidget {
             if (turn.about != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: Text('About ${turn.about}',
+                child: Text(tr('About {about}', {'about': turn.about}),
                     key: const Key('ask-turn-about'),
                     style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer)),
               ),
@@ -832,13 +832,13 @@ class _TurnView extends StatelessWidget {
                 if (onRate != null && turn.rating == null) ...[
                   IconButton(
                     key: const Key('ask-rate-up'),
-                    tooltip: 'Useful',
+                    tooltip: tr('Useful'),
                     icon: const Icon(Icons.thumb_up_outlined),
                     onPressed: () => onRate!('up'),
                   ),
                   IconButton(
                     key: const Key('ask-rate-down'),
-                    tooltip: 'Not useful',
+                    tooltip: tr('Not useful'),
                     icon: const Icon(Icons.thumb_down_outlined),
                     onPressed: () => onRate!('down'),
                   ),
@@ -850,7 +850,7 @@ class _TurnView extends StatelessWidget {
                   ),
                 IconButton(
                   key: const Key('ask-read-aloud'),
-                  tooltip: speaking ? 'Stop reading' : 'Read aloud',
+                  tooltip: speaking ? tr('Stop reading') : tr('Read aloud'),
                   icon: Icon(speaking ? Icons.stop_circle_outlined : Icons.volume_up_outlined),
                   onPressed: onReadAloud,
                 ),
@@ -858,9 +858,9 @@ class _TurnView extends StatelessWidget {
           ]),
         )
       else if (!turn.finished)
-        const Padding(
-          padding: EdgeInsets.all(8),
-          child: Align(alignment: Alignment.centerLeft, child: Text('Looking it up…')),
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Align(alignment: Alignment.centerLeft, child: Text(tr('Looking it up…'))),
         ),
       if (notice != null)
         Padding(
@@ -886,7 +886,7 @@ class _History extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(askConversationsProvider)),
         data: (items) => items.isEmpty
-            ? const Center(child: Text('No earlier conversations.'))
+            ? Center(child: Text(tr('No earlier conversations.')))
             : ListView(children: [
                 for (final c in items)
                   ListTile(

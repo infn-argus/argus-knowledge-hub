@@ -55,7 +55,7 @@ end is never stored as endless rows: its occurrences are computed for the dates 
 
 Without the assistant, the text stays and you choose ticket or activity and fill the form. Offline, the capture is
 kept on the phone as a draft, proposed when you open it again online; nothing is created from a guess. A confirmed
-record waits in **Unsent changes** while ARGUS cannot be reached, and is sent once — never twice — when it can.
+record waits in **Unsent** while ARGUS cannot be reached, and is sent once — never twice — when it can.
 
 ## The activity lists
 

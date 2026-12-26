@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../domain/models.dart';
+import '../i18n/i18n.dart';
 
 /// The map's background tiles: OpenStreetMap unless the build names the installation's own tile server
 /// (`--dart-define=ARGUS_MAP_TILES=https://…/{z}/{x}/{y}.png`), as the web does. Null draws no tiles (tests).
@@ -22,7 +23,7 @@ List<Widget> baseLayers(WidgetRef ref) {
   if (tiles == null) return const [];
   return [
     TileLayer(urlTemplate: tiles, userAgentPackageName: 'it.infn.argus.field', maxZoom: 20),
-    const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap contributors')]),
+    RichAttributionWidget(attributions: [TextSourceAttribution(tr('OpenStreetMap contributors'))]),
   ];
 }
 

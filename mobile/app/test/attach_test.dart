@@ -23,7 +23,7 @@ void main() {
     await r.tap('ticket-add-photo');
     await r.tap('attach-video');
     expect(_sent(r), (type: 'video/mp4', attachedTo: 'ticket/$ticketUid'));
-    expect(find.text('Video added.'), findsOneWidget);
+    expect(find.text('Added.'), findsOneWidget);
   });
 
   testWidgets('a recorded note and where I am are attached to equipment', (tester) async {

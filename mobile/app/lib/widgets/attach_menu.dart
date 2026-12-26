@@ -10,20 +10,22 @@ import '../core/problem.dart';
 import '../data/command_queue.dart';
 import '../domain/capture.dart';
 import '../features/capture/media_source.dart';
+import '../i18n/i18n.dart';
 
 /// Where an attachment goes: a ticket, a piece of equipment, or a document's open revision.
 class AttachTarget {
-  const AttachTarget.ticket(String uid) : this._(ticketUid: uid, noun: 'the ticket');
-  const AttachTarget.asset(String uid) : this._(assetUid: uid, noun: 'the equipment');
+  const AttachTarget.ticket(String uid) : this._(ticketUid: uid, labelOf: '{what} for the ticket');
+  const AttachTarget.asset(String uid) : this._(assetUid: uid, labelOf: '{what} for the equipment');
   const AttachTarget.document(String uid, String revisionUid)
-      : this._(documentUid: uid, revisionUid: revisionUid, noun: 'the document');
-  const AttachTarget._({this.ticketUid, this.assetUid, this.documentUid, this.revisionUid, required this.noun});
+      : this._(documentUid: uid, revisionUid: revisionUid, labelOf: '{what} for the document');
+  const AttachTarget._({this.ticketUid, this.assetUid, this.documentUid, this.revisionUid, required this.labelOf});
 
   final String? ticketUid;
   final String? assetUid;
   final String? documentUid;
   final String? revisionUid;
-  final String noun;
+  /// What the queued change is called: msg() texts.
+  final String labelOf;
 
   String get uid => ticketUid ?? assetUid ?? documentUid!;
 
@@ -37,14 +39,14 @@ class AttachTarget {
 
 /// What a file is, as a person says it.
 String kindOf(String mimeType) => mimeType.startsWith('image/')
-    ? 'Photo'
+    ? tr('Photo')
     : mimeType.startsWith('video/')
-        ? 'Video'
+        ? tr('Video')
         : mimeType.startsWith('audio/')
-            ? 'Recorded note'
+            ? tr('Recorded note')
             : mimeType == 'application/geo+json'
-                ? 'Location'
-                : 'File';
+                ? tr('Location')
+                : tr('File');
 
 IconData iconOf(String? mimeType) {
   final m = mimeType ?? '';
@@ -66,12 +68,12 @@ Future<PendingCommand?> attachTo(BuildContext context, WidgetRef ref, AttachTarg
     showDragHandle: true,
     builder: (sheet) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        for (final (k, icon, label) in const [
-          ('photo', Icons.photo_camera_outlined, 'Photo'),
-          ('gallery', Icons.photo_library_outlined, 'Photo from the phone'),
-          ('video', Icons.videocam_outlined, 'Video'),
-          ('audio', Icons.mic_none, 'Recorded note'),
-          ('place', Icons.my_location, 'Where I am'),
+        for (final (k, icon, label) in [
+          ('photo', Icons.photo_camera_outlined, tr('Photo')),
+          ('gallery', Icons.photo_library_outlined, tr('Photo from the phone')),
+          ('video', Icons.videocam_outlined, tr('Video')),
+          ('audio', Icons.mic_none, tr('Recorded note')),
+          ('place', Icons.my_location, tr('Where I am')),
         ])
           ListTile(key: Key('attach-$k'), leading: Icon(icon), title: Text(label), onTap: () => Navigator.pop(sheet, k)),
       ]),
@@ -110,7 +112,7 @@ Future<PendingCommand> queueAttachment(WidgetRef ref, AttachTarget target, Picke
     kind: 'attachment.upload',
     key: 'attach:${target.uid}:${const Uuid().v4()}',
     target: target.uid,
-    label: '${kindOf(file.mimeType)} for ${target.noun}',
+    label: tr(target.labelOf, {'what': kindOf(file.mimeType)}),
     payload: target.payload,
     attachments: [QueueController.photo(file)],
     dependsOn: dependsOn,
@@ -172,7 +174,7 @@ class _RecordSheetState extends State<_RecordSheet> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.mic, size: 48, color: _started ? Theme.of(context).colorScheme.error : null),
             const SizedBox(height: 8),
-            Text(_error ?? (_started ? 'Recording $_elapsed' : 'Starting…'),
+            Text(_error ?? (_started ? tr('Recording {elapsed}', {'elapsed': _elapsed}) : tr('Starting…')),
                 key: const Key('record-status'), style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 16),
             Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 8, children: [
@@ -182,7 +184,7 @@ class _RecordSheetState extends State<_RecordSheet> {
                   if (_started) await widget.recorder.cancel();
                   if (context.mounted) Navigator.pop(context);
                 },
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel')),
               ),
               FilledButton.icon(
                 key: const Key('record-stop'),
@@ -193,7 +195,7 @@ class _RecordSheetState extends State<_RecordSheet> {
                         if (context.mounted) Navigator.pop(context, file);
                       },
                 icon: const Icon(Icons.stop),
-                label: const Text('Stop and attach'),
+                label: Text(tr('Stop and attach')),
               ),
             ]),
           ]),
