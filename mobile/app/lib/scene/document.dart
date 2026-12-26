@@ -4,6 +4,7 @@
 library;
 
 import 'package:vector_math/vector_math.dart' show Matrix4, Quaternion, Vector3;
+import '../i18n/i18n.dart';
 
 Map<String, Object?> _map(Object? o) => o is Map ? o.cast<String, Object?>() : const {};
 List<Object?> _list(Object? o) => o is List ? o : const [];
@@ -212,7 +213,7 @@ class SceneDocument {
         },
         selected = _map(_map(m['styles'])['selected'])['colour'] as String? ?? '#f59e0b' {
     if (!contract.startsWith('argus.scene/1.')) {
-      throw FormatException('This version of the app cannot draw a scene of the kind "$contract".');
+      throw FormatException(tr('This version of the app cannot draw a scene of the kind "{contract}".', {'contract': contract}));
     }
   }
 

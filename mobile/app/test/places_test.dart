@@ -102,10 +102,14 @@ void main() {
     final app = await start(tester);
     app.server.observations.add({'id': 7, 'latitude': 41.83, 'longitude': 12.68, 'accuracy_m': 6, 'status': 'pending',
       'distance_m': 1100.0});
-    await app.go('/location-reviews');
+    await app.go('/reviews');
+    // Among the other things to check, after them.
+    while (find.textContaining('1100 m from its approved location').evaluate().isEmpty) {
+      await app.tap('review-next');
+    }
     expect(find.textContaining('1100 m from its approved location'), findsOneWidget);
     await app.tap('location-accept-7');
     expect(app.server.observations.single['status'], 'accepted');
-    expect(find.text('Nothing to review.'), findsOneWidget);
+    expect(find.byKey(const Key('location-review-7')), findsNothing);
   });
 }

@@ -7,10 +7,12 @@ import 'package:workmanager/workmanager.dart';
 
 import '../../core/config.dart';
 import '../../core/problem.dart';
+import '../../core/local_store.dart';
 import '../../core/session.dart';
 import '../../data/api_service.dart';
 import '../../data/capture_repositories.dart';
 import '../../domain/capture.dart';
+import '../../i18n/i18n.dart';
 import '../auth/auth_service.dart';
 
 /// News from ARGUS on the phone while the app is closed (no push service yet): every 15 minutes or so —
@@ -112,6 +114,7 @@ void newsCallback() {
   Workmanager().executeTask((task, input) async {
     WidgetsFlutterBinding.ensureInitialized();
     try {
+      await loadLanguage(languageFor(await SecureLocalStore().read(languageKey)));
       await initPhoneNotifications();
       await checkForNews(AppConfig.fromEnvironment());
     } catch (_) {
@@ -162,11 +165,11 @@ Future<void> showNews(NotificationItem n) => _plugin.show(
       id: n.id,
       title: n.title,
       body: n.workspaceName,
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails('argus-news', 'News from ARGUS',
-            channelDescription: 'New tickets, documents and equipment in the workspaces you chose',
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails('argus-news', tr('News from ARGUS'),
+            channelDescription: tr('New tickets, documents and equipment in the workspaces you chose'),
             importance: Importance.defaultImportance),
-        iOS: DarwinNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
       ),
       payload: n.route,
     );

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../../widgets/related_by_meaning.dart';
 import '../records/relation_graph_screen.dart';
@@ -26,7 +27,7 @@ class GraphRecordScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis), actions: [
         IconButton(
           key: const Key('graph-open-record'),
-          tooltip: 'Open the record',
+          tooltip: tr('Open the record'),
           icon: const Icon(Icons.open_in_new),
           onPressed: () => context.push(LinkTarget(kind: kind, uid: uid).route),
         ),
@@ -40,15 +41,15 @@ class GraphRecordScreen extends ConsumerWidget {
               onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => RelationGraphScreen(rootUid: uid, rootName: title))),
               icon: const Icon(Icons.hub_outlined),
-              label: const Text('Draw its relations'),
+              label: Text(tr('Draw its relations')),
             ),
           ),
-        const SectionHeader('Connected'),
+        SectionHeader(tr('Connected')),
         connected.when(
           loading: () => const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
           error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(connectedProvider((kind, uid)))),
           data: (links) => links.isEmpty
-              ? const ListTile(title: Text('Nothing is linked to it.'))
+              ? ListTile(title: Text(tr('Nothing is linked to it.')))
               : Column(children: [
                   for (final l in links)
                     ListTile(

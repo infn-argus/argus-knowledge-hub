@@ -16,6 +16,7 @@ import '../domain/models.dart'
     show AssetLocation, AttributeDef, CockpitItem, IndoorInfo, LinkTarget, LocationObservationItem, MapFeatureItem,
         NearbyHit, PlaceShape, PlacedPoint, PlanInfo, PlanPin, PlanRef,
         QueryHit, QueryResult, RecordKind;
+import '../i18n/i18n.dart';
 import 'api_service.dart';
 import 'caching_client.dart';
 
@@ -412,8 +413,8 @@ class NotificationRepository {
             uid: t['uid'].toString(),
             label: (t['title'] ?? t['uid']).toString(),
             sub: [
-              switch (t['why']) { 'assigned' => 'assigned to you', 'reported' => 'you reported it', _ => 'watching' },
-              t['state'],
+              switch (t['why']) { 'assigned' => tr('assigned to you'), 'reported' => tr('you reported it'), _ => tr('you watch it') },
+              if (t['state'] != null) word('${t['state']}'),
               t['workspace_name'],
             ].whereType<Object>().join(' · '),
             at: _date(t['updated_at']),
@@ -437,7 +438,10 @@ class QueryRepository {
             uid: m['uid'].toString(),
             key: (m['key'] ?? m['code'] ?? m['source_key'])?.toString(),
             title: (m['title'] ?? m['name'] ?? m['uid']).toString(),
-            sub: [m['state'] ?? m['type'], m['priority']].whereType<Object>().join(' · '),
+            sub: [
+              if (m['state'] != null) word('${m['state']}') else if (m['type'] != null) builtIn('${m['type']}'),
+              if (m['priority'] != null) word('${m['priority']}'),
+            ].join(' · '),
             workspaceId: m['workspace_id']?.toString(),
             workspaceName: m['workspace_name']?.toString(),
           )).toList(),
@@ -642,7 +646,7 @@ class LocationRepository {
   /// The way to walk to a record, from another one.
   Future<RouteAnswer> route({required String from, required String to, bool stepFree = false}) async =>
       RouteAnswer(_map(await _api.json((c) => c.invokeAPI('/v1/routes', 'GET',
-          [api.QueryParam('from', from), api.QueryParam('to', to), if (stepFree) api.QueryParam('step_free', 'true')], null, {}, {}, null))));
+          [api.QueryParam('from', from), api.QueryParam('to', to), if (stepFree) const api.QueryParam('step_free', 'true')], null, {}, {}, null))));
 
   /// What finds ways without a network, on a plan and those joined to it: kept when the plan is opened.
   Future<KeptWays> waysKept(String planUid) async =>

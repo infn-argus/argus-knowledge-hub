@@ -1,4 +1,5 @@
 import '../domain/models.dart';
+import '../i18n/i18n.dart';
 import 'api_service.dart';
 
 Map<String, Object?> _map(Object? o) => o is Map ? o.map((k, v) => MapEntry(k.toString(), v)) : const {};
@@ -59,7 +60,7 @@ class GraphRepository {
         target: LinkTarget(
             kind: _kind(n['kind'].toString()),
             uid: n['uid'].toString(),
-            title: n['restricted'] == true ? 'Restricted record' : (n['label'] ?? '').toString(),
+            title: n['restricted'] == true ? tr('Restricted record') : (n['label'] ?? '').toString(),
             subtitle: (n['sublabel'] ?? n['type_name'])?.toString()),
       ));
     }

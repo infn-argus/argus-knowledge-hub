@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../data/browse_repository.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sort_menu.dart';
 import '../../widgets/type_tree.dart';
@@ -37,7 +38,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   String _q = '';
   String? _type;
   late ({String uid, String name})? _place =
-      widget.inside == null ? null : (uid: widget.inside!, name: widget.insideName ?? 'the place');
+      widget.inside == null ? null : (uid: widget.inside!, name: widget.insideName ?? tr('the place'));
   ListOrder _order = const ListOrder(SortBy.name);
   int _total = 0;
   bool _loading = false;
@@ -57,7 +58,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   void didUpdateWidget(AssetListScreen old) {
     super.didUpdateWidget(old);
     if (widget.inside != old.inside) {
-      _place = widget.inside == null ? null : (uid: widget.inside!, name: widget.insideName ?? 'the place');
+      _place = widget.inside == null ? null : (uid: widget.inside!, name: widget.insideName ?? tr('the place'));
       _reload();
     }
   }
@@ -124,7 +125,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
       appBar: fieldSectionAppBar(
         context,
         leading: const ShellMenuButton(),
-        title: const Text('Assets'),
+        title: Text(tr('Assets')),
         actions: [
           SortMenu(order: _order, onChanged: (o) {
             _order = o;
@@ -132,20 +133,20 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
           }),
           IconButton(
             key: const Key('assets-register'),
-            tooltip: 'Register equipment',
+            tooltip: tr('Register equipment'),
             icon: const Icon(Icons.add_box_outlined),
             onPressed: () => context.push('/register'),
           ),
           PopupMenuButton<String>(
             key: const Key('assets-menu'),
-            tooltip: 'More',
+            tooltip: tr('More'),
             onSelected: (to) => context.push(to),
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(
-                key: Key('assets-census'),
+                key: const Key('assets-census'),
                 value: '/census',
-                child: ListTile(leading: Icon(Icons.dns_outlined), title: Text('Survey a rack'),
-                    subtitle: Text('From photos: its units, the rack too'), contentPadding: EdgeInsets.zero),
+                child: ListTile(leading: const Icon(Icons.dns_outlined), title: Text(tr('Survey a rack')),
+                    subtitle: Text(tr('From photos: its units, the rack too')), contentPadding: EdgeInsets.zero),
               ),
             ],
           ),
@@ -159,14 +160,14 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
             controller: _search,
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
-              hintText: 'Key, name, label, serial or inventory',
+              hintText: tr('Key, name, label, serial or inventory'),
               border: const OutlineInputBorder(),
               isDense: true,
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
                       key: const Key('assets-search-clear'),
-                      tooltip: 'Clear',
+                      tooltip: tr('Clear'),
                       icon: const Icon(Icons.clear),
                       onPressed: () {
                         _typing?.cancel();
@@ -210,12 +211,12 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                       key: const Key('assets-where'),
                       onPressed: _choosePlace,
                       icon: const Icon(Icons.place_outlined, size: 18),
-                      label: const Text('Anywhere'),
+                      label: Text(tr('Anywhere')),
                     )
                   : InputChip(
                       key: const Key('assets-where'),
                       avatar: const Icon(Icons.place_outlined, size: 18),
-                      label: Text('In ${_place!.name}', overflow: TextOverflow.ellipsis),
+                      label: Text(tr('In {name}', {'name': _place!.name}), overflow: TextOverflow.ellipsis),
                       onPressed: _choosePlace,
                       onDeleted: () {
                         _place = null;
@@ -226,8 +227,8 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
             if (_type == null && _place == null)
               FilterChip(
                 key: const Key('assets-shared'),
-                label: const Text('Shared catalogue'),
-                tooltip: 'Also the vendors, product models and records other workspaces share',
+                label: Text(tr('Shared catalogue')),
+                tooltip: tr('Also the vendors, product models and records other workspaces share'),
                 selected: _shared,
                 onSelected: (v) {
                   _shared = v;
@@ -254,8 +255,8 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                               padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
                         }
                         if (_rows.isEmpty) {
-                          return const Padding(
-                              padding: EdgeInsets.all(32), child: Center(child: Text('No equipment matches.')));
+                          return Padding(
+                              padding: const EdgeInsets.all(32), child: Center(child: Text(tr('No equipment matches.'))));
                         }
                         return const SizedBox(height: 88);
                       }
@@ -283,7 +284,7 @@ class _AssetTile extends ConsumerWidget {
       key: Key('asset-${a.uid}'),
       leading: Icon(typeIcon(a.type), color: retired ? Theme.of(context).colorScheme.outline : null),
       title: Text(a.name.isEmpty ? a.key : a.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(keyed(ref.watch(showKeysProvider), a.key, [a.type, if (a.shared) 'shared', if (retired) 'retired']),
+      subtitle: Text(keyed(ref.watch(showKeysProvider), a.key, [builtIn(a.type), if (a.shared) tr('shared'), if (retired) tr('retired')]),
           maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: when == null || order.by == SortBy.name
           ? null
@@ -331,9 +332,9 @@ class _PlacePickerState extends ConsumerState<_PlacePicker> {
             child: TextField(
               key: const Key('place-search'),
               autofocus: true,
-              decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search), hintText: 'A building, room, area or rack', isDense: true,
-                  border: OutlineInputBorder()),
+              decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search), hintText: tr('A building, room, area or rack'), isDense: true,
+                  border: const OutlineInputBorder()),
               onChanged: (v) {
                 _typing?.cancel();
                 _typing = Timer(const Duration(milliseconds: 300), () {
@@ -353,14 +354,14 @@ class _PlacePickerState extends ConsumerState<_PlacePicker> {
                 if (snap.hasError) return ProblemView(snap.error!, onRetry: () => setState(_search));
                 if (!snap.hasData) return const Center(child: CircularProgressIndicator());
                 final rows = snap.data!.rows;
-                if (rows.isEmpty) return const Center(child: Text('No place matches.'));
+                if (rows.isEmpty) return Center(child: Text(tr('No place matches.')));
                 return ListView.builder(
                   itemCount: rows.length,
                   itemBuilder: (context, i) => ListTile(
                     key: Key('place-choice-${rows[i].uid}'),
                     leading: const Icon(Icons.meeting_room_outlined),
                     title: Text(rows[i].name.isEmpty ? rows[i].key : rows[i].name),
-                    subtitle: Text(rows[i].type),
+                    subtitle: Text(builtIn(rows[i].type)),
                     onTap: () => Navigator.pop(
                         context, (uid: rows[i].uid, name: rows[i].name.isEmpty ? rows[i].key : rows[i].name)),
                   ),

@@ -4,65 +4,57 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/problem.dart';
+import '../../i18n/i18n.dart';
+import '../../domain/models.dart';
 import '../../widgets/common.dart';
 
-/// Locations observed in the field that disagree with the approved one (or where there is none): a person
-/// accepts one — it becomes the record's location, the old one kept — or rejects it.
-class LocationReviewsScreen extends ConsumerWidget {
-  const LocationReviewsScreen({super.key});
+/// A location observed in the field that disagrees with the approved one (or where there is none): a person
+/// accepts it — it becomes the record's location, the old one kept — or rejects it. One of the things to check
+/// (features/review/review_screen.dart).
+class LocationReviewCard extends ConsumerWidget {
+  const LocationReviewCard(this.o, {super.key});
+
+  final LocationObservationItem o;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final r = ref.watch(locationReviewsProvider);
-    Future<void> decide(int id, bool accept) async {
+    final theme = Theme.of(context);
+    Future<void> decide(bool accept) async {
       try {
-        await ref.read(locationRepositoryProvider).decide(id, accept: accept);
+        await ref.read(locationRepositoryProvider).decide(o.id, accept: accept);
       } on Problem catch (p) {
         if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(p.message)));
       }
       ref.invalidate(locationReviewsProvider);
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Locations to review')),
-      body: r.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(locationReviewsProvider)),
-        data: (items) => items.isEmpty
-            ? const Center(child: Text('Nothing to review.'))
-            : ListView(children: [
-                for (final o in items)
-                  Card(
-                    key: Key('location-review-${o.id}'),
-                    margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        InkWell(
-                          onTap: o.record == null ? null : () => context.push(o.record!.route),
-                          child: Text(o.record?.title ?? 'Record', style: Theme.of(context).textTheme.titleMedium),
-                        ),
-                        const SizedBox(height: 4),
-                        Text('Seen at ${o.latitude.toStringAsFixed(6)}, ${o.longitude.toStringAsFixed(6)}'
-                            '${o.accuracy == null ? '' : ' (±${o.accuracy!.round()} m)'}'
-                            '${o.observedBy == null ? '' : ' by ${o.observedBy}'}'
-                            '${o.at == null ? '' : ', ${formatWhenDate(o.at)}'}'),
-                        Text(o.approved == null
-                            ? 'It has no location yet.'
-                            : '${o.distance?.round() ?? '?'} m from its approved location '
-                                '(${o.approved!.latitude.toStringAsFixed(6)}, ${o.approved!.longitude.toStringAsFixed(6)}).'),
-                        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          TextButton(onPressed: () => decide(o.id, false), child: const Text('Reject')),
-                          FilledButton(
-                              key: Key('location-accept-${o.id}'),
-                              onPressed: () => decide(o.id, true),
-                              child: const Text('Accept')),
-                        ]),
-                      ]),
-                    ),
-                  ),
-              ]),
+    return ListView(key: Key('location-review-${o.id}'), padding: const EdgeInsets.all(16), children: [
+      Text(tr('Location seen in the field'), style: theme.textTheme.titleLarge),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.place_outlined),
+        title: Text(o.record?.title ?? tr('Record')),
+        onTap: o.record == null ? null : () => context.push(o.record!.route),
       ),
-    );
+                        Text([
+                          tr('Seen at {point}', {
+                            'point': '${o.latitude.toStringAsFixed(6)}, ${o.longitude.toStringAsFixed(6)}'
+                                '${o.accuracy == null ? '' : ' (±${o.accuracy!.round()} m)'}'
+                          }),
+                          if (o.observedBy != null) tr('by {who}', {'who': o.observedBy}),
+                          if (o.at != null) formatWhenDate(o.at),
+                        ].join(' · ')),
+                        Text(o.approved == null
+                            ? tr('It has no location yet.')
+                            : tr('{metres} m from its approved location ({point}).', {
+                                'metres': o.distance?.round() ?? '?',
+                                'point': '${o.approved!.latitude.toStringAsFixed(6)}, ${o.approved!.longitude.toStringAsFixed(6)}'
+                              })),
+      const SizedBox(height: 20),
+      Wrap(spacing: 8, children: [
+        FilledButton(key: Key('location-accept-${o.id}'), onPressed: () => decide(true), child: Text(tr('Accept'))),
+        OutlinedButton(key: Key('location-reject-${o.id}'), onPressed: () => decide(false), child: Text(tr('Reject'))),
+      ]),
+    ]);
   }
 }

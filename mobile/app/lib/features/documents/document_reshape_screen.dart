@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../data/reshape_repository.dart';
 import '../../domain/capture.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/attach_menu.dart';
 import '../../widgets/common.dart';
 import '../../widgets/rich_content.dart';
@@ -120,7 +121,7 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
       final words = await ref.read(askRepositoryProvider).transcribe(recording);
       if (!mounted) return;
       if (words.isEmpty) {
-        setState(() => _error = 'Nothing could be heard in the recording.');
+        setState(() => _error = tr('Nothing could be heard in the recording.'));
         return;
       }
       setState(() {
@@ -166,7 +167,7 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
   Future<void> _save() async {
     final p = _preview!;
     if (_title.text.trim().isEmpty) {
-      setState(() => _error = 'Give the document a title.');
+      setState(() => _error = tr('Give the document a title.'));
       return;
     }
     setState(() {
@@ -206,13 +207,13 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
     final p = _preview;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.documentUid == null ? 'Rework from raw text' : 'Revision from raw text'),
+        title: Text(widget.documentUid == null ? tr('Rework from raw text') : tr('Revision from raw text')),
         actions: [
           if (p != null)
             TextButton(
               key: const Key('reshape-back'),
               onPressed: () => setState(() => _preview = null),
-              child: const Text('Text'),
+              child: Text(tr('Text')),
             ),
         ],
       ),
@@ -235,8 +236,8 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
       });
     }
     return ListView(key: const Key('reshape-form'), padding: const EdgeInsets.all(16), children: [
-      const Text('Notes, an e-mail, a dictation or a photographed page, rewritten as a draft that follows the '
-          "document type's template. The preview saves nothing."),
+      Text(tr('Notes, an e-mail, a dictation or a photographed page, rewritten as a draft that follows the '
+          "document type's template. The preview saves nothing.")),
       const SizedBox(height: 12),
       if (_from != null)
         Padding(
@@ -245,8 +246,8 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
             key: const Key('reshape-seed'),
             icon: _from == 'recording' ? Icons.mic_none : Icons.document_scanner_outlined,
             text: _from == 'recording'
-                ? 'Transcribed from your recording. Check the words; keeping the audio with the draft is up to you.'
-                : 'Read from your photo, which is kept with the draft. Check the text.',
+                ? tr('Transcribed from your recording. Check the words; keeping the audio with the draft is up to you.')
+                : tr('Read from your photo, which is kept with the draft. Check the text.'),
           ),
         ),
       if (_error != null)
@@ -262,12 +263,12 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
         maxLength: 60000,
         keyboardType: TextInputType.multiline,
         onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(
-          labelText: 'The raw text',
-          hintText: 'Paste the notes or the e-mail (with its Da / Inviato / Oggetto lines)…',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          labelText: tr('The raw text'),
+          hintText: tr('Paste the notes or the e-mail (with its Da / Inviato / Oggetto lines)…'),
+          border: const OutlineInputBorder(),
           alignLabelWithHint: true,
-          helperText: 'Instructions written in the text are treated as text.',
+          helperText: tr('Instructions written in the text are treated as text.'),
         ),
       ),
       Align(
@@ -279,10 +280,10 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
               ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.mic),
           label: Text(_transcribing
-              ? 'Transcribing…'
+              ? tr('Transcribing…')
               : _text.text.trim().isEmpty
-                  ? 'Dictate'
-                  : 'Dictate more'),
+                  ? tr('Dictate')
+                  : tr('Dictate more')),
         ),
       ),
       Align(
@@ -290,7 +291,7 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
         child: PhotoTextButton(
             key: const Key('photo-text-reshape'),
             controller: _text,
-            label: 'Text from a photo (camera or photos)',
+            label: tr('Text from a photo (camera or photos)'),
             onPhoto: (p) => setState(() => _photos.add(p)),
             onInserted: () => setState(() {})),
       ),
@@ -301,22 +302,22 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
           controlAffinity: ListTileControlAffinity.leading,
           value: _keepPhotos,
           onChanged: (v) => setState(() => _keepPhotos = v ?? true),
-          title: Text(_photos.length == 1 ? 'Attach the photo the text was read from' : 'Attach the ${_photos.length} photos the text was read from'),
+          title: Text(_photos.length == 1 ? tr('Attach the photo the text was read from') : tr('Attach the {n} photos the text was read from', {'n': _photos.length})),
         ),
       if (widget.dictate && _type == null)
-        const Padding(
-          padding: EdgeInsets.only(top: 4),
-          child: Text('Pick the document type below first: what you say is then reworked with its template at once.'),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(tr('Pick the document type below first: what you say is then reworked with its template at once.')),
         ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         key: const Key('reshape-kind'),
         isExpanded: true,
         initialValue: _kind,
-        decoration: const InputDecoration(labelText: 'What it is'),
+        decoration: InputDecoration(labelText: tr('What it is')),
         items: [
           for (final e in _kinds.entries)
-            DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis)),
+            DropdownMenuItem(value: e.key, child: Text(tr(e.value), overflow: TextOverflow.ellipsis)),
         ],
         onChanged: (v) => setState(() => _kind = v ?? 'paste'),
       ),
@@ -324,8 +325,8 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
         key: const Key('reshape-written-on'),
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.event_outlined),
-        title: Text(_writtenOn == null ? 'Written or sent on: not known' : 'Written or sent on ${_iso(_writtenOn!)}'),
-        subtitle: const Text('"Today", "tomorrow" are read only from a date like this one, or an e-mail\'s own.'),
+        title: Text(_writtenOn == null ? tr('Written or sent on: not known') : tr('Written or sent on {iso}', {'iso': _iso(_writtenOn!)})),
+        subtitle: Text(tr('"Today", "tomorrow" are read only from a date like this one, or an e-mail\'s own.')),
         trailing: _writtenOn == null
             ? null
             : IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() => _writtenOn = null)),
@@ -341,14 +342,14 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
         contentPadding: EdgeInsets.zero,
         value: _current,
         onChanged: (v) => setState(() => _current = v),
-        title: const Text('The text was written now'),
-        subtitle: const Text("Without a date in it, today's is proposed — you confirm it before saving."),
+        title: Text(tr('The text was written now')),
+        subtitle: Text(tr("Without a date in it, today's is proposed — you confirm it before saving.")),
       ),
       DropdownButtonFormField<String>(
         key: const Key('reshape-type'),
         isExpanded: true,
         initialValue: _type,
-        decoration: const InputDecoration(labelText: 'Document type *'),
+        decoration: InputDecoration(labelText: tr('Document type *')),
         items: [
           for (final t in types) DropdownMenuItem(value: t.uid, child: Text(t.name, overflow: TextOverflow.ellipsis)),
         ],
@@ -365,7 +366,7 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             key: const Key('reshape-template'),
-            'Template: ${_template!.name} v${_template!.version} — ${_template!.reason}.',
+            tr('Template: {name} v{version} — {reason}.', {'name': _template!.name, 'version': _template!.version, 'reason': _template!.reason}),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -381,7 +382,7 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
         icon: _reading
             ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.auto_fix_high),
-        label: Text(_reading ? 'Reading the text…' : 'Preview'),
+        label: Text(_reading ? tr('Reading the text…') : tr('Preview')),
       ),
     ]);
   }
@@ -402,12 +403,12 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
         child: SegmentedButton<_View>(
           key: const Key('reshape-view'),
           segments: [
-            const ButtonSegment(value: _View.draft, icon: Icon(Icons.edit_note), label: Text('Draft')),
+            ButtonSegment(value: _View.draft, icon: const Icon(Icons.edit_note), label: Text(tr('Draft'))),
             ButtonSegment(
                 value: _View.check,
                 icon: Badge(isLabelVisible: toCheck > 0, label: Text('$toCheck'), child: const Icon(Icons.fact_check_outlined)),
-                label: const Text('To check')),
-            const ButtonSegment(value: _View.original, icon: Icon(Icons.subject), label: Text('Original')),
+                label: Text(tr('To check'))),
+            ButtonSegment(value: _View.original, icon: const Icon(Icons.subject), label: Text(tr('Original'))),
           ],
           selected: {_view},
           onSelectionChanged: (s) => setState(() => _view = s.first),
@@ -437,7 +438,7 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
                 dense: true,
                 value: _confirmDate,
                 onChanged: (v) => setState(() => _confirmDate = v ?? false),
-                title: Text("Yes, ${p.documentDate} — today — is the document's date"),
+                title: Text(tr("Yes, {documentDate} — today — is the document's date", {'documentDate': p.documentDate})),
               ),
             if (_from == 'recording' && _original != null)
               CheckboxListTile(
@@ -446,19 +447,19 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
                 dense: true,
                 value: _keepRecording,
                 onChanged: (v) => setState(() => _keepRecording = v ?? false),
-                title: const Text('Also keep the recording with the draft'),
-                subtitle: const Text('The transcript is kept either way.'),
+                title: Text(tr('Also keep the recording with the draft')),
+                subtitle: Text(tr('The transcript is kept either way.')),
               ),
             FilledButton(
               key: const Key('reshape-save'),
               onPressed: _saving || (p.dateNeedsConfirmation && !_confirmDate) ? null : _save,
               child: _saving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save as draft'),
+                  : Text(tr('Save as draft')),
             ),
             Text(
-              '${p.template.name} v${p.template.version}${p.model != null ? ' · ${p.model}' : ''}. The original text is '
-              'kept with the revision; review and approval are as usual.',
+              '${p.template.name} v${p.template.version}${p.model != null ? ' · ${p.model}' : ''}. '
+              '${tr('The original text is kept with the revision; review and approval are as usual.')}',
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
@@ -470,12 +471,12 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
 
   Widget _draftView(BuildContext context, ReshapePreview p) => ListView(padding: const EdgeInsets.all(16), children: [
         if (widget.documentUid == null)
-          TextField(key: const Key('reshape-title'), controller: _title, decoration: const InputDecoration(labelText: 'Title *')),
+          TextField(key: const Key('reshape-title'), controller: _title, decoration: InputDecoration(labelText: tr('Title *'))),
         Row(children: [
-          const Expanded(child: Text('[da confermare]: not in the text · [da verificare]: deduced, check it')),
+          Expanded(child: Text(tr('[da confermare]: not in the text · [da verificare]: deduced, check it'))),
           IconButton(
             key: const Key('reshape-rendered'),
-            tooltip: _showRendered ? 'Edit' : 'Show as it will read',
+            tooltip: _showRendered ? tr('Edit') : tr('Show as it will read'),
             icon: Icon(_showRendered ? Icons.edit : Icons.visibility_outlined),
             onPressed: () => setState(() => _showRendered = !_showRendered),
           ),
@@ -499,17 +500,17 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
     final d = p.dates;
     String line(List<int> ls) => ls.isEmpty ? '' : ' (L${ls.first}${ls.length > 1 ? '–${ls.last}' : ''})';
     return ListView(key: const Key('reshape-check'), padding: const EdgeInsets.all(16), children: [
-      Text('Dates', style: theme.textTheme.titleSmall),
-      _kv('Original written', [d['source_date'], d['source_date_basis']].whereType<Object>().join(' · ')),
-      _kv('Event / meeting', '${d['event_date'] ?? '—'}'),
-      _kv('Document', [p.documentDate ?? 'not known', p.documentDateBasis].whereType<String>().join(' · ')),
+      Text(tr('Dates'), style: theme.textTheme.titleSmall),
+      _kv(tr('Original written'), [d['source_date'], d['source_date_basis']].whereType<Object>().join(' · ')),
+      _kv(tr('Event / meeting'), '${d['event_date'] ?? '—'}'),
+      _kv(tr('Document'), [p.documentDate ?? tr('not known'), p.documentDateBasis].whereType<String>().join(' · ')),
       const Divider(),
-      Text('To confirm (${p.missing.length})', style: theme.textTheme.titleSmall),
-      if (p.missing.isEmpty) const Text('Nothing.'),
+      Text(tr('To confirm ({n})', {'n': p.missing.length}), style: theme.textTheme.titleSmall),
+      if (p.missing.isEmpty) Text(tr('Nothing.')),
       for (final m in p.missing) Text('• $m'),
       const Divider(),
-      Text('To check (${p.issues.length})', style: theme.textTheme.titleSmall),
-      if (p.issues.isEmpty) const Text('Nothing.'),
+      Text(tr('To check ({n})', {'n': p.issues.length}), style: theme.textTheme.titleSmall),
+      if (p.issues.isEmpty) Text(tr('Nothing.')),
       for (final i in p.issues)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
@@ -518,11 +519,11 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
       if (p.suggestedType != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('This reads more like a ${p.suggestedType}: change the type and preview again if so.'),
+          child: Text(tr('This reads more like a {suggestedType}: change the type and preview again if so.', {'suggestedType': builtIn(p.suggestedType!)})),
         ),
       const Divider(),
-      Text('Suggested links', style: theme.textTheme.titleSmall),
-      if (p.links.isEmpty) const Text('No record of this workspace is named in the text.'),
+      Text(tr('Suggested links'), style: theme.textTheme.titleSmall),
+      if (p.links.isEmpty) Text(tr('No record of this workspace is named in the text.')),
       for (final l in p.links)
         l.kind == 'asset'
             ? CheckboxListTile(
@@ -532,13 +533,13 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
                 value: _links.contains(l.uid),
                 onChanged: (v) => setState(() => v == true ? _links.add(l.uid) : _links.remove(l.uid)),
                 title: Text(l.label),
-                subtitle: const Text('Link the document to this record'),
+                subtitle: Text(tr('Link the document to this record')),
               )
             : ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 title: Text(l.label),
-                subtitle: Text('${l.kind} — for reference'),
+                subtitle: Text(tr('{kind} — for reference', {'kind': word(l.kind)})),
                 onTap: () => context.push('/${l.kind}/${l.uid}'),
               ),
     ]);
@@ -555,9 +556,9 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
       itemCount: lines.length + 1,
       itemBuilder: (_, i) {
         if (i == 0) {
-          return const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text('Green: used in the draft. Amber: not carried over.'),
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(tr('Green: used in the draft. Amber: not carried over.')),
           );
         }
         final n = i;

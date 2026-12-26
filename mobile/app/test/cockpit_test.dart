@@ -51,10 +51,9 @@ void main() {
     expect(find.byKey(const Key('tickets-list')), findsOneWidget);
   });
 
-  testWidgets('the overview is in the menu too', (tester) async {
+  testWidgets('the overview is on the first screen', (tester) async {
     final r = await start(tester, prepare: (s) => s.serveOverview = true);
-    await r.tap('nav-menu');
-    await r.tap('drawer-overview');
+    await r.tap('home-overview');
     expect(find.text('Workspace overview'), findsOneWidget);
   });
 

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../data/caching_client.dart';
 import '../../core/problem.dart';
 import '../../domain/capture.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import 'server_dialog.dart';
 
@@ -18,17 +21,32 @@ class SettingsScreen extends ConsumerWidget {
     final mode = ref.watch(themeModeProvider);
     final config = ref.watch(configProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(tr('Settings'))),
       body: ListView(children: [
-        const SectionHeader('Appearance'),
+        SectionHeader(tr('Language')),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: SegmentedButton<String>(
+            key: const Key('settings-language'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: '', icon: const Icon(Icons.phone_android), label: Text(tr('As the phone'))),
+              for (final MapEntry(key: code, value: name) in languages.entries)
+                ButtonSegment(value: code, label: Text(name)),
+            ],
+            selected: {ref.watch(languageProvider).chosen ?? ''},
+            onSelectionChanged: (s) => ref.read(languageProvider.notifier).set(s.first.isEmpty ? null : s.first),
+          ),
+        ),
+        SectionHeader(tr('Appearance')),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: SegmentedButton<ThemeMode>(
             key: const Key('settings-theme'),
-            segments: const [
-              ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto), label: Text('System')),
-              ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode), label: Text('Light')),
-              ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode), label: Text('Dark')),
+            segments: [
+              ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto), label: Text(tr('System'))),
+              ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode), label: Text(tr('Light'))),
+              ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode), label: Text(tr('Dark'))),
             ],
             selected: {mode},
             onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
@@ -36,43 +54,59 @@ class SettingsScreen extends ConsumerWidget {
         ),
         SwitchListTile(
           key: const Key('settings-show-keys'),
-          title: const Text('Show keys'),
-          subtitle: const Text('Equipment and documents with their key (SPARC-IP-01, PROC-0042); '
-              'off: by name and title only'),
+          title: Text(tr('Show keys')),
+          subtitle: Text(tr('Equipment and documents with their key (SPARC-IP-01, PROC-0042); '
+              'off: by name and title only')),
           value: ref.watch(showKeysProvider),
           onChanged: (v) => ref.read(showKeysProvider.notifier).set(v),
         ),
         SwitchListTile(
           key: const Key('settings-native-3d'),
-          title: const Text('New 3D view (trial)'),
-          subtitle: const Text("Plans in 3D drawn by the app itself: smoother. It does not have everything yet: tours, "
-              'walking through and moving things are only in the other one.'),
+          title: Text(tr('New 3D view (trial)')),
+          subtitle: Text(tr("Plans in 3D drawn by the app itself: smoother. It does not have everything yet: tours, "
+              'walking through and moving things are only in the other one.')),
           value: ref.watch(native3dProvider),
           onChanged: (v) => ref.read(native3dProvider.notifier).set(v),
         ),
-        const SectionHeader('Server'),
+        SectionHeader(tr('Server')),
         const _Server(),
         const _Notifications(),
-        const SectionHeader('On this device'),
+        SectionHeader(tr('On this device')),
         ListTile(
           leading: const Icon(Icons.offline_pin_outlined),
-          title: const Text('Saved copies for offline use'),
-          subtitle: Text('Records, floor plans and their 3D that you open are kept, encrypted, for ${config.offlineRetentionDays} days, and shown '
-              'when ARGUS cannot be reached. What you just saw is shown again for ${freshCopies.inSeconds} '
-              'seconds without asking ARGUS; pull down on a list to refresh it.'),
+          title: Text(tr('Saved copies for offline use')),
+          subtitle: Text(tr('Records, floor plans and their 3D that you open are kept, encrypted, for {offlineRetentionDays} days, and shown '
+              'when ARGUS cannot be reached. What you just saw is shown again for {inSeconds} '
+              'seconds without asking ARGUS; pull down on a list to refresh it.', {'offlineRetentionDays': config.offlineRetentionDays, 'inSeconds': freshCopies.inSeconds})),
           isThreeLine: true,
         ),
         ListTile(
           key: const Key('settings-clear-cache'),
           leading: const Icon(Icons.delete_sweep_outlined),
-          title: const Text('Remove saved copies'),
-          subtitle: const Text('Unsent changes are kept.'),
+          title: Text(tr('Remove saved copies')),
+          subtitle: Text(tr('Unsent changes are kept.')),
           onTap: () async {
             await ref.read(cacheStoreProvider).clear(CachingClient.prefix);
             if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved copies removed.')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Saved copies removed.'))));
             }
           },
+        ),
+        SectionHeader(tr('About this app')),
+        ListTile(
+          key: const Key('settings-about'),
+          leading: const Icon(Icons.info_outline),
+          title: Text(tr('About and diagnostics')),
+          subtitle: Text(tr('Version {appVersion}', {'appVersion': config.appVersion})),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/diagnostics'),
+        ),
+        ListTile(
+          key: const Key('settings-privacy'),
+          leading: const Icon(Icons.privacy_tip_outlined),
+          title: Text(tr('Privacy policy')),
+          trailing: const Icon(Icons.open_in_new),
+          onTap: () => launchUrl(config.privacyPolicy, mode: LaunchMode.externalApplication),
         ),
       ]),
     );
@@ -105,8 +139,8 @@ class _NotificationsState extends ConsumerState<_Notifications> {
     if (on) {
       final allowed = await notifier.enable(ref.read(configProvider));
       if (!allowed && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Notifications are not allowed for ARGUS Field. Allow them in the system settings.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr('Notifications are not allowed for ARGUS Field. Allow them in the system settings.'))));
       }
       setState(() => _phone = allowed);
     } else {
@@ -132,19 +166,19 @@ class _NotificationsState extends ConsumerState<_Notifications> {
     final notifier = ref.watch(phoneNotifierProvider);
     final subs = ref.watch(subscriptionsProvider);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHeader('Notifications'),
+      SectionHeader(tr('Notifications')),
       if (notifier.supported)
         SwitchListTile(
           key: const Key('settings-phone-notifications'),
           secondary: const Icon(Icons.notifications_active_outlined),
-          title: const Text('Show news on this phone'),
-          subtitle: const Text('Checked about every 15 minutes while the app is closed.'),
+          title: Text(tr('Show news on this phone')),
+          subtitle: Text(tr('Checked about every 15 minutes while the app is closed.')),
           value: _phone ?? false,
           onChanged: _phone == null ? null : _setPhone,
         ),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
-        child: Text('Besides the tickets you report, are assigned or watch, tell me about:'),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: Text(tr('Besides the tickets you report, are assigned or watch, tell me about:')),
       ),
       subs.when(
         loading: () => const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
@@ -158,9 +192,9 @@ class _NotificationsState extends ConsumerState<_Notifications> {
               subtitle: Text(_summary(s)),
               children: [
                 for (final (key, label, value, change) in [
-                  ('tickets', 'New tickets', s.tickets, (bool v) => s.copyWith(tickets: v)),
-                  ('documents', 'New and published documents', s.documents, (bool v) => s.copyWith(documents: v)),
-                  ('assets', 'New equipment', s.assets, (bool v) => s.copyWith(assets: v)),
+                  ('tickets', tr('New tickets'), s.tickets, (bool v) => s.copyWith(tickets: v)),
+                  ('documents', tr('New and published documents'), s.documents, (bool v) => s.copyWith(documents: v)),
+                  ('assets', tr('New equipment'), s.assets, (bool v) => s.copyWith(assets: v)),
                 ])
                   SwitchListTile(
                     key: Key('subscribe-${s.workspaceId}-$key'),
@@ -177,8 +211,8 @@ class _NotificationsState extends ConsumerState<_Notifications> {
 }
 
 String _summary(WorkspaceSubscription s) {
-  final what = [if (s.tickets) 'tickets', if (s.documents) 'documents', if (s.assets) 'equipment'];
-  return what.isEmpty ? 'Nothing new' : 'New ${what.join(', ')}';
+  final what = [if (s.tickets) tr('tickets'), if (s.documents) tr('documents'), if (s.assets) tr('equipment')];
+  return what.isEmpty ? tr('Nothing new') : tr('What is new: {what}', {'what': what.join(', ')});
 }
 
 
@@ -196,13 +230,13 @@ class _Server extends ConsumerWidget {
       leading: Icon(reachable ? Icons.dns_outlined : Icons.cloud_off),
       title: Text(base),
       subtitle: Text([
-        reachable ? 'Answering' : 'Not answering: the app shows the copies it kept',
-        if (!verified) 'sign-in not yet confirmed',
+        reachable ? tr('Answering') : tr('Not answering: the app shows the copies it kept'),
+        if (!verified) tr('sign-in not yet confirmed'),
       ].join(' · ')),
       trailing: const Icon(Icons.edit_outlined),
       onTap: () async {
         if (await showServerDialog(context, ref) && context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Now using ${ref.read(activeConfigProvider).apiBase}.')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Now using {apiBase}.', {'apiBase': ref.read(activeConfigProvider).apiBase}))));
         }
       },
     );

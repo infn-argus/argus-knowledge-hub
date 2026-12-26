@@ -1,6 +1,8 @@
 /// A rack surveyed from the phone (docs/rack-census.md): what the screens of the guided survey work with.
 library;
 
+import '../i18n/i18n.dart';
+
 Map<String, Object?> _map(Object? o) => o is Map ? o.map((k, v) => MapEntry(k.toString(), v)) : const {};
 List<Object?> _list(Object? o) => o is List ? o : const [];
 
@@ -70,7 +72,7 @@ class CensusItem {
 
   Object? value(String f) => values[f]?.value;
   int? intValue(String f) => switch (value(f)) { final int v => v, final num v => v.toInt(), _ => null };
-  String get title => (value('name') ?? proposals['name']?.value ?? 'Unit').toString();
+  String get title => (value('name') ?? proposals['name']?.value ?? tr('Unit')).toString();
   bool get hasLabel => photos.any((p) => p.role == 'label');
 
   /// The U it takes, when its lowest unit and height are known.
@@ -112,7 +114,7 @@ class SeenUnit {
 
   String get title => label ?? ([manufacturer, model].whereType<String>().join(' ').trim().isNotEmpty
       ? [manufacturer, model].whereType<String>().join(' ')
-      : kind ?? 'Unit');
+      : kind ?? tr('Unit'));
 
   static SeenUnit parse(Object? o) {
     final m = _map(o);
@@ -157,7 +159,7 @@ class CensusRack {
   final String? note;
 
   bool get isNew => recordUid == null;
-  String get name => recordName ?? (values['name'] ?? proposals['name']?.value ?? 'New rack').toString();
+  String get name => recordName ?? (values['name'] ?? proposals['name']?.value ?? tr('New rack')).toString();
   int get height => units ?? (values['units'] as num?)?.toInt() ?? 42;
 
   static CensusRack parse(Object? o) {

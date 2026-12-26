@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../i18n/i18n.dart';
 import 'app_shell.dart';
 
 /// Forgets what a destination retained — results, filters, selections, visited modes — when the server, the
@@ -199,7 +200,7 @@ class ShellScanButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
         key: const Key('shell-scan'),
-        tooltip: 'Scan label',
+        tooltip: tr('Scan label'),
         icon: const Icon(Icons.qr_code_scanner),
         onPressed: () => context.push('/scan'),
       );

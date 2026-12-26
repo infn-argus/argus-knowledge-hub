@@ -1,6 +1,7 @@
 import 'package:argus_api/api.dart' as api;
 
 import '../domain/capture.dart';
+import '../i18n/i18n.dart';
 import 'api_service.dart';
 import 'capture_repositories.dart' show parseChecks;
 
@@ -126,7 +127,7 @@ class ReviewRepository {
                 claim, api.DecideIn(action: decision, reason: reason, value: value)),
             idempotencyKey: key);
       default:
-        throw UnsupportedError('${item.kind} is decided on the web');
+        throw UnsupportedError(tr('{kind} is decided on the web', {'kind': word(item.kind)}));
     }
   }
 }

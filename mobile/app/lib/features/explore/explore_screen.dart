@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../i18n/i18n.dart';
 import '../assets/asset_list_screen.dart';
 import '../places/map_screen.dart';
 import '../places/nearby_screen.dart';
@@ -25,15 +26,15 @@ class ExploreScreen extends ConsumerWidget {
     final hasMap = features == null || features.contains('map');
     return FieldSessionBoundary(
       child: FieldSectionView(
-        title: 'Explore',
+        title: tr('Explore'),
         selected: mode == null ? null : 'explore-$mode',
         link: link,
         tabs: [
           FieldSectionTab(
-              id: 'explore-assets', label: 'Assets', child: AssetListScreen(inside: inside, insideName: insideName)),
+              id: 'explore-assets', label: tr('Assets'), child: AssetListScreen(inside: inside, insideName: insideName)),
           if (hasMap) ...[
-            const FieldSectionTab(id: 'explore-map', label: 'Map', child: MapScreen()),
-            const FieldSectionTab(id: 'explore-nearby', label: 'Nearby', child: NearbyScreen()),
+            FieldSectionTab(id: 'explore-map', label: tr('Map'), child: const MapScreen()),
+            FieldSectionTab(id: 'explore-nearby', label: tr('Nearby'), child: const NearbyScreen()),
           ],
         ],
       ),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/attribute_form.dart';
 import '../../widgets/common.dart';
 import '../capture/proposal_tile.dart';
@@ -35,7 +36,7 @@ class _AssetEditScreenState extends ConsumerState<AssetEditScreen> {
 
   /// A photo's reading of one field, once the person takes it; null leaves the field as it was.
   Future<String?> _scan(AttributeDef def, AssetDetail a) async {
-    final photo = await pickPhoto(context, ref, title: 'Photo of the nameplate or the unit');
+    final photo = await pickPhoto(context, ref, title: tr('Photo of the nameplate or the unit'));
     if (photo == null || !mounted) return null;
     final draft = {
       'uid': a.uid,
@@ -48,7 +49,7 @@ class _AssetEditScreenState extends ConsumerState<AssetEditScreen> {
       if (!mounted) return null;
       final proposal = result.proposals['attributes.${def.key}'];
       if (proposal == null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nothing read for ${def.name} in that photo.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Nothing read for {name} in that photo.', {'name': def.name}))));
         return null;
       }
       // The sheet only reports whether "Use" was pressed; the field is changed afterwards, once the sheet
@@ -63,7 +64,7 @@ class _AssetEditScreenState extends ConsumerState<AssetEditScreen> {
       return taken == true ? proposal.display : null;
     } on Problem catch (p) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('The photo could not be read (${p.message}).')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('The photo could not be read ({message}).', {'message': p.message}))));
       }
       return null;
     }
@@ -87,7 +88,7 @@ class _AssetEditScreenState extends ConsumerState<AssetEditScreen> {
     } on Problem catch (p) {
       if (p.code == ProblemCode.stale) {
         ref.invalidate(assetDetailProvider(a.uid));
-        setState(() => _error = 'Someone changed this record meanwhile. Reopen it and try again.');
+        setState(() => _error = tr('Someone changed this record meanwhile. Reopen it and try again.'));
       } else {
         setState(() => _error = p.message);
       }
@@ -100,7 +101,7 @@ class _AssetEditScreenState extends ConsumerState<AssetEditScreen> {
   Widget build(BuildContext context) {
     final detail = ref.watch(assetDetailProvider(widget.uid));
     return Scaffold(
-      appBar: AppBar(title: Text('Edit ${detail.value?.name ?? ''}')),
+      appBar: AppBar(title: Text(tr('Edit {name}', {'name': detail.value?.name}))),
       body: detail.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(assetDetailProvider(widget.uid))),
@@ -126,12 +127,12 @@ class _AssetEditScreenState extends ConsumerState<AssetEditScreen> {
                     ),
                   AttributeFields(defs: editable, controller: _form, onScan: (def) => _scan(def, a)),
                   if (readOnly.isNotEmpty) ...[
-                    const SectionHeader('Edited on the web'),
+                    SectionHeader(tr('Edited on the web')),
                     for (final def in readOnly)
                       ListTile(
                         dense: true,
-                        title: Text(def.name),
-                        subtitle: Text('${def.type} — this kind of field is edited in the web app, not here'),
+                        title: Text(builtIn(def.name)),
+                        subtitle: Text(tr('This kind of field is edited in the web app, not here')),
                       ),
                   ],
                   const SizedBox(height: 16),
@@ -140,7 +141,7 @@ class _AssetEditScreenState extends ConsumerState<AssetEditScreen> {
                     onPressed: _saving ? null : () => _save(a, editable),
                     child: _saving
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Save'),
+                        : Text(tr('Save')),
                   ),
                 ],
               );

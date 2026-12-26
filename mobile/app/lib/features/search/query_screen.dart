@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 
 /// Advanced query: tickets, equipment or documents selected by a query such as
@@ -88,16 +89,16 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     final error = _error;
     final position = error is Problem ? error.position : null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Advanced query')),
+      appBar: AppBar(title: Text(tr('Advanced query'))),
       body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: SegmentedButton<String>(
             key: const Key('query-entity'),
-            segments: const [
-              ButtonSegment(value: 'tickets', label: Text('Tickets')),
-              ButtonSegment(value: 'assets', label: Text('Equipment')),
-              ButtonSegment(value: 'documents', label: Text('Documents')),
+            segments: [
+              ButtonSegment(value: 'tickets', label: Text(tr('Tickets'))),
+              ButtonSegment(value: 'assets', label: Text(tr('Equipment'))),
+              ButtonSegment(value: 'documents', label: Text(tr('Documents'))),
             ],
             selected: {_entity},
             onSelectionChanged: (s) => setState(() {
@@ -124,7 +125,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   ? null
                   : [
                       error is Problem ? error.message : '$error',
-                      if (position != null) 'at character ${position + 1}',
+                      if (position != null) tr('at character {position}', {'position': position + 1}),
                     ].join(' '),
               errorMaxLines: 3,
             ),
@@ -134,7 +135,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Row(children: [
             Expanded(
-              child: Text('Fields: key, summary, status, assignee, created, updated, type, project, text…',
+              child: Text(tr('Fields: key, summary, status, assignee, created, updated, type, project, text…'),
                   style: theme.textTheme.bodySmall),
             ),
             FilledButton.icon(
@@ -143,12 +144,12 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
               icon: _running
                   ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.search),
-              label: const Text('Search'),
+              label: Text(tr('Search')),
             ),
           ]),
         ),
         if (_result == null && error == null) ...[
-          const SectionHeader('Examples'),
+          SectionHeader(tr('Examples')),
           for (final e in _examples[_entity]!)
             ListTile(
               dense: true,
@@ -161,9 +162,9 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
         ],
         if (_result != null) ...[
           SectionHeader(
-              _result!.capped ? 'At least ${_result!.total} found' : '${_result!.total} found',
-              trailing: _result!.items.length < _result!.total ? 'first ${_result!.items.length}' : null),
-          if (_result!.items.isEmpty) const ListTile(title: Text('Nothing matches.')),
+              _result!.capped ? tr('At least {total} found', {'total': _result!.total}) : tr('{total} found', {'total': _result!.total}),
+              trailing: _result!.items.length < _result!.total ? tr('first {n}', {'n': _result!.items.length}) : null),
+          if (_result!.items.isEmpty) ListTile(title: Text(tr('Nothing matches.'))),
           for (final h in _result!.items)
             ListTile(
               key: Key('query-hit-${h.uid}'),

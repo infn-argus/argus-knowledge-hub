@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../domain/models.dart';
 import '../../data/browse_repository.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sort_menu.dart';
 import '../../widgets/type_tree.dart';
@@ -43,7 +44,7 @@ class _TicketListScreenState extends ConsumerState<TicketListScreen> {
       appBar: fieldSectionAppBar(
         context,
         leading: const ShellMenuButton(),
-        title: const Text('Tickets'),
+        title: Text(tr('Tickets')),
         actions: [SortMenu(order: _order, onChanged: (o) => setState(() => _order = o))],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -51,17 +52,17 @@ class _TicketListScreenState extends ConsumerState<TicketListScreen> {
         heroTag: 'tickets-new', // the tabs stay mounted together: each its own hero
         onPressed: () => startReport(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('New ticket'),
+        label: Text(tr('New ticket')),
       ),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: SegmentedButton<_Show>(
             key: const Key('tickets-show'),
-            segments: const [
-              ButtonSegment(value: _Show.open, label: Text('Open')),
-              ButtonSegment(value: _Show.mine, label: Text('Mine')),
-              ButtonSegment(value: _Show.all, label: Text('All')),
+            segments: [
+              ButtonSegment(value: _Show.open, label: Text(tr('Still open'))),
+              ButtonSegment(value: _Show.mine, label: Text(tr('Mine'))),
+              ButtonSegment(value: _Show.all, label: Text(tr('All'))),
             ],
             selected: {_show},
             onSelectionChanged: (s) => setState(() => _show = s.first),
@@ -71,7 +72,7 @@ class _TicketListScreenState extends ConsumerState<TicketListScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: TextField(
             key: const Key('tickets-search'),
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search by title'),
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('Search by title')),
             onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
           ),
         ),
@@ -83,7 +84,7 @@ class _TicketListScreenState extends ConsumerState<TicketListScreen> {
               tree: tree,
               selected: _type,
               counts: counts,
-              label: 'All kinds',
+              label: tr('All kinds'),
               onSelected: (t) => setState(() => _type = t),
             ),
           ),
@@ -102,7 +103,7 @@ class _TicketListScreenState extends ConsumerState<TicketListScreen> {
                     name: (t) => t.title, created: (t) => t.createdAt, updated: (t) => t.updatedAt));
               if (shown.isEmpty) {
                 return Center(
-                  child: Text(_show == _Show.mine ? 'No open tickets are assigned to you.' : 'No tickets match.'),
+                  child: Text(_show == _Show.mine ? tr('No open tickets are assigned to you.') : tr('No tickets match.')),
                 );
               }
               return RefreshIndicator(
@@ -137,10 +138,10 @@ class _TicketTile extends StatelessWidget {
           color: t.closed ? theme.colorScheme.outline : theme.colorScheme.primary),
       title: Text(t.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text([
-        t.state,
-        if (t.priority != null) t.priority!,
+        word(t.state),
+        if (t.priority != null) word(t.priority!),
         if (t.assignee != null) t.assignee!,
-        if (t.updatedAt != null) 'updated ${formatWhenDate(t.updatedAt)}',
+        if (t.updatedAt != null) tr('updated {date}', {'date': formatWhenDate(t.updatedAt)}),
       ].join(' · ')),
       onTap: () => context.push('/ticket/${t.uid}'),
     );

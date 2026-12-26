@@ -13,6 +13,7 @@ import 'common.dart';
 import 'place_map.dart';
 import '../features/shell/section_header.dart' show goToMode;
 import '../features/racks/rack_screen.dart' show rackOfProvider;
+import '../i18n/i18n.dart';
 
 /// Where a piece of equipment is: its approved location — and its route or outline, on a small map — and a way
 /// to say where it is seen now. What the phone sends then is an observation — it never moves the record; it agrees
@@ -42,10 +43,12 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
       final distance = r.distance == null ? null : '${r.distance!.round()} m';
       messenger.showSnackBar(SnackBar(
           content: Text(switch (r.status) {
-        'consistent' => 'It is where ARGUS has it${distance == null ? '' : ' ($distance away)'}.',
-        'noted' => 'Noted. It is placed indoors, where a GPS fix this vague does not move it: place it on its plan instead.',
-        _ when r.distance == null => 'It has no location yet: yours is sent for review.',
-        _ => 'Sent for review: $distance from where ARGUS has it. Its location does not change until accepted.',
+        'consistent' => distance == null
+            ? tr('It is where ARGUS has it.')
+            : tr('It is where ARGUS has it ({distance} away).', {'distance': distance}),
+        'noted' => tr('Noted. It is placed indoors, where a GPS fix this vague does not move it: place it on its plan instead.'),
+        _ when r.distance == null => tr('It has no location yet: yours is sent for review.'),
+        _ => tr('Sent for review: {distance} from where ARGUS has it. Its location does not change until accepted.', {'distance': distance}),
       })));
     } on Problem catch (p) {
       messenger.showSnackBar(SnackBar(content: Text(p.message)));
@@ -64,9 +67,11 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
       if (fix == null || !mounted) return;
       if (inside != null && inside.placed && (fix.accuracy == null || fix.accuracy! > indoorGpsMetres)) {
         messenger.showSnackBar(SnackBar(
-            content: Text('It is placed indoors, where a GPS fix this vague '
-                '${fix.accuracy == null ? '' : '(±${fix.accuracy!.round()} m) '}does not move it: '
-                'choose the point on the map, or place it on its plan.')));
+            content: Text(fix.accuracy == null
+                ? tr('It is placed indoors, where a GPS fix this vague does not move it: choose the point on the map, or '
+                    'place it on its plan.')
+                : tr('It is placed indoors, where a GPS fix this vague (±{metres} m) does not move it: choose the point on '
+                    'the map, or place it on its plan.', {'metres': fix.accuracy!.round()}))));
         return;
       }
       final where = '${fix.lat.toStringAsFixed(6)}, ${fix.lon.toStringAsFixed(6)}'
@@ -75,16 +80,16 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
       final sure = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Set its position here?'),
+          title: Text(tr('Set its position here?')),
           content: Text('$where.\n'
               '${fix.accuracy != null && fix.accuracy! > weakGpsMetres ? 'The GPS fix is weak: outdoors, or choosing the point on the map, is better.\n' : ''}'
               '${here == null ? 'It takes effect at once.' : 'It takes effect at once, and the position it had stays in its history.'}'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tr('Cancel'))),
             FilledButton(
               key: const Key('asset-set-here-confirm'),
               onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Set position'),
+              child: Text(tr('Set position')),
             ),
           ],
         ),
@@ -93,7 +98,7 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
       await ref.read(locationRepositoryProvider).setPosition(widget.uid, fix.lat, fix.lon, accuracy: fix.accuracy, fromHere: true);
       ref.invalidate(assetLocationProvider(widget.uid));
       refreshAsset(ref, widget.uid);
-      messenger.showSnackBar(const SnackBar(content: Text('Position set.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Position set.'))));
     } on Problem catch (p) {
       messenger.showSnackBar(SnackBar(content: Text(p.message)));
     } finally {
@@ -125,7 +130,7 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
       final plans = await ref.read(locationRepositoryProvider).plansFor(places, lat: lat, lon: lon);
       if (!mounted) return;
       if (plans.isEmpty) {
-        messenger.showSnackBar(const SnackBar(content: Text('No floor plan here yet: add one on the web, on its place.')));
+        messenger.showSnackBar(SnackBar(content: Text(tr('No floor plan here yet: add one on the web, on its place.'))));
         return;
       }
       final chosen = await showModalBottomSheet<String>(
@@ -166,7 +171,7 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
       return;
     }
     if (plan == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('No floor plan of where it is yet: add one on the web.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('No floor plan of where it is yet: add one on the web.'))));
       return;
     }
     if (!mounted) return;
@@ -197,9 +202,9 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
     // Mounted in a rack, it is where its rack is: its own point on a plan or the map is not missing.
     final inRack = ref.watch(rackOfProvider(widget.uid)).value != null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHeader('Location', trailing: l.layer),
+      SectionHeader(tr('Location'), trailing: l.layer),
       if (l.hidden)
-        const ListTile(leading: Icon(Icons.lock_outline), title: Text('Its location is restricted.'))
+        ListTile(leading: const Icon(Icons.lock_outline), title: Text(tr('Its location is restricted.')))
       else ...[
         if (gps && all.isNotEmpty)
           Padding(
@@ -221,7 +226,7 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
             key: const Key('asset-route'),
             dense: true,
             leading: const Icon(Icons.timeline),
-            title: Text('Route${l.route!.length == null ? '' : ', ${_length(l.route!.length!)} long'}'),
+            title: Text(l.route!.length == null ? tr('Route') : tr('Route, {length} long', {'length': _length(l.route!.length!)})),
           ),
         if (gps && l.outline != null)
           ListTile(
@@ -229,9 +234,9 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
             dense: true,
             leading: const Icon(Icons.crop_square),
             title: Text([
-              'Outline',
+              tr('Outline'),
               if (l.outline!.area != null) _area(l.outline!.area!),
-              if (l.outline!.base != null && l.outline!.top != null) 'from ${l.outline!.base} m to ${l.outline!.top} m',
+              if (l.outline!.base != null && l.outline!.top != null) tr('from {base} m to {top} m', {'base': l.outline!.base, 'top': l.outline!.top}),
             ].join(', ')),
           ),
         if (gps && all.isNotEmpty)
@@ -246,7 +251,7 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
                   'lon': '${all.first.longitude}',
                 }).toString()),
                 icon: const Icon(Icons.map_outlined),
-                label: const Text('Open the map here'),
+                label: Text(tr('Open the map here')),
               ),
             ),
           ),
@@ -256,20 +261,20 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
           leading: Icon(here == null ? Icons.location_off_outlined : Icons.place_outlined),
           // Placed in a room, it has a location: what it lacks is a point on the map.
           title: Text(here == null
-              ? (inside != null && inside.placed || inRack ? 'No map position' : 'No location yet')
+              ? (inside != null && inside.placed || inRack ? tr('No map position') : tr('No location yet'))
               : '${here.latitude.toStringAsFixed(6)}, ${here.longitude.toStringAsFixed(6)}'
                   '${here.accuracy == null ? '' : ' (±${here.accuracy!.round()} m)'}'),
           subtitle: here == null
               ? null
               : Text([
-                  switch (here.source) { 'field' => 'from the field', 'import' => 'imported', _ => 'set by hand' },
+                  switch (here.source) { 'field' => tr('from the field'), 'import' => tr('imported'), _ => tr('set by hand') },
                   if (here.at != null) formatWhenDate(here.at),
-                  if (here.reviewer != null) 'reviewed by ${here.reviewer}',
+                  if (here.reviewer != null) tr('reviewed by {reviewer}', {'reviewer': here.reviewer}),
                 ].join(' · ')),
           trailing: here == null
               ? null
               : IconButton(
-                  tooltip: 'Open in maps',
+                  tooltip: tr('Open in maps'),
                   icon: const Icon(Icons.map_outlined),
                   onPressed: () => launchUrl(
                       Uri.parse('geo:${here.latitude},${here.longitude}?q=${here.latitude},${here.longitude}'),
@@ -281,10 +286,10 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
             key: const Key('asset-indoors'),
             leading: const Icon(Icons.meeting_room_outlined),
             title: Text([
-              if (inside.placeName != null) 'In ${inside.placeName}',
+              if (inside.placeName != null) tr('In {placeName}', {'placeName': inside.placeName}),
               if (inside.levelName != null) inside.levelName!,
             ].join(', ')),
-            subtitle: inside.chain.length > 1 ? Text('which is in ${inside.chain.skip(1).join(' → ')}') : null,
+            subtitle: inside.chain.length > 1 ? Text(tr('which is in {places}', {'places': inside.chain.skip(1).join(' → ')})) : null,
             trailing: inside.placeUid == null ? null : const Icon(Icons.chevron_right),
             // The room itself: what it is, what else is in it.
             onTap: inside.placeUid == null ? null : () => context.push('/asset/${inside.placeUid}'),
@@ -298,13 +303,13 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
                   key: const Key('asset-show-plan'),
                   onPressed: () => context.push('/plan/${inside.plan!.uid}?asset=${widget.uid}'),
                   icon: const Icon(Icons.layers_outlined),
-                  label: const Text('On the plan'),
+                  label: Text(tr('On the plan')),
                 ),
               OutlinedButton.icon(
                 key: const Key('asset-show-3d'),
                 onPressed: () => _open3d(inside),
                 icon: const Icon(Icons.view_in_ar_outlined),
-                label: const Text('In 3D'),
+                label: Text(tr('In 3D')),
               ),
               if (inside.contents > 0)
                 OutlinedButton.icon(
@@ -314,17 +319,17 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
                     'in': ref.read(assetDetailProvider(widget.uid)).value?.name ?? 'it',
                   }).toString()),
                   icon: const Icon(Icons.inventory_2_outlined),
-                  label: Text('What is in it (${inside.contents})'),
+                  label: Text(tr('What is in it ({contents})', {'contents': inside.contents})),
                 ),
               if (inside.placeUid != null)
                 OutlinedButton.icon(
                   key: const Key('asset-same-place'),
                   onPressed: () => goToMode(context, Uri(path: '/assets', queryParameters: {
                     'inside': inside.placeUid!,
-                    'in': inside.placeName ?? 'its room',
+                    'in': inside.placeName ?? tr('its room'),
                   }).toString()),
                   icon: const Icon(Icons.manage_search),
-                  label: Text('Everything in ${inside.placeName ?? 'its room'}'),
+                  label: Text(tr('Everything in {place}', {'place': inside.placeName ?? tr('its room')})),
                 ),
             ]),
           ),
@@ -337,7 +342,7 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
                 key: const Key('asset-pick-plan'),
                 onPressed: () => _pickPlan(inside, here),
                 icon: const Icon(Icons.layers_outlined),
-                label: const Text('Place it on a plan'),
+                label: Text(tr('Place it on a plan')),
               ),
             ),
           ),
@@ -345,7 +350,7 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
           ListTile(
             dense: true,
             leading: Icon(Icons.pending_outlined, color: theme.colorScheme.tertiary),
-            title: Text('$pending observation${pending == 1 ? '' : 's'} waiting for review'),
+            title: Text(trn(pending, '{n} observation waiting for review', '{n} observations waiting for review')),
           ),
         if (gps)
           Padding(
@@ -359,13 +364,13 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
                 icon: _busy
                     ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.my_location),
-                label: const Text('Set position here'),
+                label: Text(tr('Set position here')),
               ),
               OutlinedButton.icon(
                 key: const Key('asset-choose-on-map'),
                 onPressed: _busy ? null : () => _chooseOnMap(here),
                 icon: const Icon(Icons.edit_location_alt_outlined),
-                label: const Text('Choose on the map'),
+                label: Text(tr('Choose on the map')),
               ),
             ],
             // Saying where it is seen: to check the position, or all one can do without the right to edit. With
@@ -375,7 +380,7 @@ class _LocationSectionState extends ConsumerState<LocationSection> {
                 key: const Key('asset-observe-location'),
                 onPressed: _busy ? null : _observe,
                 icon: const Icon(Icons.fact_check_outlined),
-                label: const Text("I'm next to it"),
+                label: Text(tr("I'm next to it")),
               ),
           ]),
         ),

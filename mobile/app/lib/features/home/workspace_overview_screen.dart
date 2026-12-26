@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../activities/activities_screen.dart';
 import '../shell/section_header.dart' show goToMode;
@@ -23,7 +24,7 @@ class WorkspaceOverviewScreen extends ConsumerWidget {
         ? const <CockpitItem>[]
         : [...c.reviewOverdue, ...c.awaitingReview.where((d) => !c.reviewOverdue.any((o) => o.uid == d.uid))];
     return Scaffold(
-      appBar: AppBar(title: const Text('Workspace overview')),
+      appBar: AppBar(title: Text(tr('Workspace overview'))),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(cockpitProvider);
@@ -36,24 +37,24 @@ class WorkspaceOverviewScreen extends ConsumerWidget {
             _Kpis(c),
             const _CockpitActivities(),
             if (c.openTickets != null) ...[
-              const SectionHeader('Equipment needing attention'),
-              if (c.hotspots.isEmpty) const EmptyLine('No equipment has open tickets.'),
+              SectionHeader(tr('Equipment needing attention')),
+              if (c.hotspots.isEmpty) EmptyLine(tr('No equipment has open tickets.')),
               for (final a in c.hotspots) CockpitTile(a),
             ],
             if (c.inReview != null) ...[
-              SectionHeader('Knowledge health',
-                  trailing: (c.notLinked ?? 0) > 0 ? '${c.notLinked} not linked to equipment' : null),
-              if (review.isEmpty) const EmptyLine('No document is overdue for review or waiting for approval.'),
+              SectionHeader(tr('Knowledge health'),
+                  trailing: (c.notLinked ?? 0) > 0 ? tr('{notLinked} not linked to equipment', {'notLinked': c.notLinked}) : null),
+              if (review.isEmpty) EmptyLine(tr('No document is overdue for review or waiting for approval.')),
               for (final d in review.take(8))
-                CockpitTile(d, warning: c.reviewOverdue.contains(d) ? 'review overdue' : 'waiting for approval'),
+                CockpitTile(d, warning: c.reviewOverdue.contains(d) ? tr('review overdue') : tr('waiting for approval')),
             ],
             if (c.openTickets != null) ...[
-              const SectionHeader('Open tickets by state'),
-              if (c.byState.isEmpty) const EmptyLine('No open tickets.'),
+              SectionHeader(tr('Open tickets by state')),
+              if (c.byState.isEmpty) EmptyLine(tr('No open tickets.')),
               _ByState(c.byState),
             ],
-            const SectionHeader('Recent activity'),
-            if (c.recent.isEmpty) const EmptyLine('Nothing yet.'),
+            SectionHeader(tr('Recent activity')),
+            if (c.recent.isEmpty) EmptyLine(tr('Nothing yet.')),
             for (final x in c.recent) CockpitTile(x, showWhen: true),
           ],
         ]),
@@ -73,16 +74,16 @@ class _CockpitActivities extends ConsumerWidget {
     if (page == null) return const SizedBox.shrink();
     final c = page.counts;
     return Column(key: const Key('cockpit-activities'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHeader('Activities'),
+      SectionHeader(tr('Activities')),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Text('${c['in_progress'] ?? 0} under way · ${c['overdue'] ?? 0} overdue · ${c['today'] ?? 0} today'
-            ' · ${c['done_today'] ?? 0} done today', style: Theme.of(context).textTheme.bodySmall),
+        child: Text(tr('{going} under way · {late} overdue · {today} today · {done} done today', {
+              'going': c['in_progress'] ?? 0, 'late': c['overdue'] ?? 0, 'today': c['today'] ?? 0, 'done': c['done_today'] ?? 0}), style: Theme.of(context).textTheme.bodySmall),
       ),
-      if (page.items.isEmpty) const EmptyLine('Nothing under way, overdue or planned for today.'),
+      if (page.items.isEmpty) EmptyLine(tr('Nothing under way, overdue or planned for today.')),
       for (final a in page.items) ActivityTile(activity: a, onChanged: () => ref.invalidate(cockpitActivitiesProvider)),
       if (page.total > page.items.length)
-        TextButton(onPressed: () => goToMode(context, '/activities'), child: Text('${page.total - page.items.length} more')),
+        TextButton(onPressed: () => goToMode(context, '/activities'), child: Text(tr('{n} more', {'n': page.total - page.items.length}))),
     ]);
   }
 }
@@ -98,28 +99,34 @@ class _Kpis extends StatelessWidget {
     final error = Theme.of(context).colorScheme.error;
     final tiles = [
       if (c.openTickets != null) ...[
-        _Kpi(key: const Key('cockpit-open-tickets'), label: 'Open tickets', value: c.openTickets!,
-            hint: c.totalTickets == null ? null : '${c.totalTickets} in total', to: '/tickets'),
-        _Kpi(label: 'Unassigned', value: c.unassigned ?? 0, hint: 'nobody on it', to: '/tickets',
+        _Kpi(key: const Key('cockpit-open-tickets'), label: tr('Open tickets'), value: c.openTickets!,
+            hint: c.totalTickets == null ? null : tr('{totalTickets} in total', {'totalTickets': c.totalTickets}), to: '/tickets'),
+        _Kpi(label: tr('Unassigned'), value: c.unassigned ?? 0, hint: tr('nobody on it'), to: '/tickets',
             alert: (c.unassigned ?? 0) > 0 ? error : null),
-        _Kpi(label: 'No equipment', value: c.withoutAsset ?? 0, hint: 'open, no asset', to: '/tickets',
+        _Kpi(label: tr('No equipment'), value: c.withoutAsset ?? 0, hint: tr('open, no asset'), to: '/tickets',
             alert: (c.withoutAsset ?? 0) > 0 ? Colors.amber.shade800 : null),
       ],
       if (c.inReview != null) ...[
-        _Kpi(label: 'Awaiting approval', value: c.inReview!, hint: 'revisions in review', to: '/documents?status=in_review'),
-        _Kpi(label: 'Reviews overdue', value: c.reviewOverdue.length, hint: 'past review date', to: '/documents?status=overdue',
+        _Kpi(label: tr('Awaiting approval'), value: c.inReview!, hint: tr('revisions in review'), to: '/documents?status=in_review'),
+        _Kpi(label: tr('Reviews overdue'), value: c.reviewOverdue.length, hint: tr('past review date'), to: '/documents?status=overdue',
             alert: c.reviewOverdue.isNotEmpty ? error : null),
       ],
-      if (c.assets != null) _Kpi(label: 'Assets', value: c.assets!, hint: 'in this workspace'),
+      if (c.assets != null) _Kpi(label: tr('Assets'), value: c.assets!, hint: tr('in this workspace')),
     ];
     if (tiles.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: LayoutBuilder(builder: (context, box) {
         final columns = box.maxWidth >= 560 ? 6 : 3;
-        final width = (box.maxWidth - 8 * (columns - 1)) / columns;
-        return Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final t in tiles) SizedBox(width: width, child: t),
+        // The tiles of a row are as tall as its tallest: a label may take two lines.
+        return Column(spacing: 8, children: [
+          for (var i = 0; i < tiles.length; i += columns)
+            IntrinsicHeight(
+              child: Row(spacing: 8, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (var j = i; j < i + columns; j++)
+                  Expanded(child: j < tiles.length ? tiles[j] : const SizedBox.shrink()),
+              ]),
+            ),
         ]);
       }),
     );
@@ -146,10 +153,10 @@ class _Kpi extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall),
+            Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall),
             Text('$value', style: theme.textTheme.headlineSmall?.copyWith(color: alert)),
             if (hint != null)
-              Text(hint!, maxLines: 1, overflow: TextOverflow.ellipsis,
+              Text(hint!, maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
           ]),
         ),
@@ -175,7 +182,7 @@ class _ByState extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(children: [
-              SizedBox(width: 110, child: Text(e.key.replaceAll('_', ' '), overflow: TextOverflow.ellipsis)),
+              SizedBox(width: 110, child: Text(word(e.key), overflow: TextOverflow.ellipsis)),
               Expanded(child: LinearProgressIndicator(value: e.value / total, minHeight: 6,
                   borderRadius: BorderRadius.circular(3))),
               SizedBox(width: 40, child: Text('${e.value}', textAlign: TextAlign.right)),
@@ -235,10 +242,10 @@ class CockpitTile extends ConsumerWidget {
 
 String _ago(DateTime at) {
   final d = DateTime.now().difference(at);
-  if (d.inMinutes < 1) return 'now';
-  if (d.inHours < 1) return '${d.inMinutes} min';
-  if (d.inDays < 1) return '${d.inHours} h';
-  if (d.inDays < 30) return '${d.inDays} d';
+  if (d.inMinutes < 1) return tr('now');
+  if (d.inHours < 1) return tr('{n} min', {'n': d.inMinutes});
+  if (d.inDays < 1) return tr('{n} h', {'n': d.inHours});
+  if (d.inDays < 30) return tr('{n} d', {'n': d.inDays});
   return formatWhenDate(at);
 }
 

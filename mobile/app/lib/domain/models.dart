@@ -3,6 +3,7 @@
 library;
 
 import 'package:latlong2/latlong.dart';
+import '../i18n/i18n.dart';
 
 class WorkspaceChoice {
   const WorkspaceChoice({required this.id, required this.name, required this.canCreate, required this.canReadTickets});
@@ -92,7 +93,7 @@ class RecordBrief {
   final bool restricted;
   final String? schemaUid;
 
-  String get label => restricted ? 'Restricted record' : [key, name].whereType<String>().join(' · ');
+  String get label => restricted ? tr('Restricted record') : [key, name].whereType<String>().join(' · ');
 }
 
 class InstallationInfo {
@@ -762,7 +763,7 @@ List<AttributeDef> oneVendorField(List<AttributeDef> defs, Map<String, Object?> 
       if (d.key != (showText ? 'vendor_ref' : 'vendor'))
         d.key != 'vendor_ref'
             ? d
-            : d.withLabel('Vendor',
-                note: form && !linked && text.isNotEmpty ? '"$text" is not linked to a vendor record yet: choose it, or add it.' : null),
+            : d.withLabel(tr('Vendor'),
+                note: form && !linked && text.isNotEmpty ? tr('"{text}" is not linked to a vendor record yet: choose it, or add it.', {'text': text}) : null),
   ];
 }

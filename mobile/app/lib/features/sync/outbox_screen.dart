@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../app/queue.dart';
 import '../../data/command_queue.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 
 /// Changes kept on this device (flutter-app-design §5.2): what is waiting, what was sent, and what
@@ -21,30 +22,30 @@ class OutboxScreen extends ConsumerWidget {
     final needs = all.where((c) => c.needsPerson).toList();
     final sent = all.where((c) => c.status == CommandStatus.accepted).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Unsent changes')),
+      appBar: AppBar(title: Text(tr('Unsent changes'))),
       body: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
         if (!reach.reachable)
-          const NoticeBar(icon: Icons.cloud_off, text: 'ARGUS cannot be reached now. Changes are sent when it can.'),
+          NoticeBar(icon: Icons.cloud_off, text: tr('ARGUS cannot be reached now. Changes are sent when it can.')),
         Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton.icon(
             key: const Key('outbox-send'),
             onPressed: waiting.isEmpty ? null : () => queue.sync(force: true),
             icon: const Icon(Icons.sync),
-            label: Text('Send now (${waiting.length})'),
+            label: Text(tr('Send now ({n})', {'n': waiting.length})),
           ),
         ),
         if (needs.isNotEmpty) ...[
-          SectionHeader('Needs you', trailing: '${needs.length}'),
+          SectionHeader(tr('Needs you'), trailing: '${needs.length}'),
           for (final c in needs) _tile(context, queue, c),
         ],
-        SectionHeader('Waiting', trailing: '${waiting.length}'),
-        if (waiting.isEmpty) const ListTile(title: Text('Nothing is waiting.')),
+        SectionHeader(tr('Waiting'), trailing: '${waiting.length}'),
+        if (waiting.isEmpty) ListTile(title: Text(tr('Nothing is waiting.'))),
         for (final c in waiting) _tile(context, queue, c),
         if (sent.isNotEmpty) ...[
-          SectionHeader('Sent this session', trailing: '${sent.length}'),
+          SectionHeader(tr('Sent this session'), trailing: '${sent.length}'),
           for (final c in sent)
-            ListTile(dense: true, leading: const Icon(Icons.check), title: Text(c.label), subtitle: Text(c.note ?? 'accepted')),
+            ListTile(dense: true, leading: const Icon(Icons.check), title: Text(c.label), subtitle: Text(tr(c.note ?? msg('accepted')))),
         ],
       ]),
     );
@@ -67,39 +68,42 @@ class OutboxScreen extends ConsumerWidget {
             StatusChip(c.status.name, tone: c.needsPerson ? theme.colorScheme.error : null),
           ]),
           const SizedBox(height: 4),
-          Text('Captured $when${c.attempts > 0 ? ' · ${c.attempts} attempt(s)' : ''}',
+          Text([
+                tr('Captured {when}', {'when': when}),
+                if (c.attempts > 0) trn(c.attempts, '{n} attempt', '{n} attempts'),
+              ].join(' · '),
               style: theme.textTheme.bodySmall),
           if (c.needsPerson) ...[
             const SizedBox(height: 4),
             Text(describe(c), key: Key('outbox-why-${c.id}')),
           ] else if (c.lastError != null) ...[
             const SizedBox(height: 4),
-            Text('Last try: ${c.lastError}', style: theme.textTheme.bodySmall),
+            Text(tr('Last try: {lastError}', {'lastError': c.lastError}), style: theme.textTheme.bodySmall),
           ],
           if (c.needsPerson)
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               if (c.status == CommandStatus.rejected && c.lastCode != 'forbidden')
-                TextButton(key: Key('outbox-retry-${c.id}'), onPressed: () => queue.retry(c.id), child: const Text('Try again')),
+                TextButton(key: Key('outbox-retry-${c.id}'), onPressed: () => queue.retry(c.id), child: Text(tr('Try again'))),
               TextButton(
                 key: Key('outbox-discard-${c.id}'),
                 onPressed: () async {
                   final ok = await showDialog<bool>(
                     context: context,
                     builder: (_) => AlertDialog(
-                      title: const Text('Discard this change?'),
-                      content: Text('“${c.label}” is removed from this device. It was not applied in ARGUS.'),
+                      title: Text(tr('Discard this change?')),
+                      content: Text(tr('“{label}” is removed from this device. It was not applied in ARGUS.', {'label': c.label})),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')),
+                        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Keep'))),
                         FilledButton(
                             key: const Key('outbox-discard-ok'),
                             onPressed: () => Navigator.pop(context, true),
-                            child: const Text('Discard')),
+                            child: Text(tr('Discard'))),
                       ],
                     ),
                   );
                   if (ok == true) await queue.discard(c.id);
                 },
-                child: const Text('Discard'),
+                child: Text(tr('Discard')),
               ),
             ]),
         ]),

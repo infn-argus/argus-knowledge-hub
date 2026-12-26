@@ -37,6 +37,7 @@ import '../features/capture/media_source.dart';
 import '../features/capture/photo_source.dart';
 import '../features/notifications/phone_notifications.dart';
 import '../features/scan/text_reader.dart';
+import '../i18n/i18n.dart';
 import '../scene/document.dart' show SceneDocument;
 import '../scene/tour.dart' show Tour;
 import 'queue.dart';
@@ -87,6 +88,35 @@ class ThemeModeController extends Notifier<ThemeMode> {
 }
 
 final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
+
+/// The language the person chose for the app; null: as the phone (Settings → Language). Kept on the device. Whoever
+/// shows text reads it from i18n.dart; [shown] changes once the texts of the new one are loaded.
+class LanguageController extends Notifier<({String? chosen, String shown})> {
+  @override
+  ({String? chosen, String shown}) build() {
+    ref.read(localStoreProvider).read(languageKey).then((v) => _show(v)).catchError((_) {});
+    return (chosen: null, shown: language);
+  }
+
+  Future<void> _show(String? chosen) async {
+    await loadLanguage(languageFor(chosen));
+    if (ref.mounted) state = (chosen: languages.containsKey(chosen) ? chosen : null, shown: language);
+  }
+
+  Future<void> set(String? chosen) async {
+    final store = ref.read(localStoreProvider);
+    await (chosen == null ? store.delete(languageKey) : store.write(languageKey, chosen));
+    await _show(chosen);
+    // What ARGUS said in words is asked for again, in the new language.
+    ref.invalidate(apiServiceProvider);
+  }
+
+  /// The phone's own language changed.
+  void phoneChanged() => _show(state.chosen);
+}
+
+final languageProvider =
+    NotifierProvider<LanguageController, ({String? chosen, String shown})>(LanguageController.new);
 
 /// Whether records are shown with their key (`SPARC-IP-01 · Ion pump`) or by name or title alone; kept on the
 /// device (Settings → Show keys).
@@ -235,8 +265,11 @@ Future<bool> backendAnswers(http.Client? client, String base) async {
 class BackendsUnreachable extends Problem {
   BackendsUnreachable(this.tried, {required this.canContinue})
       : super(ProblemCode.offline,
-            'No ARGUS server answered (${tried.join(', ')}). Try again, choose another server, '
-            '${canContinue ? 'or continue offline with what this phone has kept.' : 'or sign in when the network is back.'}');
+            canContinue
+                ? tr('No ARGUS server answered ({servers}). Try again, choose another server, or continue offline with '
+                    'what this phone has kept.', {'servers': tried.join(', ')})
+                : tr('No ARGUS server answered ({servers}). Try again, choose another server, or sign in when the '
+                    'network is back.', {'servers': tried.join(', ')}));
 
   final List<String> tried;
   final bool canContinue;
@@ -294,7 +327,7 @@ class SessionController extends AsyncNotifier<Session?> {
   /// Sign in with a token (development and web builds only).
   Future<void> signInWithToken(String token) async {
     if (!ref.read(configProvider).allowsDeveloperToken) {
-      throw Problem(ProblemCode.forbidden, 'Tokens are not accepted by this build.');
+      throw Problem(ProblemCode.forbidden, tr('Tokens are not accepted by this build.'));
     }
     await _finishSignIn(Session(accessToken: token.trim(), authType: 'token'));
   }
@@ -399,7 +432,7 @@ class SessionController extends AsyncNotifier<Session?> {
     final fresh = s.authType == 'oidc' ? await ref.read(authenticatorProvider).signInWithOidc(s.provider ?? 'main') : s;
     final confirmed = await _confirm(fresh.copyWith(apiBase: s.apiBase ?? normalizeBackend(ref.read(configProvider).apiBase)));
     if (s.userLabel != null && confirmed.userLabel != s.userLabel) {
-      await signOut(reason: 'Signed in as someone else: the previous session and what it kept were removed.');
+      await signOut(reason: tr('Signed in as someone else: the previous session and what it kept were removed.'));
       return;
     }
     _renewalUnreachable = false;
@@ -425,8 +458,9 @@ class SessionController extends AsyncNotifier<Session?> {
     final lost = ref.exists(queueProvider) ? ref.read(queueProvider.notifier).unsent : const [];
     final told = lost.isEmpty
         ? reason
-        : '${reason ?? 'Signed out.'} ${lost.length} change(s) not yet sent were removed from this device: '
-            '${lost.take(5).map((c) => c.label).join('; ')}${lost.length > 5 ? '; …' : ''}.';
+        : '${reason ?? tr('Signed out.')} ${trn(lost.length, '{n} change not yet sent was removed from this device: {what}.',
+            '{n} changes not yet sent were removed from this device: {what}.',
+            {'what': '${lost.take(5).map((c) => c.label).join('; ')}${lost.length > 5 ? '; …' : ''}'})}';
     ref.read(signOutReasonProvider.notifier).set(told);
     await _set(null);
     ref.invalidate(queueProvider);
@@ -453,7 +487,7 @@ class SessionController extends AsyncNotifier<Session?> {
     }
     _renewalUnreachable = false;
     if (fresh == null) {
-      await signOut(reason: 'Your session expired. Sign in again.');
+      await signOut(reason: tr('Your session expired. Sign in again.'));
     } else {
       await _set(fresh);
     }
@@ -466,7 +500,7 @@ class SessionController extends AsyncNotifier<Session?> {
   void onProblem(Problem p) {
     switch (p.code) {
       case ProblemCode.revoked:
-        signOut(reason: 'This device was signed out of ARGUS by an administrator. Its local data was removed.');
+        signOut(reason: tr('This device was signed out of ARGUS by an administrator. Its local data was removed.'));
       case ProblemCode.unauthenticated:
         // ARGUS answers but the token expired because the sign-in service could not renew it: ask for a sign-in,
         // keeping what the phone holds, rather than wiping it.
@@ -474,9 +508,9 @@ class SessionController extends AsyncNotifier<Session?> {
           ref.read(renewalNeededProvider.notifier).set(true);
           return;
         }
-        signOut(reason: 'Your session is no longer valid. Sign in again.');
+        signOut(reason: tr('Your session is no longer valid. Sign in again.'));
       case ProblemCode.clientTooOld:
-        ref.read(updateRequiredProvider.notifier).require(p.minimum ?? 'a newer version');
+        ref.read(updateRequiredProvider.notifier).require(p.minimum ?? tr('a newer version'));
       default:
         break;
     }
@@ -806,7 +840,7 @@ Future<T> _noted<T>(Ref ref, String uid, Future<T> plan, String? Function(T) nam
 
   try {
     final p = await plan;
-    unawaited(note(() => kept.opened(uid, name(p) ?? 'Floor plan', in3d: in3d)));
+    unawaited(note(() => kept.opened(uid, name(p) ?? tr('Floor plan'), in3d: in3d)));
     return p;
   } on Problem catch (p) {
     if (p.code == ProblemCode.notFound || p.code == ProblemCode.forbidden) unawaited(note(() => kept.forget(uid)));
@@ -853,6 +887,14 @@ final reviewRepositoryProvider = Provider((ref) => ReviewRepository(ref.watch(ap
 final myReviewItemsProvider = FutureProvider.autoDispose<List<ReviewItem>>((ref) {
   ref.watch(workspaceIdProvider);
   return ref.watch(reviewRepositoryProvider).mine();
+});
+
+/// How many things wait for the person's check: review items and observed locations. 0 while it is not known.
+final toCheckProvider = Provider.autoDispose<int>((ref) {
+  final features = ref.watch(workspaceFeaturesProvider).value;
+  final hasMap = features == null || features.contains('map');
+  return (ref.watch(myReviewItemsProvider).value?.length ?? 0) +
+      (hasMap ? ref.watch(locationReviewsProvider).value?.length ?? 0 : 0);
 });
 
 // --------------------------------------------------------------------------- ask

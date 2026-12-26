@@ -13,6 +13,8 @@ dependencies:
     sdk: flutter
   flutter_web_plugins:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   flutter_appauth: ^12.1.0
   flutter_riverpod: ^3.4.3
   flutter_secure_storage: ^11.2.0
@@ -67,6 +69,8 @@ flutter:
   assets:
     - LICENSE
     - assets/branding/
+    # The translations (lib/i18n/i18n.dart); names.*.json are the web app's files.
+    - assets/i18n/
     - flutter_scene_generated/
     - path: flutter_scene_generated/metal_ios/
       platforms:

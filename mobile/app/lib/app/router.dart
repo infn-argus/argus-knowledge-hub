@@ -12,7 +12,6 @@ import '../features/census/census_screens.dart';
 import '../features/ask/ask_screen.dart';
 import '../features/graph/graph_record_screen.dart';
 import '../features/search/query_screen.dart';
-import '../features/places/location_reviews_screen.dart';
 import '../features/places/map_screen.dart';
 import '../features/places/position_pick_screen.dart';
 import '../features/places/nearby_screen.dart';
@@ -199,7 +198,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         final lon = double.tryParse(s.uri.queryParameters['lon'] ?? '');
         return PositionPickScreen(uid: s.pathParameters['uid']!, start: lat == null || lon == null ? null : LatLng(lat, lon));
       }),
-      GoRoute(path: '/location-reviews', builder: (_, _) => const LocationReviewsScreen()),
+      GoRoute(path: '/location-reviews', builder: (_, _) => const ReviewScreen()),
       GoRoute(
           path: '/query',
           builder: (_, st) => QueryScreen(

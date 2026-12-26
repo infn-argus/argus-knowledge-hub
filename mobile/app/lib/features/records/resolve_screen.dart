@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../core/link_parser.dart';
 import '../../core/problem.dart';
 import '../../domain/models.dart' show LinkTarget, inWorkspace;
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 
 /// Opens a link or a label through the server's resolver, then replaces itself with the record.
@@ -24,7 +25,7 @@ class ResolveScreen extends ConsumerWidget {
       // Found by a piece of the code: asked first, whether to remember the whole code (below).
       if (target == null || target.matchedCode != null) return;
       if (target.viaPort != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Found through its network port ${target.viaPort}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Found through its network port {viaPort}', {'viaPort': target.viaPort}))));
       }
       context.pushReplacement(target.route);
     });
@@ -45,8 +46,8 @@ class ResolveScreen extends ConsumerWidget {
                   NoticeBar(
                     key: const Key('resolve-foreign-link'),
                     icon: Icons.link_off,
-                    text: 'This code is a link to ${foreignLinkHost(label)}. No ARGUS record carries it as a label, '
-                        'and it was not opened.',
+                    text: tr('This code is a link to {foreignLinkHost}. No ARGUS record carries it as a label, '
+                        'and it was not opened.', {'foreignLinkHost': foreignLinkHost(label)}),
                   ),
                 Expanded(
                   child: e is Problem && e.code == ProblemCode.notFound && path.startsWith('/lookup/')
@@ -66,14 +67,14 @@ class ResolveScreen extends ConsumerWidget {
                           key: const Key('resolve-register'),
                           onPressed: () => context.pushReplacement('/register?label=${Uri.encodeComponent(label)}'),
                           icon: const Icon(Icons.add_box_outlined),
-                          label: const Text('Register this unit'),
+                          label: Text(tr('Register this unit')),
                         ),
                         const SizedBox(height: 8),
                         OutlinedButton.icon(
                           key: const Key('resolve-remember'),
                           onPressed: () => _rememberOnChosen(context, ref, label),
                           icon: const Icon(Icons.bookmark_add_outlined),
-                          label: const Text('Remember this code on a unit'),
+                          label: Text(tr('Remember this code on a unit')),
                         ),
                       ]),
                     ),
@@ -142,12 +143,12 @@ class _FoundByPartState extends ConsumerState<_FoundByPart> {
   Widget build(BuildContext context) {
     final t = widget.target;
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Found ${t.title ?? t.key ?? 'a record'}', style: Theme.of(context).textTheme.titleLarge),
+      Text(tr('Found {name}', {'name': t.title ?? t.key ?? tr('a record')}), style: Theme.of(context).textTheme.titleLarge),
       if (t.subtitle != null || t.key != null)
         Text([t.key, t.subtitle].whereType<String>().join(' · '), style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 12),
-      Text('by “${t.matchedPart}”, found inside this code. Remember the whole code on it, so the next scan opens '
-          'it directly?'),
+      Text(tr('by “{matchedPart}”, found inside this code. Remember the whole code on it, so the next scan opens '
+          'it directly?', {'matchedPart': t.matchedPart})),
       if (_error != null) ...[
         const SizedBox(height: 8),
         Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -157,13 +158,13 @@ class _FoundByPartState extends ConsumerState<_FoundByPart> {
         key: const Key('resolve-remember-open'),
         onPressed: _saving ? null : _rememberAndOpen,
         icon: const Icon(Icons.bookmark_add_outlined),
-        label: Text(_saving ? 'Remembering…' : 'Remember and open'),
+        label: Text(_saving ? tr('Remembering…') : tr('Remember and open')),
       ),
       const SizedBox(height: 8),
       OutlinedButton(
         key: const Key('resolve-just-open'),
         onPressed: _saving ? null : () => context.pushReplacement(t.route),
-        child: const Text('Just open it'),
+        child: Text(tr('Just open it')),
       ),
     ]);
   }
@@ -186,13 +187,13 @@ class _ChooseUnitState extends ConsumerState<_ChooseUnit> {
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Which unit is it on?', style: Theme.of(context).textTheme.titleLarge),
+        Text(tr('Which unit is it on?'), style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),
         TextField(
           key: const Key('remember-search'),
           autofocus: true,
-          decoration: const InputDecoration(
-              labelText: 'Key, name or serial', border: OutlineInputBorder(), prefixIcon: Icon(Icons.search)),
+          decoration: InputDecoration(
+              labelText: tr('Key, name or serial'), border: const OutlineInputBorder(), prefixIcon: const Icon(Icons.search)),
           onChanged: (v) => setState(() => _q = v),
         ),
         ConstrainedBox(
@@ -211,7 +212,7 @@ class _ChooseUnitState extends ConsumerState<_ChooseUnit> {
                         subtitle: Text([a.key, a.subtitle].whereType<String>().join(' · ')),
                         onTap: () => Navigator.pop(context, a),
                       ),
-                    if (s.assets.isEmpty) const ListTile(title: Text('No unit found')),
+                    if (s.assets.isEmpty) ListTile(title: Text(tr('No unit found'))),
                   ]),
                 ),
         ),
@@ -238,7 +239,7 @@ class _Candidates extends StatelessWidget {
             subtitle: Text([
               c['key'],
               c['type'],
-              if (c['workspace_id'] != null) 'in ${c['workspace_id']}',
+              if (c['workspace_id'] != null) tr('in {workspaceid}', {'workspaceid': c['workspace_id']}),
               ...((c['attributes'] as Map?) ?? const {}).entries.map((e) => '${e.key} ${e.value}'),
             ].whereType<Object>().join(' · ')),
             onTap: () => context.pushReplacement(inWorkspace('/asset/${c['uid']}', c['workspace_id']?.toString())),
@@ -265,7 +266,7 @@ class _NamedLike extends ConsumerWidget {
     return ListView(key: const Key('resolve-named-like'), children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Text('No record has “$label” as its key or a label. Named like it:',
+        child: Text(tr('No record has “{label}” as its key or a label. Named like it:', {'label': label}),
             style: Theme.of(context).textTheme.titleSmall),
       ),
       for (final a in rows)
@@ -273,7 +274,7 @@ class _NamedLike extends ConsumerWidget {
           key: Key('resolve-like-${a.uid}'),
           leading: Icon(typeIcon(a.type)),
           title: Text(a.name.isEmpty ? a.key : a.name),
-          subtitle: Text(keyed(ref.watch(showKeysProvider), a.key, [a.type])),
+          subtitle: Text(keyed(ref.watch(showKeysProvider), a.key, [builtIn(a.type)])),
           onTap: () => context.pushReplacement('/asset/${a.uid}'),
         ),
     ]);

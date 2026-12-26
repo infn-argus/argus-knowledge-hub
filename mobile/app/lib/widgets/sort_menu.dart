@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/browse_repository.dart';
+import '../i18n/i18n.dart';
 
 /// Sort a list by name, creation or last change; choosing the current one again turns the order round.
 class SortMenu extends StatelessWidget {
@@ -12,7 +13,7 @@ class SortMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopupMenuButton<SortBy>(
         key: const Key('sort-menu'),
-        tooltip: 'Sort',
+        tooltip: tr('Sort'),
         icon: const Icon(Icons.sort),
         onSelected: (by) => onChanged(by == order.by
             ? order.flipped()
@@ -29,7 +30,7 @@ class SortMenu extends StatelessWidget {
                       ? Icon(order.descending ? Icons.arrow_downward : Icons.arrow_upward, size: 18)
                       : null,
                 ),
-                Text(by.label),
+                Text(tr(by.label)),
               ]),
             ),
         ],

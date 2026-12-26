@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../core/problem.dart';
+import '../../i18n/i18n.dart';
 import '../../scene/document.dart';
 import '../../scene/find.dart';
 import '../../scene/route.dart';
@@ -72,7 +73,7 @@ class _FindRecordSheetState extends ConsumerState<FindRecordSheet> {
           key: Key('plan3d-found-${r.uid}'),
           dense: true,
           title: Text(r.title),
-          subtitle: Text([r.type, if (r.key != r.title) r.key].whereType<String>().where((t) => t.isNotEmpty).join(' · ')),
+          subtitle: Text([if (r.type != null) builtIn(r.type!), if (r.key != r.title) r.key].whereType<String>().where((t) => t.isNotEmpty).join(' · ')),
           onTap: () => Navigator.of(context).pop(r.uid),
         );
     return Padding(
@@ -83,7 +84,7 @@ class _FindRecordSheetState extends ConsumerState<FindRecordSheet> {
           child: TextField(
             key: const Key('plan3d-find-text'),
             autofocus: true,
-            decoration: InputDecoration(labelText: widget.title, hintText: 'Name, key or type', prefixIcon: const Icon(Icons.search)),
+            decoration: InputDecoration(labelText: widget.title, hintText: tr('Name, key or type'), prefixIcon: const Icon(Icons.search)),
             onChanged: _typed,
           ),
         ),
@@ -91,13 +92,13 @@ class _FindRecordSheetState extends ConsumerState<FindRecordSheet> {
           child: ListView(shrinkWrap: true, children: [
             ...here.map(row),
             if (away.isNotEmpty) ...[
-              Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: Text('More from ARGUS', style: Theme.of(context).textTheme.labelLarge)),
+              Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: Text(tr('More from ARGUS'), style: Theme.of(context).textTheme.labelLarge)),
               ...away.map(row),
             ],
             if (_problem case final p?)
-              ListTile(dense: true, title: Text('Only this plan was searched: ${p is Problem ? p.message : 'ARGUS did not answer.'}'))
+              ListTile(dense: true, title: Text(tr('Only this plan was searched: {why}', {'why': p is Problem ? p.message : tr('ARGUS did not answer.')})))
             else if (!widget.everywhere && _text.trim().length > 1 && here.isEmpty)
-              const ListTile(dense: true, title: Text('Nothing on this plan is called this.')),
+              ListTile(dense: true, title: Text(tr('Nothing on this plan is called this.'))),
           ]),
         ),
       ]),
@@ -126,7 +127,7 @@ class _RelationsSheetState extends State<RelationsSheet> {
         child: ListView(shrinkWrap: true, children: [
           SwitchListTile(
             key: const Key('plan3d-relations-lines'),
-            title: const Text('Show them as lines'),
+            title: Text(tr('Show them as lines')),
             value: _lines,
             onChanged: (v) {
               setState(() => _lines = v);
@@ -140,7 +141,9 @@ class _RelationsSheetState extends State<RelationsSheet> {
                 key: Key('plan3d-relation-$k'),
                 dense: true,
                 leading: Icon(Icons.circle, size: 12, color: Color(0xff000000 | rgbOf(r.colour))),
-                title: Text(out ? '${r.type} $name' : '$name ${r.type} it'),
+                title: Text(out
+                    ? '${builtIn(r.type)} $name'
+                    : tr('{name} {relation} it', {'name': name, 'relation': builtIn(r.type)})),
                 onTap: () => Navigator.of(context).pop(other),
               );
             }(),
@@ -168,7 +171,7 @@ class RoutePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context), a = answer.value;
-    final problem = answer.hasError ? (answer.error is Problem ? (answer.error! as Problem).message : 'The way could not be found.') : null;
+    final problem = answer.hasError ? (answer.error is Problem ? (answer.error! as Problem).message : tr('The way could not be found.')) : null;
     return Material(
       key: const Key('plan3d-route'),
       elevation: 4,
@@ -180,14 +183,16 @@ class RoutePanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Row(children: [
-                Expanded(child: Text(a == null ? 'The way there' : 'The way to ${a.to}', style: theme.textTheme.titleMedium)),
-                IconButton(key: const Key('plan3d-route-close'), tooltip: 'Close', icon: const Icon(Icons.close), onPressed: close),
+                Expanded(child: Text(a == null ? tr('The way there') : tr('The way to {to}', {'to': a.to}), style: theme.textTheme.titleMedium)),
+                IconButton(key: const Key('plan3d-route-close'), tooltip: tr('Close'), icon: const Icon(Icons.close), onPressed: close),
               ]),
               if (answer.isLoading) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: LinearProgressIndicator()),
               if (!answer.isLoading && problem != null) Text(problem, style: TextStyle(color: theme.colorScheme.error)),
-              if (!answer.isLoading && a != null && !a.found) Text(a.reason ?? 'There is no way there.'),
+              if (!answer.isLoading && a != null && !a.found) Text(a.reason ?? tr('There is no way there.')),
               if (!answer.isLoading && a != null && a.found) ...[
-                Text('${_far(a.metres)}, about ${a.minutes} min${a.from == null ? '' : ' from ${a.from}'}', style: theme.textTheme.bodyLarge),
+                Text(a.from == null
+                    ? tr('{distance}, about {n} min', {'distance': _far(a.metres), 'n': a.minutes})
+                    : tr('{distance}, about {n} min from {place}', {'distance': _far(a.metres), 'n': a.minutes, 'place': a.from}), style: theme.textTheme.bodyLarge),
                 if (a.restricted.isNotEmpty)
                   Container(
                     key: const Key('plan3d-route-restricted'),
@@ -196,36 +201,42 @@ class RoutePanel extends StatelessWidget {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(color: theme.colorScheme.errorContainer, borderRadius: BorderRadius.circular(6)),
                     child: Text(
-                        'It goes through what is not entered freely:\n'
-                        '${[for (final r in a.restricted) '• ${r.name}${r.why == null ? '' : ': ${r.why}'}'].join('\n')}\n'
-                        'ARGUS does not know whether you may enter: ask before you go.',
+                        '${tr('It goes through what is not entered freely:')}\n'
+                        '${[for (final r in a.restricted) '• ${r.name}${r.why == null ? '' : ': ${word(r.why!)}'}'].join('\n')}\n'
+                        '${tr('ARGUS does not know whether you may enter: ask before you go.')}',
                         style: TextStyle(color: theme.colorScheme.onErrorContainer)),
                   ),
                 for (final leg in a.legs) ...[
                   if (leg.planUid == planUid)
-                    Text('${leg.planName}: ${_far(leg.metres)}${leg.by.isEmpty ? '' : ' by ${leg.by.join(', ')}'}', style: theme.textTheme.titleSmall)
+                    Text(_leg(leg.planName, _far(leg.metres), leg.by), style: theme.textTheme.titleSmall)
                   else
                     TextButton(
                       key: Key('plan3d-leg-${leg.planUid}'),
                       style: TextButton.styleFrom(padding: EdgeInsets.zero),
                       onPressed: () => openPlan(leg.planUid),
-                      child: Text('${leg.planName}: ${_far(leg.metres)}${leg.by.isEmpty ? '' : ' by ${leg.by.join(', ')}'}'),
+                      child: Text(_leg(leg.planName, _far(leg.metres), leg.by)),
                     ),
                   if (leg.thenPlan != null)
-                    Text('${leg.thenKind == 'door' || leg.thenKind == 'exit' ? 'Out' : 'Then the ${leg.thenKind}'} to ${leg.thenPlan}',
+                    Text(switch (leg.thenKind) {
+                      'door' || 'exit' => tr('Out to {plan}', {'plan': leg.thenPlan}),
+                      'stairs' => tr('Then the stairs to {plan}', {'plan': leg.thenPlan}),
+                      'lift' => tr('Then the lift to {plan}', {'plan': leg.thenPlan}),
+                      'ramp' => tr('Then the ramp to {plan}', {'plan': leg.thenPlan}),
+                      _ => tr('Then on to {plan}', {'plan': leg.thenPlan}),
+                    },
                         style: theme.textTheme.bodySmall),
                 ],
                 for (final u in a.unsure) Text(u, style: theme.textTheme.bodySmall),
               ],
               if (!answer.isLoading && a != null && a.onDevice)
-                Text('Worked out on this phone, without the network. What was closed or changed since you last opened this plan online is not known.',
+                Text(tr('Worked out on this phone, without the network. What was closed or changed since you last opened this plan online is not known.'),
                     key: const Key('plan3d-route-kept'), style: theme.textTheme.bodySmall),
               Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, children: [
                 if (!answer.isLoading && walkIt != null)
-                  FilledButton.tonalIcon(key: const Key('plan3d-route-walk'), onPressed: walkIt, icon: const Icon(Icons.directions_walk), label: const Text('Walk it')),
-                TextButton(key: const Key('plan3d-route-from'), onPressed: fromElsewhere, child: const Text('From somewhere else')),
+                  FilledButton.tonalIcon(key: const Key('plan3d-route-walk'), onPressed: walkIt, icon: const Icon(Icons.directions_walk), label: Text(tr('Walk it'))),
+                TextButton(key: const Key('plan3d-route-from'), onPressed: fromElsewhere, child: Text(tr('From somewhere else'))),
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('Without steps'),
+                  Text(tr('Without steps')),
                   Switch(key: const Key('plan3d-route-steps'), value: stepFree, onChanged: setStepFree),
                 ]),
               ]),
@@ -236,3 +247,8 @@ class RoutePanel extends StatelessWidget {
     );
   }
 }
+
+/// "Ground floor: 40 m by Corridor A, Hall".
+String _leg(String? plan, String far, List<String> by) => by.isEmpty
+    ? '$plan: $far'
+    : tr('{plan}: {distance} by {places}', {'plan': plan, 'distance': far, 'places': by.join(', ')});

@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app/providers.dart';
 import '../domain/capture.dart';
 import '../features/capture/media_source.dart';
+import '../i18n/i18n.dart';
 import 'attach_menu.dart';
 import 'auth_image.dart';
 
@@ -40,10 +41,10 @@ Future<void> openAttachment(BuildContext context, WidgetRef ref, AttachmentInfo 
     await file.writeAsBytes(bytes, flush: true);
     final r = await OpenFilex.open(file.path, type: mime.isEmpty ? null : mime);
     if (r.type != ResultType.done) {
-      messenger.showSnackBar(SnackBar(content: Text('No app on this phone opens ${kindOf(mime).toLowerCase()}s.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('No app on this phone opens {toLowerCase}s.', {'toLowerCase': kindOf(mime).toLowerCase()}))));
     }
   } catch (_) {
-    messenger.showSnackBar(SnackBar(content: Text('${f.filename} could not be opened.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('{filename} could not be opened.', {'filename': f.filename}))));
   }
 }
 

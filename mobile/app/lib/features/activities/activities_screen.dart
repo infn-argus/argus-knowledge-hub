@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../app/queue.dart';
 import '../../core/problem.dart';
 import '../../data/activity_repository.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../shell/section_header.dart';
 
@@ -47,12 +48,12 @@ final workspaceActivitiesProvider = FutureProvider.autoDispose.family<ActivityPa
       .list(from: q.from, to: q.to, basis: q.basis, timezone: tz, filters: q.filters, limit: 500);
 });
 
-String _statusLabel(String s) => switch (s) {
-      'in_progress' => 'Under way',
-      'completed' => 'Done',
-      'cancelled' => 'Cancelled',
-      'skipped' => 'Skipped',
-      _ => 'Planned',
+String activityState(String s) => switch (s) {
+      'in_progress' => tr('Under way'),
+      'completed' => tr('Done'),
+      'cancelled' => tr('Cancelled'),
+      'skipped' => tr('Skipped'),
+      _ => tr('Planned'),
     };
 
 IconData _statusIcon(String s) => switch (s) {
@@ -65,7 +66,7 @@ IconData _statusIcon(String s) => switch (s) {
 
 String whenText(BuildContext context, ActivityItem a) {
   final d = a.when;
-  if (d == null) return 'No date';
+  if (d == null) return tr('No date');
   final l = MaterialLocalizations.of(context);
   final day = l.formatMediumDate(d);
   return a.allDay ? day : '$day ${l.formatTimeOfDay(TimeOfDay.fromDateTime(d))}';
@@ -86,20 +87,20 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
         child: Scaffold(
           appBar: fieldSectionAppBar(
             context,
-            title: const Text('Activities'),
+            title: Text(tr('Activities')),
             actions: [
               IconButton(
                 key: const Key('activities-capture'),
-                tooltip: 'Dictate',
+                tooltip: tr('Dictate'),
                 icon: const Icon(Icons.mic),
                 onPressed: () => context.push('/capture'),
               ),
             ],
-            bottom: const TabBar(isScrollable: true, tabs: [
-              Tab(key: Key('activities-today'), text: 'Today'),
-              Tab(key: Key('activities-upcoming'), text: 'Upcoming'),
-              Tab(key: Key('activities-completed'), text: 'Completed'),
-              Tab(key: Key('activities-workspace'), text: 'Workspace'),
+            bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+              Tab(key: const Key('activities-today'), text: tr('Today')),
+              Tab(key: const Key('activities-upcoming'), text: tr('Upcoming')),
+              Tab(key: const Key('activities-completed'), text: tr('Finished')),
+              Tab(key: const Key('activities-workspace'), text: tr('Workspace')),
             ]),
           ),
           body: const TabBarView(children: [
@@ -130,9 +131,9 @@ class _MyList extends ConsumerWidget {
                   padding: const EdgeInsets.all(32),
                   child: Text(
                     switch (view) {
-                      'today' => 'Nothing for today. Capture one with the microphone.',
-                      'upcoming' => 'Nothing planned in the next 30 days.',
-                      _ => 'Nothing done in the last 30 days.',
+                      'today' => tr('Nothing for today. Capture one with the microphone.'),
+                      'upcoming' => tr('Nothing planned in the next 30 days.'),
+                      _ => tr('Nothing done in the last 30 days.'),
                     },
                     textAlign: TextAlign.center,
                   ),
@@ -159,7 +160,7 @@ class ActivityTile extends ConsumerWidget {
             kind: 'activity.action',
             key: 'activity-action:${const Uuid().v4()}',
             target: activity.id,
-            label: '${action == 'complete' ? 'Done' : 'Started'}: ${activity.title}',
+            label: '${action == 'complete' ? tr('Done') : tr('Started')}: ${activity.title}',
             payload: {'id': activity.id, 'action': action, 'body': const <String, Object?>{}},
           );
       final sent = await queue.sendNow(c);
@@ -179,14 +180,14 @@ class ActivityTile extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
       key: Key('activity-${a.id}'),
-      leading: Icon(_statusIcon(a.status), color: a.overdue ? scheme.error : null, semanticLabel: _statusLabel(a.status)),
+      leading: Icon(_statusIcon(a.status), color: a.overdue ? scheme.error : null, semanticLabel: activityState(a.status)),
       title: Text(a.title),
       subtitle: Text([
         whenText(context, a),
-        _statusLabel(a.status),
-        if (a.overdue) 'overdue',
-        if (a.recurring) (a.recurrence ?? 'repeats'),
-        if (a.visibility == 'private') 'only me',
+        activityState(a.status),
+        if (a.overdue) tr('overdue'),
+        if (a.recurring) (a.recurrence ?? tr('repeats')),
+        if (a.visibility == 'private') tr('only me'),
       ].join(' · ')),
       onTap: () => context.push('/activity/${Uri.encodeComponent(a.id)}'),
       trailing: !a.mayChange || !a.open
@@ -194,13 +195,13 @@ class ActivityTile extends ConsumerWidget {
           : a.status == 'planned' && (a.plannedStart == null || !a.plannedStart!.isAfter(DateTime.now().add(const Duration(hours: 12))))
               ? IconButton(
                   key: Key('activity-start-${a.id}'),
-                  tooltip: 'Start',
+                  tooltip: tr('Start'),
                   icon: const Icon(Icons.play_arrow),
                   onPressed: () => _act(context, ref, 'start'))
               : a.status == 'in_progress'
                   ? IconButton(
                       key: Key('activity-complete-${a.id}'),
-                      tooltip: 'Done',
+                      tooltip: tr('Done'),
                       icon: const Icon(Icons.check),
                       onPressed: () => _act(context, ref, 'complete'))
                   : null,
@@ -248,7 +249,7 @@ class _WorkspaceActivitiesState extends ConsumerState<WorkspaceActivities> {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: Row(children: [
           IconButton(
-              tooltip: 'Previous',
+              tooltip: tr('Previous'),
               icon: const Icon(Icons.chevron_left),
               onPressed: () => setState(() => _range = DateTimeRange(
                   start: _range.start.subtract(_range.duration), end: _range.start))),
@@ -269,7 +270,7 @@ class _WorkspaceActivitiesState extends ConsumerState<WorkspaceActivities> {
             ),
           ),
           IconButton(
-              tooltip: 'Next',
+              tooltip: tr('Next'),
               icon: const Icon(Icons.chevron_right),
               onPressed: () => setState(() => _range = DateTimeRange(start: _range.end, end: _range.end.add(_range.duration)))),
         ]),
@@ -279,18 +280,18 @@ class _WorkspaceActivitiesState extends ConsumerState<WorkspaceActivities> {
         child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
           SegmentedButton<String>(
             key: const Key('activities-basis'),
-            segments: const [
-              ButtonSegment(value: 'planned', label: Text('Planned for')),
-              ButtonSegment(value: 'actual', label: Text('Done on')),
+            segments: [
+              ButtonSegment(value: 'planned', label: Text(tr('Planned for'))),
+              ButtonSegment(value: 'actual', label: Text(tr('Done on'))),
             ],
             selected: {_basis},
             onSelectionChanged: (s) => setState(() => _basis = s.first),
           ),
           SegmentedButton<bool>(
             key: const Key('activities-mode'),
-            segments: const [
-              ButtonSegment(value: true, icon: Icon(Icons.calendar_view_week), label: Text('Calendar')),
-              ButtonSegment(value: false, icon: Icon(Icons.list), label: Text('List')),
+            segments: [
+              ButtonSegment(value: true, icon: const Icon(Icons.calendar_view_week), label: Text(tr('Calendar'))),
+              ButtonSegment(value: false, icon: const Icon(Icons.list), label: Text(tr('List'))),
             ],
             selected: {_calendar},
             onSelectionChanged: (s) => setState(() => _calendar = s.first),
@@ -306,7 +307,7 @@ class _WorkspaceActivitiesState extends ConsumerState<WorkspaceActivities> {
               padding: const EdgeInsets.only(right: 6),
               child: FilterChip(
                 key: Key('activities-filter-$s'),
-                label: Text('${_statusLabel(s)}${r.value != null ? ' ${r.value!.counts[s] ?? 0}' : ''}'),
+                label: Text('${activityState(s)}${r.value != null ? ' ${r.value!.counts[s] ?? 0}' : ''}'),
                 selected: _statuses.contains(s),
                 onSelected: (v) => setState(() => v ? _statuses.add(s) : _statuses.remove(s)),
               ),
@@ -317,18 +318,18 @@ class _WorkspaceActivitiesState extends ConsumerState<WorkspaceActivities> {
               child: Chip(
                   key: const Key('activities-overdue'),
                   avatar: const Icon(Icons.warning_amber, size: 16),
-                  label: Text('Overdue ${r.value!.counts['overdue']}')),
+                  label: Text(tr('Overdue {n}', {'n': r.value!.counts['overdue']}))),
             ),
-          FilterChip(label: const Text('Mine'), selected: _mine, onSelected: (v) => setState(() => _mine = v)),
+          FilterChip(label: Text(tr('Mine')), selected: _mine, onSelected: (v) => setState(() => _mine = v)),
           const SizedBox(width: 6),
           FilterChip(
               key: const Key('activities-filter-recurring'),
-              label: const Text('Recurring'),
+              label: Text(tr('Recurring')),
               selected: _recurring == true,
               onSelected: (v) => setState(() => _recurring = v ? true : null)),
           const SizedBox(width: 6),
           FilterChip(
-              label: const Text('Only me'),
+              label: Text(tr('Only me')),
               selected: _visibility == 'private',
               onSelected: (v) => setState(() => _visibility = v ? 'private' : null)),
         ]),
@@ -339,16 +340,16 @@ class _WorkspaceActivitiesState extends ConsumerState<WorkspaceActivities> {
           error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(workspaceActivitiesProvider(q))),
           data: (page) => page.items.isEmpty
               ? Center(
-                  child: Text(_basis == 'planned' ? 'Nothing planned in this range.' : 'Nothing done in this range.'))
+                  child: Text(_basis == 'planned' ? tr('Nothing planned in this range.') : tr('Nothing done in this range.')))
               : _calendar
                   ? _CalendarView(page: page, range: _range, basis: _basis, onChanged: () => ref.invalidate(workspaceActivitiesProvider(q)))
                   : ListView(key: const Key('activities-workspace-list'), children: [
                       for (final a in page.items)
                         ActivityTile(activity: a, onChanged: () => ref.invalidate(workspaceActivitiesProvider(q))),
                       if (page.nextOffset != null)
-                        const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Text('More in this range: narrow the range or the filters.', textAlign: TextAlign.center)),
+                        Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(tr('More in this range: narrow the range or the filters.'), textAlign: TextAlign.center)),
                     ]),
         ),
       ),

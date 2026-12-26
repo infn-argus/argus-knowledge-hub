@@ -8,6 +8,7 @@ import '../../app/queue.dart';
 import '../../core/problem.dart';
 import '../../domain/capture.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../capture/proposal_tile.dart';
 import '../../widgets/photo_text.dart';
@@ -71,7 +72,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 
   Future<void> _draftWithAi() async {
     if (_words.text.trim().isEmpty) {
-      setState(() => _error = 'Say in your own words what happened first.');
+      setState(() => _error = tr('Say in your own words what happened first.'));
       return;
     }
     setState(() {
@@ -82,7 +83,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       final r = await ref.read(intakeRepositoryProvider).assistTicket(_words.text.trim(), _draft);
       setState(() => _assist = r);
     } on Problem catch (p) {
-      setState(() => _error = 'The assistant is not available (${p.message}). Fill in the report by hand; nothing is lost.');
+      setState(() => _error = tr('The assistant is not available ({message}). Fill in the report by hand; nothing is lost.', {'message': p.message}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -121,7 +122,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   }
 
   Future<void> _addPhoto() async {
-    final photo = await pickPhoto(context, ref, title: 'Photo of the fault');
+    final photo = await pickPhoto(context, ref, title: tr('Photo of the fault'));
     if (photo != null) setState(() => _photos.add(photo));
   }
 
@@ -146,10 +147,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     });
     try {
       if (_title.text.trim().isEmpty) {
-        throw Problem(ProblemCode.invalid, 'Say in one line what is wrong.');
+        throw Problem(ProblemCode.invalid, tr('Say in one line what is wrong.'));
       }
       if ((_kind?.isIncident ?? false) && _when == null) {
-        throw Problem(ProblemCode.invalid, 'Say when it happened. The day is enough if you do not know the time.');
+        throw Problem(ProblemCode.invalid, tr('Say when it happened. The day is enough if you do not know the time.'));
       }
       // The guide needs ARGUS; offline, the report is kept and checked by the server when it arrives.
       try {
@@ -168,7 +169,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         kind: 'ticket.create',
         key: 'ticket:$_uid',
         target: _uid,
-        label: 'Report: ${_title.text.trim()}',
+        label: tr('Report: {trim}', {'trim': _title.text.trim()}),
         payload: {
           'uid': _uid,
           'title': _title.text.trim(),
@@ -183,7 +184,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           kind: 'attachment.upload',
           key: 'photo:$_uid:$i',
           target: _uid,
-          label: 'Photo for “${_title.text.trim()}”',
+          label: tr('Photo for “{trim}”', {'trim': _title.text.trim()}),
           payload: {'ticket_uid': _uid},
           attachments: [QueueController.photo(photo)],
           dependsOn: [create.id], // the ticket first, then its photos (A64)
@@ -193,7 +194,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         await queue.enqueue(
           kind: 'intake.outcome',
           key: 'outcome:$_uid',
-          label: 'What was kept of the assistant’s draft',
+          label: tr('What was kept of the assistant’s draft'),
           payload: {
             'run_id': _assist!.runId,
             'record_uid': _uid,
@@ -235,26 +236,26 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     final a = subject.value;
     final similarOpen = (a?.tickets ?? const <TicketSummary>[]).where((t) => t.open).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Report a problem')),
+      appBar: AppBar(title: Text(tr('Report a problem'))),
       body: ListView(padding: const EdgeInsets.only(bottom: 120), children: [
         if (a != null)
           ListTile(
             leading: Icon(a.isPosition ? Icons.place_outlined : Icons.memory),
             title: Text(a.name),
-            subtitle: Text('${a.isPosition ? 'Position' : 'Equipment'} · ${a.key}'),
+            subtitle: Text('${a.isPosition ? tr('Position') : tr('Equipment')} · ${a.key}'),
           ),
         if (similarOpen.isNotEmpty) ...[
-          SectionHeader('Already open here', trailing: '${similarOpen.length}'),
+          SectionHeader(tr('Already open here'), trailing: '${similarOpen.length}'),
           for (final t in similarOpen.take(3))
             ListTile(
               dense: true,
               leading: const Icon(Icons.confirmation_number_outlined),
               title: Text(t.title),
-              subtitle: const Text('If it is the same problem, add a comment there instead.'),
+              subtitle: Text(tr('If it is the same problem, add a comment there instead.')),
               onTap: () => context.push('/ticket/${t.uid}'),
             ),
         ],
-        const SectionHeader('In your own words'),
+        SectionHeader(tr('In your own words')),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
@@ -263,7 +264,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             minLines: 2,
             maxLines: 5,
             decoration: InputDecoration(
-                hintText: 'What did you see, when, and what did you already try?',
+                hintText: tr('What did you see, when, and what did you already try?'),
                 border: const OutlineInputBorder(),
                 suffixIcon: PhotoTextButton(key: const Key('photo-text-report-words'), controller: _words)),
           ),
@@ -276,19 +277,19 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               key: const Key('report-assist'),
               onPressed: _busy ? null : _draftWithAi,
               icon: const Icon(Icons.auto_awesome),
-              label: const Text('Draft the report from this'),
+              label: Text(tr('Draft the report from this')),
             ),
           ),
         ),
         if (_assist != null) ..._proposals(_assist!, kindList),
-        const SectionHeader('The ticket'),
+        SectionHeader(tr('The ticket')),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(children: [
             TextField(
               key: const Key('report-title'),
               controller: _title,
-              decoration: const InputDecoration(labelText: 'What is wrong, in one line', border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: tr('What is wrong, in one line'), border: const OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -297,7 +298,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               minLines: 3,
               maxLines: 8,
               decoration: InputDecoration(
-                  labelText: 'Details',
+                  labelText: tr('Details'),
                   border: const OutlineInputBorder(),
                   suffixIcon: PhotoTextButton(key: const Key('photo-text-report-description'), controller: _description)),
             ),
@@ -305,7 +306,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             DropdownButtonFormField<String>(
               key: const Key('report-kind'),
               initialValue: _kind?.uid,
-              decoration: const InputDecoration(labelText: 'Kind', border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: tr('Kind'), border: const OutlineInputBorder()),
               items: [for (final k in kindList) DropdownMenuItem(value: k.uid, child: Text(k.name))],
               onChanged: (v) => setState(() => _kind = kindList.where((k) => k.uid == v).firstOrNull),
             ),
@@ -315,7 +316,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 key: Key('report-impact-${_kind?.uid}'),
                 initialValue: impact.choiceValue(_impact),
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Operational impact', border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: tr('Operational impact'), border: const OutlineInputBorder()),
                 items: [
                   const DropdownMenuItem(value: null, child: Text('—')),
                   for (final o in {for (final o in impact.options) o.value})
@@ -325,19 +326,19 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               ),
           ]),
         ),
-        SectionHeader('When it happened', trailing: (_kind?.isIncident ?? false) ? 'required' : null),
+        SectionHeader(tr('When it happened'), trailing: (_kind?.isIncident ?? false) ? tr('required') : null),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 8, runSpacing: 8, children: [
             ChoiceChip(
               key: const Key('when-now'),
-              label: const Text('Just now'),
+              label: Text(tr('Just now')),
               selected: false,
               onSelected: (_) => setState(() => _when = WhenInput(DateTime.now(), WhenPrecision.instant)),
             ),
-            ActionChip(label: const Text('Exact time'), onPressed: () => _pickWhen(WhenPrecision.instant)),
-            ActionChip(label: const Text('A day'), onPressed: () => _pickWhen(WhenPrecision.day)),
-            ActionChip(label: const Text('A month'), onPressed: () => _pickWhen(WhenPrecision.month)),
+            ActionChip(label: Text(tr('Exact time')), onPressed: () => _pickWhen(WhenPrecision.instant)),
+            ActionChip(label: Text(tr('A day')), onPressed: () => _pickWhen(WhenPrecision.day)),
+            ActionChip(label: Text(tr('A month')), onPressed: () => _pickWhen(WhenPrecision.month)),
           ]),
         ),
         if (_when != null)
@@ -345,7 +346,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(_whenText(_when!), key: const Key('when-chosen'), style: theme.textTheme.bodyLarge),
           ),
-        SectionHeader('Photos', trailing: '${_photos.length}'),
+        SectionHeader(tr('Photos'), trailing: '${_photos.length}'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 8, runSpacing: 8, children: [
@@ -371,12 +372,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               key: const Key('report-photo'),
               onPressed: _busy ? null : _addPhoto,
               icon: const Icon(Icons.add_a_photo_outlined),
-              label: const Text('Add photo'),
+              label: Text(tr('Add photo')),
             ),
           ]),
         ),
         if (_checks.isNotEmpty) ...[
-          const SectionHeader('Before you send'),
+          SectionHeader(tr('Before you send')),
           for (final c in _checks.where((c) => c.level != 'info')) _check(c),
         ],
         if (_error != null)
@@ -394,7 +395,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             icon: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.send),
-            label: Text(_similarSeen && _checks.any((c) => c.id == 'similar') ? 'Report anyway' : 'Send report'),
+            label: Text(_similarSeen && _checks.any((c) => c.id == 'similar') ? tr('Report anyway') : tr('Send report')),
           ),
         ),
       ),
@@ -404,9 +405,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   List<Widget> _proposals(AssistResult r, List<TicketKind> kinds) {
     final open = r.proposals.values.where((p) => !_taken.contains(p.field)).toList();
     return [
-      SectionHeader('Suggested by the assistant', trailing: open.isEmpty ? null : 'not used until you take them'),
+      SectionHeader(tr('Suggested by the assistant'), trailing: open.isEmpty ? null : tr('not used until you take them')),
       if (r.redacted > 0)
-        const NoticeBar(icon: Icons.password, text: 'Something that looked like a password was removed before the assistant saw it.'),
+        NoticeBar(icon: Icons.password, text: tr('Something that looked like a password was removed before the assistant saw it.')),
       for (final p in open) ProposalTile(p, onTake: () => _take(p, kinds)),
       if (open.length > 1)
         Padding(
@@ -420,7 +421,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   _take(p, kinds);
                 }
               },
-              child: const Text('Use all suggestions'),
+              child: Text(tr('Use all suggestions')),
             ),
           ),
         ),
@@ -429,13 +430,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           dense: true,
           leading: const Icon(Icons.help_outline),
           title: Text(h),
-          subtitle: const Text('Unconfirmed hypothesis: not a cause until someone confirms it on the web'),
+          subtitle: Text(tr('Unconfirmed hypothesis: not a cause until someone confirms it on the web')),
         ),
       for (final d in r.dropped)
         ListTile(
             dense: true,
             leading: const Icon(Icons.block),
-            title: Text('Not used: ${ProposalTile.fieldName(d.field)}'),
+            title: Text(tr('Not used: {fieldName}', {'fieldName': ProposalTile.fieldName(d.field)})),
             subtitle: Text(d.reason)),
     ];
   }
@@ -461,11 +462,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 
   static String _whenText(WhenInput w) {
     final l = w.at.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
     return switch (w.precision) {
-      WhenPrecision.instant => '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}',
-      WhenPrecision.day => 'On ${l.year}-${two(l.month)}-${two(l.day)} (time not known)',
-      WhenPrecision.month => 'In ${l.year}-${two(l.month)} (day not known)',
+      WhenPrecision.instant => '${shownDay(l)} ${shownTime(l)}',
+      WhenPrecision.day => tr('On {day} (time not known)', {'day': shownDay(l)}),
+      WhenPrecision.month => tr('In {month} (day not known)', {'month': shownMonth(l)}),
     };
   }
 }

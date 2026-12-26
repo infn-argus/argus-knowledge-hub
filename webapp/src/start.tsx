@@ -9,7 +9,7 @@ import { adoptWorkspaceFromUrl, setEmbeddedSession } from "./api/session";
 import { Plan3DEmbed, toApp } from "./pages/map/Plan3DEmbed";
 import { ToastHost, showToast } from "./components/Toast";
 import { DialogHost } from "./lib/dialogs";
-import { tr } from "./i18n";
+import { isLanguage, loadLanguage, tr } from "./i18n";
 
 function handleError(error: unknown, meta?: Record<string, unknown>) {
   if (refusalToTell(error, meta)) showToast(tr("You don't have permission to do that."));
@@ -28,8 +28,10 @@ const root = ReactDOM.createRoot(document.getElementById("root")!);
 if (window.location.pathname.startsWith("/embed/")) {
   // Inside ARGUS Field: the app hands over its sign-in, then the page shows (pages/map/Plan3DEmbed).
   const path = window.location.pathname.slice("/embed".length) + window.location.search;
-  (window as unknown as { argusEmbed: (cfg: { baseUrl: string; token: string; workspaceId?: string }) => void }).argusEmbed = (cfg) => {
+  (window as unknown as { argusEmbed: (cfg: { baseUrl: string; token: string; workspaceId?: string; language?: string }) => void }).argusEmbed = async (cfg) => {
     setEmbeddedSession(cfg);
+    // In the app's language; an app that names none gets the browser's.
+    if (isLanguage(cfg.language)) await loadLanguage(cfg.language);
     root.render(
       <QueryClientProvider client={queryClient}>
         <Plan3DEmbed path={path} />

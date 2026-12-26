@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../i18n/i18n.dart';
 
 /// The server's problem shape (flutter-app-design §3.4), decided by `code`, never by the English text.
 enum ProblemCode {
@@ -71,7 +72,7 @@ class Problem implements Exception {
     } catch (_) {
       detail = null;
     }
-    String message = 'The request failed ($status).';
+    String message = tr('The request failed ({status}).', {'status': status});
     String? code;
     String? minimum;
     var candidates = const <Map<String, Object?>>[];

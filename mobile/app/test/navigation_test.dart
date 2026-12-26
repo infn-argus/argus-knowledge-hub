@@ -11,7 +11,7 @@ void main() {
     final bar = find.byKey(const Key('nav-bar'));
     expect(bar, findsOneWidget);
     expect(tester.widget<NavigationBar>(bar).destinations.map((d) => (d as NavigationDestination).label),
-        ['Home', 'Explore', 'Work', 'Knowledge', 'Ask']);
+        ['Home', 'Explore', 'Work', 'Documents', 'Ask']);
     await r.type('home-search', 'ion');
 
     await r.tap('nav-explore');
@@ -24,7 +24,7 @@ void main() {
     await r.tap('knowledge-graph');
     expect(find.byKey(const Key('graph-search')), findsOneWidget);
     await r.tap('nav-ask');
-    expect(find.text('Ask ARGUS'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Ask'), findsOneWidget);
 
     await r.tap('nav-home');
     expect(find.widgetWithText(TextField, 'ion'), findsOneWidget, reason: 'home kept what was typed');
@@ -45,13 +45,20 @@ void main() {
     expect(find.byKey(const Key('tickets-list')), findsOneWidget);
   });
 
-  testWidgets('the drawer holds the account, settings, about and help', (tester) async {
+  testWidgets('the drawer holds what waits, the settings and help; about and privacy are in the settings', (tester) async {
     final r = await start(tester);
     await r.tap('nav-menu');
-    for (final k in ['drawer-workspace', 'drawer-inbox', 'drawer-signout', 'drawer-settings', 'drawer-help', 'drawer-about',
-        'drawer-privacy']) {
-      expect(find.byKey(Key(k)), findsOneWidget, reason: k);
-    }
+    final entries = [
+      for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('drawer-')).evaluate())
+        (e.widget.key! as ValueKey<String>).value,
+    ];
+    expect(entries.toSet(), {'drawer-workspace', 'drawer-inbox', 'drawer-outbox', 'drawer-reviews', 'drawer-settings',
+        'drawer-help', 'drawer-signout'});
+    expect(find.descendant(of: find.byKey(const Key('drawer-reviews')), matching: find.byType(Badge)), findsOneWidget,
+        reason: 'how many wait is seen in the menu');
+    expect(find.descendant(of: find.byKey(const Key('drawer-outbox')), matching: find.byType(Badge)), findsNothing,
+        reason: 'nothing waits to be sent');
     await r.tap('drawer-settings');
     expect(find.byKey(const Key('settings-theme')), findsOneWidget);
     await tester.tap(find.text('Dark'));

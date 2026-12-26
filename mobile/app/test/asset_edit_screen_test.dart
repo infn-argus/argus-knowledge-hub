@@ -34,7 +34,7 @@ void main() {
     // A photo of the nameplate proposes a value for one field; nothing is written until it is taken.
     await r.tap('attr-manufacturer-0-scan');
     expect(r.photos.taken, 1);
-    expect(find.text('manufacturer: Agilent'), findsOneWidget, reason: 'proposed, not yet written to the field');
+    expect(find.text('Manufacturer: Agilent'), findsOneWidget, reason: 'proposed, not yet written to the field');
     await r.tap('take-attributes.manufacturer');
     expect(find.widgetWithText(TextField, 'Agilent'), findsOneWidget);
 

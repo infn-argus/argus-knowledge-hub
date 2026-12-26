@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../app/providers.dart';
 import '../data/graph_repository.dart';
 import '../domain/models.dart';
+import '../i18n/i18n.dart';
 
 IconData kindIcon(RecordKind k) => switch (k) {
       RecordKind.ticket => Icons.confirmation_number_outlined,
@@ -33,8 +34,8 @@ class _RelatedByMeaningState extends State<RelatedByMeaning> {
         key: const Key('related-by-meaning'),
         initiallyExpanded: widget.initiallyOpen,
         leading: const Icon(Icons.auto_awesome_outlined),
-        title: const Text('Related by meaning'),
-        subtitle: const Text('What the written knowledge says is about the same thing'),
+        title: Text(tr('Related by meaning')),
+        subtitle: Text(tr('What the written knowledge says is about the same thing')),
         onExpansionChanged: (v) => setState(() => _open = v),
         children: [if (_open) _Links(kind: widget.kind, uid: widget.uid)],
       );
@@ -51,12 +52,12 @@ class _Links extends ConsumerWidget {
         loading: () => const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
         error: (e, _) => ListTile(title: Text('$e')),
         data: (s) {
-          if (!s.available) return ListTile(title: Text(s.reason ?? 'The written knowledge is not indexed.'));
+          if (!s.available) return ListTile(title: Text(s.reason ?? tr('The written knowledge is not indexed.')));
           if (s.links.isEmpty) {
             return ListTile(
                 title: Text(s.basis == 'nothing indexed'
-                    ? 'Nothing of this record is indexed yet.'
-                    : 'Nothing else is about the same thing.'));
+                    ? tr('Nothing of this record is indexed yet.')
+                    : tr('Nothing else is about the same thing.')));
           }
           return Column(children: [for (final l in s.links) SemanticTile(l)]);
         },
@@ -96,12 +97,12 @@ class SemanticTile extends StatelessWidget {
         if (link.excerpt != null) Text('“${link.excerpt}”', style: theme.textTheme.bodySmall),
         if (link.matched != null) ...[
           const SizedBox(height: 6),
-          Text('closest to this record’s: “${link.matched}”',
+          Text(tr('closest to this record’s: “{matched}”', {'matched': link.matched}),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
         ],
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton(onPressed: () => context.push(t.route), child: const Text('Open')),
+          child: TextButton(onPressed: () => context.push(t.route), child: Text(tr('Open'))),
         ),
       ],
     );

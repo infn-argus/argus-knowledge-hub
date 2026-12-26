@@ -3,6 +3,7 @@ library;
 
 import 'dart:typed_data';
 
+import '../i18n/i18n.dart';
 import 'models.dart' show inWorkspace;
 
 /// A photo taken or chosen on the device, before it is uploaded.
@@ -225,7 +226,7 @@ class BriefRecord {
   final String? type;
   final bool restricted;
 
-  String get label => restricted ? 'Restricted record' : [key, name].whereType<String>().join(' · ');
+  String get label => restricted ? tr('Restricted record') : [key, name].whereType<String>().join(' · ');
 
   static BriefRecord? fromJson(Object? o) => o is Map
       ? BriefRecord(
@@ -313,12 +314,12 @@ class ReviewItem {
   String get id => key.split(':')[1];
 
   String get title => switch (kind) {
-        'replacement_proposal' => 'Proposed replacement',
-        'outgoing_discrepancy' => 'Outgoing unit differs from the record',
-        'stale_command' => 'A change made against an older version',
-        'ai_proposal' => 'Value proposed by the assistant',
-        'port_confirmation_required' => 'Port to confirm',
-        'identity_candidate' => 'Possible duplicate',
+        'replacement_proposal' => tr('Proposed replacement'),
+        'outgoing_discrepancy' => tr('Outgoing unit differs from the record'),
+        'stale_command' => tr('A change made against an older version'),
+        'ai_proposal' => tr('Value proposed by the assistant'),
+        'port_confirmation_required' => tr('Port to confirm'),
+        'identity_candidate' => tr('Possible duplicate'),
         _ => kind.replaceAll('_', ' '),
       };
 }
@@ -403,7 +404,7 @@ class AssetLabelInfo {
     'alias': 'Other name',
   };
 
-  String get kindLabel => kinds[type] ?? type.replaceAll('_', ' ');
+  String get kindLabel => tr(kinds[type] ?? type.replaceAll('_', ' '));
 }
 
 /// Where a new document starts from, besides a blank page: what was said in a recording, or the text read from

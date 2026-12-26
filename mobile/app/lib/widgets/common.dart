@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/problem.dart';
+import '../i18n/i18n.dart';
 
 /// A problem, said the same way on every screen (flutter-app-design §3.4): what happened and what
 /// the person can do, with a retry when retrying can help.
@@ -16,12 +17,12 @@ class ProblemView extends StatelessWidget {
     final (icon, title, text) = switch (p?.code) {
       ProblemCode.notFound => (
           Icons.search_off,
-          'Not found',
-          'ARGUS has no record here that you can see. It may not exist, or it may be restricted.'
+          tr('Not found'),
+          tr('ARGUS has no record here that you can see. It may not exist, or it may be restricted.')
         ),
-      ProblemCode.forbidden => (Icons.lock_outline, 'Not allowed', p!.message),
-      ProblemCode.offline => (Icons.cloud_off, 'No connection', p!.message),
-      _ => (Icons.error_outline, 'Something went wrong', p?.message ?? error.toString()),
+      ProblemCode.forbidden => (Icons.lock_outline, tr('Not allowed'), p!.message),
+      ProblemCode.offline => (Icons.cloud_off, tr('No connection'), p!.message),
+      _ => (Icons.error_outline, tr('Something went wrong'), p?.message ?? error.toString()),
     };
     final retry = onRetry != null && p?.code != ProblemCode.notFound && p?.code != ProblemCode.forbidden;
     return Center(
@@ -35,7 +36,7 @@ class ProblemView extends StatelessWidget {
           Text(text, textAlign: TextAlign.center),
           if (retry) ...[
             const SizedBox(height: 16),
-            FilledButton.tonal(onPressed: onRetry, child: const Text('Try again')),
+            FilledButton.tonal(onPressed: onRetry, child: Text(tr('Try again'))),
           ],
         ]),
       ),
@@ -112,7 +113,7 @@ class StatusChip extends StatelessWidget {
 }
 
 String formatWhenDate(DateTime? d) =>
-    d == null ? '' : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    d == null ? '' : shownDay(d);
 
 
 /// A line naming a record: its key first when keys are shown (Settings → Show keys), then the rest.

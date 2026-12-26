@@ -5,6 +5,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../i18n/i18n.dart';
 import 'route.dart';
 
 const _pace = 1.2, _stairs = 3.0, _lift = 25.0;
@@ -56,7 +57,7 @@ class KeptWays {
 
   Json answer({required String from, required String to, required bool stepFree, required String today}) {
     final about = {'from': _about(from), 'to': _about(to)};
-    if (isEmpty) return {...about, 'found': false, 'reason': 'The ways to walk on this plan are not drawn yet.'};
+    if (isEmpty) return {...about, 'found': false, 'reason': tr('The ways to walk on this plan are not drawn yet.')};
     try {
       return {...about, 'found': true, ..._route(from, to, stepFree, today)};
     } on _NoWay catch (e) {
@@ -71,20 +72,22 @@ class KeptWays {
 
   String _name(String uid) {
     final r = _map(_records[uid]);
-    return (r['key'] ?? r['name'] ?? 'What you look for').toString();
+    return (r['key'] ?? r['name'] ?? tr('What you look for')).toString();
   }
 
   Json _spot(String uid) {
     final r = _map(_records[uid]);
-    if (r.isEmpty) throw _NoWay('${_name(uid)} is not on the floor plans kept on this device.');
+    if (r.isEmpty) throw _NoWay(tr('{name} is not on the floor plans kept on this device.', {'name': _name(uid)}));
     return _spots[_num(r['spot']).toInt()];
   }
 
   Json _join(Json spot, String uid, bool stepFree) {
     final j = _map(spot[stepFree ? 'free' : 'any']);
     if (j.isEmpty) {
-      throw _NoWay('No way drawn on “${_plans[spot['plan']]!['name']}” comes to ${_name(uid)}.'
-          '${stepFree ? ' There may be one with steps.' : ''}');
+      throw _NoWay([
+        tr('No way drawn on “{plan}” comes to {name}.', {'plan': _plans[spot['plan']]!['name'], 'name': _name(uid)}),
+        if (stepFree) tr('There may be one with steps.'),
+      ].join(' '));
     }
     return j;
   }
@@ -156,7 +159,11 @@ class KeptWays {
 
     final s = (start['plan'].toString(), 'S'), e = (end['plan'].toString(), 'E');
     final steps = _shortest(near, s, e);
-    if (steps == null) throw _NoWay('The ways drawn do not join these two places${stepFree ? ' without steps.' : '.'}');
+    if (steps == null) {
+      throw _NoWay(stepFree
+          ? tr('The ways drawn do not join these two places without steps.')
+          : tr('The ways drawn do not join these two places.'));
+    }
 
     final unsure = <String>{}, through = <int, String>{};
     final legs = <_Leg>[_Leg(s.$1)];
@@ -173,9 +180,10 @@ class KeptWays {
         final k = _links[step.link!], name = _plans[step.to.$1]!['name'];
         legs.last.then = {'kind': k['kind'], 'to_plan': name, 'm': k['m'] == null ? null : _round(_num(k['m']), 1), 'rise_m': k['rise_m']};
         if (k['m'] == null) {
-          unsure.add('How far it is from “${_plans[legs.last.plan]!['name']}” to “$name” is not known, and not counted.');
+          unsure.add(tr('How far it is from “{place}” to “{other}” is not known, and not counted.',
+              {'place': _plans[legs.last.plan]!['name'], 'other': name}));
         } else if (k['outside'] == true && _num(k['m']) > 1) {
-          unsure.add('Outside, between buildings, the distance is in a straight line.');
+          unsure.add(tr('Outside, between buildings, the distance is in a straight line.'));
         }
         between += _num(k['m']);
         if (k['kind'] == 'lift') seconds += 40;
@@ -187,7 +195,7 @@ class KeptWays {
       if (step.edge != null) {
         leg.metres += step.metres;
         final edge = _maps(plan['edges'])[step.edge!];
-        if (stepFree && edge['step_free'] == null) unsure.add('Nobody has said whether all of this way is free of steps.');
+        if (stepFree && edge['step_free'] == null) unsure.add(tr('Nobody has said whether all of this way is free of steps.'));
         final lo = math.min(step.from, step.until), hi = math.max(step.from, step.until);
         final passed = [
           for (final i in edge['through'] is List ? edge['through']! as List : const [])

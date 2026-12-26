@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 
 /// A small twin of the web app's interactive relation graph (components/RelationGraph.tsx): the record
@@ -32,9 +33,9 @@ class _RelationGraphScreenState extends ConsumerState<RelationGraphScreen> {
   Widget build(BuildContext context) {
     final detail = ref.watch(assetDetailProvider(_centerUid));
     return Scaffold(
-      appBar: AppBar(title: Text('Relations of $_centerName'), actions: [
+      appBar: AppBar(title: Text(tr('Relations of {centerName}', {'centerName': _centerName})), actions: [
         IconButton(
-          tooltip: 'Open this record',
+          tooltip: tr('Open this record'),
           icon: const Icon(Icons.open_in_new),
           onPressed: () => context.push('/asset/$_centerUid'),
         ),
@@ -43,7 +44,7 @@ class _RelationGraphScreenState extends ConsumerState<RelationGraphScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ProblemView(e, onRetry: () => ref.invalidate(assetDetailProvider(_centerUid))),
         data: (a) => a.relations.isEmpty
-            ? const Center(child: Text('Nothing is connected to this record.'))
+            ? Center(child: Text(tr('Nothing is connected to this record.')))
             : Column(children: [
                 Expanded(
                   child: InteractiveViewer(
@@ -64,9 +65,9 @@ class _RelationGraphScreenState extends ConsumerState<RelationGraphScreen> {
                   ),
                 ),
                 if (_selected != null) _selectedBar(context, _selected!),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: Text('Tap to select · double-tap to centre on it', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(tr('Tap to select · double-tap to centre on it'), style: const TextStyle(fontSize: 12, color: Colors.grey)),
                 ),
               ]),
       ),
@@ -80,16 +81,16 @@ class _RelationGraphScreenState extends ConsumerState<RelationGraphScreen> {
         dense: true,
         leading: Icon(r.direction == 'out' ? Icons.call_made : Icons.call_received),
         title: Text(r.name),
-        subtitle: Text('${r.relation.replaceAll('_', ' ')} · ${r.type}'),
+        subtitle: Text('${builtInKey(r.relation)} · ${builtIn(r.type)}'),
         trailing: Wrap(spacing: 4, children: [
-          TextButton(onPressed: () => context.push('/asset/${r.uid}'), child: const Text('Open')),
+          TextButton(onPressed: () => context.push('/asset/${r.uid}'), child: Text(tr('Open'))),
           TextButton(
             onPressed: () => setState(() {
               _centerUid = r.uid;
               _centerName = r.name;
               _selected = null;
             }),
-            child: const Text('Centre here'),
+            child: Text(tr('Centre here')),
           ),
         ]),
       ),

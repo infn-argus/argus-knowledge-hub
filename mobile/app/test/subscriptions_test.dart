@@ -31,7 +31,7 @@ void main() {
     await r.tap('subscribe-$workspaceId-assets');
     expect(r.server.sent('PUT', '/v1/notifications/subscriptions/$workspaceId').last,
         {'tickets': true, 'documents': false, 'assets': true});
-    expect(find.text('New tickets, equipment'), findsOneWidget);
+    expect(find.text('What is new: tickets, equipment'), findsOneWidget);
     expect(find.text('Ring'), findsOneWidget, reason: 'every workspace the person can open');
   });
 

@@ -8,6 +8,7 @@ import '../core/blob_store.dart';
 import '../core/local_store.dart';
 import '../core/problem.dart';
 import '../domain/capture.dart';
+import '../i18n/i18n.dart';
 import 'api_service.dart';
 import 'activity_repository.dart';
 import 'capture_repositories.dart';
@@ -201,11 +202,11 @@ class CommandExecutor {
         final r = await TicketCommands(api).transition(p['ticket_uid'] as String, p['to'] as String,
             version: (p['version'] as num).toInt(), key: c.key,
             comment: p['comment'] as String?, resolution: p['resolution'] as String?);
-        return r.proposed ? 'Proposed: a person confirms it on the web.' : null;
+        return r.proposed ? tr('Proposed: a person confirms it on the web.') : null;
       case 'attachment.upload':
         final a = c.attachments.single;
         final bytes = await _store.blob(a.localId);
-        if (bytes == null) throw Problem(ProblemCode.invalid, 'The file is no longer on this device.');
+        if (bytes == null) throw Problem(ProblemCode.invalid, tr('The file is no longer on this device.'));
         await UploadRepository(api).uploadAndAttach(PickedPhoto(bytes: bytes, name: a.name, mimeType: a.mimeType),
             ticketUid: p['ticket_uid'] as String?, assetUid: p['asset_uid'] as String?,
             documentUid: p['document_uid'] as String?, revisionUid: p['revision_uid'] as String?, key: c.key);
@@ -224,7 +225,7 @@ class CommandExecutor {
           ..workReference = p['work_reference'] as String?
           ..evidence = p['evidence'] == null ? null : Map<String, Object?>.from(p['evidence'] as Map);
         final r = await ReplacementRepository(api).submit(d);
-        return r.applied ? 'Replaced.' : 'Waiting for review: ${r.reasons.join('; ')}.';
+        return r.applied ? msg('Replaced.') : tr('Waiting for review: {why}.', {'why': r.reasons.join('; ')});
       case 'activity.create':
         // The uid was chosen on the phone and the key is the same at every retry: one activity, however often.
         await ActivityRepository(api).create(Map<String, Object?>.from(p), key: c.key);
@@ -238,7 +239,7 @@ class CommandExecutor {
             Map<String, Object?>.from((p['final'] ?? const {}) as Map));
         return null;
     }
-    throw Problem(ProblemCode.invalid, 'This version cannot send "${c.kind}".');
+    throw Problem(ProblemCode.invalid, tr('This version cannot send "{kind}".', {'kind': c.kind}));
   }
 }
 

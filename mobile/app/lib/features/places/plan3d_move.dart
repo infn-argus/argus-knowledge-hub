@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../i18n/i18n.dart';
 import '../../scene/moving.dart';
 
 /// A record being moved: which, where it stood when it was taken up, where it is put now, and how saving went.
@@ -46,24 +47,25 @@ class MovePanel extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('Moving $title', style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text('Drag it, or touch the floor where it goes. Elsewhere a finger turns the view.', style: theme.textTheme.bodySmall),
+            Text(tr('Moving {title}', {'title': title}), style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(tr('Drag it, or touch the floor where it goes. Elsewhere a finger turns the view.'), style: theme.textTheme.bodySmall),
             const SizedBox(height: 4),
             Row(children: [
               Expanded(
-                child: Text('${metres < 0.05 ? 'Where it was' : '${metres.toStringAsFixed(1)} m from where it was'}\nFacing ${facing.round() % 360}°',
+                child: Text('${metres < 0.05 ? tr('Where it was') : tr('{metres} m from where it was', {'metres': metres.toStringAsFixed(1)})}\n'
+                      '${tr('Facing {degrees}°', {'degrees': facing.round() % 360})}',
                     key: const Key('plan3d-move-says')),
               ),
-              turning('plan3d-turn-left', Icons.rotate_right, 'Turn left 15°', -15, mirrored: true),
-              turning('plan3d-turn-right', Icons.rotate_right, 'Turn right 15°', 15),
-              turning('plan3d-turn-quarter', Icons.rotate_90_degrees_cw_outlined, 'A quarter turn', 90),
+              turning('plan3d-turn-left', Icons.rotate_right, tr('Turn left 15°'), -15, mirrored: true),
+              turning('plan3d-turn-right', Icons.rotate_right, tr('Turn right 15°'), 15),
+              turning('plan3d-turn-quarter', Icons.rotate_90_degrees_cw_outlined, tr('A quarter turn'), 90),
             ]),
             if (moving.problem case final p?)
-              Text('Not saved: $p', key: const Key('plan3d-move-problem'), style: TextStyle(color: theme.colorScheme.error)),
+              Text(tr('Not saved: {p}', {'p': p}), key: const Key('plan3d-move-problem'), style: TextStyle(color: theme.colorScheme.error)),
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              TextButton(key: const Key('plan3d-move-cancel'), onPressed: busy ? null : cancel, child: const Text('Cancel')),
+              TextButton(key: const Key('plan3d-move-cancel'), onPressed: busy ? null : cancel, child: Text(tr('Cancel'))),
               const SizedBox(width: 8),
-              FilledButton(key: const Key('plan3d-move-save'), onPressed: busy || !moving.changed ? null : save, child: Text(busy ? 'Saving…' : 'Save')),
+              FilledButton(key: const Key('plan3d-move-save'), onPressed: busy || !moving.changed ? null : save, child: Text(busy ? tr('Saving…') : tr('Save'))),
             ]),
           ]),
         ),

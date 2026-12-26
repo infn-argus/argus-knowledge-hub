@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../domain/capture.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/attach_menu.dart';
 import '../../widgets/common.dart';
 import '../../widgets/rich_content.dart';
@@ -60,12 +61,12 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
     });
     try {
       final markdown = await ref.read(askRepositoryProvider).tidy(
-          title: _title.text.trim().isEmpty ? 'Untitled' : _title.text.trim(), notes: before, documentTypeUid: _type);
+          title: _title.text.trim().isEmpty ? tr('Untitled') : _title.text.trim(), notes: before, documentTypeUid: _type);
       if (!mounted || markdown.isEmpty) return;
       setState(() => _body!.text = markdown);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: const Text('Written up by the assistant. Check it before you save.'),
-        action: SnackBarAction(label: 'Undo', onPressed: () => setState(() => _body!.text = before)),
+        content: Text(tr('Written up by the assistant. Check it before you save.')),
+        action: SnackBarAction(label: tr('Undo'), onPressed: () => setState(() => _body!.text = before)),
       ));
     } on Problem catch (p) {
       if (mounted) setState(() => _error = p.message);
@@ -100,7 +101,7 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
   Future<void> _save() async {
     final body = _body!.text;
     if (widget.isNew && _title.text.trim().isEmpty) {
-      setState(() => _error = 'Give the document a title.');
+      setState(() => _error = tr('Give the document a title.'));
       return;
     }
     setState(() {
@@ -137,7 +138,7 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
   Widget build(BuildContext context) {
     if (widget.isNew) {
       _body ??= TextEditingController(text: widget.seed?.body ?? '');
-      return _scaffold(context, 'New document');
+      return _scaffold(context, tr('New document'));
     }
     final revs = ref.watch(documentRevisionsProvider(widget.documentUid!));
     return revs.when(
@@ -150,11 +151,11 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
         if (rev == null || rev.state != 'draft') {
           return Scaffold(
             appBar: AppBar(),
-            body: const NoticeBar(icon: Icons.lock_outline, text: 'Only a draft revision can be edited.'),
+            body: NoticeBar(icon: Icons.lock_outline, text: tr('Only a draft revision can be edited.')),
           );
         }
         _body ??= TextEditingController(text: rev.body ?? '');
-        return _scaffold(context, 'Edit draft · rev. ${rev.number}');
+        return _scaffold(context, tr('Edit draft · rev. {number}', {'number': rev.number}));
       },
     );
   }
@@ -171,8 +172,8 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
               key: const Key('doc-write-seed'),
               icon: widget.seed!.from == 'recording' ? Icons.mic_none : Icons.document_scanner_outlined,
               text: widget.seed!.from == 'recording'
-                  ? 'Transcribed from your recording, which is kept with the draft. Check the words.'
-                  : 'Read from your photo, which is kept with the draft. Check the text.',
+                  ? tr('Transcribed from your recording, which is kept with the draft. Check the words.')
+                  : tr('Read from your photo, which is kept with the draft. Check the text.'),
             ),
           ),
         if (_error != null)
@@ -184,13 +185,13 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
           TextField(
             key: const Key('doc-write-title'),
             controller: _title,
-            decoration: const InputDecoration(labelText: 'Title *'),
+            decoration: InputDecoration(labelText: tr('Title *')),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             key: const Key('doc-write-type'),
             initialValue: _type,
-            decoration: const InputDecoration(labelText: 'Type'),
+            decoration: InputDecoration(labelText: tr('Type')),
             items: [
               const DropdownMenuItem(value: null, child: Text('—')),
               for (final t in types) DropdownMenuItem(value: t.uid, child: Text(t.name)),
@@ -198,9 +199,9 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
             onChanged: (v) => setState(() => _type = v),
           ),
           if (widget.assetUid != null)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text('It will describe the record it was written from.'),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(tr('It will describe the record it was written from.')),
             ),
           const SizedBox(height: 12),
         ],
@@ -208,9 +209,9 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
           alignment: Alignment.centerLeft,
           child: SegmentedButton<bool>(
             key: const Key('doc-write-mode'),
-            segments: const [
-              ButtonSegment(value: false, icon: Icon(Icons.edit), label: Text('Write')),
-              ButtonSegment(value: true, icon: Icon(Icons.visibility_outlined), label: Text('Preview')),
+            segments: [
+              ButtonSegment(value: false, icon: const Icon(Icons.edit), label: Text(tr('Write'))),
+              ButtonSegment(value: true, icon: const Icon(Icons.visibility_outlined), label: Text(tr('Preview'))),
             ],
             selected: {_preview},
             onSelectionChanged: (s) => setState(() => _preview = s.first),
@@ -225,7 +226,7 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
             decoration: BoxDecoration(
                 border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                 borderRadius: BorderRadius.circular(4)),
-            child: _body!.text.trim().isEmpty ? const Text('Nothing written yet.') : RichContent(_body!.text),
+            child: _body!.text.trim().isEmpty ? Text(tr('Nothing written yet.')) : RichContent(_body!.text),
           )
         else
           TextField(
@@ -234,9 +235,9 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
             minLines: 12,
             maxLines: null,
             keyboardType: TextInputType.multiline,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              hintText: '# Heading\n\nSteps, notes… in Markdown',
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              hintText: tr('# Heading\n\nSteps, notes… in Markdown'),
               alignLabelWithHint: true,
             ),
           ),
@@ -246,7 +247,7 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
             child: PhotoTextButton(
                 key: const Key('photo-text-document'),
                 controller: _body!,
-                label: 'Text from a photo (camera or photos)',
+                label: tr('Text from a photo (camera or photos)'),
                 onPhoto: (p) => setState(() => _photos.add(p)),
                 onInserted: () => setState(() {})),
           ),
@@ -257,8 +258,8 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _keepPhotos,
             onChanged: (v) => setState(() => _keepPhotos = v ?? true),
-            title: Text(_photos.length == 1 ? 'Attach the photo the text was read from' : 'Attach the ${_photos.length} photos the text was read from'),
-            subtitle: const Text('Kept with the document, so the original is not lost.'),
+            title: Text(_photos.length == 1 ? tr('Attach the photo the text was read from') : tr('Attach the {n} photos the text was read from', {'n': _photos.length})),
+            subtitle: Text(tr('Kept with the document, so the original is not lost.')),
           ),
         if (widget.isNew && ref.watch(askAvailabilityProvider).value?.usable == true) ...[
           const SizedBox(height: 8),
@@ -276,7 +277,7 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
                           original: widget.seed?.original ?? (_keepPhotos ? _photos.firstOrNull : null),
                           from: widget.seed?.from ?? (_photos.isEmpty ? null : 'photo'))),
               icon: const Icon(Icons.dashboard_customize_outlined),
-              label: const Text("Rework with the type's template"),
+              label: Text(tr("Rework with the type's template")),
             ),
           ),
         ],
@@ -290,7 +291,7 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
               icon: _tidying
                   ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.auto_fix_high),
-              label: const Text('Tidy with AI: headings, steps, clear wording'),
+              label: Text(tr('Tidy with AI: headings, steps, clear wording')),
             ),
           ),
         ],
@@ -300,7 +301,7 @@ class _DocumentWriteScreenState extends ConsumerState<DocumentWriteScreen> {
           onPressed: _saving ? null : _save,
           child: _saving
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(widget.isNew ? 'Save as draft' : 'Save draft'),
+              : Text(widget.isNew ? tr('Save as draft') : tr('Save draft')),
         ),
       ]),
     );

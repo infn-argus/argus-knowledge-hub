@@ -97,7 +97,7 @@ void main() {
       expect(find.byKey(const Key('nav-rail')), findsOneWidget);
       expect(find.byKey(const Key('nav-bar')), findsNothing);
       final rail = tester.widget<NavigationRail>(find.byKey(const Key('nav-rail')));
-      expect(rail.destinations.map((d) => (d.label as Text).data), ['Home', 'Explore', 'Work', 'Knowledge', 'Ask']);
+      expect(rail.destinations.map((d) => (d.label as Text).data), ['Home', 'Explore', 'Work', 'Documents', 'Ask']);
       await app.tap('nav-work');
       expect(tester.widget<NavigationRail>(find.byKey(const Key('nav-rail'))).selectedIndex, 2);
 

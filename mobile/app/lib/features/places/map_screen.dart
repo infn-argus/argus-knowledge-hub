@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../../widgets/place_map.dart';
 import '../capture/media_source.dart' show readPlace;
@@ -125,7 +126,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           final layers = snap.data ?? const <({String id, String name})>[];
           return SafeArea(
             child: ListView(shrinkWrap: true, children: [
-              const ListTile(title: Text('Layers'), subtitle: Text('Turn a layer off to hide it on this map.')),
+              ListTile(title: Text(tr('Layers')), subtitle: Text(tr('Turn a layer off to hide it on this map.'))),
               if (snap.connectionState != ConnectionState.done) const LinearProgressIndicator(),
               for (final l in layers)
                 SwitchListTile(
@@ -191,8 +192,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final s = f.shape;
     final showKeys = ref.read(showKeysProvider);
     final what = switch (s.role) {
-      'route' => 'its route',
-      'outline' => s.base != null && s.top != null ? 'its outline, from ${s.base} m to ${s.top} m' : 'its outline',
+      'route' => tr('its route'),
+      'outline' => s.base != null && s.top != null ? tr('its outline, from {base} m to {top} m', {'base': s.base, 'top': s.top}) : tr('its outline'),
       _ => null,
     };
     final repo = ref.read(locationRepositoryProvider);
@@ -222,7 +223,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               if (plans.isEmpty) return const SizedBox.shrink();
               return Column(mainAxisSize: MainAxisSize.min, children: [
                 const Divider(height: 1),
-                ListTile(dense: true, title: Text('Inside: ${plans.length == 1 ? 'a floor plan' : '${plans.length} floor plans'}')),
+                ListTile(dense: true, title: Text(trn(plans.length, 'Inside: a floor plan', 'Inside: {n} floor plans'))),
                 for (final p in plans)
                   ListTile(
                     key: Key('map-inside-${p.plan.uid}'),
@@ -250,13 +251,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final items = [for (final f in shown) (shape: f.shape, colour: layerColour(f.layer), value: f)];
     final lit = [for (final f in shown) if (f.target.uid == _focus) f];
     return Scaffold(
-      appBar: fieldSectionAppBar(context, title: const Text('Map'), actions: [
-        IconButton(key: const Key('map-find'), tooltip: 'Find on the map', icon: const Icon(Icons.search), onPressed: _find),
-        IconButton(key: const Key('map-layers'), tooltip: 'Layers', icon: const Icon(Icons.layers_outlined), onPressed: _layers),
+      appBar: fieldSectionAppBar(context, title: Text(tr('Map')), actions: [
+        IconButton(key: const Key('map-find'), tooltip: tr('Find on the map'), icon: const Icon(Icons.search), onPressed: _find),
+        IconButton(key: const Key('map-layers'), tooltip: tr('Layers'), icon: const Icon(Icons.layers_outlined), onPressed: _layers),
       ]),
       floatingActionButton: FloatingActionButton(
         key: const Key('map-locate'),
-        tooltip: 'Where am I',
+        tooltip: tr('Where am I'),
         onPressed: _locating ? null : _locate,
         child: _locating
             ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -317,7 +318,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             right: 8,
             child: NoticeBar(
                 icon: Icons.error_outline,
-                text: _error is Problem ? (_error as Problem).message : 'The map could not be loaded.',
+                text: _error is Problem ? (_error as Problem).message : tr('The map could not be loaded.'),
                 severe: true),
           ),
         Positioned(
@@ -326,7 +327,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           child: Card(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Text('${shown.length} in view', key: const Key('map-count')),
+              child: Text(tr('{n} in view', {'n': shown.length}), key: const Key('map-count')),
             ),
           ),
         ),
@@ -380,8 +381,8 @@ class _FindSheetState extends State<_FindSheet> {
               child: TextField(
                 key: const Key('map-find-text'),
                 autofocus: true,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search),
-                    hintText: 'A building, a room, a rack, a key…'),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.search),
+                    hintText: tr('A building, a room, a rack, a key…')),
                 onChanged: (v) => setState(() => _text = v),
               ),
             ),
@@ -389,10 +390,10 @@ class _FindSheetState extends State<_FindSheet> {
               child: FutureBuilder<List<MapFeatureItem>>(
                 future: _all,
                 builder: (_, snap) {
-                  if (snap.hasError) return const ListTile(title: Text('The located records could not be loaded.'));
+                  if (snap.hasError) return ListTile(title: Text(tr('The located records could not be loaded.')));
                   if (!snap.hasData) return const LinearProgressIndicator();
                   final hits = findOnMap(snap.data!, _text);
-                  if (_text.trim().isNotEmpty && hits.isEmpty) return const ListTile(title: Text('Nothing located matches.'));
+                  if (_text.trim().isNotEmpty && hits.isEmpty) return ListTile(title: Text(tr('Nothing located matches.')));
                   return ListView(children: [
                     for (final f in hits)
                       ListTile(

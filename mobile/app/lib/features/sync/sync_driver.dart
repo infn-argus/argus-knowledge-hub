@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../app/queue.dart';
 import '../../data/command_queue.dart';
+import '../../i18n/i18n.dart';
 
 /// Sends pending commands when it can: at start, when the app comes back, when ARGUS answers
 /// again, and every minute while something waits (flutter-app-design §5.3). It also refreshes the
@@ -98,7 +99,7 @@ class OfflineBanner extends ConsumerWidget {
               key: const Key('renewal-banner'),
               dense: true,
               leading: const Icon(Icons.key_off_outlined),
-              title: const Text('ARGUS needs you to sign in again. What this phone keeps stays.'),
+              title: Text(tr('ARGUS needs you to sign in again. What this phone keeps stays.')),
               trailing: TextButton(
                 key: const Key('renewal-signin'),
                 onPressed: () async {
@@ -110,7 +111,7 @@ class OfflineBanner extends ConsumerWidget {
                     }
                   }
                 },
-                child: const Text('Sign in'),
+                child: Text(tr('Sign in')),
               ),
             ),
           ),
@@ -118,11 +119,11 @@ class OfflineBanner extends ConsumerWidget {
       if (unconfirmed && reachable)
         Material(
           color: Theme.of(context).colorScheme.secondaryContainer,
-          child: const SafeArea(
+          child: SafeArea(
             bottom: false,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Text('Confirming your sign-in with ARGUS…', key: Key('unconfirmed-banner')),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Text(tr('Confirming your sign-in with ARGUS…'), key: const Key('unconfirmed-banner')),
             ),
           ),
         ),
@@ -139,7 +140,10 @@ class OfflineBanner extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     key: const Key('offline-banner'),
-                    'Offline: showing copies saved on this device${waiting > 0 ? ' · $waiting change(s) waiting' : ''}',
+                    [
+                tr('Offline: showing copies saved on this device'),
+                if (waiting > 0) trn(waiting, '{n} change waiting', '{n} changes waiting'),
+              ].join(' · '),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/problem.dart';
 import '../../domain/models.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/common.dart';
 import '../capture/media_source.dart' show readPlace;
 import '../shell/section_header.dart';
@@ -63,8 +64,8 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
     final showKeys = ref.watch(showKeysProvider);
     final here = _here;
     return Scaffold(
-      appBar: fieldSectionAppBar(context, title: const Text('Near me'), actions: [
-        IconButton(tooltip: 'Where am I now', icon: const Icon(Icons.my_location), onPressed: _busy ? null : _locate),
+      appBar: fieldSectionAppBar(context, title: Text(tr('Near me')), actions: [
+        IconButton(tooltip: tr('Where am I now'), icon: const Icon(Icons.my_location), onPressed: _busy ? null : _locate),
       ]),
       body: ListView(children: [
         Padding(
@@ -82,14 +83,16 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
         if (here != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Text('You are at ${here.lat.toStringAsFixed(5)}, ${here.lon.toStringAsFixed(5)}'
-                '${here.accuracy == null ? '' : ' (±${here.accuracy!.round()} m)'}',
+            child: Text(tr('You are at {point}', {
+                  'point': '${here.lat.toStringAsFixed(5)}, ${here.lon.toStringAsFixed(5)}'
+                      '${here.accuracy == null ? '' : ' (±${here.accuracy!.round()} m)'}'
+                }),
                 style: Theme.of(context).textTheme.bodySmall),
           ),
         if (_busy) const LinearProgressIndicator(),
         if (_error != null) ListTile(title: Text(_error is Problem ? (_error as Problem).message : '$_error')),
         if (_hits != null && _hits!.isEmpty)
-          ListTile(title: Text('Nothing with a location within ${_distance(_radius)}.')),
+          ListTile(title: Text(tr('Nothing with a location within {distance}.', {'distance': _distance(_radius)}))),
         for (final h in _hits ?? const <NearbyHit>[])
           ListTile(
             key: Key('nearby-${h.target.uid}'),
@@ -100,7 +103,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen> {
               Text(_distance(h.distance)),
               IconButton(
                 key: Key('nearby-map-${h.target.uid}'),
-                tooltip: 'On the map',
+                tooltip: tr('On the map'),
                 icon: const Icon(Icons.map_outlined),
                 onPressed: () => context.push('/map?focus=${Uri.encodeQueryComponent(h.target.uid)}'),
               ),

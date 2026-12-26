@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 /// Where this build talks to, set at build time (flutter-app-design §6):
 /// `--dart-define=ARGUS_ENV=staging --dart-define=ARGUS_API_BASE=https://…` and so on,
 /// or by the MDM's managed configuration in a later phase. The person may point the app at another ARGUS server of
@@ -63,15 +64,15 @@ class AppConfig {
   String? backendProblem(String url) {
     final u = Uri.tryParse(url);
     if (u == null || !u.hasScheme || u.host.isEmpty || !(u.scheme == 'https' || u.scheme == 'http')) {
-      return 'Not a server address: give one like https://argus.example.org';
+      return tr('Not a server address: give one like https://argus.example.org');
     }
     if (environment != 'production') return null;
-    if (u.scheme != 'https') return 'Only HTTPS servers can be used.';
+    if (u.scheme != 'https') return tr('Only HTTPS servers can be used.');
     final home = Uri.tryParse(apiBase)?.host ?? '';
     final labels = home.split('.');
     final domain = apiDomain.isNotEmpty ? apiDomain : (labels.length >= 2 ? labels.sublist(labels.length - 2).join('.') : home);
     if (u.host == home || u.host == domain || u.host.endsWith('.$domain')) return null;
-    return 'This app only connects to ARGUS servers in $domain.';
+    return tr('This app only connects to ARGUS servers in {domain}.', {'domain': domain});
   }
 
   /// The main sign-in's button, and whether it sends its ID token (OIDC_LABEL, OIDC_TOKEN=id).
@@ -135,22 +136,22 @@ class AppConfig {
   /// grants a refresh token on `access_type=offline` rather than the `offline_access` scope.
   bool get usesGoogle => providers.first.usesGoogle;
 
-  static AppConfig fromEnvironment() => const AppConfig(
-        environment: String.fromEnvironment('ARGUS_ENV', defaultValue: 'development'),
-        apiBase: String.fromEnvironment('ARGUS_API_BASE', defaultValue: 'http://localhost:8000'),
-        linkHost: String.fromEnvironment('ARGUS_LINK_HOST', defaultValue: 'localhost'),
-        linkHostsAlso: String.fromEnvironment('ARGUS_LINK_HOSTS_ALSO'),
-        oidcIssuer: String.fromEnvironment('OIDC_ISSUER', defaultValue: 'http://localhost:8081/realms/argus-dev'),
-        oidcClientId: String.fromEnvironment('OIDC_CLIENT_ID', defaultValue: 'argus-mobile'),
-        oidcRedirect: String.fromEnvironment('OIDC_REDIRECT', defaultValue: 'it.infn.argus.field:/oauthredirect'),
-        appVersion: String.fromEnvironment('ARGUS_APP_VERSION', defaultValue: '0.1.0'),
-        offlineRetentionDays: int.fromEnvironment('ARGUS_OFFLINE_RETENTION_DAYS', defaultValue: 7),
-        distribution: String.fromEnvironment('ARGUS_DISTRIBUTION', defaultValue: 'local'),
-        oidcLabel: String.fromEnvironment('OIDC_LABEL', defaultValue: 'Sign in with your organization account'),
-        oidcIdToken: String.fromEnvironment('OIDC_TOKEN') == 'id',
-        altIssuer: String.fromEnvironment('OIDC_ALT_ISSUER'),
-        altClientId: String.fromEnvironment('OIDC_ALT_CLIENT_ID', defaultValue: 'argus-mobile'),
-        altLabel: String.fromEnvironment('OIDC_ALT_LABEL', defaultValue: 'Google or ARGUS account'),
-        apiDomain: String.fromEnvironment('ARGUS_API_DOMAIN'),
+  static AppConfig fromEnvironment() => AppConfig(
+        environment: const String.fromEnvironment('ARGUS_ENV', defaultValue: 'development'),
+        apiBase: const String.fromEnvironment('ARGUS_API_BASE', defaultValue: 'http://localhost:8000'),
+        linkHost: const String.fromEnvironment('ARGUS_LINK_HOST', defaultValue: 'localhost'),
+        linkHostsAlso: const String.fromEnvironment('ARGUS_LINK_HOSTS_ALSO'),
+        oidcIssuer: const String.fromEnvironment('OIDC_ISSUER', defaultValue: 'http://localhost:8081/realms/argus-dev'),
+        oidcClientId: const String.fromEnvironment('OIDC_CLIENT_ID', defaultValue: 'argus-mobile'),
+        oidcRedirect: const String.fromEnvironment('OIDC_REDIRECT', defaultValue: 'it.infn.argus.field:/oauthredirect'),
+        appVersion: const String.fromEnvironment('ARGUS_APP_VERSION', defaultValue: '0.1.0'),
+        offlineRetentionDays: const int.fromEnvironment('ARGUS_OFFLINE_RETENTION_DAYS', defaultValue: 7),
+        distribution: const String.fromEnvironment('ARGUS_DISTRIBUTION', defaultValue: 'local'),
+        oidcLabel: String.fromEnvironment('OIDC_LABEL', defaultValue: tr('Sign in with your organization account')),
+        oidcIdToken: const String.fromEnvironment('OIDC_TOKEN') == 'id',
+        altIssuer: const String.fromEnvironment('OIDC_ALT_ISSUER'),
+        altClientId: const String.fromEnvironment('OIDC_ALT_CLIENT_ID', defaultValue: 'argus-mobile'),
+        altLabel: String.fromEnvironment('OIDC_ALT_LABEL', defaultValue: tr('Google or ARGUS account')),
+        apiDomain: const String.fromEnvironment('ARGUS_API_DOMAIN'),
       );
 }

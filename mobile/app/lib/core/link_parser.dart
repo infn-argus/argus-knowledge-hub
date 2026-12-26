@@ -1,3 +1,4 @@
+import '../i18n/i18n.dart';
 /// What a scanned label or an opened link asks for (revision §24.5, I-MOB-6).
 ///
 /// Only an https link on the configured ARGUS host is followed as a path. Any other web link (a
@@ -39,9 +40,9 @@ String? foreignLinkHost(String value) {
 
 ScanResult parseScan(String raw, {required String linkHost, List<String> alsoHosts = const []}) {
   final text = raw.trim();
-  if (text.isEmpty) return const Refused('The label is empty.');
-  if (text.length > 512) return const Refused('The label is too long to be an ARGUS label.');
-  if (RegExp(r'[\x00-\x1f]').hasMatch(text)) return const Refused('The label contains control characters.');
+  if (text.isEmpty) return Refused(tr('The label is empty.'));
+  if (text.length > 512) return Refused(tr('The label is too long to be an ARGUS label.'));
+  if (RegExp(r'[\x00-\x1f]').hasMatch(text)) return Refused(tr('The label contains control characters.'));
 
   // Something that is a link or a scheme a label must never trigger. A bare "ABC:12" is still a
   // label value (some old inventory numbers have a colon).
@@ -50,12 +51,12 @@ ScanResult parseScan(String raw, {required String linkHost, List<String> alsoHos
     // Something with a scheme. Only https on our host is followed; another web link is looked up.
     final uri = Uri.tryParse(text);
     final web = scheme == 'https' || scheme == 'http';
-    if (!web || uri == null || uri.host.isEmpty) return Refused('Links of type "$scheme:" are not followed.');
+    if (!web || uri == null || uri.host.isEmpty) return Refused(tr('Links of type "{scheme}:" are not followed.', {'scheme': scheme}));
     final ours = [linkHost, ...alsoHosts].any((h) => h.toLowerCase() == uri.host.toLowerCase());
     if (scheme == 'http' || !ours) return LabelValue(text);
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
     if (segments.length < 2 || !_argusKinds.contains(segments.first)) {
-      return const Refused('The link is on the ARGUS host but is not a record link.');
+      return Refused(tr('The link is on the ARGUS host but is not a record link.'));
     }
     return ArgusPath('/${segments.map(Uri.encodeComponent).join('/')}');
   }

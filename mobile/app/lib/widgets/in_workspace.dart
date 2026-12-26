@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
+import '../i18n/i18n.dart';
 
 /// A record of another workspace (a scanned label, a notification, a ticket assigned elsewhere) is opened
 /// there: the app moves to that workspace first, and says so. A workspace the person cannot open is left
@@ -38,7 +39,7 @@ class _InWorkspaceState extends ConsumerState<InWorkspace> {
         await ref.read(sessionProvider.notifier).chooseWorkspace(target);
         if (mounted) {
           ScaffoldMessenger.maybeOf(context)
-              ?.showSnackBar(SnackBar(content: Text('Now in the workspace ${target.name}')));
+              ?.showSnackBar(SnackBar(content: Text(tr('Now in the workspace {name}', {'name': target.name}))));
         }
       }
     } catch (_) {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
+import '../../i18n/i18n.dart';
 
 /// Who made the app and under what licence, then what support asks for (flutter-app-design §9):
 /// versions, environment, device registration and whether the server answers. No token, no
@@ -18,31 +19,31 @@ class DiagnosticsScreen extends ConsumerWidget {
     final meta = ref.watch(serverMetaProvider);
     Widget row(String k, String? v) => ListTile(dense: true, title: Text(k), subtitle: SelectableText(v ?? '—'));
     return Scaffold(
-      appBar: AppBar(title: const Text('About and diagnostics')),
+      appBar: AppBar(title: Text(tr('About and diagnostics'))),
       body: ListView(children: [
-        row('App', 'ARGUS Field, the field client of the ARGUS Knowledge Hub'),
-        row('Author', 'Andrea Michelotti'),
-        row('Email', 'andrea.michelotti@infn.it'),
-        row('Licence', 'European Union Public Licence v. 1.2 (EUPL-1.2)'),
+        row(tr('App'), tr('ARGUS Field, the field client of the ARGUS Knowledge Hub')),
+        row(tr('Author'), 'Andrea Michelotti'),
+        row(tr('Email'), 'andrea.michelotti@infn.it'),
+        row(tr('Licence'), tr('European Union Public Licence v. 1.2 (EUPL-1.2)')),
         ListTile(
           dense: true,
-          title: const Text('Privacy policy'),
+          title: Text(tr('Privacy policy')),
           subtitle: Text(config.privacyPolicy.toString()),
           trailing: const Icon(Icons.open_in_new),
           onTap: () => launchUrl(config.privacyPolicy, mode: LaunchMode.externalApplication),
         ),
         ListTile(
           dense: true,
-          title: const Text('Help'),
-          subtitle: const Text('The guide, with a topic on this app'),
+          title: Text(tr('Help')),
+          subtitle: Text(tr('The guide, with a topic on this app')),
           trailing: const Icon(Icons.open_in_new),
           onTap: () => launchUrl(Uri.https(config.privacyPolicy.host, '/help/mobile-app'),
               mode: LaunchMode.externalApplication),
         ),
         ListTile(
           dense: true,
-          title: const Text('Licences'),
-          subtitle: const Text('This app and the open-source packages it is built with'),
+          title: Text(tr('Licences')),
+          subtitle: Text(tr('This app and the open-source packages it is built with')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showLicensePage(
             context: context,
@@ -52,18 +53,18 @@ class DiagnosticsScreen extends ConsumerWidget {
                 'Licensed under the European Union Public Licence v. 1.2 (EUPL-1.2).',
           ),
         ),
-        row('App version', config.appVersion),
-        row('Client header', 'flutter/${config.appVersion}/${api.platform}'),
-        row('Environment', config.environment),
-        row('Server', config.apiBase),
-        row('Signed in as', session?.userLabel),
-        row('Sign-in method', session?.authType),
-        row('Workspace', session?.workspaceName),
-        row('Device registration', session?.deviceId),
+        row(tr('App version'), config.appVersion),
+        row(tr('Client header'), 'flutter/${config.appVersion}/${api.platform}'),
+        row(tr('Environment'), config.environment),
+        row(tr('Server'), config.apiBase),
+        row(tr('Signed in as'), session?.userLabel),
+        row(tr('Sign-in method'), session?.authType),
+        row(tr('Workspace'), session?.workspaceName),
+        row(tr('Device registration'), session?.deviceId),
         meta.when(
-          loading: () => const ListTile(dense: true, title: Text('Server API'), subtitle: Text('checking…')),
-          error: (e, _) => ListTile(dense: true, title: const Text('Server API'), subtitle: Text('unreachable: $e')),
-          data: (m) => row('Server API', [m['current'] ?? m['version'], if (m['supported'] != null) 'supported ${m['supported']}']
+          loading: () => ListTile(dense: true, title: Text(tr('Server API')), subtitle: Text(tr('checking…'))),
+          error: (e, _) => ListTile(dense: true, title: Text(tr('Server API')), subtitle: Text(tr('unreachable: {e}', {'e': e}))),
+          data: (m) => row(tr('Server API'), [m['current'] ?? m['version'], if (m['supported'] != null) tr('supported {supported}', {'supported': m['supported']})]
               .whereType<Object>()
               .join(' · ')),
         ),

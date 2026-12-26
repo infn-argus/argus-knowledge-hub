@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../i18n/i18n.dart';
 import '../../widgets/related_by_meaning.dart';
 import '../shell/app_shell.dart';
 import '../shell/section_header.dart';
@@ -30,17 +31,17 @@ class _GraphScreenState extends ConsumerState<GraphScreen> {
   Widget build(BuildContext context) {
     final r = _q.length < 2 ? null : ref.watch(searchProvider(_q));
     return Scaffold(
-      appBar: fieldSectionAppBar(context, leading: const ShellMenuButton(), title: const Text('Knowledge graph')),
+      appBar: fieldSectionAppBar(context, leading: const ShellMenuButton(), title: Text(tr('Connections'))),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: TextField(
             key: const Key('graph-search'),
             controller: _query,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Equipment, ticket or document to start from',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: tr('Equipment, ticket or document to start from'),
+              border: const OutlineInputBorder(),
             ),
             onChanged: (v) => setState(() => _q = v.trim()),
           ),
@@ -52,7 +53,7 @@ class _GraphScreenState extends ConsumerState<GraphScreen> {
                   loading: () => const Center(child: CircularProgressIndicator()),
                   error: (e, _) => Center(child: Text('$e')),
                   data: (res) => res.isEmpty
-                      ? const Center(child: Text('Nothing matches.'))
+                      ? Center(child: Text(tr('Nothing matches.')))
                       : ListView(children: [
                           for (final a in [...res.assets, ...res.tickets, ...res.documents])
                             ListTile(
@@ -81,8 +82,8 @@ class _Hint extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.hub_outlined, size: 56, color: Theme.of(context).colorScheme.outline),
             const SizedBox(height: 12),
-            const Text('Find equipment, a ticket or a document to see what it is connected to, and what is '
-                'about the same thing by meaning. Tap a neighbour to walk on from there.',
+            Text(tr('Find equipment, a ticket or a document to see what it is connected to, and what is '
+                'about the same thing by meaning. Tap a neighbour to walk on from there.'),
                 textAlign: TextAlign.center),
           ]),
         ),
