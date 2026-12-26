@@ -33,7 +33,22 @@ it. A unit in a rack is shown as its rack, with a link that opens the rack with 
 
 **3D view** on the plan opens the same plan in three dimensions: the drawing on the floor, rooms as glass walls,
 racks as cabinets with each unit at its height, front or rear, beamline, plant and devices. Drag to turn, scroll to
-zoom, right-drag to move; **Reset view** comes back.
+zoom, right-drag to move; **⟲** comes back to the whole floor, and **?** says again how to move.
+
+The drawing takes the whole page, and what you need lies on it:
+
+- **Show** (bottom left): what is drawn (rooms, racks, beamline, cables…), what is said about it (open tickets, names of
+  what is near, restricted areas, connections) and how it is drawn (detailed shapes, low walls).
+- **Tours** and **Ask**, beside it.
+- **Orbit**, **Walk** and **Fly**, at the bottom.
+- At the top left where you are: **←** goes back to the plan, **▾** to the other floors of the building.
+- At the top right, **Find on this plan** and full screen. **Escape** leaves it, and closes whatever is open.
+
+Click something and a card opens on the right: what it is, its open tickets, **Open the record**, **How do I get there?**
+and **What it is connected to**, which also draws the connections. **✕** closes it.
+
+The red dots are open tickets. Those close together are one dot with their number: click it to choose among them, or go
+nearer and they come apart. Names appear on what is near, and on what is selected.
 
 A **workstation** placed on the plan is drawn as its desk: the computer under it, a keyboard, and the monitors
 attached to it on top, facing the person — four make a two-by-two wall. To show a control room as it is:
@@ -65,16 +80,16 @@ the beam pipe joining them in the order of their *s position*. Place each elemen
 and set its **Facing** to the beam's direction (90 when the beam goes right on the plan); the point can be typed
 in pixels in the placing form. On a plan placed on the map, the line is to scale.
 
-**Relations** draws how the records are related as coloured arcs — what powers what, what feeds, cools, controls
+**Connections** (under **Show**) draws how the records are related as coloured arcs — what powers what, what feeds, cools, controls
 or connects to what. By default only those of the record you click; untick *only those of the record selected* to
 see them all, and choose the types. Where a record is (its room, its rack) is shown by placing it, not as a line.
 
 ### Walking, flying and tours
 
-**Orbit**, **Walk** and **Fly** (top right) change how you move: on foot the view is at eye height; drag to look, use
+**Orbit**, **Walk** and **Fly** (at the bottom) change how you move: on foot the view is at eye height; drag to look, use
 the arrows or W A S D to go.
 
-A **tour** is a list of stops with something said at each, on one or several plans. **Tours** beside the view lists them:
+A **tour** is a list of stops with something said at each, on one or several plans. **Tours** (bottom left) lists them:
 click one to follow it, then **Next**, or **Play** to let it go on by itself. **Read aloud** reads each stop, with
 the best voice this computer gives the browser; choose another beside it. More natural voices can be installed (on a Mac:
 System Settings → Accessibility → Spoken Content); Siri's own voices are not available to web pages.
@@ -104,7 +119,7 @@ A way exists only where somebody has drawn it. Who may change records does so fr
 
 ### Asking from the 3D view
 
-**Ask ARGUS here**, beside the view, knows what you are looking at: *What is this?*, *What has open tickets here?*, *Show
+**Ask** (bottom left) knows what you are looking at: *What is this?*, *What has open tickets here?*, *Show
 me the chillers* (the view goes there). **Speak** asks by voice, when the workspace has a speech-to-text model. It needs the
 workspace's AI to be set up.
 

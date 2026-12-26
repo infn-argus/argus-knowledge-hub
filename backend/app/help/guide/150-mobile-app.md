@@ -153,7 +153,7 @@ A floor plan opened on the phone (from a record's **Indoors**, or a place's plan
 fingers. It shows what is placed on it, also on the plans of its rooms (lighter), racks as squares; tap a pin to see
 what it is and open it. Opened from a record, it starts on it: its pin is red, bigger and named — or, when it has no
 point of its own, its rack's or its room's. The **3D** button opens the plan in 3D in the app: one finger turns, two
-zoom and move; tap something to see it, and its name to open it; **Move it** as on the web. A plan placed on the map has a **dial**: true north on the drawing, and the way the phone faces by its
+zoom and move; tap something to see what it is, then **Open the record** or **Move it**, as on the web. A plan placed on the map has a **dial**: true north on the drawing, and the way the phone faces by its
 compass. **Turn with me** keeps the way you face at the top. If the compass is unsure it asks to be calibrated
 (a figure of eight); near magnets and steel trust the plan over the arrow. See *Maps and locations*.
 
