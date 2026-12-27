@@ -8,6 +8,9 @@ the application’s Help feature. Edit those files to update both manuals. Engli
 navigation, marketing pages and getting started steps live in `build.mjs`; detailed manuals
 currently use the English source text in both language shells and are labeled accordingly.
 
+The Getting started pages promote the 20-chapter video course: the video IDs are the `courseVideo`
+values in `build.mjs`, and the chapter list is on the project overview site.
+
 To build locally:
 
 ```sh
