@@ -8,6 +8,7 @@ import { useCurrentWorkspaceId } from "../api/useCurrentWorkspaceId";
 import { useWorkspaceNames } from "../api/useWorkspaceNames";
 import { useRights } from "../lib/permissions";
 import { ancestorPath, branchCounts, descendants, previewBody, treeRows } from "../lib/documentNavigation";
+import { confidentialityLabel } from "../lib/documentLabels";
 import { MarkdownView } from "./MarkdownView";
 import { DocumentTypeIcon } from "./DocumentTypeIcon";
 import { DocumentTools, DocumentViewSwitch } from "./DocumentViews";
@@ -22,7 +23,6 @@ const navigationField = "w-full rounded-md border border-slate-200 bg-white px-2
 const navigationTab = "rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50";
 const navigationTabActive = "rounded-md bg-slate-900 px-2 py-1 text-xs text-white";
 const stateLabels: Record<string, string> = { draft: tr("Draft"), in_review: tr("In review"), approved: tr("Approved"), published: tr("Published"), superseded: tr("Superseded"), retired: tr("Retired") };
-const accessLabels: Record<string, string> = { interno: tr("Interno"), pubblico: tr("Pubblico"), riservato: tr("Riservato") };
 
 function NodeIcon({ folder }: { folder: boolean }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-3.5 w-3.5 shrink-0">
@@ -212,7 +212,7 @@ export function DocumentBrowser() {
               {!ownDoc && <span className="rounded bg-sky-50 px-2 py-1 text-sky-800">{tr("Shared")}{" · "}{tr("read only here")}</span>}
             </div>
             <div className="flex flex-wrap items-center gap-3 border-y border-slate-100 py-3 text-xs text-slate-600">
-              <span>{tr("Workspace: {workspace_id}", { workspace_id: workspaceName(selectedDoc.workspace_id) })}</span>{typeof attrs.argus_source_space === "string" && <span>{tr("Source space: {argus_source_space}", { argus_source_space: attrs.argus_source_space })}</span>}<span>{tr("Access: {value}", { value: accessLabels[selectedDoc.confidentiality] ?? selectedDoc.confidentiality })}</span>
+              <span>{tr("Workspace: {workspace_id}", { workspace_id: workspaceName(selectedDoc.workspace_id) })}</span>{typeof attrs.argus_source_space === "string" && <span>{tr("Source space: {argus_source_space}", { argus_source_space: attrs.argus_source_space })}</span>}<span>{tr("Access: {value}", { value: confidentialityLabel(selectedDoc.confidentiality) })}</span>
               {preview.data.revisions.length > 0 && <label className="ml-auto">{tr("Revision")}{" "}<select aria-label={tr("Preview revision")} className="ml-1 rounded border border-slate-200 bg-white p-1" value={revision?.uid ?? ""} onChange={(e) => option("rev", e.target.value)}>{preview.data.revisions.map((r) => <option key={r.uid} value={r.uid}>{r.revision_number} · {stateLabels[r.state]}</option>)}</select></label>}
             </div>
             {revision && revision.state !== "published" && selectedDoc.current_revision_uid && <p className="text-xs text-slate-500">{tr("You are viewing an unpublished revision. A published revision is also available in the revision selector.")}</p>}
