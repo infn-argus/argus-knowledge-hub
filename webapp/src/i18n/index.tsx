@@ -133,6 +133,13 @@ export function builtIn(name: string): string {
   return has(plain) ? names[plain] : name;
 }
 
+/** The state of a ticket ("in_progress"), as its workflow names it: "Nuova", not the "nuovo" of a record. One a workspace
+ *  made stays as it is. */
+export function ticketState(state: string): string {
+  const said = state.replace(/_/g, " "), name = said.charAt(0).toUpperCase() + said.slice(1), t = builtIn(name);
+  return t === name ? word(state) : t;
+}
+
 /** A type with the types it is under: "Item › Asset › Pump". */
 export function builtInPath(path: string): string {
   return path.split(" › ").map(builtIn).join(" › ");

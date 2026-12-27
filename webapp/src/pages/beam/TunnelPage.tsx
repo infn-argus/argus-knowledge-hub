@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { beamModelApi, type TunnelElement, type TunnelView } from "../../api/client";
-import { Tr, builtIn, tr, word } from "../../i18n";
+import { Tr, builtIn, ticketState, tr, word } from "../../i18n";
 
 /** Colour and height of an element's glyph by its kind; anything else is a plain grey block. */
 const GLYPH: Record<string, { c: string; h: number }> = {
@@ -236,7 +236,7 @@ function Detail({ v, uid, onClose }: { v: TunnelView; uid: string | null; onClos
             ))}
             {h.tickets.map((tk) => (
               <li key={tk.uid}><Link to={`/tickets/${tk.uid}`} className="text-red-700 hover:underline">{tk.key ?? tr("Ticket")}</Link> {tk.title}
-                <span className="text-slate-500"> ({word(tk.state ?? "")})</span></li>
+                <span className="text-slate-500"> ({ticketState(tk.state ?? "")})</span></li>
             ))}
           </ul>
         </div>

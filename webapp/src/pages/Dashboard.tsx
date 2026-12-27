@@ -7,7 +7,7 @@ import type { HubOverview } from "../api/hubTypes";
 import { DemoTour } from "../components/demo/DemoTour";
 import { StartHere } from "../components/hub/StartHere";
 import { Card, DocumentRow, Empty, KindBadge, StatTile, TicketRow, relativeTime } from "../components/hub/ui";
-import { builtIn, locale, tr, trn, word } from "../i18n";
+import { builtIn, locale, ticketState, tr, trn, word } from "../i18n";
 
 /**
  * The operations cockpit: what needs attention today, across equipment, the
@@ -336,7 +336,7 @@ function OpenByState({ o }: { o: HubOverview }) {
           <tbody>
             {entries.map(([state, count]) => (
               <tr key={state} className="border-b border-slate-50 last:border-0">
-                <td className="whitespace-nowrap py-1.5 pr-2 text-slate-700 first-letter:uppercase">{word(state)}</td>
+                <td className="whitespace-nowrap py-1.5 pr-2 text-slate-700 first-letter:uppercase">{ticketState(state)}</td>
                 <td className="w-full px-3 py-1.5">
                   <div className="h-1.5 rounded-full bg-slate-100" aria-hidden>
                     <div className="h-1.5 rounded-full bg-slate-500" style={{ width: `${(count / total) * 100}%` }} />
@@ -358,7 +358,7 @@ function RecentActivity({ o }: { o: HubOverview }) {
       kind: "asset" as const, key: `a-${a.uid}`, label: a.name, sub: `${a.key} · ${builtIn(a.type)}`, to: `/assets/${a.uid}`, at: a.updated_at,
     })),
     ...(o.tickets?.recent ?? []).map((t) => ({
-      kind: "ticket" as const, key: `t-${t.uid}`, label: t.title, sub: word(t.state), to: `/tickets/${t.uid}`, at: t.updated_at,
+      kind: "ticket" as const, key: `t-${t.uid}`, label: t.title, sub: ticketState(t.state), to: `/tickets/${t.uid}`, at: t.updated_at,
     })),
     ...(o.documents?.recent ?? []).map((d) => ({
       kind: "document" as const, key: `d-${d.uid}`, label: d.title, sub: d.code, to: `/documents/${d.uid}`, at: d.updated_at,

@@ -28,13 +28,13 @@ function subtreeCounts(roots: TreeNode[], direct: Map<string, number>): Map<stri
 export function originText(s: AppSchema, ws: string | null, nameOf: (id: string) => string = (x) => x): string {
   const o = s.origin;
   if (o?.kind === "package") return tr("{name} {version} (package {id})", { name: builtIn(o.package_name ?? ""), version: o.version, id: o.package });
-  if (o?.kind === "import") return tr("imported from {source}", { source: o.source === "jira" ? "Jira" : o.source });
+  if (o?.kind === "import") return o.source === "import" ? tr("imported") : tr("imported from {source}", { source: o.source === "jira" ? "Jira" : o.source });
   return ws === null || s.workspace_id === ws ? tr("made in this workspace") : tr("made in {name}, shared", { name: nameOf(s.workspace_id) });
 }
 
 /** A small mark for a type that is not from a package: imported, or made in another workspace. */
 function marker(s: AppSchema, ws: string | null): string | null {
-  if (s.origin?.kind === "import") return s.origin.source === "jira" ? "Jira" : s.origin.source;
+  if (s.origin?.kind === "import") return s.origin.source === "jira" ? "Jira" : s.origin.source === "import" ? tr("imported") : s.origin.source;
   if (s.origin?.kind !== "package" && ws !== null && s.workspace_id !== ws) return tr("shared");
   return null;
 }

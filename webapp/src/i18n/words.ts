@@ -36,7 +36,7 @@ export const WORDS = [
   msg("signed"), msg("unsigned"),
   // Of a workspace bundle: what it holds, and what stays behind.
   msg("workspace packages"), msg("icons"), msg("types"), msg("shared lists"), msg("ticket workflows"), msg("roles"),
-  msg("assets"), msg("asset comments"), msg("asset history"), msg("asset labels"), msg("asset tickets"), msg("import snapshots"),
+  msg("objects"), msg("assets"), msg("asset comments"), msg("asset history"), msg("asset labels"), msg("asset tickets"), msg("import snapshots"),
   msg("connections"), msg("tickets"), msg("ticket comments"), msg("ticket history"), msg("ticket links"), msg("ticket escalations"),
   msg("documents"), msg("document revisions"), msg("document folders"), msg("document navigation placements"), msg("document relations"), msg("attachments"),
   msg("document templates"), msg("document template versions"), msg("document generations"), msg("activity series"), msg("activities"), msg("activity workspaces"),

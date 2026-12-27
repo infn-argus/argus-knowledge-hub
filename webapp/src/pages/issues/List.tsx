@@ -15,7 +15,7 @@ import { BulkActionsBar } from "../../components/BulkActionsBar";
 import { ListDate, SortHeader, priorityRank, useSort } from "../../components/SortableTable";
 import { effectiveAttributes } from "../../lib/schemaAttributes";
 import { useRights } from "../../lib/permissions";
-import { builtIn, tr } from "../../i18n";
+import { builtIn, ticketState, tr } from "../../i18n";
 
 const COLUMNS = [
   { id: "title", label: tr("Title"), required: true },
@@ -113,7 +113,7 @@ export function IssueList() {
   return (
     <BrowsePage
       title={tr("Tickets")}
-      count={issues.data ? `${matched.length}${matched.length !== issues.data.length ? ` of ${issues.data.length}` : ""}` : undefined}
+      count={issues.data ? matched.length !== issues.data.length ? tr("{n} of {total}", { n: matched.length, total: issues.data.length }) : `${matched.length}` : undefined}
       storageKey="tickets"
       primary={rights.can_create_tickets && (
         <Link to="/tickets/new" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">{tr("New ticket")}</Link>
@@ -210,7 +210,7 @@ export function IssueList() {
             <tbody className="divide-y divide-slate-100">
               {paging.rows.map((i) => {
                 const who = i.assignee ? people.get(i.assignee) ?? i.assignee : null;
-                const stateLabel = label(statusOptions, i.state);
+                const stateValue = label(statusOptions, i.state), stateLabel = stateValue ? builtIn(stateValue) : i.state ? ticketState(i.state) : undefined;
                 const prioLabel = label(priorityOptions, i.priority);
                 return (
                   <tr key={i.uid} className={selection.selected.has(i.uid) ? "bg-sky-50" : "hover:bg-slate-50"}>
