@@ -10,9 +10,10 @@ the path at their `s`, so the limiting-aperture query sees them. Everything else
 from __future__ import annotations
 
 import json
+import math
 
 from app.beam_converters import ConversionError, Converter, Options, register
-from app.beam_converters.common import Placed, build, hint
+from app.beam_converters.common import Placed, build, hint, integrated, rf_phase
 
 KINDS = {"Drift": "drift", "Quadrupole": "quadrupole", "Bend": "dipole", "RBend": "dipole", "Sextupole": "sextupole",
          "Octupole": "octupole", "Cavity": "rf_cavity", "Solenoid": "solenoid", "Marker": "marker",
@@ -84,20 +85,26 @@ def convert_xsuite(text: str, filename: str, options: Options) -> dict:
                 if ksl and ksl[0]:
                     physics["vkick"] = float(ksl[0])
             elif len(knl) > 1 and knl[1] and not any(knl[2:]):
-                kind, physics["k1"] = "quadrupole", float(knl[1]) / length if length else float(knl[1])
+                kind = "quadrupole"
+                physics["k1" if length else "k1l"] = float(knl[1]) / length if length else float(knl[1])
+            else:
+                physics.update(integrated(knl, ksl))
         if (kind == "drift" and not options.keep_drifts) or (kind == "marker" and not options.keep_markers):
             pos += length
             continue
         if kind == "dipole" and "angle" not in physics:
             h = e.get("h", e.get("k0"))
             physics["angle"] = float(e["angle"]) if e.get("angle") is not None else (float(h) * length if h else 0.0)
-        for k in ("k1", "k2", "k3", "ks"):
-            if e.get(k) is not None and kind != "multipole":
+        if e.get("rot_s_rad"):
+            physics["tilt"] = float(e["rot_s_rad"])
+        for k in ("k1", "k2", "k3", "ks", "k1s", "k2s", "k3s"):
+            if e.get(k) is not None and kind != "multipole" and (len(k) == 2 or e[k]):
                 physics[k] = float(e[k])
         if kind in ("rf_cavity", "crab_cavity"):
-            for k, out in (("voltage", "voltage"), ("frequency", "frequency"), ("lag", "phase")):
+            for k in ("voltage", "frequency"):
                 if e.get(k) is not None:
-                    physics[out] = float(e[k])
+                    physics[k] = float(e[k])
+            physics["phase"] = rf_phase(float(e.get("lag") or 0.0), math.pi / 180)     # degrees, the crest at 90
         kind = hint(name, kind, options) if kind in ("generic", "corrector", "dipole", "marker") else kind
         native = {k: v for k, v in e.items() if k != "__class__"}
         placed.append(Placed(name=name, kind=kind, s=pos, length=length, native_type=cls, native=native,

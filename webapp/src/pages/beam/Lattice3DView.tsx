@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { elements3d, pipeLine, turnOfYaw } from "../../lib/lattice3d";
-import { elementParts } from "../../lib/scene3d";
+import { BEAM_Y, elementParts } from "../../lib/scene3d";
 import type { Placed } from "./LatticeViews";
 import { tr, word } from "../../i18n";
 
@@ -41,20 +41,20 @@ export default function Lattice3DView({ placed, selected, onPick }: {
     const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     const span = Math.max(size.x, size.z, 4);
     const floor = new THREE.GridHelper(Math.ceil(span * 1.3), Math.ceil(span * 1.3), "#94a3b8", "#cbd5e1");
-    floor.position.set(centre.x, 0, centre.z);
+    floor.position.set(centre.x, Math.min(0, box.min.y - BEAM_Y), centre.z);     // under the lowest part of the line
     scene.add(floor);
 
     const byUid = new Map<string, THREE.Object3D>();
     const pickable: THREE.Object3D[] = [];
     for (const i of items) {
       const g = new THREE.Group();
-      g.position.set(i.at[0], 0, i.at[2]);
-      g.rotation.y = turnOfYaw(i.yaw);
+      g.position.set(...i.at);
+      g.rotation.set(i.pitch, turnOfYaw(i.yaw), 0, "YXZ");
       for (const pt of elementParts(i.shape, i.length)) {
         const geo = pt.round ? new THREE.CylinderGeometry(pt.w / 2, pt.w / 2, pt.d, 24) : new THREE.BoxGeometry(pt.w, pt.h, pt.d);
         if (pt.round) geo.rotateX(Math.PI / 2);
         const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: pt.colour, transparent: pt.opacity != null, opacity: pt.opacity ?? 1 }));
-        m.position.set(pt.x, pt.y, pt.z);
+        m.position.set(pt.x, pt.y - BEAM_Y, pt.z);       // about the beam, where it tilts
         m.userData = { uid: i.uid, text: `${i.key || i.name} · ${word(i.kind)}` };
         pickable.push(m);
         g.add(m);

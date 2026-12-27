@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 
 from app.beam_converters import ConversionError, Converter, Options, register
-from app.beam_converters.common import Placed, build, hint
+from app.beam_converters.common import Placed, build, hint, rf_phase
 
 KINDS = {"Drift": "drift", "Dipole": "dipole", "Bend": "dipole", "Quadrupole": "quadrupole",
          "Sextupole": "sextupole", "Octupole": "octupole", "Multipole": "multipole", "ThinMultipole": "multipole",
@@ -61,10 +61,10 @@ def convert_at(text: str, filename: str, options: Options) -> dict:
             kx, ky = (list(e["KickAngle"]) + [0, 0])[:2]
             physics.update({k: float(v) for k, v in (("hkick", kx), ("vkick", ky)) if v})
         elif kind == "rf_cavity":
-            for k, out in (("Voltage", "voltage"), ("Frequency", "frequency"), ("PhaseLag", "phase"),
-                           ("HarmNumber", "harmonic")):
+            for k, out in (("Voltage", "voltage"), ("Frequency", "frequency"), ("HarmNumber", "harmonic")):
                 if e.get(k) is not None:
                     physics[out] = float(e[k])
+            physics["phase"] = rf_phase(float(e.get("PhaseLag") or 0.0), 1.0, grows=False)
         elif kind == "solenoid" and e.get("K") is not None:
             physics["ks"] = float(e["K"])
         bounds = []

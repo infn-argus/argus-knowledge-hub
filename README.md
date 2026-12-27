@@ -249,7 +249,7 @@ currently valid* revision rather than to an arbitrary PDF.
   * Datasets: optics, survey, fields along a path.
   * Validity: completeness levels from TOPOLOGY to INTEGRATED.
   * Sources: the canonical `argus.beam-model/2` JSON ([format](docs/beam-model-format.md); v1 still read), or
-    MAD-X, TFS, Elegant, Bmad, Xsuite and Accelerator Toolbox files through converters.
+    PALS, MAD-X, TFS, Elegant, Bmad, Xsuite and Accelerator Toolbox files through converters, and written as PALS.
   * Asset synchronization matches components to physical assets on names, aliases, conventions, type,
     beamline, position, geometry, order and neighbours. Proposals carry confidence and evidence; people
     confirm them; confirmed bindings survive later syncs
@@ -337,7 +337,7 @@ currently valid* revision rather than to an arbitrary PDF.
   verification, staged idempotent import, and reconciliation; with the status of each part.
 - [The beam model format](docs/beam-model-format.md) — `argus.beam-model/2` (`*.beam.json`): the object model,
   topology, component and capability vocabularies, boundaries, materials, states, diagnostics, alignment,
-  datasets, bindings, validation levels, the converters (MAD-X, TFS, Elegant, Bmad, Xsuite, AT), v1 compatibility.
+  datasets, bindings, validation levels, variables and controllers, the converters (PALS both ways, MAD-X, TFS, Elegant, Bmad, Xsuite, AT), v1 compatibility.
 - [Beamline asset synchronization](docs/beam-asset-sync.md) — matching model components to physical assets:
   evidence, confidence, statuses, incremental sync, the API and the review view.
 - [The knowledge graph for root-cause analysis](docs/knowledge-graph-design.md) — what each

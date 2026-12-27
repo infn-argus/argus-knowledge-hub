@@ -5826,6 +5826,27 @@
         "title": "Epik8sImportRequest",
         "type": "object"
       },
+      "EvaluateIn": {
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "object"
+          },
+          "settings": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "default": {},
+            "title": "Settings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "title": "EvaluateIn",
+        "type": "object"
+      },
       "EverywhereIn": {
         "properties": {
           "workspaces": {
@@ -9520,6 +9541,20 @@
         "title": "Joined",
         "type": "object"
       },
+      "KnobSettingsIn": {
+        "properties": {
+          "settings": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "default": {},
+            "title": "Settings",
+            "type": "object"
+          }
+        },
+        "title": "KnobSettingsIn",
+        "type": "object"
+      },
       "LLMCheckResult": {
         "properties": {
           "error": {
@@ -12220,6 +12255,24 @@
           }
         },
         "title": "PortalSettingsIn",
+        "type": "object"
+      },
+      "PositionsIn": {
+        "properties": {
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "object"
+          }
+        },
+        "required": [
+          "model",
+          "dataset"
+        ],
+        "title": "PositionsIn",
         "type": "object"
       },
       "Profile": {
@@ -34825,6 +34878,85 @@
         ]
       }
     },
+    "/v1/beam-model/evaluate": {
+      "post": {
+        "description": "A model with its variables and controllers at these settings (a variable by its name, a controller's as\n`CONTROLLER>variable`): the model with every value its formulas decide worked out, and what changed.\nNothing is written.",
+        "operationId": "evaluate_model_v1_beam_model_evaluate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Evaluate Model",
+        "tags": [
+          "beam-model"
+        ]
+      }
+    },
     "/v1/beam-model/export": {
       "get": {
         "description": "Several models (or all) in one bundle: argus.beam-model-bundle/2, or /1 when every model is v1.",
@@ -35313,6 +35445,196 @@
           }
         ],
         "summary": "Export Model",
+        "tags": [
+          "beam-model"
+        ]
+      }
+    },
+    "/v1/beam-model/models/{model_id}/export/pals": {
+      "get": {
+        "description": "One model as a PALS file (the Particle Accelerator Lattice Standard, .pals.yaml), with a report of what\nPALS has no place for. With `argus`, the file also holds links to equipment and simulators' own data.",
+        "operationId": "export_model_pals_v1_beam_model_models__model_id__export_pals_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Datasets to write the paths from; each path's design when omitted",
+            "in": "query",
+            "name": "dataset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Datasets to write the paths from; each path's design when omitted",
+              "title": "Dataset"
+            }
+          },
+          {
+            "description": "Carry the whole ARGUS model in one extension block, so that reading the file back loses nothing",
+            "in": "query",
+            "name": "argus",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Carry the whole ARGUS model in one extension block, so that reading the file back loses nothing",
+              "title": "Argus",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Model Pals",
+        "tags": [
+          "beam-model"
+        ]
+      }
+    },
+    "/v1/beam-model/positions": {
+      "post": {
+        "description": "The reference trajectory of a dataset's path (x y z yaw pitch roll at each entry) worked out from its s,\nlengths and bends, as MAD-X and PALS define it: a positive bend turns right. Nothing is written.",
+        "operationId": "model_positions_v1_beam_model_positions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Model Positions",
         "tags": [
           "beam-model"
         ]
@@ -36380,6 +36702,94 @@
           }
         ],
         "summary": "Model Document",
+        "tags": [
+          "beam-model"
+        ]
+      }
+    },
+    "/v1/beam-models/{model_id}/evaluate": {
+      "post": {
+        "description": "What a stored model's values become with its variables and controllers at these settings. Nothing is written.",
+        "operationId": "evaluate_stored_v1_beam_models__model_id__evaluate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnobSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Evaluate Stored",
         "tags": [
           "beam-model"
         ]

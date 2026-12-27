@@ -7,6 +7,7 @@ const Lattice3DView = lazy(() => import("./Lattice3DView"));
 import { Link, useSearchParams } from "react-router-dom";
 import { beamModelApi } from "../../api/client";
 import { downloadJson } from "./BeamModelEditor";
+import { PalsExport } from "./PalsExport";
 import type { BeamElementContext, BeamNode, BeamPathGraph, BeamRecord } from "../../api/types";
 import { Tr, builtIn, ticketState, tr, word } from "../../i18n";
 
@@ -29,6 +30,7 @@ export function BeamModelPage() {
   // The first system's main path (its largest) when none is chosen: the ring, not its extraction line.
   const pathUid = params.get("path") ?? mainPath(systems.data?.[0]?.paths ?? []) ?? null;
   const [dataset, setDataset] = useState<string | null>(null);
+  const [pals, setPals] = useState<string | null>(null);          // the model being written as PALS
   const [view, setView] = useState<"layout" | "unrolled" | "3d">("layout");
   const selected = params.get("element");
 
@@ -86,15 +88,17 @@ export function BeamModelPage() {
         )}
         {(systems.data ?? []).map((s) => (
           <div key={s.uid} className="mt-4">
-            <div className="flex items-baseline justify-between gap-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <span className="font-medium text-slate-900">{s.name}</span>
               {s.model_id && (
-                <span className="flex gap-1 text-xs">
+                <span className="flex flex-wrap gap-x-1.5 text-xs">
                   <Link to={`/beam-model/edit/${encodeURIComponent(s.model_id)}`} className="text-indigo-700 hover:underline">{tr("edit")}</Link>
                   <Link to={`/beam-model/${encodeURIComponent(s.model_id)}/assets`} className="text-indigo-700 hover:underline"
                         title={tr("Match the model's components to physical assets")}>{tr("assets")}</Link>
                   <button type="button" className="text-indigo-700 hover:underline"
                           onClick={() => void beamModelApi.exportModel(s.model_id!).then((m) => downloadJson(`${s.model_id}.json`, m))}>{tr("export")}</button>
+                  <button type="button" className="text-indigo-700 hover:underline" title={tr("Export as a PALS file (.pals.yaml)")}
+                          aria-expanded={pals === s.model_id} onClick={() => setPals(pals === s.model_id ? null : s.model_id!)}>{tr("PALS")}</button>
                   <button type="button" className="text-rose-700 hover:underline" disabled={remove.isPending}
                           title={tr("Remove the whole model from this workspace")}
                           onClick={async () => {
@@ -103,6 +107,7 @@ export function BeamModelPage() {
                 </span>
               )}
             </div>
+            {pals && pals === s.model_id && <PalsExport key={pals} model={pals} onClose={() => setPals(null)} />}
             <div className="text-xs text-slate-500">
               {s.system_kind}
               {s.beams.map((b) => ` · ${beamLabel(b)}`).join("")}

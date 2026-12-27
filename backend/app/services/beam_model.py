@@ -782,7 +782,7 @@ def path_graph(db: Session, workspace_id: str, path_uid: str, dataset_uid: Optio
         """What a viewer draws an element with: where, how long, how much it bends, and the optics there."""
         physics, optics = v.physics or {}, v.optics or {}
         return {"s": v.s, "geometry": _value_view(v)["geometry"], "length": physics.get("length"),
-                "angle": physics.get("angle"),
+                "angle": physics.get("angle"), "tilt": physics.get("tilt"),
                 "optics": {k: optics[k] for k in ("beta_x", "beta_y", "dx") if optics.get(k) is not None} or None}
 
     nodes = [{**_summary(g.asset(u)), "index": i, **(drawn(vals[u]) if u in vals else {})}

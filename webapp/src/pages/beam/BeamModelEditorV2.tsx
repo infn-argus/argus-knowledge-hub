@@ -7,6 +7,7 @@ import type {
   V2Field, V2Path, V2Placement, V2Profile, V2Provenance, V2StateModel,
 } from "../../api/types";
 import { Tr, tr, trn, word } from "../../i18n";
+import { KnobsBox, inFormulas } from "./KnobsBox";
 
 /** The beam model editor for argus.beam-model/2 (docs/beam-model-format.md). It edits the document an import
  *  reads: beams, systems, paths of placements (a component may be on several paths), the connections between
@@ -96,7 +97,7 @@ function newId(d: BeamModelV2, prefix = "E"): string {
   return `${prefix}${String(n).padStart(3, "0")}`;
 }
 
-function errorText(e: unknown): string {
+export function errorText(e: unknown): string {
   if (e instanceof ApiError) {
     const b = e.body as { detail?: unknown } | undefined;
     const d = b?.detail as { problems?: string[]; models?: BeamModelCheck[] } | string | undefined;
@@ -210,6 +211,7 @@ export function EditorV2({ initial, editing }: { initial: BeamModelV2; editing: 
           )}
         </Box>
 
+        <KnobsBox doc={doc} update={update} replace={(d) => setDoc(normalise(d))} />
         <DefinitionsBox doc={doc} vocab={vocab.data} update={update} selected={selectedDef} onSelect={pickDef} />
         <DatasetsBox doc={doc} update={update} vocab={vocab.data} />
 
@@ -428,6 +430,7 @@ function PathEditor({ doc, path, vocab, update, selected, onSelect, onRenamed, o
       v.physics = { ...(v.physics ?? {}) };
       if (n === undefined) delete v.physics[key];
       else v.physics[key] = n;
+      if (v.expressions) delete v.expressions[key];                // a number typed in replaces the formula
     }
   });
   const insert = (after: number, component: string, create?: string) => update((d) => {
@@ -628,6 +631,16 @@ function renameComponent(d: BeamModelV2, old: string, v: string) {
     }
   });
   ((d.external_bindings as { component: string }[] | undefined) ?? []).forEach((b) => { if (b.component === old) b.component = v; });
+  (d.controllers ?? []).forEach((c) => (c.controls ?? []).forEach((x) => { x.component = swap(x.component); }));
+  (d.adjustments ?? []).forEach((a) => {
+    (a.vary ?? []).forEach((x) => { x.components = x.components.map((c) => swap(c)!); });
+    (a.targets ?? []).forEach((x) => { x.component = swap(x.component); });
+  });
+  const written = (id: string) => (/^[A-Za-z_][\w.$]*(#\d+)?$/.test(id) ? id : `"${id}"`);
+  inFormulas(d, (f) => f.replace(/("[^"]*"|[A-Za-z_][\w.$]*(?:#\d+)?)(?=>)/g, (ref) => {
+    const id = ref.startsWith('"') ? ref.slice(1, -1) : ref;
+    return swap(id) === id ? ref : written(swap(id)!);
+  }));
 }
 
 // ------------------------------------------------------------------------- connections
@@ -1034,6 +1047,21 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
     if (part === "physics") seen.add("length");
     return [...seen].sort((a, b) => (a === "length" ? -1 : b === "length" ? 1 : a.localeCompare(b)));
   };
+  const [moved, setMoved] = useState("");
+  /** The reference trajectory again from s, lengths and bends (on the server); nothing is saved. */
+  const layOut = async () => {
+    try {
+      const { positions } = await beamModelApi.positions(doc, ds.id);
+      const was = (r: string) => ds.values?.[r]?.geometry ?? {};
+      const n = Object.entries(positions).filter(([r, p]) =>
+        GEOMETRY_KEYS.some((k) => Math.abs((p[k] ?? 0) - (was(r)[k] ?? 0)) > 1e-6)).length;
+      edit((x) => { for (const [r, p] of Object.entries(positions)) ((x.values ??= {})[r] ??= {}).geometry = p; });
+      setShowGeometry(true);
+      setMoved(n ? trn(n, "{n} position changed (not saved yet)", "{n} positions changed (not saved yet)") : tr("The positions were already right."));
+    } catch (e) {
+      setMoved(errorText(e));
+    }
+  };
   const physicsKeys = keysOf("physics");
   const opticsKeys = keysOf("optics");
   const setCell = (row: string, part: "s" | "geometry" | "physics" | "optics", key: string, raw: string) => edit((x) => {
@@ -1044,6 +1072,7 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
     else {
       const bag = { ...((v[part] as Record<string, unknown> | null | undefined) ?? {}) };
       if (n === undefined) delete bag[key]; else bag[key] = n;
+      if (part === "physics" && v.expressions) delete v.expressions[key];
       if (Object.keys(bag).length) (v as Record<string, unknown>)[part] = bag; else delete (v as Record<string, unknown>)[part];
     }
     if (!Object.keys(v).length) delete x.values[row];
@@ -1091,6 +1120,9 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-semibold text-slate-700">{tr("Values")}</span>
         <label className="flex items-center gap-1 text-slate-500"><input type="checkbox" checked={showGeometry} onChange={(e) => setShowGeometry(e.target.checked)} />{" "}{tr("reference trajectory (x y z yaw pitch roll)")}</label>
+        {path && <span title={tr("From s, lengths and bends, as MAD-X and PALS lay a line out: a positive bend turns right, tilt turns the bend.")}>
+          <Small onClick={() => void layOut()}>{tr("Work out the positions")}</Small></span>}
+        {moved && <span role="status" className="text-slate-600">{moved}</span>}
         <input value={newCol} onChange={(e) => setNewCol(e.target.value)} placeholder={tr("new column, e.g. k1 or beta_x")}
                className="w-48 rounded border border-slate-300 px-1 py-0.5" />
         <Small onClick={() => { if (newCol.trim()) { setExtra({ ...extra, physics: [...extra.physics, newCol.trim()] }); setNewCol(""); } }}>{tr("+ physics")}</Small>
@@ -1120,7 +1152,12 @@ function DatasetEditor({ doc, ds, update, onRenamed, onRemoved, vocab }: {
                   <td className="whitespace-nowrap px-1 font-mono">{r}</td>
                   <td><Cell value={v.s?.toString() ?? ""} onCommit={(x) => setCell(r, "s", "s", x)} narrow /></td>
                   {showGeometry && GEOMETRY_KEYS.map((k) => <td key={`g${k}`}><Cell value={cellOf("geometry", k)} onCommit={(x) => setCell(r, "geometry", k, x)} narrow /></td>)}
-                  {physicsKeys.map((k) => <td key={`p${k}`}><Cell value={cellOf("physics", k)} onCommit={(x) => setCell(r, "physics", k, x)} narrow /></td>)}
+                  {physicsKeys.map((k) => (
+                    <td key={`p${k}`}>
+                      <span className="flex items-center gap-0.5"><Cell value={cellOf("physics", k)} onCommit={(x) => setCell(r, "physics", k, x)} narrow />
+                        {v.expressions?.[k] && <span className="cursor-help text-indigo-600" title={tr("Follows a formula: {formula}. Typing a number replaces it.", { formula: v.expressions[k] })}>ƒ</span>}</span>
+                    </td>
+                  ))}
                   {opticsKeys.map((k) => <td key={`o${k}`}><Cell value={cellOf("optics", k)} onCommit={(x) => setCell(r, "optics", k, x)} narrow /></td>)}
                   <td className="whitespace-nowrap px-1 text-slate-400">{v.native ? `${v.native.type ?? ""} (${Object.keys(v.native.parameters ?? {}).length})` : ""}</td>
                   <td className="px-1">
@@ -1630,7 +1667,7 @@ function parseKv(s: string): Record<string, unknown> {
   return out;
 }
 
-function Box({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+export function Box({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="rounded border border-slate-200 bg-white p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -1679,7 +1716,7 @@ function Select({ label, value, options, onChange }: { label: string; value: str
 }
 
 /** Edited in place and committed on blur or Enter, so a rename does not happen per keystroke. */
-function Cell({ value, onCommit, mono, narrow, fill, placeholder }: {
+export function Cell({ value, onCommit, mono, narrow, fill, placeholder }: {
   value: string; onCommit: (v: string) => void; mono?: boolean; narrow?: boolean; fill?: boolean; placeholder?: string;
 }) {
   const [v, setV] = useState(value);
@@ -1691,7 +1728,7 @@ function Cell({ value, onCommit, mono, narrow, fill, placeholder }: {
   );
 }
 
-function Small({ children, onClick, danger }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) {
+export function Small({ children, onClick, danger }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) {
   return (
     <button type="button" onClick={onClick}
             className={`rounded border px-2 py-0.5 text-xs ${danger ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-slate-300 text-slate-700 hover:bg-slate-50"}`}>
@@ -1700,6 +1737,6 @@ function Small({ children, onClick, danger }: { children: React.ReactNode; onCli
   );
 }
 
-function Icon({ children, onClick, title }: { children: React.ReactNode; onClick: () => void; title: string }) {
+export function Icon({ children, onClick, title }: { children: React.ReactNode; onClick: () => void; title: string }) {
   return <button type="button" title={title} onClick={onClick} className="px-1 text-slate-500 hover:text-slate-900">{children}</button>;
 }

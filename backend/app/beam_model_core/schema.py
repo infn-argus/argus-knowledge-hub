@@ -12,6 +12,9 @@
     ├── components       instances: type, capabilities, parameters, geometry, boundaries, material, states,
     │                    measurement model, observes, mechanical relations, native data, provenance
     ├── observables      quantities beyond the built-in ones
+    ├── variables        named numbers that values may be formulas of (`k1 = kqf * 1.02`)
+    ├── controllers      knobs that drive several values together: a power supply, an orbit bump
+    ├── adjustments      what a simulation is asked to match before use: a tune, by varying these strengths
     ├── datasets         values that depend on a configuration: optics, survey, orbit, apertures, fields
     │                    along a path (pressure, temperature, loss…) — design, measured, current model…
     ├── external_bindings  links to physical assets kept elsewhere (Knowledge Hub), with status and provenance
@@ -62,8 +65,9 @@ class Native(_Open):
 # --------------------------------------------------------------------------- geometry and alignment
 
 class Pose(_Open):
-    """A position and orientation in the facility frame: x, y, z (m), yaw, pitch, roll (rad). `yaw` is the
-    heading in the horizontal plane, 0 along +x, counter-clockwise positive."""
+    """A position and orientation in the facility frame: x, y, z (m, z up), yaw, pitch, roll (rad). `yaw` is the
+    heading in the horizontal plane, 0 along +x, counter-clockwise positive; `pitch` is positive upwards. On the
+    reference trajectory a positive bend angle turns right, so yaw decreases, as in MAD-X and PALS."""
     x: Optional[float] = None
     y: Optional[float] = None
     z: Optional[float] = None
@@ -82,11 +86,24 @@ class Offset(_Open):
     droll: Optional[float] = None
 
 
+class BodyOffset(_Open):
+    """How far the object is from its place on the reference trajectory, in the component's own axes: `x`
+    horizontal, `y` vertical, `z` along the beam (m), and rotations about them (rad), about its centre. A
+    simulator's misalignment; `offset` is the same idea in the hall's frame, as a survey gives it."""
+    x: Optional[float] = None
+    y: Optional[float] = None
+    z: Optional[float] = None
+    x_rot: Optional[float] = None
+    y_rot: Optional[float] = None
+    z_rot: Optional[float] = None
+
+
 class Alignment(_Open):
     """Where the physical object is meant to be, where a survey found it, and the difference. All optional."""
     design: Optional[Pose] = None
     surveyed: Optional[Pose] = None
     offset: Optional[Offset] = None
+    body: Optional[BodyOffset] = None
     surveyed_at: Optional[str] = None
     survey: Optional[str] = None          # the survey campaign or dataset
 
@@ -207,6 +224,94 @@ class MeasurementModel(_Open):
     parameters: dict[str, Any] = Field(default_factory=dict)
 
 
+# --------------------------------------------------------------------------- fields and formulas
+
+class Multipole(_Open):
+    """One field component of a component, in its `multipoles` parameter. Normalised magnetic strengths have
+    plain names instead (`k1`, `k2s`, `k0l`…, docs/beam-model-format.md §3.1); this says the rest: a strength
+    given as a field, an electric one, or one turned by its own angle. `normal` and `skew` are derivatives of
+    the field: T/mⁿ or V/mⁿ⁺¹ as a `field`, m⁻⁽ⁿ⁺¹⁾ when `normalized`; times the length when `integrated`."""
+    order: int = Field(ge=0, le=30)                # 0 dipole, 1 quadrupole, 2 sextupole…
+    normal: Optional[float] = None
+    skew: Optional[float] = None
+    tilt: Optional[float] = None                   # rad, about the beam
+    kind: Literal["magnetic", "electric"] = "magnetic"
+    unit: Literal["normalized", "field"] = "field"
+    integrated: bool = False
+
+    @model_validator(mode="after")
+    def _physical(self):
+        if self.kind == "electric" and self.unit == "normalized":
+            raise ValueError("an electric multipole is given as a field")
+        if self.normal is None and self.skew is None:
+            raise ValueError("a multipole needs a normal or a skew strength")
+        return self
+
+
+NAME_PATTERN = r"^[A-Za-z_][\w.$]*$"                # what a formula can call something
+
+
+class Variable(_Open):
+    """A named number values may be formulas of. `value` is what it is now; with an `expression` it follows
+    other variables. A `constant` is not meant to be varied (a magnet's length)."""
+    id: str = Field(pattern=NAME_PATTERN)
+    value: Optional[Union[float, str]] = None
+    expression: Optional[str] = None
+    constant: bool = False
+    unit: Optional[str] = None
+    description: Optional[str] = None
+
+
+class Control(_Open):
+    """One value a controller drives: a component's parameter (in one dataset, or in all), or another
+    controller's variable. The expression uses the controller's variables by their plain names."""
+    component: Optional[str] = None
+    controller: Optional[str] = None
+    parameter: str
+    expression: str
+    dataset: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _one_target(self):
+        if bool(self.component) == bool(self.controller):
+            raise ValueError("a control drives either a component or another controller")
+        return self
+
+
+class Controller(_Open):
+    """A knob: a few variables and the values they drive. `absolute` sets them (a power supply: the sum of
+    what every absolute controller gives); `relative` adds to them what its variables' change makes (a bump)."""
+    id: str = Field(pattern=NAME_PATTERN)
+    name: Optional[str] = None
+    type: Literal["absolute", "relative"] = "absolute"
+    variables: list[Variable] = Field(default_factory=list)
+    controls: list[Control] = Field(default_factory=list)
+    description: Optional[str] = None
+
+
+class Vary(_Open):
+    components: list[str]
+    parameter: str
+    weight: Optional[float] = None
+
+
+class Target(_Open):
+    """What to reach: an optics quantity at a component, or one of a whole path (`tune_x`, `chromaticity_x`)."""
+    quantity: str
+    component: Optional[str] = None
+    path: Optional[str] = None
+    value: float
+    weight: Optional[float] = None
+
+
+class Adjustment(_Open):
+    """What a simulation should match before using the model, since codes differ slightly: vary these to reach
+    those. The model says it; it never does it."""
+    vary: list[Vary] = Field(default_factory=list)
+    targets: list[Target] = Field(default_factory=list)
+    description: Optional[str] = None
+
+
 # --------------------------------------------------------------------------- definitions and components
 
 class ComponentDefinition(_Open):
@@ -217,6 +322,7 @@ class ComponentDefinition(_Open):
     name: Optional[str] = None
     capabilities: Optional[list[str]] = None
     parameters: dict[str, Any] = Field(default_factory=dict)
+    expressions: dict[str, str] = Field(default_factory=dict)      # parameter → the formula it follows
     geometry: Optional[Geometry] = None
     boundaries: list[Boundary] = Field(default_factory=list)
     material: Optional[Material] = None
@@ -236,6 +342,7 @@ class Component(_Open):
     aliases: list[str] = Field(default_factory=list)
     capabilities: Optional[list[str]] = None       # defaults by type (and the definition's)
     parameters: dict[str, Any] = Field(default_factory=dict)
+    expressions: dict[str, str] = Field(default_factory=dict)      # parameter → the formula it follows
     geometry: Optional[Geometry] = None
     boundaries: list[Boundary] = Field(default_factory=list)
     material: Optional[Material] = None
@@ -346,6 +453,7 @@ class Values(_Open):
     s: Optional[float] = None
     geometry: Optional[Pose] = None                # the reference trajectory at the entry
     physics: dict[str, Any] = Field(default_factory=dict)
+    expressions: dict[str, str] = Field(default_factory=dict)      # physics parameter → the formula it follows
     optics: dict[str, Any] = Field(default_factory=dict)
     native: Optional[Native] = None
     provenance: dict[str, ValueProvenance] = Field(default_factory=dict)
@@ -371,6 +479,12 @@ class FieldAlongPath(_Open):
         return v
 
 
+class Initial(_Open):
+    """What a simulation starts from, at the path's reference: the optics, and the beam's centre."""
+    optics: dict[str, Any] = Field(default_factory=dict)
+    orbit: dict[str, Any] = Field(default_factory=dict)
+
+
 class Dataset(_Open):
     id: str = Field(pattern=ID_PATTERN)
     name: Optional[str] = None
@@ -386,6 +500,7 @@ class Dataset(_Open):
     valid_from: Optional[str] = None
     valid_until: Optional[str] = None
     configuration: dict[str, Any] = Field(default_factory=dict)
+    initial: Optional[Initial] = None
     values: dict[str, Values] = Field(default_factory=dict)        # component id or placement id → values
     fields: list[FieldAlongPath] = Field(default_factory=list)
     boundaries: list[Boundary] = Field(default_factory=list)      # an aperture model for this configuration
@@ -447,6 +562,9 @@ class Document(_Open):
     components: list[Component] = Field(default_factory=list)
     boundaries: list[Boundary] = Field(default_factory=list)
     observables: list[Observable] = Field(default_factory=list)
+    variables: list[Variable] = Field(default_factory=list)
+    controllers: list[Controller] = Field(default_factory=list)
+    adjustments: list[Adjustment] = Field(default_factory=list)
     datasets: list[Dataset] = Field(default_factory=list)
     external_bindings: list[ExternalBinding] = Field(default_factory=list)
     provenance: dict[str, Any] = Field(default_factory=dict)
@@ -466,7 +584,7 @@ def _prune(x):
             v = _prune(v)
             if v in ({}, []) and k not in ("placements", "states", "samples", "points", "values"):
                 continue
-            if k == "reversed" and v is False:
+            if k in ("reversed", "constant", "integrated") and v is False:
                 continue
             out[k] = v
         return out

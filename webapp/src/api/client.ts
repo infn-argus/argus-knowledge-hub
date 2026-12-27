@@ -133,7 +133,7 @@ import type {
   RootCauseResult,
   BeamSystem,
   BeamPathGraph,
-  BeamElementContext, BeamModelV2, BeamVocabulary, AssetSyncStatus, AssetSyncApply, AssetSyncApplied, AssetBinding,
+  BeamElementContext, BeamEvaluation, BeamModelV2, PalsExport, BeamVocabulary, AssetSyncStatus, AssetSyncApply, AssetSyncApplied, AssetBinding,
   BeamRecord,
   BeamModelSummary,
   BeamModelCheck,
@@ -1845,6 +1845,16 @@ export const beamModelApi = {
   vocabulary: () => request<BeamVocabulary>("/v1/beam-model/vocabulary"),
   upgrade: (doc: unknown) => request<BeamModelV2>("/v1/beam-model/upgrade", { method: "POST", body: json(doc) }),
   exportV2: (id: string) => request<BeamModelV2>(`/v1/beam-model/models/${encodeURIComponent(id)}/export?format=2`),
+  /** The model as a PALS file, with what PALS has no place for. `argus`: the whole ARGUS model rides along. */
+  exportPals: (id: string, argus: boolean) =>
+    request<PalsExport>(`/v1/beam-model/models/${encodeURIComponent(id)}/export/pals?argus=${argus}`),
+  /** The model with its variables and controllers at these settings, every formula worked out. Nothing is written. */
+  evaluate: (model: BeamModelV2, settings: Record<string, number> = {}) =>
+    request<BeamEvaluation>("/v1/beam-model/evaluate", { method: "POST", body: json({ model, settings }) }),
+  /** A dataset's reference trajectory worked out from its s, lengths and bends, as MAD-X and PALS do. Nothing is written. */
+  positions: (model: BeamModelV2, dataset: string) =>
+    request<{ dataset: string; positions: Record<string, Record<string, number>> }>("/v1/beam-model/positions",
+      { method: "POST", body: json({ model, dataset }) }),
   formats: () => request<{ name: string; label: string; extensions: string[] }[]>("/v1/beam-model/formats"),
   convert: (filename: string, content: string, options: Record<string, unknown> = {}, converter?: string) =>
     request<{ model: CanonicalBeamModel; report: BeamConversionReport; check: BeamModelCheck }>("/v1/beam-model/convert",
