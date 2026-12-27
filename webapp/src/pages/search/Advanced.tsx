@@ -5,7 +5,7 @@ import { jqlApi, type JqlEntity, type JqlResult } from "../../api/client";
 import { useShowKeys } from "../../api/displayPrefs";
 import { openInWorkspace } from "../../api/session";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
-import { Tr, locale, tr, word } from "../../i18n";
+import { Tr, builtIn, locale, ticketState, tr, word } from "../../i18n";
 
 const ENTITIES: { id: JqlEntity; label: string }[] = [
   { id: "tickets", label: tr("Tickets") },
@@ -233,7 +233,7 @@ export function AdvancedSearch() {
                         {i.title ?? i.name}
                       </Link>
                     </td>
-                    <td className="px-4 py-2 text-slate-500">{entity === "assets" ? i.type : i.state}</td>
+                    <td className="px-4 py-2 text-slate-500">{entity === "assets" ? builtIn(i.type ?? "") : entity === "tickets" ? ticketState(i.state ?? "") : word(i.state ?? "")}</td>
                     {entity === "tickets" && <td className="px-4 py-2 text-slate-500">{word(i.priority ?? "")}</td>}
                     <td className="px-4 py-2 text-slate-500">{i.workspace_name ?? i.workspace_id}</td>
                     <td className="px-4 py-2 text-slate-500">{i.updated_at ? new Date(i.updated_at).toLocaleDateString(locale()) : ""}</td>

@@ -8,7 +8,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { beamModelApi } from "../../api/client";
 import { downloadJson } from "./BeamModelEditor";
 import type { BeamElementContext, BeamNode, BeamPathGraph, BeamRecord } from "../../api/types";
-import { Tr, builtIn, tr, word } from "../../i18n";
+import { Tr, builtIn, ticketState, tr, word } from "../../i18n";
 
 /** The beam model (docs/beam-model.md): a path drawn as the machine is laid out, or unrolled along `s`, with
  *  its branches as edges; and, for a selected position, both what the physics model says and what the facility
@@ -321,7 +321,7 @@ function ElementPanel({ c, onPick }: { c: BeamElementContext; onPick: (uid: stri
       </Section>
       <Section title={tr("Tickets")}>
         {c.tickets.length === 0 ? <div className="text-slate-400">—</div> : c.tickets.map((t) => (
-          <div key={t.uid}><Link to={`/tickets/${t.uid}`} className="text-indigo-700 hover:underline">{t.title}</Link> <span className="text-slate-400">{t.state}</span></div>
+          <div key={t.uid}><Link to={`/tickets/${t.uid}`} className="text-indigo-700 hover:underline">{t.title}</Link> <span className="text-slate-400">{ticketState(t.state ?? "")}</span></div>
         ))}
       </Section>
 

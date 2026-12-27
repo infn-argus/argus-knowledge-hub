@@ -6,7 +6,7 @@ import { BEAM_KINDS, beamAxis, kindOf, onBeam, symbolOf } from "../../lib/beamSy
 import { PlanView, type PlanPin, type PlanShape } from "../../components/PlanView";
 import { RoutePanel, useRoute, type RouteState } from "../../components/RoutePanel";
 import { WaysEditor } from "../../components/WaysEditor";
-import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
+import { Tr, builtIn, locale, ticketState, tr, trn, word } from "../../i18n";
 
 /** One colour per layer; the same in the chips and on the plan. */
 export const LAYER_COLOUR: Record<PlanLayerId, string> = {
@@ -252,7 +252,7 @@ export function PlanLayersPage() {
                   {v.tickets.map((t) => (
                     <li key={t.uid}>
                       <Link to={`/tickets/${t.uid}`} className="text-indigo-700 hover:underline">{t.key ?? tr("Ticket")}</Link>{" "}
-                      {t.title} <span className="text-xs text-slate-500">({word(t.state ?? "")})</span>
+                      {t.title} <span className="text-xs text-slate-500">({ticketState(t.state ?? "")})</span>
                     </li>
                   ))}
                 </ul>

@@ -465,7 +465,7 @@ export function IssueDetail() {
               {otherAttrs.map((a) => renderAttr(a.key ?? a.name))}
               {parentType && (
                 <p className="pt-1 text-xs uppercase tracking-wide text-slate-400">
-                  {tr("Fields inherited from {name}", { name: parentType.name })}
+                  {tr("Fields inherited from {name}", { name: builtIn(parentType.name) })}
                 </p>
               )}
             </dl>

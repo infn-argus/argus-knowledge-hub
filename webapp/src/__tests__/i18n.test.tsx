@@ -10,7 +10,7 @@ import fr from "../i18n/fr.json";
 import italian from "../i18n/it.json";
 import names from "../i18n/names.it.json";
 import zh from "../i18n/zh.json";
-import { builtIn, type Dictionary, loadLanguage, locale, Tr, tr, trn, word } from "../i18n";
+import { builtIn, type Dictionary, loadLanguage, locale, ticketState, Tr, tr, trn, word } from "../i18n";
 import { areas } from "../layout/AppShell";
 
 const all = { it: italian, fr, de, es, zh } as Record<string, Dictionary>;
@@ -56,6 +56,16 @@ describe("the names of ARGUS's own types and fields", () => {
     expect(builtIn("Our own box")).toBe("Our own box");
     await loadLanguage("en");
     expect(builtIn("Ion Pump")).toBe("Ion Pump");
+  });
+});
+
+describe("the state of a ticket", () => {
+  it("is named as its workflow names it, and a workspace's own stays as written", async () => {
+    await loadLanguage("it");
+    expect(["new", "in_progress", "resolved", "assessed", "requested"].map(ticketState)).toEqual(["Nuova", "In corso", "Risolta", "Valutata", "Richiesta"]);
+    expect(ticketState("held_by_vendor")).toBe("held by vendor");
+    await loadLanguage("en");
+    expect(ticketState("in_progress")).toBe("in progress");
   });
 });
 

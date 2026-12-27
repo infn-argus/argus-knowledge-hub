@@ -53,7 +53,7 @@ export function LanguageChoice({ account }: { /** Signed in as a person: a token
         {options()}
       </select>
       <p className="mt-2 max-w-2xl text-xs text-slate-500">
-        {language() === "it" ? tr("For every page; the phone app and most of the guide are still in English. What people wrote (names, documents, tickets) stays as they wrote it.")
+        {language() === "it" ? tr("For every page; most of the guide is still in English, and the phone app has a language choice of its own. What people wrote (names, documents, tickets) stays as they wrote it.")
           : tr("For the menus, the home page and the asset pages so far; the other pages are in English. What people wrote (names, documents, tickets) stays as they wrote it.")}
       </p>
     </section>

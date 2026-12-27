@@ -135,7 +135,7 @@ function DocumentTable() {
   return (
     <BrowsePage
       title={tr("Documents")}
-      count={documents.data ? `(${matched.length}${matched.length !== documents.data.length ? ` of ${documents.data.length}` : ""})` : undefined}
+      count={documents.data ? `(${matched.length !== documents.data.length ? tr("{n} of {total}", { n: matched.length, total: documents.data.length }) : matched.length})` : undefined}
       storageKey="documents"
       primary={rights.can_create_documents && (
         <Link to="/documents/new" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800">{tr("New document")}</Link>

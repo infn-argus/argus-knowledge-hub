@@ -20,7 +20,7 @@ import { originText } from "../../components/browse/TypeExplorer";
 import { useCurrentWorkspaceId } from "../../api/useCurrentWorkspaceId";
 import { useWorkspaceNames } from "../../api/useWorkspaceNames";
 import { effectiveAttributes, inheritedKeys } from "../../lib/schemaAttributes";
-import { Tr, builtIn, tr, word } from "../../i18n";
+import { Tr, builtIn, ticketState, tr, word } from "../../i18n";
 
 function resolveUserLabel(members: MemberDirectoryEntry[] | undefined, value: unknown): string {
   if (value == null || value === "") return "—";
@@ -252,7 +252,7 @@ export function SchemaDetail() {
           <span
             className={`rounded px-2 py-0.5 text-xs ${ISSUE_STATE_STYLES[i.state] ?? "bg-slate-100 text-slate-600"}`}
           >
-            {word(i.state ?? "")}
+            {ticketState(i.state ?? "")}
           </span>
         ),
         sortValue: (i) => i.state,

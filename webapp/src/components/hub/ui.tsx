@@ -4,7 +4,7 @@
 import { Link } from "react-router-dom";
 import type { HubDocument, HubTicket, KnowledgeVia } from "../../api/hubTypes";
 import { useShowKeys } from "../../api/displayPrefs";
-import { locale, msg, tr, word } from "../../i18n";
+import { locale, msg, ticketState, tr, word } from "../../i18n";
 
 export type Kind = "asset" | "ticket" | "document";
 
@@ -41,7 +41,7 @@ export function TicketState({ ticket }: { ticket: Pick<HubTicket, "state" | "ope
     (ticket.open ? "bg-sky-50 text-sky-700 ring-sky-200" : "bg-slate-100 text-slate-500 ring-slate-200");
   return (
     <span className={`rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${style}`}>
-      {word(ticket.state || "new")}
+      {ticketState(ticket.state || "new")}
     </span>
   );
 }
