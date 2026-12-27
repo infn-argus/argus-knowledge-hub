@@ -10,7 +10,7 @@ Two phases, so the model never writes the document itself:
    coerced or refused, every quote looked up in the source (a "present" value whose quote is not there is
    downgraded to "inferred"), dates told apart and resolved by the rules below. Then it fills the template's
    placeholders (services/doc_templates.py): optional sections with nothing are left out, a required value
-   that is missing is the template's marker ("[da confermare]").
+   that is missing is the template's marker ("[to confirm]", in Italian "[da confermare]").
 
 Dates are kept apart — when the text was put into ARGUS, when the original was written or sent, when the event
 or meeting happened, and the date given to the document — and set by fixed rules (`settle_dates`): an e-mail's

@@ -240,8 +240,8 @@ def test_required_values_missing_and_optional_sections_empty(world, model):
     assert r.status_code == 200, r.text
     out = r.json()
     md = out["markdown"]
-    assert "| Date | [da confermare] |" in md and "| Participants | [da confermare] |" in md
-    assert "## Summary\n[da confermare]" in md
+    assert "| Date | [to confirm] |" in md and "| Participants | [to confirm] |" in md
+    assert "## Summary\n[to confirm]" in md and "[da " not in md
     assert "## Decisions" not in md and "## Actions" not in md
     assert {"Date of the meeting", "Participants", "Summary"} <= set(out["missing"])
     assert out["dates"]["document_date"] is None and any(i["kind"] == "date_missing" for i in out["issues"])

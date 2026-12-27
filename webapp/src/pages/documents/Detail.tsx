@@ -37,6 +37,7 @@ import { SemanticRelated } from "../../components/SemanticRelated";
 import { ExportMenu } from "../../components/ExportMenu";
 import { FollowButton } from "../../components/FollowButton";
 import { useShowKeys } from "../../api/displayPrefs";
+import { countOpen, marksIn } from "../../lib/openMarkers";
 import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
 
 const STATE_STYLES: Record<string, string> = {
@@ -929,9 +930,6 @@ const OPERATIONAL = ["Procedure", "Safety Document", "Runbook", "Work Instructio
 
 /** How this revision was made from raw text, when it was: the template and its exact version, where the original
  * is, the dates; and, until it is published, that it is not yet a validated instruction. */
-/** What a rework left for a person to settle: the template's markers, still in the text. */
-const OPEN_MARKERS = /\[da (confermare|verificare)\]/g;
-
 export function MadeFromRawText({ documentUid, revisionUid, state, body = "" }:
   { documentUid: string; revisionUid: string; state: string; body?: string }) {
   const gens = useQuery({
@@ -941,7 +939,7 @@ export function MadeFromRawText({ documentUid, revisionUid, state, body = "" }:
   const g = gens.data?.find((x) => x.revision_uid === revisionUid);
   if (!g) return null;
   const unpublished = !["published", "superseded", "retired"].includes(state);
-  const open = (body.match(OPEN_MARKERS) ?? []).length;
+  const open = countOpen(body);
   return (
     <div className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs text-indigo-900">
       {g.model ? <Tr text={"Reworked from raw text ({kind}) with template <b/> v{version} ({scope}), model {model}, on {value}."} values={{ kind: word(g.source.kind), version: g.template.version, scope: word(g.template.scope), model: g.model, value: new Date(g.created_at).toLocaleString(locale()) }} tags={{ b: () => <b>{word(g.template.id)}</b> }} /> : <Tr text={"Reworked from raw text ({kind}) with template <b/> v{version} ({scope}), on {value}."} values={{ kind: word(g.source.kind), version: g.template.version, scope: word(g.template.scope), value: new Date(g.created_at).toLocaleString(locale()) }} tags={{ b: () => <b>{word(g.template.id)}</b> }} />}
@@ -952,7 +950,7 @@ export function MadeFromRawText({ documentUid, revisionUid, state, body = "" }:
       )}
       {unpublished && open > 0 && (
         <span className="mt-1 block font-medium text-amber-800" data-testid="open-markers">
-          {trn(open, "{n} place still says [da confermare] or [da verificare]: fill them in or remove them before the revision is approved.", "{n} places still say [da confermare] or [da verificare]: fill them in or remove them before the revision is approved.")}
+          {trn(open, "{n} place still says {missing} or {deduced}: fill them in or remove them before the revision is approved.", "{n} places still say {missing} or {deduced}: fill them in or remove them before the revision is approved.", marksIn(body))}
         </span>
       )}
     </div>

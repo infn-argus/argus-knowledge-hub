@@ -41,8 +41,8 @@ META = ("title", "document_date", "source_date", "event_date", "template_id", "t
         "reference_notice")
 FRONT_KEYS = {"id", "version", "document_type", "title", "language", "fields", "sections", "instructions",
               "missing_marker", "inferred_marker", "description"}
-DEFAULT_MISSING = "[da confermare]"
-DEFAULT_INFERRED = "[da verificare]"
+# What stands for a missing value, and what follows a deduced one, in the language of the document.
+MARKERS = {"en": ("[to confirm]", "[to check]"), "it": ("[da confermare]", "[da verificare]")}
 TOKEN = re.compile(r"\{\{(.*?)\}\}", re.S)
 TOKEN_GRAMMAR = re.compile(r"^(?P<open>[#/])?(?P<kind>field|section|meta):(?P<key>[a-z][a-z0-9_]*)$")
 
@@ -79,8 +79,8 @@ class Template:
     instructions: str
     body: str
     source: str
-    missing_marker: str = DEFAULT_MISSING
-    inferred_marker: str = DEFAULT_INFERRED
+    missing_marker: str = MARKERS["en"][0]
+    inferred_marker: str = MARKERS["en"][1]
     description: str = ""
     words: dict = dc_field(default_factory=dict)       # the table columns' names in the document's language
 
@@ -270,11 +270,13 @@ def parse(source: str, *, official_types: Optional[set] = None) -> tuple[Optiona
 
     if any(p.severity == "error" for p in problems):
         return None, problems
+    language = str(meta.get("language") or "en")
+    missing, inferred = MARKERS.get(language, MARKERS["en"])
     return Template(id=tid, version=int(version), document_type=doc_type, title=str(meta.get("title") or tid),
-                    language=str(meta.get("language") or "en"), fields=fields, sections=sections,
+                    language=language, fields=fields, sections=sections,
                     instructions=instructions, body=body, source=source,
-                    missing_marker=str(meta.get("missing_marker") or DEFAULT_MISSING)[:40],
-                    inferred_marker=str(meta.get("inferred_marker") or DEFAULT_INFERRED)[:40],
+                    missing_marker=str(meta.get("missing_marker") or missing)[:40],
+                    inferred_marker=str(meta.get("inferred_marker") or inferred)[:40],
                     description=str(meta.get("description") or "")), problems
 
 
@@ -337,7 +339,10 @@ def in_language(t: Template, lang: str) -> Template:
     said = _italian()
     body = re.sub(r"^(## )(.+)$", lambda m: m[1] + said.get(m[2].strip(), m[2]), t.body, flags=re.M)
     body = re.sub(r"(^|\}\})\| ([A-Z][^|{]*?) \|", lambda m: f"{m[1]}| {said.get(m[2], m[2])} |", body, flags=re.M)
+    ours = dict(zip(MARKERS["en"], MARKERS["it"]))
     return replace(t, language="it", body=body, words=said,
+                   missing_marker=ours.get(t.missing_marker, t.missing_marker),
+                   inferred_marker=ours.get(t.inferred_marker, t.inferred_marker),
                    fields=[replace(f, label=said.get(f.label, f.label)) for f in t.fields],
                    sections=[replace(x, title=said.get(x.title, x.title)) for x in t.sections])
 

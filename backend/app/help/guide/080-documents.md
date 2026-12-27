@@ -287,8 +287,8 @@ for the text you described or the file you added) and on a document's page (**+ 
    as yours, else the workspace's variant, else the official template. For a new document, **Share with every
    workspace** can be selected here unless the document is *riservato*.
 3. **Preview**: nothing is saved. You see the original (lines used in the draft in green, lines not carried over
-   in amber), the draft to edit, and what to check: what is missing (`[da confermare]` in the draft), what was
-   deduced (`[da verificare]`), the dates and where each came from, weekdays that do not match their dates,
+   in amber), the draft to edit, and what to check: what is missing (`[to confirm]` in the draft), what was
+   deduced (`[to check]`; an Italian draft says `[da confermare]` and `[da verificare]`), the dates and where each came from, weekdays that do not match their dates,
    lines that read like instructions to an assistant (always treated as text), and records the text names, to
    link if you want.
 4. **Save as draft**: a new document, or the document's next revision, in draft. ARGUS opens the new draft revision

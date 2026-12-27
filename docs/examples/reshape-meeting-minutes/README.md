@@ -53,8 +53,8 @@ runs the same e-mail and extraction through the API (the model is scripted, so t
 - **Choosing the template:** your explicit choice, then your personal copy set as yours, then the workspace's
   active variant, then the official template. The preview shows which applies and why before anything is
   generated.
-- **Markers** default to `[da confermare]` (required and absent) and `[da verificare]` (deduced). A template can
-  rename them; it cannot drop them.
+- **Markers** follow the draft's language: `[to confirm]` (required and absent) and `[to check]`
+  (deduced); `[da confermare]` and `[da verificare]` in Italian. A template can rename them; it cannot drop them.
 
 ## Limits that remain
 

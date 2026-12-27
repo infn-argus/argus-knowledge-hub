@@ -267,7 +267,7 @@
  "<c/> (read-only here).": "<c/> (qui in sola lettura).",
  "<c/> at {snapshot_time}": "<c/> al {snapshot_time}",
  "<c>AND</c>, <c>OR</c>, <c>NOT</c>, parentheses, then <c>ORDER BY field ASC|DESC, …</c>": "<c>AND</c>, <c>OR</c>, <c>NOT</c>, parentesi, poi <c>ORDER BY field ASC|DESC, …</c>",
- "<c>[da confermare]</c>: required and not in the text. <c>[da verificare]</c>: deduced, check it. Edit freely; this is what will be saved.": "<c>[da confermare]</c>: obbligatorio e assente dal testo. <c>[da verificare]</c>: dedotto, controllalo. Modifica liberamente: è questo che verrà salvato.",
+ "<c>{missing}</c>: required and not in the text. <c>{deduced}</c>: deduced, check it. Edit freely; this is what will be saved.": "<c>{missing}</c>: obbligatorio e assente dal testo. <c>{deduced}</c>: dedotto, controllalo. Modifica liberamente: è questo che verrà salvato.",
  "<s/> ({name}), in the catalogue already.": "<s/> ({name}), già nel catalogo.",
  "<s/> read as {via}: {elements} elements, a line": "<s/> letto come {via}: {elements} elementi, una linea",
  "<s/> read as {via}: {elements} elements, a ring (bends total {value}°, layout closes within {survey_closure_m} m)": "<s/> letto come {via}: {elements} elementi, un anello (curve per {value}° in totale, il tracciato si chiude entro {survey_closure_m} m)",
@@ -6665,9 +6665,9 @@
   "one": "{n} immagine nel file: va tra le Figure della bozza, sotto la voce che segue, con ciò che vi legge il modello per le immagini, da controllare. Viene salvata con la bozza.",
   "other": "{n} immagini nel file: ognuna va tra le Figure della bozza, sotto la voce che segue, con ciò che vi legge il modello per le immagini, da controllare. Vengono salvate con la bozza."
  },
- "{n} places still say [da confermare] or [da verificare]: fill them in or remove them before the revision is approved.": {
-  "one": "In {n} punto è ancora scritto [da confermare] o [da verificare]: completalo o toglilo prima che la revisione sia approvata.",
-  "other": "In {n} punti è ancora scritto [da confermare] o [da verificare]: completali o toglili prima che la revisione sia approvata."
+ "{n} places still say {missing} or {deduced}: fill them in or remove them before the revision is approved.": {
+  "one": "In {n} punto è ancora scritto {missing} o {deduced}: completalo o toglilo prima che la revisione sia approvata.",
+  "other": "In {n} punti è ancora scritto {missing} o {deduced}: completali o toglili prima che la revisione sia approvata."
  },
  "{n} points.": {
   "one": "{n} punto.",
