@@ -8,6 +8,7 @@ import { MarkdownEditor } from "../../components/MarkdownEditor";
 import { WorkspaceScopeBanner } from "../../components/WorkspaceScopeBanner";
 import { daySections, type DaySection } from "../../lib/daySections";
 import { withTitle } from "../../lib/headingTitle";
+import { marksIn } from "../../lib/openMarkers";
 import { AiWorking } from "../../components/AiOrb";
 import { Tr, builtIn, locale, tr, trn, word } from "../../i18n";
 
@@ -387,7 +388,7 @@ function ReshapeReview({ result, source, draft, onDraft, title, onTitle, save, o
           <div className="p-3">
             <MarkdownEditor value={draft} onChange={onDraft} rows={26} />
             <p className="mt-1 text-xs text-slate-500">
-              <Tr text="<c>[da confermare]</c>: required and not in the text. <c>[da verificare]</c>: deduced, check it. Edit freely; this is what will be saved." tags={{ c: (c) => <code>{c}</code> }} />
+              <Tr text="<c>{missing}</c>: required and not in the text. <c>{deduced}</c>: deduced, check it. Edit freely; this is what will be saved." values={marksIn(draft)} tags={{ c: (c) => <code>{c}</code> }} />
             </p>
           </div>
         </section>

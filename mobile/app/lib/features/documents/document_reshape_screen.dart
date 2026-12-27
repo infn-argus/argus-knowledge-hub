@@ -473,7 +473,7 @@ class _DocumentReshapeScreenState extends ConsumerState<DocumentReshapeScreen> {
         if (widget.documentUid == null)
           TextField(key: const Key('reshape-title'), controller: _title, decoration: InputDecoration(labelText: tr('Title *'))),
         Row(children: [
-          Expanded(child: Text(tr('[da confermare]: not in the text · [da verificare]: deduced, check it'))),
+          Expanded(child: Text(tr('[to confirm]: not in the text · [to check]: deduced, check it'))),
           IconButton(
             key: const Key('reshape-rendered'),
             tooltip: _showRendered ? tr('Edit') : tr('Show as it will read'),

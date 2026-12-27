@@ -22,4 +22,10 @@ describe("a reworked revision", () => {
     await screen.findByText(/Reworked from raw text/);
     expect(screen.queryByTestId("open-markers")).not.toBeInTheDocument();
   });
+
+  it("counts the marks of an English document too, and names them as they are written", async () => {
+    vi.spyOn(reshapeApi, "generations").mockResolvedValue([generation] as never);
+    renderWith(<MadeFromRawText documentUid="d" revisionUid="r1" state="draft" body={"Date [to confirm]\n\nStep 3 [to check]"} />);
+    expect(await screen.findByTestId("open-markers")).toHaveTextContent("2 places still say [to confirm] or [to check]");
+  });
 });

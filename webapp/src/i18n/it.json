@@ -267,7 +267,7 @@
  "<c/> (read-only here).": "<c/> (qui in sola lettura).",
  "<c/> at {snapshot_time}": "<c/> al {snapshot_time}",
  "<c>AND</c>, <c>OR</c>, <c>NOT</c>, parentheses, then <c>ORDER BY field ASC|DESC, …</c>": "<c>AND</c>, <c>OR</c>, <c>NOT</c>, parentesi, poi <c>ORDER BY field ASC|DESC, …</c>",
- "<c>[da confermare]</c>: required and not in the text. <c>[da verificare]</c>: deduced, check it. Edit freely; this is what will be saved.": "<c>[da confermare]</c>: obbligatorio e assente dal testo. <c>[da verificare]</c>: dedotto, controllalo. Modifica liberamente: è questo che verrà salvato.",
+ "<c>{missing}</c>: required and not in the text. <c>{deduced}</c>: deduced, check it. Edit freely; this is what will be saved.": "<c>{missing}</c>: obbligatorio e assente dal testo. <c>{deduced}</c>: dedotto, controllalo. Modifica liberamente: è questo che verrà salvato.",
  "<s/> ({name}), in the catalogue already.": "<s/> ({name}), già nel catalogo.",
  "<s/> read as {via}: {elements} elements, a line": "<s/> letto come {via}: {elements} elementi, una linea",
  "<s/> read as {via}: {elements} elements, a ring (bends total {value}°, layout closes within {survey_closure_m} m)": "<s/> letto come {via}: {elements} elementi, un anello (curve per {value}° in totale, il tracciato si chiude entro {survey_closure_m} m)",
@@ -1591,6 +1591,7 @@
  "For documentation other teams need too (a policy, a shared procedure). Other workspaces can read it; editing stays here.": "Per documentazione che serve anche ad altri gruppi (una regola, una procedura comune). Le altre aree di lavoro possono leggerlo; si modifica solo qui.",
  "For each fact of each record, which claim or decision is in effect and which are outranked or superseded.": "Per ogni dato di ogni scheda, quale affermazione o decisione vale e quali sono superate o sostituite.",
  "For equipment that has no type of its own": "Per gli apparati che non hanno un tipo proprio",
+ "For every page. What people wrote (names, documents, tickets) stays as they wrote it.": "Per tutte le pagine. Ciò che hanno scritto le persone (nomi, documenti, segnalazioni) resta come l'hanno scritto.",
  "For every page; most of the guide is still in English, and the phone app has a language choice of its own. What people wrote (names, documents, tickets) stays as they wrote it.": "Vale per tutte le pagine; gran parte della guida è ancora in inglese, e l'applicazione per il telefono ha la propria scelta della lingua. Ciò che hanno scritto le persone (nomi, documenti, segnalazioni) resta come l'hanno scritto.",
  "For machines that work for this workspace — a control room's daily-logbook uploader, a data feed, an instrument. A program token belongs to the workspace, not to a person, does only what is ticked, and is named in the history as <c>robot:<name></c>. It needs no <c>X-Workspace-Id</c>. Give each machine its own token, so one can be revoked without stopping the others.": "Per le macchine che lavorano per quest'area di lavoro: chi carica il diario quotidiano di una sala controllo, uno scambio di dati, uno strumento. Un token per programmi appartiene all'area di lavoro e non a una persona, fa solo ciò che è selezionato, e nella cronologia compare come <c>robot:<name></c>. Non gli serve <c>X-Workspace-Id</c>. Dai a ogni macchina il suo token, così se ne può revocare uno senza fermare le altre.",
  "For pages already in use: readable at once, as informative documents.": "Per pagine già in uso: subito leggibili, come documenti informativi.",
@@ -6665,9 +6666,9 @@
   "one": "{n} immagine nel file: va tra le Figure della bozza, sotto la voce che segue, con ciò che vi legge il modello per le immagini, da controllare. Viene salvata con la bozza.",
   "other": "{n} immagini nel file: ognuna va tra le Figure della bozza, sotto la voce che segue, con ciò che vi legge il modello per le immagini, da controllare. Vengono salvate con la bozza."
  },
- "{n} places still say [da confermare] or [da verificare]: fill them in or remove them before the revision is approved.": {
-  "one": "In {n} punto è ancora scritto [da confermare] o [da verificare]: completalo o toglilo prima che la revisione sia approvata.",
-  "other": "In {n} punti è ancora scritto [da confermare] o [da verificare]: completali o toglili prima che la revisione sia approvata."
+ "{n} places still say {missing} or {deduced}: fill them in or remove them before the revision is approved.": {
+  "one": "In {n} punto è ancora scritto {missing} o {deduced}: completalo o toglilo prima che la revisione sia approvata.",
+  "other": "In {n} punti è ancora scritto {missing} o {deduced}: completali o toglili prima che la revisione sia approvata."
  },
  "{n} points.": {
   "one": "{n} punto.",
