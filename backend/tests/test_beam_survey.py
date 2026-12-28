@@ -1,6 +1,7 @@
 """The reference trajectory: which way a bend turns, as MAD-X's SURVEY and PALS define it."""
 import copy
 import math
+from pathlib import Path
 
 import pytest
 
@@ -183,6 +184,24 @@ def test_positions_are_worked_out_again_for_a_model_turned_the_old_way(db_world)
     values(old)["Q2"].pop("s")
     r = client.post("/v1/beam-model/positions", headers=auth, json={"model": old, "dataset": ident})
     assert r.status_code == 422 and "Q2 has no s" in str(r.json())
+
+
+def test_the_demo_linacs_spectrometer_dipole_bends_towards_its_line():
+    from app.bundle import core
+    from app.services.beam_model_v2 import revision
+    bundle = core.read(Path(__file__).resolve().parents[1] / "demo_workspaces" / "medium-linac")
+    angles = [v["physics"]["angle"] for v in bundle.rows("beam_model_values") if "angle" in (v["physics"] or {})]
+    for row in bundle.rows("beam_model_documents"):
+        doc = row["document"]
+        assert row["revision"] == revision(doc)
+        datasets = {d["id"]: d["values"] for d in doc["datasets"]}
+        angles += [d["DIP01"]["physics"]["angle"] for d in datasets.values() if "DIP01" in d]
+        dipole, screen = datasets["design-2026"]["DIP01"], datasets["design-2026-spectrometer"]["SCR03"]
+        out = go(frame(dipole["geometry"]), dipole["physics"]["length"], dipole["physics"]["angle"]).pose()
+        assert out["yaw"] == pytest.approx(screen["geometry"]["yaw"], abs=1e-4)
+    text = next(r["body_markdown"] for r in bundle.rows("document_revisions") if r["uid"] == "vl-doc-madx-r1")
+    assert "DIP01: SBEND, L=0.4, ANGLE=-0.5236;" in text
+    assert angles == [-0.5236] * 5
 
 
 from tests.test_beam_converters import db_world  # noqa: E402,F401 — the fixture
