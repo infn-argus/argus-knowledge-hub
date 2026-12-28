@@ -2,7 +2,8 @@
 
 The canonical, simulator-independent description of accelerators and beam-transport systems. The
 Accelerator Model Toolbox and the Knowledge Hub share it. Simulator files (MAD-X, Xsuite, Bmad, Elegant,
-Accelerator Toolbox…) are turned into it by converters ([§ 11](#11-converters-and-native-data)).
+Accelerator Toolbox…) and PALS files are turned into it by converters ([§ 11](#11-converters-and-native-data)), and
+it is written as PALS ([§ 11.1](#111-pals)).
 
 The model answers:
 
@@ -69,9 +70,13 @@ Document  (schema_version: argus.beam-model/2)
 │                    observes, mounted_on, contained_in, fiducials, native, provenance, tags
 ├── boundaries[]     restrictions along a path (s range) or of a component, not tied to one definition
 ├── observables[]    quantities beyond the built-in ones
+├── variables[]      named numbers values may be formulas of: id, value, expression, constant, unit
+├── controllers[]    knobs that drive several values: absolute or relative, variables, controls
+├── adjustments[]    what a simulation should match before use: vary these strengths to reach those targets
 ├── datasets[]       design, nominal, commissioning, measured, current_model, snapshot…
-│   ├── values{}     per component (or placement): s, reference-trajectory pose, physics, optics, native,
-│   │                per-value provenance
+│   ├── initial      what a simulation starts from: optics, orbit
+│   ├── values{}     per component (or placement): s, reference-trajectory pose, physics, expressions, optics,
+│   │                native, per-value provenance
 │   ├── fields[]     a quantity along a path: [[s, value], …] (pressure, temperature, loss, field)
 │   └── boundaries[] an aperture model for this configuration
 ├── external_bindings[]  component → physical asset: relation, target, status, authority, confidence,
@@ -146,6 +151,52 @@ Multiple sources, dumps, beams and interaction points are just more paths, place
 | `measurement_model`, `observes` | [§ 9](#9-diagnostics-observables-and-measurement-models) |
 | `mounted_on`, `contained_in`, `fiducials` | [§ 10](#10-geometry-alignment-supports) |
 | `native`, `provenance` | [§ 11](#11-converters-and-native-data) |
+| `expressions` | parameter → the formula it follows ([§ 3.2](#32-variables-formulas-and-controllers)) |
+
+### 3.1 Physics parameters
+
+One name means one thing, in one unit, whichever simulator a model came from (`vocabulary.PARAMETERS`, served at
+`GET /v1/beam-model/vocabulary`). A model may hold others; these are what converters read and write.
+
+| Parameter | Unit | What |
+|---|---|---|
+| `length` | m | along the reference trajectory. An `RBEND` of MAD-X or Bmad gives the straight line between its ends: it is converted to the arc (MAD-X: unless `OPTION, RBARC=FALSE`) |
+| `angle` | rad | bend of the reference trajectory: positive turns right, towards the beam's −x, as in MAD-X and PALS |
+| `k0` | 1/m | the dipole's field, when it is not the one its angle needs |
+| `k1`, `k2`, `k3`… | m⁻⁽ⁿ⁺¹⁾ | normal strength of order n. `k1s` skew, `k1l` integrated over the length (thin), `k1sl` both |
+| `e1`, `e2` | rad | pole faces from a **sector** magnet's; a rectangular magnet has `angle/2` |
+| `edge1_int`, `edge2_int` | m | fringe field integral: `fint × hgap` |
+| `h1`, `h2` | 1/m | pole face curvature |
+| `tilt` | rad | rotation about the beam. Of a bend: `π/2` bends down, `−π/2` up, `π` left |
+| `hkick`, `vkick`, `kick` | rad | deflection towards +x (left), towards +y, or in the plane the corrector steers |
+| `ks` / `bsol` | 1/m / T | solenoid strength, or its field when the momentum is not known |
+| `voltage`, `gradient`, `frequency` | V, V/m, Hz | RF |
+| `phase` | rad | 0 at the largest energy gain, growing with time. MAD-X: `2π·lag − π/2` |
+| `energy_gain` | GeV | change of the reference energy |
+| `multipoles` | | the rest: a strength given as a field, an electric one, or one turned by its own angle — `{order, normal, skew, tilt, kind, unit, integrated}` |
+
+A model converted from MAD-X before this section holds `voltage` in MV, `frequency` in MHz and `lag`: convert the file
+again to settle them.
+
+`geometry.alignment.body` is where the component sits from its ideal place in the beam's own frame (`x y z`, `x_rot y_rot
+z_rot` at its centre), as simulations take a misalignment; `offset` stays the survey's, in the facility's.
+
+### 3.2 Variables, formulas and controllers
+
+```json
+"variables":   [{"id": "kq", "value": 4.31, "unit": "1/m²"}, {"id": "kd", "value": -4.4, "expression": "-1.02 * kq"}],
+"controllers": [{"id": "PS_H1", "type": "absolute", "variables": [{"id": "current", "value": 12.5}],
+                 "controls": [{"component": "CHHA101", "parameter": "kick", "expression": "8e-5 * current"}]}],
+"values":      {"QUAA101": {"physics": {"k1": 4.31}, "expressions": {"k1": "kq"}}}
+```
+
+* **The number is always there.** `physics` holds what the formula gives now, so whoever reads only numbers is right.
+  A formula that disagrees with its number is a warning; one nobody can work out is an error.
+* **A formula** uses `+ - * / ^`, functions (`sin`, `sqrt`, `atan2`…), `pi twopi degrees c_light`, variables, and other
+  components' parameters: `QUAA101>k1`, `"any id">k1`, `SELF>length`. It is read by its own parser, never run as code.
+* **An absolute controller** sets what it drives (several add up); a **relative** one adds the change its variables make.
+* `POST /v1/beam-model/evaluate` gives a model at other settings, and what changed; nothing is written.
+* **An adjustment** says what a simulation should match, since codes differ slightly. ARGUS keeps it and never does it.
 
 ## 4. Capabilities
 
@@ -443,6 +494,13 @@ electronics (`connected to`) → control signal (`signal for`/`measures`) → li
 * **The reference trajectory** at a component is a dataset value: `values.geometry` (`x y z yaw pitch roll`,
   facility frame, the entry point). A `survey` dataset gives it for a whole path. Converters compute one from
   lengths and bends, and a ring whose bends sum to 2π closes.
+* **Which way it goes** is MAD-X's SURVEY and PALS's. The facility frame has `x` along the beam where a line starts,
+  `y` to its left and `z` up: `x y z yaw pitch roll` are MAD-X's `Z X Y theta phi psi`. A positive `angle` turns right,
+  so `yaw` decreases; `tilt` turns the bend about the beam. Whatever has an `angle` bends the line, a septum too.
+  `POST /v1/beam-model/positions` works a dataset's positions out again from its `s`, lengths and bends (the dataset
+  editor's *Work out the positions*).
+* **Models converted before this rule** were laid out to the left, with tilted bends level and septa straight.
+  They are drawn as they are stored until they are converted, or worked out, again.
 * **The physical object** is `geometry.placement` (its own pose) and `geometry.alignment` (design, surveyed,
   offset, survey date). Neither is required.
 * **Viewers** draw unrolled (along `s`, each component its length wide) or in 2D/3D from either pose. A ring,
@@ -494,11 +552,12 @@ endsequence;                                              "name": "QUAA101", "fi
 
 | Converter | Reads |
 |---|---|
-| `madx` | sequences (`REFER`, `AT … FROM`), `LINE`s with repetition and reversal, variables (`:=` deferred), inheritance (an element made from a user's definition gets it as `definition` and `family`), `BEAM`, `USE`. Several sequences and no `USE`: one path each, in one model, a component once however many paths place it, with what differs reported (`conversion.differs`, `conversion.conflicts`). `same_element_suffixes` makes `Q_IN` and `Q_OUT` one component. Macros, `IF`/`WHILE`, `CALL` are reported, not executed |
+| `madx` | sequences (`REFER`, `AT … FROM`), `LINE`s with repetition and reversal, variables (`:=` stays a live formula, `=` is worked out once), inheritance (an element made from a user's definition gets it as `definition` and `family`), `BEAM`, `USE`. Several sequences and no `USE`: one path each, in one model, a component once however many paths place it, with what differs reported (`conversion.differs`, `conversion.conflicts`). `same_element_suffixes` makes `Q_IN` and `Q_OUT` one component. Macros, `IF`/`WHILE`, `CALL` are reported, not executed |
 | `madx-tfs` | a TWISS table: positions, strengths, optics columns |
 | `elegant` | `.lte`: definitions, RPN expressions with `sto`, `LINE`s, `USE` |
 | `bmad` | `.bmad`: variables, inheritance, `LINE`s, `USE`, `parameter[particle/e_tot/p0c]`, bends by `angle`, `g` or `rho`, collimator limits as boundaries; `call`/`superimpose`/`overlay`/`group` reported |
 | `xsuite` | a line as JSON (`element_names`, `elements`, `particle_ref`): thick and thin elements, order-0 multipoles as correctors, `Limit*` apertures as path boundaries |
+| `pals` | the community's lattice standard ([§ 11.1](#111-pals)) |
 | `at` | pyAT JSON: `FamName` families as definitions, `PolynomB` (k_n / n!) to k-values, `KickAngle`, cavities, `EApertures`/`RApertures` as boundaries |
 
 Every converter:
@@ -508,6 +567,42 @@ Every converter:
 * **Repeats:** names repeated elements `QF`, `QF#2`, and makes their definition.
 * **Survey:** computes the survey.
 * **Output:** writes v2 (`output: "1"` for the old form).
+
+### 11.1 PALS
+
+[PALS](https://pals-project.readthedocs.io) is the community's lattice standard. ARGUS reads and writes it; it is not
+how ARGUS stores a model, which also holds equipment, states, observables and several datasets. PALS has no version
+number yet: ARGUS follows its text of 2026-12-20 (`_pals_text.PALS_COMMIT`), and names it in what it writes.
+
+**Read** (`pals`: `.pals.yaml`, `.yaml`). The file is expanded as PALS says: `facility` in order, `set` commands,
+inheritance, lines (repetition, reversal, placement, superposition), forks, `post_expansion`.
+
+| PALS | Here |
+|---|---|
+| a branch | a path (`periodic` → closed) |
+| a `multipass` line gone through twice | one component, placed twice |
+| a name used twice | two components, `Q` and `Q#2`, with one definition |
+| `Fork` | a connection: `branch`, `merge` (into a named element) or `continue` |
+| `expr(...)` | a formula. An expression without `expr` is worked out once, as PALS has it, and kept in the provenance |
+| `Controller`, `adjustments` | `controllers`, `adjustments` |
+| `Kn1`, `Ks1`, `Kn1L` | `k1`, `k1s`, `k1l` (over the length when it has one). In tesla: normalised when the momentum is known |
+| `Kicker` `Kn0L`, `Ks0L` | `hkick = −Kn0L`, `vkick = Ks0L` |
+| `BendP` | any two of angle, curvature, length, chord; faces as a sector's |
+| `RFP.phase` + `zero_phase` | `phase` |
+| `ApertureP`, `BodyShiftP`, girders | `boundaries`, `alignment.body`, `mounted_on` |
+| `BeginningEle` | the beam, `initial.optics`, `initial.orbit` |
+| `TaylorP`, `BeamBeamP`, `PatchP`, `FoilP`… | kept as they are in `native`, and written back |
+
+One file is read: `include` and `load` are refused, with what to do. Random errors are taken at their mean, and the
+report says so.
+
+**Write** (`GET /v1/beam-model/models/{id}/export/pals`). Drifts fill the gaps; a shared component is a one-element
+`multipass` line; names PALS does not allow are changed, with the id in `MetaP.ID`; a type PALS does not have goes in
+`MetaP.component_type`. The report's `lost` lists what PALS has no place for.
+
+**Without loss.** Unless `argus=false`, the file carries the whole model in a declared extension (`argus_model`) that
+other programs skip. Read back, unchanged, it is the same model. When someone edited the PALS part, only what they
+changed is applied to it, and listed. That block has the links to equipment: leave it out for people outside.
 
 The same ring written in all six formats gives one model (`tests/test_beam_converters.py`). Other tools
 (laser optics, custom formats) write canonical JSON directly or register a converter.
@@ -544,6 +639,8 @@ survey is in); an asset binding is never required. The report's `gaps` say what 
 * dataset values for components not on the dataset's path;
 * a measurement model deriving what the component does not observe;
 * states naming undefined states;
+* formulas that cannot be worked out: an unknown name, one that depends on itself;
+* controllers driving what is not there;
 * bindings with an unknown relation.
 
 **Warnings** (kept, reported):
@@ -551,6 +648,7 @@ survey is in); an asset binding is never required. The report's `gaps` say what 
 * a component observing without the `diagnostic` capability;
 * `mounted_on` a component that does not declare `mechanical_support`;
 * an unknown measurement-model kind;
+* a value that is not what its formula gives;
 * empty paths.
 
 ## 13. Version 1 documents

@@ -11,6 +11,8 @@ from pathlib import PurePath
 from typing import Callable, Optional
 
 from app.beam_converters import ConversionError, Options
+from app.beam_model_core import formulas
+from app.beam_model_core.survey import Item, lay, turn
 
 FUNCS = {"sqrt": math.sqrt, "sin": math.sin, "cos": math.cos, "tan": math.tan, "asin": math.asin,
          "acos": math.acos, "atan": math.atan, "atan2": math.atan2, "exp": math.exp, "log": math.log,
@@ -170,6 +172,8 @@ class Placed:
     family: Optional[str] = None
     location: Optional[str] = None
     component: dict = field(default_factory=dict)      # more v2 component fields: boundaries, aliases…
+    expressions: dict = field(default_factory=dict)    # physics key → the live formula it follows
+    written: dict = field(default_factory=dict)        # physics key → (native parameter, how the file wrote it)
     label: Optional[str] = None                        # its label in the file, when not its name
 
 
@@ -182,40 +186,34 @@ def hint(name: str, kind: str, options: Options) -> str:
     return kind
 
 
-def survey(placed: list[Placed], total: Optional[float] = None) -> tuple[list[dict], dict]:
-    """The reference trajectory in the horizontal plane, from lengths and bend angles alone: each element's
-    entry point and heading (x, y in m, yaw in rad), starting at the origin heading along +x. Returns the
-    geometries and where the path ends, so a ring's closure can be checked."""
-    x = y = yaw = 0.0
-    pos = 0.0
-    out = []
+def survey(placed: list[Placed], total: Optional[float] = None, start: Optional[dict] = None) -> tuple[list[dict], dict]:
+    """Each element's entry on the reference trajectory, and where the path ends, so a ring's closure can be
+    checked: MAD-X's survey (`beam_model_core.survey`). Whatever has an angle bends it, a septum too."""
+    return lay([Item(p.s, p.length, _angle(p), _number(p, "tilt")) for p in placed], total=total, start=start)
 
-    def advance(dist: float, angle: float = 0.0):
-        nonlocal x, y, yaw
-        if dist <= 0:
-            return
-        if abs(angle) > 1e-12:
-            r = dist / angle
-            x += r * (math.sin(yaw + angle) - math.sin(yaw))
-            y -= r * (math.cos(yaw + angle) - math.cos(yaw))
-            yaw += angle
-        else:
-            x += dist * math.cos(yaw)
-            y += dist * math.sin(yaw)
 
-    for p in placed:
-        advance(p.s - pos)
-        pos = max(pos, p.s)
-        out.append({"x": round(x, 6), "y": round(y, 6), "yaw": round(yaw, 9)})
-        advance(p.length, float(p.physics.get("angle") or 0.0) if p.kind == "dipole" else 0.0)
-        pos = p.s + p.length
-    if total is not None:
-        advance(total - pos)
-    return out, {"x": x, "y": y, "yaw": yaw}
+def _number(p: Placed, key: str) -> float:
+    v = p.physics.get(key)
+    return float(v) if isinstance(v, (int, float)) else 0.0
+
+
+def _angle(p: Placed) -> float:
+    return _number(p, "angle")
+
+
+def closure(end: dict, start: Optional[dict] = None) -> float:
+    """How far from its start a path ends (m)."""
+    return round(math.dist(*([x.get(k, 0.0) for k in ("x", "y", "z")] for x in (end, start or {}))), 6)
+
+
+def arc(chord: float, angle: float) -> float:
+    """The length along the trajectory of a bend whose ends are `chord` apart."""
+    return chord * (angle / 2) / math.sin(angle / 2) if abs(angle) > 1e-12 else chord
 
 
 def total_bend(placed: list[Placed]) -> float:
-    return sum(float(p.physics.get("angle") or 0.0) for p in placed if p.kind == "dipole")
+    """The bends about the vertical, together: 2 pi (or -2 pi) for a ring."""
+    return sum(turn(_angle(p), _number(p, "tilt")) for p in placed)
 
 
 def is_ring(placed: list[Placed]) -> bool:
@@ -224,7 +222,7 @@ def is_ring(placed: list[Placed]) -> bool:
 
 def build(placed: list[Placed], *, source: str, filename: str, options: Options, line_name: str,
           total_length: Optional[float], beam: dict, simulator_version: Optional[str] = None,
-          keep_order_ids: bool = False) -> dict:
+          keep_order_ids: bool = False, geometry: Optional[list[dict]] = None) -> dict:
     """A canonical document from the placed elements: one system, one path, one design dataset carrying `s`,
     the survey, the normalised physics, any optics, and the simulator's own type and parameters whole."""
     if not placed:
@@ -232,7 +230,8 @@ def build(placed: list[Placed], *, source: str, filename: str, options: Options,
     stem = re.sub(r"[^A-Za-z0-9._-]+", "-", PurePath(filename or "model").stem).strip("-") or "model"
     model_id = options.model_id or stem.lower()
     ring = options.topology == "closed" or (options.topology == "auto" and is_ring(placed))
-    geometry, end = survey(placed, total_length)
+    laid, end = survey(placed, total_length)
+    geometry = geometry or laid                 # the file's own survey, when it is one
     counts: dict[str, int] = {}
     for p in placed:
         counts[p.name.upper()] = counts.get(p.name.upper(), 0) + 1
@@ -261,7 +260,6 @@ def build(placed: list[Placed], *, source: str, filename: str, options: Options,
                                 "reference_momentum": beam.get("reference_momentum"),
                                 "rest_mass": beam.get("rest_mass")}.items() if v is not None}
     length = total_length if total_length is not None else (placed[-1].s + placed[-1].length)
-    closure = math.hypot(end["x"], end["y"])
     v1 = {
         "format": "argus.beam-model/1",
         "model": {k: v for k, v in {"id": model_id, "name": options.model_name or f"{line_name.upper()} ({PurePath(filename).name})",
@@ -278,7 +276,7 @@ def build(placed: list[Placed], *, source: str, filename: str, options: Options,
                       "values": values}],
         "conversion": {"converter": source, "file": PurePath(filename).name, "elements": len(order),
                        "total_bend": round(total_bend(placed), 9), "ring": ring,
-                       "survey_closure_m": round(closure, 6) if ring else None},
+                       "survey_closure_m": closure(end) if ring else None},
     }
     return v1 if options.output == "1" else to_v2(v1, placed, source=source, filename=filename)
 
@@ -336,8 +334,93 @@ def json_key(value) -> str:
 # Normalised physics key → the native parameter it comes from (case-insensitive), for value provenance.
 _NATIVE_OF = {"length": ("L", "LENGTH"), "angle": ("ANGLE",), "k1": ("K1",), "k2": ("K2",), "k3": ("K3",),
               "kick": ("KICK", "HKICK", "VKICK"), "ks": ("KS",), "e1": ("E1",), "e2": ("E2",),
-              "voltage": ("VOLT", "VOLTAGE"), "frequency": ("FREQ", "FREQUENCY"), "harmonic": ("HARMON",),
-              "phase": ("LAG", "PHASE")}
+              "voltage": ("VOLT", "VOLTAGE"), "frequency": ("FREQ", "FREQUENCY", "RF_FREQUENCY"), "harmonic": ("HARMON",),
+              "phase": ("LAG", "PHASE", "PHASELAG", "PHI0"), "edge1_int": ("FINT",), "edge2_int": ("FINTX", "FINT")}
+
+
+# --------------------------------------------------------------------------- one meaning whatever the simulator
+
+def rf_phase(phase: float, unit: float, grows: bool = True) -> float:
+    """The normalised RF phase (rad, 0 at the largest energy gain, growing with time) of a cavity whose code says
+    `V sin(phase)`: `unit` radians each, and `grows` when a later particle sees a larger phase."""
+    p = phase * unit
+    return p - math.pi / 2 if grows else math.pi / 2 - p
+
+
+def integrated(knl, ksl=()) -> dict:
+    """A thin multipole's lists `knl`/`ksl` by name: k1l, k2sl… (zeros left out)."""
+    return {f"k{n}{skew}l": float(v) for skew, values in (("", knl), ("s", ksl)) for n, v in enumerate(values) if v}
+
+
+class Deferred(str):
+    """An expression the file keeps live (MAD-X `:=`): it follows its variables when they change."""
+
+
+class Knobs:
+    """The variables that live formulas use, gathered from an evaluator: what the canonical model keeps so that
+    a strength still follows its knob."""
+
+    def __init__(self, ev: Evaluator, inline: Optional[Callable[[str, str], Optional[str]]] = None):
+        self.ev, self.inline = ev, inline                    # inline: `element->attribute` as its own text
+        self.used: dict[str, dict] = {}
+
+    def formula(self, text: str, scale: float = 1.0, add: float = 0.0) -> Optional[str]:
+        """The file's expression as a canonical formula (times `scale`, plus `add`), or None when it has no
+        variable in it or says something formulas cannot."""
+        try:
+            tree = self._tree(str(text), 0)
+            if not formulas.names(tree) - set(formulas.CONSTANTS):
+                return None
+            for name in formulas.names(tree):
+                self._keep(name, ())
+        except (formulas.FormulaError, ConversionError):
+            return None
+        if scale != 1.0:
+            tree = ("bin", "*", tree, formulas.parse(scale))
+        if add:
+            tree = ("bin", "+" if add > 0 else "-", tree, formulas.parse(abs(add)))
+        return formulas.text(tree)
+
+    def _tree(self, text: str, depth: int) -> tuple:
+        if depth > 20:
+            raise formulas.FormulaError("attributes refer to each other too deeply")
+
+        def attribute(m):
+            own = self.inline(m.group(1), m.group(2)) if self.inline else None
+            if own is None:
+                raise formulas.FormulaError(f"{m.group(0)} cannot be followed")
+            return f"({formulas.text(self._tree(own, depth + 1))})"
+
+        return _lower(formulas.parse(re.sub(r"([\w.$]+)->(\w+)", attribute, text)))
+
+    def _keep(self, name: str, above: tuple) -> None:
+        if name in self.used or (name in formulas.CONSTANTS and name not in self.ev.exprs):
+            return
+        if name in above:
+            raise formulas.FormulaError(f"{name} is defined in terms of itself")
+        raw = self.ev.exprs.get(name)
+        out: dict = {"id": name, "value": self.ev.var(name)}
+        if raw is None:
+            out["constant"] = name in CONSTANTS
+        elif isinstance(raw, Deferred):
+            tree = self._tree(raw, 0)
+            if formulas.names(tree):
+                for n in formulas.names(tree):
+                    self._keep(n, (*above, name))
+                out["expression"] = formulas.text(tree)
+        self.used[name] = out
+
+    def variables(self) -> list[dict]:
+        return [{k: v for k, v in x.items() if v is not False} for x in self.used.values()]
+
+
+def _lower(tree: tuple) -> tuple:
+    """MAD-X and Bmad names do not depend on their case."""
+    if tree[0] == "name":
+        return ("name", tree[1].lower())
+    if tree[0] == "call":
+        return ("call", tree[1].lower(), [_lower(x) for x in tree[2]])
+    return tuple(_lower(x) if isinstance(x, tuple) else x for x in tree)
 
 
 def to_v2(v1: dict, placed: list[Placed], *, source: str, filename: str) -> dict:
@@ -383,8 +466,14 @@ def to_v2(v1: dict, placed: list[Placed], *, source: str, filename: str) -> dict
                 if hit is not None:
                     prov[key] = {k: x for k, x in (("source", source), ("file", file), ("symbol", hit),
                                                    ("location", p.location)) if x}
+            for key, (symbol, text) in p.written.items():
+                if key in (v.get("physics") or {}):
+                    prov[key] = {**{k: x for k, x in (("source", source), ("file", file), ("location", p.location)) if x},
+                                 "symbol": symbol, **({"expression": text} if text else {})}
             if prov:
                 v["provenance"] = prov
+            if p.expressions:
+                v["expressions"] = dict(p.expressions)
     if definitions:
         doc["definitions"] = list(definitions.values())
     doc["provenance"] = {"converter": source, "sources": [{"file": file, "format": source}] if file else []}

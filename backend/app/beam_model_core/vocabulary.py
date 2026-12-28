@@ -11,6 +11,8 @@ is described by its capabilities and native data (`validation` reports it as a w
 """
 from __future__ import annotations
 
+import re
+
 # --------------------------------------------------------------------------- capabilities
 
 CAPABILITIES: dict[str, str] = {
@@ -85,6 +87,7 @@ FAMILIES: dict[str, dict[str, list[str]]] = {
         "solenoid": [*_MAG, "focusing"],
         "corrector": [_P, "powered", "steering"],
         "kicker": [_P, "powered", "steering", "pulsed"],
+        "ac_kicker": [_P, "powered", "steering"],
         "septum": [_P, "powered", "branching", "aperture_limiting"],
         "undulator": [_P, "radiation_emission", "alignment_sensitive"],
         "wiggler": [_P, "radiation_emission", "alignment_sensitive"],
@@ -207,6 +210,11 @@ FAMILIES: dict[str, dict[str, list[str]]] = {
         "reference_point": ["virtual"],
         "observation_point": ["virtual"],
         "thin_lens": [_P, "virtual"],
+        "patch": ["virtual"],
+        "reference_change": ["virtual"],
+        "match": ["virtual"],
+        "transfer_map": [_P, "virtual"],
+        "beam_beam": ["interaction_point", "virtual"],
         "generic": [],
     },
 }
@@ -222,6 +230,38 @@ TYPE_ALIASES = {
     "ict": "current_transformer", "dcct": "dc_current_transformer", "wcm": "wall_current_monitor",
     "blm": "beam_loss_monitor", "slm": "synchrotron_light_monitor", "otr": "screen", "yag": "screen",
 }
+
+# --------------------------------------------------------------------------- physics parameters
+
+# The normalised parameters of a component: name → (unit, meaning). A model may hold others; these are the ones
+# converters read and write, so they mean the same whichever simulator a model came from. Strengths of any order
+# follow a pattern (`STRENGTH_NAME`): k1 normal, k1s skew, k1l and k1sl integrated over the length.
+PARAMETERS: dict[str, tuple[str, str]] = {
+    "length": ("m", "length along the reference trajectory"),
+    "angle": ("rad", "bend angle of the reference trajectory"),
+    "k0": ("1/m", "the dipole's field, when it is not the one its angle needs"),
+    "k1": ("1/m²", "quadrupole strength"), "k1s": ("1/m²", "skew quadrupole strength"),
+    "k2": ("1/m³", "sextupole strength"), "k2s": ("1/m³", "skew sextupole strength"),
+    "k3": ("1/m⁴", "octupole strength"), "k3s": ("1/m⁴", "skew octupole strength"),
+    "ref_geometry": ("", "chord, entrance_coords or exit_coords when a bend's multipoles are not along its arc"),
+    "k1l": ("1/m", "quadrupole strength integrated over the length (a thin element)"),
+    "tilt": ("rad", "rotation of the component about the beam"),
+    "multipoles": ("", "field components no plain name says: as a field, electric, or turned by their own angle"),
+    "e1": ("rad", "entrance pole face, from a sector magnet's"), "e2": ("rad", "exit pole face, from a sector magnet's"),
+    "edge1_int": ("m", "entrance fringe field integral (fint × hgap)"),
+    "edge2_int": ("m", "exit fringe field integral (fint × hgap)"),
+    "h1": ("1/m", "entrance pole face curvature"), "h2": ("1/m", "exit pole face curvature"),
+    "kick": ("rad", "deflection in the plane the corrector steers"),
+    "hkick": ("rad", "horizontal deflection, towards +x"), "vkick": ("rad", "vertical deflection, towards +y"),
+    "ks": ("1/m", "solenoid strength"), "bsol": ("T", "solenoid field, when the beam's momentum is not known"),
+    "voltage": ("V", "RF voltage"), "gradient": ("V/m", "RF gradient"), "frequency": ("Hz", "RF frequency"),
+    "harmonic": ("", "RF harmonic number"),
+    "phase": ("rad", "RF phase: 0 at the largest energy gain, growing with time"),
+    "active_length": ("m", "length over which there is an RF field"),
+    "cavity_type": ("", "standing_wave or traveling_wave"), "cells": ("", "number of cavity cells"),
+    "energy_gain": ("GeV", "change of the reference energy"),
+}
+STRENGTH_NAME = re.compile(r"^k(\d{1,2})(s?)(l?)$")
 
 # Families whose components normally correspond to a physical asset; the rest (model, virtual) do not.
 PHYSICAL_FAMILIES = {"magnet", "rf", "diagnostic", "injection_extraction", "interception", "vacuum", "material",

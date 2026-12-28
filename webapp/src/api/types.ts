@@ -1859,6 +1859,8 @@ export interface BeamNode extends BeamRecord {
   s?: number | null;
   length?: number | null;
   angle?: number | null;
+  /** Turns the bend about the beam: a quarter turn bends down. */
+  tilt?: number | null;
   optics?: { beta_x?: number; beta_y?: number; dx?: number } | null;
   geometry?: { x?: number; y?: number; z?: number; yaw?: number; pitch?: number; roll?: number } | null;
 }
@@ -1893,6 +1895,30 @@ export interface BeamConversionReport {
   conflicts?: { component: string; kept: string; also: string; path: string }[];
   /** One component with different values per path: each path keeps its own. */
   differs?: { component: string; parameter: string; values: Record<string, unknown> }[];
+  /** What was read in a way a person may want to know. */
+  notes?: string[];
+  variables?: number;
+  controllers?: number;
+  /** A PALS file ARGUS wrote: the model it carries, with what changed in the PALS part since. */
+  from_argus?: boolean;
+  changes?: string[];
+  changed?: number;
+}
+/** A model written as a PALS file (the Particle Accelerator Lattice Standard). */
+export interface PalsExport {
+  filename: string;
+  content: string;
+  report: {
+    standard: string; commit: string; date: string; elements: number; argus_model: boolean;
+    paths: { id: string; dataset: string | null; elements: number }[];
+    lost: { code: string; values?: Record<string, string>; what: string; count: number; examples: string[] }[];
+  };
+}
+export interface BeamEvaluation {
+  model: BeamModelV2;
+  variables: Record<string, number | string | null>;
+  changes: { dataset: string | null; component: string; parameter: string; before: unknown; after: number }[];
+  problems: string[];
 }
 
 export interface BeamValues {
@@ -2171,6 +2197,7 @@ export interface V2Beam {
 export interface V2System { id: string; name?: string; kind?: string; beams?: string[]; [k: string]: unknown }
 export interface V2Values {
   s?: number | null; geometry?: Record<string, number> | null; physics?: Record<string, unknown>;
+  expressions?: Record<string, string>;
   optics?: Record<string, unknown>; native?: V2Native; provenance?: Record<string, V2Provenance>; [k: string]: unknown;
 }
 export interface V2Field {
@@ -2189,12 +2216,29 @@ export interface V2Definition {
   material?: V2Component["material"]; states?: V2StateModel; native?: V2Native;
   provenance?: Record<string, V2Provenance>; [k: string]: unknown;
 }
+/** A named number values may be formulas of. */
+export interface V2Variable {
+  id: string; value?: number | string; expression?: string; constant?: boolean; unit?: string; description?: string;
+  [k: string]: unknown;
+}
+export interface V2Control { component?: string; controller?: string; parameter: string; expression: string; dataset?: string; [k: string]: unknown }
+/** A knob that drives several values together. */
+export interface V2Controller {
+  id: string; name?: string; type?: "absolute" | "relative"; variables?: V2Variable[]; controls?: V2Control[];
+  description?: string; [k: string]: unknown;
+}
+export interface V2Adjustment {
+  vary?: { components: string[]; parameter: string; weight?: number }[];
+  targets?: { quantity: string; component?: string; path?: string; value: number; weight?: number }[];
+  description?: string; [k: string]: unknown;
+}
 export interface BeamModelV2 {
   schema_version: "argus.beam-model/2";
   model: { id: string; name?: string; source?: string; version?: string; git_commit?: string; simulator?: string; [k: string]: unknown };
   facility?: { id: string; name?: string; namespace?: string; site?: string; [k: string]: unknown };
   systems: V2System[]; beams: V2Beam[]; paths: V2Path[]; connections: V2Connection[];
   definitions?: V2Definition[];
+  variables?: V2Variable[]; controllers?: V2Controller[]; adjustments?: V2Adjustment[];
   components: V2Component[]; boundaries?: V2Boundary[]; observables?: { quantity: string; unit?: string; [k: string]: unknown }[];
   datasets?: V2Dataset[]; external_bindings?: unknown[]; provenance?: Record<string, unknown>; [k: string]: unknown;
 }
@@ -2208,6 +2252,7 @@ export interface BeamVocabulary {
   binding_relations: Record<string, string>;
   shapes: string[];
   virtual_families: string[];
+  parameters?: Record<string, { unit: string; meaning: string }>;
 }
 
 /** The semantic graph around a record: what is about the same thing, by the knowledge index. */

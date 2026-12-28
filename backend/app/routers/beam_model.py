@@ -351,7 +351,8 @@ def vocabulary():
             "observables": {q: {"unit": u, "domain": d, "plane": p} for q, (u, d, p) in V.OBSERVABLES.items()},
             "measurement_models": sorted(V.MEASUREMENT_MODELS), "states": V.DEFAULT_STATES,
             "binding_relations": V.BINDING_RELATIONS, "shapes": sorted(V.SHAPES),
-            "virtual_families": sorted(set(V.FAMILIES) - V.PHYSICAL_FAMILIES)}
+            "virtual_families": sorted(set(V.FAMILIES) - V.PHYSICAL_FAMILIES),
+            "parameters": {k: {"unit": u, "meaning": m} for k, (u, m) in V.PARAMETERS.items()}}
 
 
 @model_router.post("/upgrade")
@@ -386,6 +387,51 @@ def convert(body: ConvertIn, workspace_id: str = Depends(require_permission("rea
     return {"model": doc, "report": report, "check": bm.check_all([doc])[0]}
 
 
+class EvaluateIn(BaseModel):
+    model: dict
+    settings: dict[str, float] = {}
+
+
+@model_router.post("/evaluate")
+def evaluate_model(body: EvaluateIn, workspace_id: str = Depends(require_permission("read"))):
+    """A model with its variables and controllers at these settings (a variable by its name, a controller's as
+    `CONTROLLER>variable`): the model with every value its formulas decide worked out, and what changed.
+    Nothing is written."""
+    from pydantic import ValidationError
+
+    from app.beam_model_core import formulas
+    from app.beam_model_core.schema import Document
+    try:
+        doc, ev = formulas.apply(Document.model_validate(body.model), body.settings)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail={"problems": [
+            f"{'.'.join(str(x) for x in err['loc'])}: {err['msg']}" for err in e.errors()[:10]]}) from e
+    return {"model": doc.to_json(), "variables": ev.variables, "changes": [c.to_dict() for c in ev.changes],
+            "problems": ev.problems}
+
+
+class PositionsIn(BaseModel):
+    model: dict
+    dataset: str
+
+
+@model_router.post("/positions")
+def model_positions(body: PositionsIn, workspace_id: str = Depends(require_permission("read"))):
+    """The reference trajectory of a dataset's path (x y z yaw pitch roll at each entry) worked out from its s,
+    lengths and bends, as MAD-X and PALS define it: a positive bend turns right. Nothing is written."""
+    from pydantic import ValidationError
+
+    from app.beam_model_core.schema import Document
+    from app.beam_model_core.survey import positions
+    try:
+        return {"dataset": body.dataset, "positions": positions(Document.model_validate(body.model), body.dataset)}
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail={"problems": [
+            f"{'.'.join(str(x) for x in err['loc'])}: {err['msg']}" for err in e.errors()[:10]]}) from e
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail={"problems": [str(e)]}) from e
+
+
 @model_router.get("/models")
 def list_models(workspace_id: str = Depends(require_permission("read")), db: Session = Depends(get_db)):
     """The beam models in this workspace, by model id, with what each holds."""
@@ -418,6 +464,26 @@ def export_model(model_id: str, format: Optional[str] = Query(None, pattern="^(1
     if doc is None:
         raise HTTPException(status_code=404, detail="No such beam model in this workspace")
     return doc
+
+
+@model_router.get("/models/{model_id}/export/pals")
+def export_model_pals(model_id: str, dataset: Optional[list[str]] = Query(
+        None, description="Datasets to write the paths from; each path's design when omitted"),
+                      argus: bool = Query(True, description="Carry the whole ARGUS model in one extension block, so "
+                                                            "that reading the file back loses nothing"),
+                      workspace_id: str = Depends(require_permission("read")), db: Session = Depends(get_db)):
+    """One model as a PALS file (the Particle Accelerator Lattice Standard, .pals.yaml), with a report of what
+    PALS has no place for. With `argus`, the file also holds links to equipment and simulators' own data."""
+    from app.beam_converters._pals_write import write
+    from app.beam_model_core.schema import Document
+    doc = bm.export_canonical(db, workspace_id, model_id, "2")
+    if doc is None:
+        raise HTTPException(status_code=404, detail="No such beam model in this workspace")
+    model = Document.model_validate(doc)
+    unknown = sorted(set(dataset or []) - {d.id for d in model.datasets})
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"No such dataset in this model: {', '.join(unknown)}")
+    return write(model, datasets=dataset, argus=argus)
 
 
 @model_router.get("/export")
@@ -526,6 +592,20 @@ def model_document(model_id: str, workspace_id: str = Depends(require_permission
     return {"model": model_id, "revision": row.revision, "imported_by": row.imported_by,
             "imported_at": row.imported_at.isoformat() if row.imported_at else None, "validation": row.report,
             "document": v2.export(db, workspace_id, model_id)}
+
+
+class KnobSettingsIn(BaseModel):
+    settings: dict[str, float] = {}
+
+
+@models_router.post("/{model_id}/evaluate")
+def evaluate_stored(model_id: str, body: KnobSettingsIn, workspace_id: str = Depends(require_permission("read")),
+                    db: Session = Depends(get_db)):
+    """What a stored model's values become with its variables and controllers at these settings. Nothing is written."""
+    from app.beam_model_core import formulas
+    ev = formulas.evaluate(_document(db, workspace_id, model_id), body.settings)
+    return {"model": model_id, "variables": ev.variables, "changes": [c.to_dict() for c in ev.changes],
+            "problems": ev.problems}
 
 
 @models_router.get("/{model_id}/aperture")

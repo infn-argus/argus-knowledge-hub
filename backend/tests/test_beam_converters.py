@@ -61,8 +61,8 @@ def test_the_survey_closes_a_ring_and_places_its_dipoles():
     assert d["conversion"]["ring"] and d["conversion"]["survey_closure_m"] < 1e-6
     assert d["conversion"]["total_bend"] == pytest.approx(2 * math.pi)
     values = d["datasets"][0]["values"]
-    # After the first quadrant the heading has turned 90°; a full turn brings it back.
-    assert values["DIPA21"]["geometry"]["yaw"] == pytest.approx(math.pi / 2, abs=1e-6)
+    # After the first quadrant the heading has turned 90° to the right, as in MAD-X; a full turn brings it back.
+    assert values["DIPA21"]["geometry"]["yaw"] == pytest.approx(-math.pi / 2, abs=1e-6)
     assert values["SPTA1001"]["geometry"] == {"x": 0.0, "y": 0.0, "yaw": 0.0}
 
 
@@ -81,7 +81,7 @@ def test_madx_keeps_what_the_simulator_says_and_names_what_it_is():
     beam = d["beams"][0]
     assert beam["species"] == "electron" and beam["reference_energy"] == 0.51 and beam["charge"] == -1
     assert d["datasets"][0]["values"]["QUAA101"]["provenance"]["k1"] == {
-        "source": "madx", "file": "dafne_accumulator.madx", "symbol": "K1"}
+        "source": "madx", "file": "dafne_accumulator.madx", "symbol": "K1", "expression": "kqf"}
 
 
 def test_madx_markers_are_kept_and_what_the_simulation_does_not_compute_is_named():

@@ -45,7 +45,7 @@ export function BeamModelEditorPage() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">{modelId ? tr("Edit beam model {modelId}", { modelId }) : tr("New beam model")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            <Tr text="Machine models in the canonical <c>argus.beam-model/2</c> format (v1 files are read too), uploaded as they are or converted from MAD-X, TFS, Elegant, Bmad, Xsuite and Accelerator Toolbox files. What is along the beam, where, how it is connected, and what it does to or measures from the beam — never the hardware, which is bound to the components afterwards." tags={{ c: (c) => <code>{c}</code> }} />
+            <Tr text="Machine models in the canonical <c>argus.beam-model/2</c> format (v1 files are read too), uploaded as they are or converted from PALS, MAD-X, TFS, Elegant, Bmad, Xsuite and Accelerator Toolbox files. What is along the beam, where, how it is connected, and what it does to or measures from the beam — never the hardware, which is bound to the components afterwards." tags={{ c: (c) => <code>{c}</code> }} />
           </p>
         </div>
         <Link to="/beam-model" className="text-sm text-indigo-700 hover:underline">{tr("← Beam model")}</Link>
@@ -128,7 +128,7 @@ function Upload({ onEdit }: { onEdit: (m: BeamModelV2) => void }) {
   return (
     <div className="space-y-3 rounded border border-slate-200 bg-white p-4">
       <label className="block text-sm text-slate-700">
-        {tr("Model files — ARGUS canonical JSON (one model, or a bundle as exported here) or simulator files, converted on upload and shown before anything is imported")}
+        {tr("Model files — ARGUS canonical JSON (one model, or a bundle as exported here) or PALS and simulator files, converted on upload and shown before anything is imported")}
         <input type="file" multiple onChange={(e) => void read(e.target.files)} className="mt-2 block text-sm"
                accept={(formats.data ?? []).flatMap((f) => f.extensions).join(",") || ".json"} />
       </label>
@@ -140,7 +140,7 @@ function Upload({ onEdit }: { onEdit: (m: BeamModelV2) => void }) {
       </p>
       {simulators && (
         <div className="flex flex-wrap items-end gap-3 rounded bg-slate-50 p-2 text-xs">
-          <span className="font-medium text-slate-600">{tr("Simulator files:")}</span>
+          <span className="font-medium text-slate-600">{tr("PALS and simulator files:")}</span>
           <label>{tr("Topology")}{" "}
             <select value={opts.topology} onChange={(e) => setOpts({ ...opts, topology: e.target.value })} className="rounded border border-slate-300 px-1 py-0.5">
               <option value="auto">{tr("from the bends (a full turn is a ring)")}</option><option value="closed">{tr("closed (ring)")}</option><option value="open">{tr("open (line)")}</option>
@@ -176,10 +176,14 @@ function Upload({ onEdit }: { onEdit: (m: BeamModelV2) => void }) {
         <ul className="space-y-0.5 text-xs text-slate-600">
           {files.filter((f) => f.report).map((f) => (
             <li key={f.name}>
-              {f.report!.paths ? <Tr text={"<s/> read as {via}: {elements} elements, placed {placements} times on {n} paths"} values={{ via: f.via, elements: f.report!.elements, placements: f.report!.placements, n: f.report!.paths.length }} tags={{ s: () => <span className="font-medium">{f.name}</span> }} /> : f.report!.ring ? <Tr text={"<s/> read as {via}: {elements} elements, a ring (bends total {value}°, layout closes within {survey_closure_m} m)"} values={{ via: f.via, elements: f.report!.elements, value: (f.report!.total_bend * 180 / Math.PI).toFixed(1), survey_closure_m: f.report!.survey_closure_m?.toFixed(3) }} tags={{ s: () => <span className="font-medium">{f.name}</span> }} /> : <Tr text={"<s/> read as {via}: {elements} elements, a line"} values={{ via: f.via, elements: f.report!.elements }} tags={{ s: () => <span className="font-medium">{f.name}</span> }} />}
+              {f.report!.from_argus ? <><span className="font-medium">{f.name}</span>{" "}{tr("read as PALS: {elements} elements", { elements: f.report!.elements })}</> : f.report!.paths ? <Tr text={"<s/> read as {via}: {elements} elements, placed {placements} times on {n} paths"} values={{ via: f.via, elements: f.report!.elements, placements: f.report!.placements, n: f.report!.paths.length }} tags={{ s: () => <span className="font-medium">{f.name}</span> }} /> : f.report!.ring ? <Tr text={"<s/> read as {via}: {elements} elements, a ring (bends total {value}°, layout closes within {survey_closure_m} m)"} values={{ via: f.via, elements: f.report!.elements, value: (f.report!.total_bend * 180 / Math.PI).toFixed(1), survey_closure_m: f.report!.survey_closure_m?.toFixed(3) }} tags={{ s: () => <span className="font-medium">{f.name}</span> }} /> : <Tr text={"<s/> read as {via}: {elements} elements, a line"} values={{ via: f.via, elements: f.report!.elements }} tags={{ s: () => <span className="font-medium">{f.name}</span> }} />}
               {f.report!.chosen && f.report!.sequences ? <span className="text-amber-700">{" · "}{tr("only {chosen} of {n} sequences", { chosen: f.report!.chosen.toUpperCase(), n: f.report!.sequences.length })}</span> : null}
               {f.report!.conflicts?.length ? <span className="text-rose-700">{" · "}{tr("{n} name(s) with two types, the first stays: {value}", { n: f.report!.conflicts.length, value: f.report!.conflicts.slice(0, 5).map((c) => `${c.component} (${c.kept}, ${c.also})`).join("; ") })}</span> : null}
               {f.report!.differs?.length ? <span className="text-amber-700">{" · "}{tr("{n} element(s) with different values per path: {value}", { n: new Set(f.report!.differs.map((d) => d.component)).size, value: [...new Set(f.report!.differs.map((d) => d.component))].slice(0, 8).join(", ") })}</span> : null}
+              {f.report!.variables || f.report!.controllers ? <span>{" · "}{tr("kept live: variables {variables}, controllers {controllers}", { variables: f.report!.variables ?? 0, controllers: f.report!.controllers ?? 0 })}</span> : null}
+              {f.report!.from_argus ? <span className="text-emerald-700">{" · "}{f.report!.changed ? trn(f.report!.changed, "written by ARGUS, {n} change since", "written by ARGUS, {n} changes since") : tr("written by ARGUS, unchanged")}</span> : null}
+              {f.report!.changes?.length ? <ul className="list-disc pl-5">{f.report!.changes.slice(0, 20).map((x) => <li key={x}>{x}</li>)}{f.report!.changes.length > 20 && <li>…</li>}</ul> : null}
+              {f.report!.notes?.length ? <ul className="list-disc pl-5 text-amber-700">{f.report!.notes.map((x) => <li key={x}>{x}</li>)}</ul> : null}
               {f.report!.not_executed?.length ? <span className="text-amber-700">{" · "}{tr("not executed: {not_executed}", { not_executed: f.report!.not_executed.join("; ") })}</span> : null}
             </li>
           ))}

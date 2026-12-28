@@ -9,11 +9,12 @@ reported. Bmad's own name for the class is kept in `native.type`.
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Optional
 
 from app.beam_converters import ConversionError, Converter, Options, register
-from app.beam_converters.common import Evaluator, Placed, build, expand_line, hint, split_top
+from app.beam_converters.common import Evaluator, Placed, arc, build, expand_line, hint, split_top
 
 KINDS = {"drift": "drift", "pipe": "drift", "quadrupole": "quadrupole", "sbend": "dipole", "rbend": "dipole",
          "sextupole": "sextupole", "octupole": "octupole", "hkicker": "corrector", "vkicker": "corrector",
@@ -144,11 +145,15 @@ def convert_bmad(text: str, filename: str, options: Options) -> dict:
         physics: dict = {}
         if kind == "dipole":
             angle = _num(b, attrs, "angle")
-            if angle is None and _num(b, attrs, "g") is not None:
-                angle = _num(b, attrs, "g") * length
-            if angle is None and _num(b, attrs, "rho"):
-                angle = length / _num(b, attrs, "rho")
+            g = _num(b, attrs, "g")
+            if g is None and _num(b, attrs, "rho"):
+                g = 1 / _num(b, attrs, "rho")
+            if angle is None and g is not None:
+                # An RBEND's length is the straight line between its ends.
+                angle = 2 * math.asin(max(-1.0, min(1.0, g * length / 2))) if cls == "rbend" else g * length
             physics["angle"] = float(angle or 0.0)
+            if cls == "rbend":
+                length = arc(length, physics["angle"])
             for k in ("e1", "e2", "k1"):
                 if _num(b, attrs, k) is not None:
                     physics[k] = _num(b, attrs, k)
@@ -156,9 +161,23 @@ def convert_bmad(text: str, filename: str, options: Options) -> dict:
             if kind != "dipole" and _num(b, attrs, k) is not None:
                 physics[k] = _num(b, attrs, k)
         for k, out in (("kick", "kick"), ("hkick", "hkick"), ("vkick", "vkick"), ("voltage", "voltage"),
-                       ("rf_frequency", "frequency"), ("phi0", "phase"), ("gradient", "gradient")):
+                       ("rf_frequency", "frequency"), ("gradient", "gradient"), ("tilt", "tilt"),
+                       ("ref_tilt", "tilt"), ("h1", "h1"), ("h2", "h2")):
             if _num(b, attrs, k) is not None:
                 physics[out] = _num(b, attrs, k)
+        if cls == "lcavity":                                   # turns from the crest; an RFCAVITY's stays native
+            physics["phase"] = 2 * math.pi * float(_num(b, attrs, "phi0", 0.0) or 0.0)
+        if kind == "dipole":
+            half = physics["angle"] / 2 if cls == "rbend" else 0.0
+            for k in ("e1", "e2"):
+                if half:                                       # from a rectangular magnet's faces to a sector's
+                    physics[k] = (physics.get(k) or 0.0) + half
+            hgap = _num(b, attrs, "hgap")
+            if hgap and _num(b, attrs, "fint") is not None:
+                fint = _num(b, attrs, "fint")
+                physics.update(edge1_int=fint * hgap, edge2_int=(_num(b, attrs, "fintx", fint)) * hgap)
+        written = {k: (k.upper(), attrs[k]) for k in physics if k in attrs and re.search(r"[A-Za-z_]", re.sub(
+            r"\d[eE][-+]?\d", "", attrs[k])) and _num(b, attrs, k) is not None}
         component: dict = {}
         xl, yl = _num(b, attrs, "x_limit"), _num(b, attrs, "y_limit")
         if xl is None and yl is None and _num(b, attrs, "aperture"):
@@ -181,7 +200,7 @@ def convert_bmad(text: str, filename: str, options: Options) -> dict:
             except ConversionError:
                 native[k.upper()] = v.strip("\"'")
         placed.append(Placed(name=name, kind=kind, s=pos, length=length, native_type=cls.upper(), native=native,
-                             physics=physics, capabilities=caps,
+                             physics=physics, capabilities=caps, written=written,
                              family=parent if parent in b.defs else None,
                              location=f"{filename}:{b.defs[name][2]}", component=component))
         pos += length

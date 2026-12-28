@@ -33,7 +33,7 @@ from app.beam_model_core.schema import Document
 # Canonical component types → the catalogue type a position of that type is (docs/beam-model-format.md §5).
 _BY_TYPE = {
     "dipole": "Dipole", "quadrupole": "Quadrupole", "sextupole": "Sextupole", "corrector": "Corrector",
-    "solenoid": "Solenoid", "kicker": "Kicker", "septum": "Septum", "undulator": "Undulator", "wiggler": "Undulator",
+    "solenoid": "Solenoid", "kicker": "Kicker", "ac_kicker": "Kicker", "septum": "Septum", "undulator": "Undulator", "wiggler": "Undulator",
     "rf_cavity": "RF Cavity", "buncher": "RF Cavity", "crab_cavity": "RF Cavity", "decelerating_structure": "RF Cavity",
     "generic_rf": "RF Cavity", "accelerating_structure": "Accelerating Structure", "rf_deflector": "RF Deflector",
     "rf_gun": "RF Gun", "bpm": "Beam Position Monitor", "screen": "Screen Station", "wire_scanner": "Wire Scanner",

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BeamNode, BeamPathGraph } from "../../api/types";
 import { tr, word } from "../../i18n";
+import { bendOf, frameOf, go, poseOf, type Pose } from "../../lib/survey";
 
 /** The beam path drawn to scale: in the hall (the survey — each element from its entry point along its heading,
  *  dipoles as the arcs they bend) and unrolled along `s`, with each kind of element its own glyph and the
@@ -50,7 +51,11 @@ const POINT = 1.15; // a thin element's marker, in size units
 
 // ---------------------------------------------------------------------------- placement (the survey)
 
-export interface Placed { node: BeamNode; x: number; y: number; yaw: number; length: number; angle: number }
+export interface Placed {
+  node: BeamNode; x: number; y: number; z: number; yaw: number; pitch: number; roll: number; length: number;
+  /** How it bends the beam: to the right when positive, `tilt` turning that about the beam. */
+  angle: number; tilt: number;
+}
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -61,76 +66,62 @@ export function place(g: BeamPathGraph): Placed[] | null {
   const ns = g.nodes;
   if (ns.length < 2) return null;
   const len = (n: BeamNode) => num(n.length) ?? 0;
-  const ang = (n: BeamNode) => (n.element_kind === "dipole" ? num(n.angle) ?? 0 : 0);
+  // Whatever has an angle bends the trajectory, but a mirror's is the light's on it.
+  const ang = (n: BeamNode) => (n.element_kind === "mirror" ? 0 : num(n.angle) ?? 0);
+  const tilt = (n: BeamNode) => (ang(n) ? num(n.tilt) ?? 0 : 0);
   if (ns.every((n) => num(n.geometry?.x) != null && num(n.geometry?.y) != null)) {
-    return ns.map((n, i) => {
-      const next = ns[(i + 1) % ns.length];
-      const yaw = num(n.geometry?.yaw) ??
-        Math.atan2(next.geometry!.y! - n.geometry!.y!, next.geometry!.x! - n.geometry!.x!);
-      return { node: n, x: n.geometry!.x!, y: n.geometry!.y!, yaw, length: len(n), angle: ang(n) };
+    const poses: Pose[] = ns.map((n, i) => {
+      const next = ns[(i + 1) % ns.length], o = n.geometry!;
+      return { x: o.x!, y: o.y!, z: num(o.z) ?? 0, pitch: num(o.pitch) ?? 0, roll: num(o.roll) ?? 0,
+               yaw: num(o.yaw) ?? Math.atan2(next.geometry!.y! - o.y!, next.geometry!.x! - o.x!) };
     });
+    /** The first element past this one's end: its heading is the one the bend leaves. */
+    const after = (i: number) => {
+      const end = num(ns[i].s) != null ? ns[i].s! + len(ns[i]) - 1e-6 : null;
+      for (let k = i + 1; k < ns.length; k++) if (end == null || num(ns[k].s) == null || ns[k].s! >= end) return poses[k];
+      return g.topology === "closed" ? poses[0] : null;
+    };
+    return ns.map((n, i) => ({ node: n, ...poses[i], length: len(n),
+      ...(ang(n) ? bendOf(poses[i], after(i), ang(n), tilt(n)) : { angle: 0, tilt: 0 }) }));
   }
   if (!ns.every((n) => num(n.s) != null)) return null;
   const sorted = [...ns].sort((a, b) => a.s! - b.s!);
-  const bend = sorted.reduce((t, n) => t + ang(n), 0);
-  if (Math.abs(bend) > 1e-6) {
-    let x = 0, y = 0, yaw = 0, pos = 0;
-    const advance = (d: number, a: number) => {
-      if (d <= 0) return;
-      if (Math.abs(a) > 1e-12) {
-        const r = d / a;
-        x += r * (Math.sin(yaw + a) - Math.sin(yaw));
-        y -= r * (Math.cos(yaw + a) - Math.cos(yaw));
-        yaw += a;
-      } else {
-        x += d * Math.cos(yaw);
-        y += d * Math.sin(yaw);
-      }
-    };
+  if (sorted.some((n) => Math.abs(ang(n)) > 1e-6)) {
+    let here = frameOf({}), pos = 0;
     return sorted.map((n) => {
-      advance(n.s! - pos, 0);
+      if (n.s! > pos) here = go(here, n.s! - pos);
       pos = Math.max(pos, n.s!);
-      const p = { node: n, x, y, yaw, length: len(n), angle: ang(n) };
-      advance(len(n), ang(n));
+      const p = { node: n, ...poseOf(here), length: len(n), angle: ang(n), tilt: tilt(n) };
+      if (len(n) > 0 || p.angle) here = go(here, len(n), p.angle, p.tilt);
       pos = n.s! + len(n);
       return p;
     });
   }
+  const level = { z: 0, pitch: 0, roll: 0, tilt: 0 };
   if (g.topology !== "closed") {
     // A straight line (a linac with no bend): every element along one heading, at its s.
-    return sorted.map((n) => ({ node: n, x: n.s!, y: 0, yaw: 0, length: len(n), angle: 0 }));
+    return sorted.map((n) => ({ node: n, x: n.s!, y: 0, yaw: 0, ...level, length: len(n), angle: 0 }));
   }
-  if (g.topology === "closed") {
-    const C = num(g.length) ?? Math.max(...sorted.map((n) => n.s! + len(n)));
-    const R = C / (2 * Math.PI);
-    return sorted.map((n) => {
-      const t = (n.s! / C) * 2 * Math.PI;
-      return { node: n, x: R * Math.sin(t), y: R - R * Math.cos(t), yaw: t, length: len(n), angle: (len(n) / C) * 2 * Math.PI };
-    });
-  }
-  return null;
+  const C = num(g.length) ?? Math.max(...sorted.map((n) => n.s! + len(n)));
+  const R = C / (2 * Math.PI);
+  return sorted.map((n) => {
+    const t = (n.s! / C) * 2 * Math.PI;
+    return { node: n, x: R * Math.sin(t), y: R * Math.cos(t) - R, yaw: -t, ...level, length: len(n), angle: (len(n) / C) * 2 * Math.PI };
+  });
 }
 
-/** Points along an element's centre line, from its entry: straight, or the arc a dipole bends. */
-export function centreLine(p: Placed, minLen: number, steps = 10): [number, number, number][] {
+/** The beam along an element's centre line, from its entry: straight, or the arc it bends. */
+export function centreFrames(p: Placed, minLen: number, steps = 10): Pose[] {
   const L = Math.max(p.length, minLen);
   const a = p.length > 0 ? p.angle : 0;
-  const x0 = p.length > 0 ? p.x : p.x - (L / 2) * Math.cos(p.yaw);
-  const y0 = p.length > 0 ? p.y : p.y - (L / 2) * Math.sin(p.yaw);
+  const f = p.length > 0 ? frameOf(p) : go(frameOf(p), -L / 2);
   const n = Math.abs(a) > 1e-9 ? steps : 1;
-  const out: [number, number, number][] = [];
-  for (let i = 0; i <= n; i++) {
-    const d = (L * i) / n;
-    if (Math.abs(a) > 1e-9) {
-      const r = L / a;
-      const t = (a * i) / n;
-      out.push([x0 + r * (Math.sin(p.yaw + t) - Math.sin(p.yaw)), y0 - r * (Math.cos(p.yaw + t) - Math.cos(p.yaw)), p.yaw + t]);
-    } else {
-      out.push([x0 + d * Math.cos(p.yaw), y0 + d * Math.sin(p.yaw), p.yaw]);
-    }
-  }
-  return out;
+  return Array.from({ length: n + 1 }, (_, i) => poseOf(go(f, (L * i) / n, (a * i) / n, p.tilt)));
 }
+
+/** The same seen from above. */
+export const centreLine = (p: Placed, minLen: number, steps = 10): [number, number, number][] =>
+  centreFrames(p, minLen, steps).map((q) => [q.x, q.y, q.yaw]);
 
 /** The glyph of an element in the hall, in world coordinates (y up; the SVG flips it). */
 function layoutShape(p: Placed, u: number): { d: string; cx: number; cy: number } {

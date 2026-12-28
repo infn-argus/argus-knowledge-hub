@@ -11,7 +11,7 @@ import math
 import re
 
 from app.beam_converters import ConversionError, Converter, Options, register
-from app.beam_converters.common import Placed, build, expand_line, hint, split_top
+from app.beam_converters.common import Placed, build, expand_line, hint, rf_phase, split_top
 
 KINDS = {
     **{t: "drift" for t in ("DRIF", "DRIFT", "EDRIFT", "CSRDRIFT", "LSCDRIFT")},
@@ -150,21 +150,26 @@ def convert_elegant(text: str, filename: str, options: Options) -> dict:
         physics: dict = {}
         if base == "dipole":
             physics["angle"] = num("ANGLE")
-            for k in ("E1", "E2", "K1", "TILT"):
+            for k in ("E1", "E2", "K1", "K2", "TILT", "H1", "H2"):
                 if k in params:
                     physics[k.lower()] = num(k)
+            if "FINT" in params and num("HGAP"):
+                physics["edge1_int"] = physics["edge2_int"] = num("FINT") * num("HGAP")
         elif base == "quadrupole":
             physics["k1"] = num("K1")
         elif base == "sextupole":
             physics["k2"] = num("K2")
         elif base == "corrector":
             kick = num("KICK") or num("HKICK") or num("VKICK")
-            if kick:
+            if num("HKICK") and num("VKICK"):
+                physics.update(hkick=num("HKICK"), vkick=num("VKICK"))
+            elif kick:
                 physics["kick"] = kick
         elif base == "rf_cavity":
-            for k, out in (("VOLT", "voltage"), ("FREQ", "frequency"), ("PHASE", "phase")):
+            for k, out in (("VOLT", "voltage"), ("FREQ", "frequency")):
                 if k in params:
                     physics[out] = num(k)
+            physics["phase"] = rf_phase(num("PHASE"), math.pi / 180)          # degrees, the crest at 90
         elif base == "solenoid":
             physics["ks"] = num("KS")
         kind = hint(name, base, options)

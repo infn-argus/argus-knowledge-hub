@@ -1,7 +1,7 @@
 ---
 title: The beam model
-summary: The machine's beam-transport model: importing it from MAD-X and other codes, markers and vacuum elements, editing it, removing it, and linking its components to the equipment.
-keywords: [beam model, lattice, mad-x, madx, tfs, elegant, bmad, xsuite, accelerator toolbox, optics, aperture, beam path, component, element, marker, vacuum pump, valve, gauge, asset sync, binding, remove model, delete model]
+summary: The machine's beam-transport model: importing it from PALS, MAD-X and other codes, exporting it as PALS, variables and controllers, markers and vacuum elements, editing it, removing it, and linking its components to the equipment.
+keywords: [beam model, lattice, pals, pals.yaml, export, variable, controller, knob, formula, mad-x, madx, tfs, elegant, bmad, xsuite, accelerator toolbox, optics, aperture, beam path, component, element, marker, vacuum pump, valve, gauge, asset sync, binding, remove model, delete model]
 order: 100
 ---
 
@@ -16,6 +16,7 @@ optics. It is independent of any simulation code, and linked to the real equipme
 
    | Format | Files |
    |---|---|
+   | PALS lattice | `.pals.yaml`, `.yaml` |
    | MAD-X sequence or line | `.madx`, `.seq`, `.str`, `.mad` |
    | MAD-X TFS table (twiss) | `.tfs` |
    | Elegant lattice | `.lte` |
@@ -41,6 +42,32 @@ each keeping its own angle. It is off unless you ask, since an ending does not m
 
 Do not import each sequence as its own model: the same magnet would then be several records, and a control channel
 of that name could not tell which one it powers.
+
+## Which way the beam bends
+
+A line is laid out as MAD-X and PALS do: a positive bend turns **right**, seen from above, and a bend's `tilt` turns
+it, so a quarter turn bends down and its opposite up. A septum with an angle bends the line too.
+
+A model imported before this was laid out to the left. Import its file again, or open it with **edit**, choose the
+dataset and press **Work out the positions**, then save.
+
+## Exchange a model as PALS
+
+**PALS** is the open standard for describing accelerator lattices. On **Beam model**, **PALS** beside a model
+writes it as `.pals.yaml` and lists what PALS has no place for, such as a valve's states.
+
+By default the file also holds the whole ARGUS model, in a block other programs skip. Bring the file back with
+**+ New → Beam model** and nothing is lost: if someone changed a strength or a length in it, the upload lists those
+changes and applies only them. That block includes the links to equipment, so untick it for people outside.
+
+ARGUS reads one PALS file at a time: when a lattice is split with `include` or `load`, join the files first.
+
+## Variables and controllers
+
+A **variable** is a number that values can be formulas of; a **controller** drives several values at once, like a
+power supply or an orbit bump. They come with PALS and MAD-X files (`:=`), or add them in the editor. Change one
+there and every value that follows it is worked out again and listed; nothing is saved until you save the model. A
+value that follows a formula shows **ƒ**: typing a number over it replaces the formula.
 
 ## Markers, and what a simulation does not compute
 

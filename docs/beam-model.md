@@ -163,7 +163,10 @@ All under the usual workspace header and permissions (`read`, `create`, `approve
 |---|---|
 | `POST /v1/beam-model/import` | import or update one model, a bundle or a list — all or none (422 with the problems when one is invalid) |
 | `POST /v1/beam-model/validate` | check models without writing: each one's problems, or what it holds |
-| `POST /v1/beam-model/convert` | a simulator file (MAD-X, TFS, Elegant…) converted to a canonical model, checked, with a report — nothing written |
+| `POST /v1/beam-model/convert` | a simulator or PALS file (MAD-X, TFS, Elegant…) converted to a canonical model, checked, with a report — nothing written |
+| `GET /v1/beam-model/models/{id}/export/pals` | the model as a PALS file, with a report of what PALS has no place for; `argus=false` leaves the ARGUS model out of it |
+| `POST /v1/beam-model/evaluate` | a model with its variables and controllers at given settings: every formula worked out, and what changed — nothing written |
+| `POST /v1/beam-models/{id}/evaluate` | the same for a stored model: what would change |
 | `GET /v1/beam-model/formats` | what can be read: canonical JSON and each installed converter |
 | `GET /v1/beam-model/schema` | the JSON Schema of `argus.beam-model/1` |
 | `GET /v1/beam-model/models` | the models in the workspace, with what each holds |
@@ -247,7 +250,8 @@ same model.
 ## 9. In the web app
 
 * **Beam model** (left menu): systems and paths, and the selected path drawn **to scale** — *Layout*, the path
-  in the hall (the dataset's geometry, or the survey of lengths and bends; dipoles drawn as the arcs they bend),
+  in the hall from above (the dataset's geometry, or the survey of lengths and bends: a positive bend turns
+  right, as in MAD-X and PALS; dipoles drawn as the arcs they bend),
   pan and zoom with a scale bar; *Unrolled*, along `s` with every element its length wide, labels on leader
   lines and β functions under the line when the dataset has them; and *3D*, the same survey in three dimensions
   (three.js, loaded only then): each element as the simple shape of its kind and as long as it is, heading the
@@ -259,7 +263,7 @@ same model.
 * **+ New → Beam model**:
   * **Upload files** takes several files at once:
     * canonical JSON (v2 or v1, models or bundles);
-    * simulator files (MAD-X, TFS, Elegant, Bmad, Xsuite, Accelerator Toolbox), converted on upload with a
+    * PALS and simulator files (MAD-X, TFS, Elegant, Bmad, Xsuite, Accelerator Toolbox), converted on upload with a
       report: components, ring or line, survey closure, statements not executed.
 
     It checks every model with the server, showing levels and warnings, and imports them all or none.
@@ -363,8 +367,10 @@ by `branches to` from the beam splitter `BSP01`, observes `optical.profile` and 
   from its name.
 * **Observables are per workspace** (the type is shared; records are not), as Product Models are.
 * **Optics are queried per dataset**; there is no interpolation between elements.
-* **The viewer draws the horizontal plane**: no vertical survey, no element tilt. A dedicated application
-  builds on `/graph` and `/context`.
+* **Bends turn as in MAD-X and PALS**: right when positive, up or down when tilted (`beam_model_core/survey.py`, and
+  `lib/survey.ts` in the web). *Layout* is the view from above; heights show in *3D*, where a magnet is not turned
+  by its own `tilt`. A model converted before this is drawn as its stored positions go, until it is converted again
+  or *Work out the positions* is used in the editor.
 * **Converters read lattice files, not programs**: MAD-X macros, loops and conditionals are not executed
   (they are reported); Elegant's SDDS outputs (twiss) are left to the Toolbox.
 * **The editor writes canonical values only**: simulator-specific types and parameters come with an uploaded

@@ -1,5 +1,39 @@
 {
  "$defs": {
+  "Adjustment": {
+   "additionalProperties": true,
+   "description": "What a simulation should match before using the model, since codes differ slightly: vary these to reach\nthose. The model says it; it never does it.",
+   "properties": {
+    "vary": {
+     "items": {
+      "$ref": "#/$defs/Vary"
+     },
+     "title": "Vary",
+     "type": "array"
+    },
+    "targets": {
+     "items": {
+      "$ref": "#/$defs/Target"
+     },
+     "title": "Targets",
+     "type": "array"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Description"
+    }
+   },
+   "title": "Adjustment",
+   "type": "object"
+  },
   "Alignment": {
    "additionalProperties": true,
    "description": "Where the physical object is meant to be, where a survey found it, and the difference. All optional.",
@@ -30,6 +64,17 @@
      "anyOf": [
       {
        "$ref": "#/$defs/Offset"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "body": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/BodyOffset"
       },
       {
        "type": "null"
@@ -251,6 +296,86 @@
    "title": "BindingSource",
    "type": "object"
   },
+  "BodyOffset": {
+   "additionalProperties": true,
+   "description": "How far the object is from its place on the reference trajectory, in the component's own axes: `x`\nhorizontal, `y` vertical, `z` along the beam (m), and rotations about them (rad), about its centre. A\nsimulator's misalignment; `offset` is the same idea in the hall's frame, as a survey gives it.",
+   "properties": {
+    "x": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "X"
+    },
+    "y": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Y"
+    },
+    "z": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Z"
+    },
+    "x_rot": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "X Rot"
+    },
+    "y_rot": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Y Rot"
+    },
+    "z_rot": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Z Rot"
+    }
+   },
+   "title": "BodyOffset",
+   "type": "object"
+  },
   "Boundary": {
    "additionalProperties": true,
    "description": "A restriction of the beam's space. On a component, `s_start`/`s_end` are relative to the component's\nentry (default: its whole length); on its own (`path` given) they are along that path. `component` names\nwhat physically produces it; `when_state` limits it to a state (a scraper IN, a valve's open bore).",
@@ -441,6 +566,13 @@
      "title": "Parameters",
      "type": "object"
     },
+    "expressions": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "title": "Expressions",
+     "type": "object"
+    },
     "geometry": {
      "anyOf": [
       {
@@ -618,6 +750,13 @@
      "title": "Parameters",
      "type": "object"
     },
+    "expressions": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "title": "Expressions",
+     "type": "object"
+    },
     "geometry": {
      "anyOf": [
       {
@@ -722,6 +861,125 @@
     "to"
    ],
    "title": "Connection",
+   "type": "object"
+  },
+  "Control": {
+   "additionalProperties": true,
+   "description": "One value a controller drives: a component's parameter (in one dataset, or in all), or another\ncontroller's variable. The expression uses the controller's variables by their plain names.",
+   "properties": {
+    "component": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Component"
+    },
+    "controller": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Controller"
+    },
+    "parameter": {
+     "title": "Parameter",
+     "type": "string"
+    },
+    "expression": {
+     "title": "Expression",
+     "type": "string"
+    },
+    "dataset": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Dataset"
+    }
+   },
+   "required": [
+    "parameter",
+    "expression"
+   ],
+   "title": "Control",
+   "type": "object"
+  },
+  "Controller": {
+   "additionalProperties": true,
+   "description": "A knob: a few variables and the values they drive. `absolute` sets them (a power supply: the sum of\nwhat every absolute controller gives); `relative` adds to them what its variables' change makes (a bump).",
+   "properties": {
+    "id": {
+     "pattern": "^[A-Za-z_][\\w.$]*$",
+     "title": "Id",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "type": {
+     "default": "absolute",
+     "enum": [
+      "absolute",
+      "relative"
+     ],
+     "title": "Type",
+     "type": "string"
+    },
+    "variables": {
+     "items": {
+      "$ref": "#/$defs/Variable"
+     },
+     "title": "Variables",
+     "type": "array"
+    },
+    "controls": {
+     "items": {
+      "$ref": "#/$defs/Control"
+     },
+     "title": "Controls",
+     "type": "array"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Description"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "title": "Controller",
    "type": "object"
   },
   "Dataset": {
@@ -872,6 +1130,17 @@
     "configuration": {
      "title": "Configuration",
      "type": "object"
+    },
+    "initial": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Initial"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
     },
     "values": {
      "additionalProperties": {
@@ -1098,7 +1367,7 @@
   },
   "FieldAlongPath": {
    "additionalProperties": true,
-   "description": "A quantity as a function of `s` along a path: pressure, temperature, radiation, loss, field. Model or\nsnapshot data \u2014 never a telemetry stream.",
+   "description": "A quantity as a function of `s` along a path: pressure, temperature, radiation, loss, field. Model or\nsnapshot data — never a telemetry stream.",
    "properties": {
     "quantity": {
      "title": "Quantity",
@@ -1232,6 +1501,22 @@
    "title": "Geometry",
    "type": "object"
   },
+  "Initial": {
+   "additionalProperties": true,
+   "description": "What a simulation starts from, at the path's reference: the optics, and the beam's centre.",
+   "properties": {
+    "optics": {
+     "title": "Optics",
+     "type": "object"
+    },
+    "orbit": {
+     "title": "Orbit",
+     "type": "object"
+    }
+   },
+   "title": "Initial",
+   "type": "object"
+  },
   "Material": {
    "additionalProperties": true,
    "description": "What the beam meets, for engines that simulate interactions; the model only describes it.",
@@ -1324,7 +1609,7 @@
   },
   "MeasurementModel": {
    "additionalProperties": true,
-   "description": "How a diagnostic derives its observables: centroid, profile, image, integrated charge\u2026 No channel\nnames and no values: those are external bindings and the control system.",
+   "description": "How a diagnostic derives its observables: centroid, profile, image, integrated charge… No channel\nnames and no values: those are external bindings and the control system.",
    "properties": {
     "type": {
      "title": "Type",
@@ -1686,7 +1971,7 @@
   },
   "Path": {
    "additionalProperties": true,
-   "description": "An ordered route through components. `placements` is the order \u2014 the topology inside the path;\n`s` is a coordinate along it, never its identity.",
+   "description": "An ordered route through components. `placements` is the order — the topology inside the path;\n`s` is a coordinate along it, never its identity.",
    "properties": {
     "id": {
      "pattern": "^\\S(.*\\S)?$",
@@ -1865,7 +2150,7 @@
   },
   "Pose": {
    "additionalProperties": true,
-   "description": "A position and orientation in the facility frame: x, y, z (m), yaw, pitch, roll (rad). `yaw` is the\nheading in the horizontal plane, 0 along +x, counter-clockwise positive.",
+   "description": "A position and orientation in the facility frame: x, y, z (m, z up), yaw, pitch, roll (rad). `yaw` is the\nheading in the horizontal plane, 0 along +x, counter-clockwise positive; `pitch` is positive upwards. On the\nreference trajectory a positive bend angle turns right, so yaw decreases, as in MAD-X and PALS.",
    "properties": {
     "x": {
      "anyOf": [
@@ -2261,9 +2546,65 @@
    "title": "System",
    "type": "object"
   },
+  "Target": {
+   "additionalProperties": true,
+   "description": "What to reach: an optics quantity at a component, or one of a whole path (`tune_x`, `chromaticity_x`).",
+   "properties": {
+    "quantity": {
+     "title": "Quantity",
+     "type": "string"
+    },
+    "component": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Component"
+    },
+    "path": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Path"
+    },
+    "value": {
+     "title": "Value",
+     "type": "number"
+    },
+    "weight": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Weight"
+    }
+   },
+   "required": [
+    "quantity",
+    "value"
+   ],
+   "title": "Target",
+   "type": "object"
+  },
   "ValueProvenance": {
    "additionalProperties": true,
-   "description": "Where one value came from: `QUAA101.k1` \u2190 MAD-X, strengths.str, symbol `qk1`, line 12.",
+   "description": "Where one value came from: `QUAA101.k1` ← MAD-X, strengths.str, symbol `qk1`, line 12.",
    "properties": {
     "source": {
      "anyOf": [
@@ -2372,6 +2713,13 @@
      "title": "Physics",
      "type": "object"
     },
+    "expressions": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "title": "Expressions",
+     "type": "object"
+    },
     "optics": {
      "title": "Optics",
      "type": "object"
@@ -2396,6 +2744,112 @@
     }
    },
    "title": "Values",
+   "type": "object"
+  },
+  "Variable": {
+   "additionalProperties": true,
+   "description": "A named number values may be formulas of. `value` is what it is now; with an `expression` it follows\nother variables. A `constant` is not meant to be varied (a magnet's length).",
+   "properties": {
+    "id": {
+     "pattern": "^[A-Za-z_][\\w.$]*$",
+     "title": "Id",
+     "type": "string"
+    },
+    "value": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Value"
+    },
+    "expression": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expression"
+    },
+    "constant": {
+     "default": false,
+     "title": "Constant",
+     "type": "boolean"
+    },
+    "unit": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Unit"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Description"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "title": "Variable",
+   "type": "object"
+  },
+  "Vary": {
+   "additionalProperties": true,
+   "properties": {
+    "components": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Components",
+     "type": "array"
+    },
+    "parameter": {
+     "title": "Parameter",
+     "type": "string"
+    },
+    "weight": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Weight"
+    }
+   },
+   "required": [
+    "components",
+    "parameter"
+   ],
+   "title": "Vary",
    "type": "object"
   }
  },
@@ -2477,6 +2931,27 @@
     "$ref": "#/$defs/Observable"
    },
    "title": "Observables",
+   "type": "array"
+  },
+  "variables": {
+   "items": {
+    "$ref": "#/$defs/Variable"
+   },
+   "title": "Variables",
+   "type": "array"
+  },
+  "controllers": {
+   "items": {
+    "$ref": "#/$defs/Controller"
+   },
+   "title": "Controllers",
+   "type": "array"
+  },
+  "adjustments": {
+   "items": {
+    "$ref": "#/$defs/Adjustment"
+   },
+   "title": "Adjustments",
    "type": "array"
   },
   "datasets": {

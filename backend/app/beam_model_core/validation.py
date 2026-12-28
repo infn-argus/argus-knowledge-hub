@@ -22,9 +22,10 @@ from typing import Any, Optional
 
 from pydantic import ValidationError
 
+from app.beam_model_core import formulas
 from app.beam_model_core import vocabulary as V
 from app.beam_model_core.network import Network, resolve
-from app.beam_model_core.schema import Document
+from app.beam_model_core.schema import Document, Multipole
 from app.beam_model_core.upgrade import upgrade
 
 LEVELS = ("TOPOLOGY", "LATTICE", "GEOMETRY", "OPTICS", "PHYSICAL", "INTEGRATED")
@@ -35,7 +36,7 @@ REQUIRES = {"LATTICE": "TOPOLOGY", "GEOMETRY": "LATTICE", "OPTICS": "LATTICE", "
 # (correctors, kickers) are left out: a corrector at zero kick is a normal lattice.
 STRENGTH = {
     "dipole": ("angle", "k0", "field", "bend_angle"), "quadrupole": ("k1", "k1l", "gradient"),
-    "sextupole": ("k2", "k2l"), "octupole": ("k3", "k3l"), "multipole": ("knl", "ksl", "kn", "ks"),
+    "sextupole": ("k2", "k2l"), "octupole": ("k3", "k3l"), "multipole": ("knl", "ksl", "kn", "ks", "multipoles"),
     "solenoid": ("ks", "field"), "rf_cavity": ("voltage", "gradient"),
     "accelerating_structure": ("voltage", "gradient", "energy_gain"), "buncher": ("voltage",),
     "lens": ("focal_length",), "mirror": ("angle", "incidence_angle", "radius_of_curvature"),
@@ -193,6 +194,8 @@ def check(doc: Document, rep: Report) -> Report:
         for f in d.fields:
             if f.path not in paths:
                 E(f"dataset {d.id}: field {f.quantity} is along unknown path {f.path}")
+    _fields(doc, E)
+    _knobs(doc, comps, paths, E, W, ok=not rep.errors)
     for b in doc.external_bindings:
         if b.component not in comps:
             E(f"a binding names unknown component {b.component}")
@@ -201,6 +204,65 @@ def check(doc: Document, rep: Report) -> Report:
     if not rep.errors:
         _levels(doc, rep, net, res)
     return rep
+
+
+def _fields(doc: Document, E) -> None:
+    """The `multipoles` of components, definitions and dataset values, which are lists inside open parameters."""
+    owners = [(f"component {c.id}", c.parameters) for c in doc.components]
+    owners += [(f"definition {d.id}", d.parameters) for d in doc.definitions]
+    owners += [(f"dataset {d.id}, {k}", v.physics) for d in doc.datasets for k, v in d.values.items()]
+    for where, params in owners:
+        given = params.get("multipoles")
+        if given is None:
+            continue
+        if not isinstance(given, list):
+            E(f"{where}: multipoles is a list")
+            continue
+        for i, m in enumerate(given):
+            try:
+                Multipole.model_validate(m)
+            except ValidationError as e:
+                E(f"{where}: multipole {i + 1}: {e.errors()[0]['msg']}")
+
+
+def _knobs(doc: Document, comps: dict, paths: dict, E, W, ok: bool) -> None:
+    """Variables, controllers and adjustments: what they name exists, and every formula can be worked out."""
+    for d in _dupes([v.id for v in doc.variables]):
+        E(f"two variables have the id {d}")
+    for d in _dupes([c.id for c in doc.controllers]):
+        E(f"two controllers have the id {d}")
+    controllers = {c.id: c for c in doc.controllers}
+    datasets = {d.id for d in doc.datasets}
+    driven: dict[tuple, set] = {}
+    for c in doc.controllers:
+        for d in _dupes([v.id for v in c.variables]):
+            E(f"controller {c.id} has two variables called {d}")
+        for x in c.controls:
+            if x.component and x.component not in comps:
+                E(f"controller {c.id} drives unknown component {x.component}")
+            if x.controller and x.controller not in controllers:
+                E(f"controller {c.id} drives unknown controller {x.controller}")
+            elif x.controller and x.parameter not in {v.id for v in controllers[x.controller].variables}:
+                E(f"controller {c.id} drives {x.controller}>{x.parameter}, which is not one of its variables")
+            if x.dataset and x.dataset not in datasets:
+                E(f"controller {c.id} names unknown dataset {x.dataset}")
+            driven.setdefault((x.component or x.controller, x.parameter), set()).add(c.type)
+    for (target, parameter), types in driven.items():
+        if len(types) > 1:
+            E(f"{target}: {parameter} is driven by both an absolute and a relative controller")
+    for a in doc.adjustments:
+        for name in [*(c for v in a.vary for c in v.components), *(t.component for t in a.targets if t.component)]:
+            if name not in comps:
+                E(f"an adjustment names unknown component {name}")
+        for t in a.targets:
+            if t.path and t.path not in paths:
+                E(f"an adjustment names unknown path {t.path}")
+    if ok:
+        errors, warnings = formulas.check(doc)
+        for e in errors:
+            E(e)
+        for w in warnings:
+            W(w)
 
 
 def _levels(doc: Document, rep: Report, net: Network, res) -> None:
@@ -219,7 +281,8 @@ def _levels(doc: Document, rep: Report, net: Network, res) -> None:
     for r in acting:
         known = set(r.parameters) | has.get(r.id, {}).get("physics", set())
         known_lower = {k.lower() for k in known}
-        if not any(k in known_lower for k in STRENGTH[r.type]):
+        if not any(k in known_lower for k in STRENGTH[r.type]) and not (
+                r.type == "multipole" and any(V.STRENGTH_NAME.match(k) for k in known_lower)):
             lattice_gaps.append(r.id)
     gaps["LATTICE"] = lattice_gaps
     geo_gaps = [n.component for n in net.nodes if not has.get(n.component, {}).get("geometry") and not (
