@@ -140,6 +140,7 @@ Android builds take the link host as a Gradle property, for the App Links intent
 The following are not in this repository yet (design §12):
 - the signing configuration;
 - the iOS associated-domains entitlement (`applinks:<host>`);
-- the `assetlinks.json` and `apple-app-site-association` files served by the web host;
+- the `apple-app-site-association` file served by the web host (Android's is `webapp/public/.well-known/assetlinks.json`;
+  add the fingerprint there when a signing key changes);
 - the minimum iOS version required by `mobile_scanner`;
 - distribution through the approved channel (U19).

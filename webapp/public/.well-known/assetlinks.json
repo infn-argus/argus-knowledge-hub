@@ -1,0 +1,17 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "it.infn.argus.field",
+      "sha256_cert_fingerprints": [
+        "36:55:EF:C2:14:D4:19:6F:61:3F:D8:71:A4:9A:CE:08:90:5C:35:F2:EE:79:A4:65:BC:01:98:70:2B:BD:3D:3D",
+        "E2:38:00:38:91:54:11:ED:3C:FB:1A:FA:61:61:EB:A8:6B:FC:4C:44:E3:1D:1D:83:7C:39:3A:EB:60:6C:F2:10",
+        "3F:5F:1B:C3:64:72:C3:55:43:BA:D3:6A:99:00:12:D1:A3:B6:D4:F5:A3:B6:F8:4B:D9:22:88:FA:F7:F3:CE:41",
+        "AA:AC:A0:E2:4C:F6:0F:98:4E:5B:A1:DA:CE:EB:96:9C:0E:F6:58:2E:8C:0C:A7:2F:67:8B:4D:5F:4E:41:CE:CE"
+      ]
+    }
+  }
+]

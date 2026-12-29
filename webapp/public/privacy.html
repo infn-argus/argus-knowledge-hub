@@ -25,8 +25,8 @@
 <main>
 <h1>ARGUS Field — Privacy policy</h1>
 <p class="muted">Applies to the ARGUS Field app (Android, iOS, web) and the ARGUS Knowledge Hub it connects to.
-Last updated: 9 October 2026.</p>
-<nav><a href="#en">English</a><a href="#it">Italiano</a></nav>
+Last updated: 29 December 2026.</p>
+<nav><a href="#en">English</a><a href="#it">Italiano</a><a href="#deletion">Delete my data</a><a href="#cancellazione">Cancellare i miei dati</a></nav>
 
 <section id="en" lang="en">
 <h2>1. Who is responsible</h2>
@@ -37,7 +37,7 @@ here. Questions and requests about your data: <a href="mailto:andrea.michelotti@
 <h2>2. Who the app is for</h2>
 <p>ARGUS Field is a work tool for staff and authorised collaborators of INFN facilities. It can only be used with an
 account issued by the facility's identity provider. It is not intended for children. It shows no advertising, sells no
-data and contains no analytics, tracking or crash-reporting libraries.</p>
+data and does not track you. The Google library that reads labels sends Google technical diagnostics (section 4).</p>
 
 <h2>3. What is collected, and why</h2>
 <table>
@@ -50,14 +50,16 @@ version and the device's name</td><td>When you sign in</td>
 <td>To let you see, and an administrator revoke, the devices signed in to your account</td></tr>
 <tr><td>What you record: tickets, comments, documents, equipment records, labels, edits</td><td>When you save them</td>
 <td>This is the purpose of the app; each change is kept with its author and time</td></tr>
-<tr><td>Photos and videos</td><td>Only when you take one and attach it, or photograph a nameplate</td>
+<tr><td>Photos and videos</td><td>Only when you take one or choose one from your phone to attach it, or photograph a nameplate</td>
 <td>As evidence on a ticket, piece of equipment or document. Location data embedded in photos (EXIF GPS) is removed
 by the server.</td></tr>
 <tr><td>Recorded notes (audio)</td><td>Only when you record one</td>
 <td>Attached to a record, or transcribed into a document you write (see section 4)</td></tr>
-<tr><td>Location</td><td>Only when you choose "Where I am"</td>
-<td>Attached to the record you chose, as its coordinates and accuracy. The app never tracks your location in the
-background.</td></tr>
+<tr><td>Location</td><td>Only when you use a function that needs it: "Near me", the map, or setting, checking or attaching a
+place</td>
+<td>"Near me" sends it to the ARGUS server to find the equipment around you. When you set, check or attach a place, its
+coordinates and accuracy are saved with the record you chose. The map uses it on the device to show where you are. The
+app never reads your location in the background.</td></tr>
 <tr><td>Questions you ask the assistant (typed or spoken) and its answers</td><td>When you use Ask ARGUS</td>
 <td>To answer from your organisation's records; the conversation is kept so you can return to it</td></tr>
 <tr><td>Technical logs: time, address and outcome of each request to the server</td><td>Every request</td>
@@ -68,7 +70,7 @@ background.</td></tr>
 <ul>
 <li><b>Camera</b>: used to read labels (QR codes and barcodes), to read printed text such as serial numbers, and to
 take the photos and videos you attach. Labels and printed text are read <b>on the device</b> (Google ML Kit); the
-image is not sent anywhere for that.</li>
+image is not sent anywhere for that. The library sends Google technical diagnostics (section 4).</li>
 <li><b>Microphone</b>: used when you speak a question or record a note. Spoken questions are turned into text by your
 device's speech-recognition service (on Android usually Google's, on iOS Apple's), which may process the audio under
 that provider's own privacy terms. Answers read aloud use the device's text-to-speech.</li>
@@ -86,6 +88,9 @@ kept by ARGUS from these calls beyond what you then save.</li>
 <li><b>Your organisation's identity provider</b>, for signing in.</li>
 <li><b>GitHub</b> (only in the version installed from GitHub): the app asks GitHub's public service whether a newer
 version exists. GitHub sees the request and your network address. The Google Play version is updated by Google Play.</li>
+<li><b>Google</b>, through its label-reading library (ML Kit): device model and system version, app version, an
+installation identifier, performance and error codes, for diagnostics and usage statistics. Not the images, nor the text
+read from them.</li>
 <li><b>Google Play / Apple App Store</b>, which distribute the app under their own terms.</li>
 <li><b>A maps app</b>, only when you open a recorded location in it.</li>
 </ul>
@@ -112,14 +117,28 @@ restrict or object to its processing, and receive it in a portable form. Write t
 also lodge a complaint with the Italian data-protection authority (Garante per la protezione dei dati personali,
 <a href="https://www.garanteprivacy.it">garanteprivacy.it</a>).</p>
 
-<h2>9. Changes</h2>
+<h2 id="deletion">9. How to have your data deleted</h2>
+<ol>
+<li>Write to <a href="mailto:andrea.michelotti@infn.it?subject=ARGUS%20Field%20-%20data%20deletion">andrea.michelotti@infn.it</a>
+from the address you sign in with, with the subject "ARGUS Field - data deletion".</li>
+<li>Say what you want deleted: your access to ARGUS and the devices registered to you, or particular items, such as a
+photo, a video, a recorded note, a position or a conversation with the assistant.</li>
+<li>You get an answer within one month.</li>
+</ol>
+<p><b>What is deleted</b>: your ARGUS access, the devices registered to you, and the items you name that are not part of
+a record the facility has to keep. <b>What may be kept</b>: records and documents about equipment and work, with the
+name of who wrote them, for the time given in section 6; you are told if this applies to your request. The account you
+sign in with belongs to your organisation or to Google and is not deleted by ARGUS. Signing out, or uninstalling the
+app, deletes what is on the device at once.</p>
+
+<h2>10. Changes</h2>
 <p>This policy is updated when the app changes how it uses data; the date at the top says when.</p>
 </section>
 
 <section id="it" lang="it">
 <h2>Informativa sulla privacy (italiano)</h2>
 <p class="muted">Si applica all'app ARGUS Field (Android, iOS, web) e all'ARGUS Knowledge Hub a cui si collega.
-Ultimo aggiornamento: 9 ottobre 2026.</p>
+Ultimo aggiornamento: 29 dicembre 2026.</p>
 
 <h3>1. Titolare del trattamento</h3>
 <p>ARGUS è gestito dall'INFN — Istituto Nazionale di Fisica Nucleare per il personale che mantiene e conduce i suoi
@@ -129,7 +148,8 @@ acceleratori di particelle. L'INFN è titolare del trattamento dei dati qui desc
 <h3>2. A chi è destinata l'app</h3>
 <p>ARGUS Field è uno strumento di lavoro per il personale e i collaboratori autorizzati delle strutture INFN; si usa
 solo con un account rilasciato dal sistema di identità della struttura. Non è destinata ai minori. Non mostra
-pubblicità, non vende dati e non contiene librerie di analisi, tracciamento o segnalazione degli arresti anomali.</p>
+pubblicità, non vende dati e non traccia chi la usa. La libreria di Google che legge le etichette invia a Google dati
+tecnici di diagnostica (sezione 4).</p>
 
 <h3>3. Dati raccolti e finalità</h3>
 <ul>
@@ -139,10 +159,12 @@ per mostrare ciò che si è autorizzati a vedere e attribuire ogni modifica al s
 dell'app, nome del dispositivo): per vedere i dispositivi collegati al proprio account e consentirne la revoca.</li>
 <li><b>Ciò che si registra</b> (ticket, commenti, documenti, schede delle apparecchiature, etichette, modifiche): è lo
 scopo dell'app; ogni modifica è conservata con autore e data.</li>
-<li><b>Foto e video</b>, solo quando li si scatta e allega o si fotografa una targhetta: come evidenza. I dati di
+<li><b>Foto e video</b>, solo quando li si scatta o si scelgono dal telefono per allegarli, o si fotografa una targhetta: come evidenza. I dati di
 posizione contenuti nelle foto (EXIF GPS) vengono rimossi dal server.</li>
 <li><b>Note vocali</b>, solo quando le si registra: allegate a una scheda o trascritte in un documento.</li>
-<li><b>Posizione</b>, solo scegliendo "Dove sono": allegata alla scheda scelta. L'app non rileva mai la posizione in
+<li><b>Posizione</b>, solo usando una funzione che ne ha bisogno. "Vicino a me" la invia al server ARGUS per trovare gli
+apparati intorno; quando si imposta, si verifica o si allega un luogo, coordinate e precisione sono salvate con la
+scheda scelta; la mappa la usa sul dispositivo per mostrare dove ci si trova. L'app non rileva mai la posizione in
 background.</li>
 <li><b>Domande all'assistente</b> e relative risposte: per rispondere a partire dai dati dell'organizzazione; la
 conversazione è conservata per poterla riprendere.</li>
@@ -163,6 +185,9 @@ una bozza. I documenti riservati non vengono inviati salvo autorizzazione dell'o
 <li>Il <b>sistema di identità</b> dell'organizzazione, per l'accesso.</li>
 <li><b>GitHub</b> (solo nella versione installata da GitHub), per verificare se esiste una versione più recente:
 GitHub vede la richiesta e l'indirizzo di rete.</li>
+<li><b>Google</b>, tramite la libreria che legge le etichette (ML Kit): modello e versione del dispositivo, versione
+dell'app, identificativo di installazione, prestazioni e codici di errore, per diagnostica e statistiche d'uso. Non le
+immagini, né il testo letto.</li>
 <li><b>Google Play / Apple App Store</b>, che distribuiscono l'app secondo i propri termini; un'app di <b>mappe</b>, solo
 aprendo una posizione registrata.</li>
 </ul>
@@ -187,7 +212,21 @@ propri dati, la limitazione o l'opposizione al trattamento e la portabilità, sc
 e proporre reclamo al Garante per la protezione dei dati personali
 (<a href="https://www.garanteprivacy.it">garanteprivacy.it</a>).</p>
 
-<h3>9. Modifiche</h3>
+<h3 id="cancellazione">9. Come chiedere la cancellazione dei dati</h3>
+<ol>
+<li>Scrivere a <a href="mailto:andrea.michelotti@infn.it?subject=ARGUS%20Field%20-%20cancellazione%20dati">andrea.michelotti@infn.it</a>
+dall'indirizzo con cui si accede, con oggetto "ARGUS Field - cancellazione dati".</li>
+<li>Indicare che cosa cancellare: il proprio accesso ad ARGUS e i dispositivi registrati, oppure singoli elementi, come
+una foto, un video, una nota vocale, una posizione o una conversazione con l'assistente.</li>
+<li>La risposta arriva entro un mese.</li>
+</ol>
+<p><b>Che cosa viene cancellato</b>: l'accesso ad ARGUS, i dispositivi registrati e gli elementi indicati che non fanno
+parte di una scheda che la struttura deve conservare. <b>Che cosa può restare</b>: schede e documenti sugli apparati e
+sul lavoro svolto, con il nome di chi li ha scritti, per il tempo indicato nella sezione 6; se è il caso, la risposta lo
+dice. L'account con cui si accede appartiene all'organizzazione o a Google e non viene cancellato da ARGUS. L'uscita
+dall'account e la disinstallazione cancellano subito ciò che è sul dispositivo.</p>
+
+<h3>10. Modifiche</h3>
 <p>L'informativa viene aggiornata quando l'app cambia il modo in cui usa i dati; la data in alto indica l'ultima
 modifica.</p>
 </section>
